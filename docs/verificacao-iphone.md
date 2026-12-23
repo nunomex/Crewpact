@@ -179,6 +179,21 @@ Precisa de um e-mail de teste que nunca entrou. Na Expo Go, a permissão é a da
 - [ ] **10.4** Se o iPhone fechou a app, abre-a: entra no Início e as boas-vindas aparecem na mesma.
 - [ ] **10.5** Na escolha do calendário, sai da app, cria um calendário novo no iPhone e volta: ele já está na lista.
 
+## 11 · A app deixou de ler a escala
+
+Com a escala do guião já importada. Na Expo Go, a permissão é a da própria Expo Go.
+
+- [ ] **11.1** No Calendário do iPhone, apaga o calendário "CrewPact Guião" e volta à app. Numa folga: o cartão âmbar "O calendário da
+      escala desapareceu", com a data da última leitura, e a frase calma já não aparece.
+- [ ] **11.2** "Escolher o calendário" abre a escolha. Escolhe outro: o cartão desaparece do Início.
+- [ ] **11.3** Num dia de voo: em vez do cartão, a linha "A escala parou de atualizar", por cima do cartão do voo. Tocar explica e
+      pergunta primeiro.
+- [ ] **11.4** Definições → Expo Go → desliga os Calendários. A app diz "A app já não lê a tua escala", e o botão abre as Definições.
+- [ ] **11.5** Com a letra do sistema no máximo, o texto do cartão lê-se inteiro.
+- [ ] **11.6** Entra na mesma conta noutro telemóvel, se tiveres um: "Liga a escala neste telemóvel".
+
+**Faz esta parte no fim de tudo**, porque apaga o calendário de teste.
+
 ## O que este guião não cobre
 
 - **Só na versão de teste instalada (dev build):** tocar numa notificação, ler um PDF e o Face ID.
@@ -189,4 +204,4 @@ Precisa de um e-mail de teste que nunca entrou. Na Expo Go, a permissão é a da
 
 ## No fim
 
-Apaga o calendário "CrewPact Guião", a linha do SBYX em `code_reports` e volta a ligar o teu calendário de teste.
+Apaga o calendário "CrewPact Guião" (se não o fizeste na parte 11), a linha do SBYX em `code_reports` e volta a ligar o teu calendário de teste.

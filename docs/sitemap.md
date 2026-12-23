@@ -36,6 +36,7 @@ INÍCIO (HomeScreen)
   └ Validades (ValidadesScreen)       empilha-se no Início (o ‹ volta cá)
   a dica da 1.ª visita (Tip) aponta para o Simular
   → Escala › rever alterações · ligar o calendário · ler o PDF
+  → Definições do iPhone               só pelo aviso "A app já não lê a tua escala", com a permissão desligada (2026-12-23)
   → Números                            o mês, os extras
   → Perfil
 

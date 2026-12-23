@@ -1,8 +1,8 @@
 # Auditoria do percurso do tripulante (2026-12-23)
 
 Análise do fluxo da app, da primeira abertura ao uso diário, feita a partir do código (Opus 5.6).
-**Estado a 2026-12-23:** corrigidos os achados 4, 5, 7 e 10 e os textos do 2 (por ver no iPhone). O 1 tem 3 esboços em
-`design/calendario-perdido.html`; o Nuno escolheu a A2 (por construir). Por fazer: 3, 6, 8, 9 e a leitura em segundo plano do 2.
+**Estado a 2026-12-23:** corrigidos os achados 1 (a A2 de `design/calendario-perdido.html`), 4, 5, 7 e 10 e os
+textos do 2 (tudo por ver no iPhone). Por fazer: 3, 6, 8, 9 e a leitura em segundo plano do 2.
 O mapa dos ecrãs e das ligações é o `docs/sitemap.md`; este ficheiro diz se o caminho serve quem o faz.
 
 **Como foi feita:** leitura do código e, nos achados 1 e 6, o motor do Início a correr com dados de teste.
@@ -28,7 +28,7 @@ se perde a app não o diz. Como tudo na app vem do calendário, o achado 1 é o 
 
 ### Graves
 
-**1. Se a app deixar de conseguir ler o calendário, não avisa.**
+**1. ✅ Corrigido. Se a app deixar de conseguir ler o calendário, não avisa.**
 Acontece se a permissão for desligada, se o calendário for apagado ou recriado, ou num telemóvel novo. Com serviços já guardados, o
 Início continua igual. Num dia de voo não há sinal nenhum; numa folga aparece só "Escala: sem dados", que não se toca. O tripulante
 continua a confiar numa escala que já não se atualiza.

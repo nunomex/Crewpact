@@ -8,7 +8,15 @@ ponto de situação consolidado a partir de 2 de novembro de 2026.
 
 ## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-23)
 
-**ONDE FICÁMOS (2026-12-23):** sessão em Opus 5.6 (gravado e enviado). **Feito: o guião do iPhone**
+**ONDE FICÁMOS (2026-12-23):** sessão em Opus 5.6; tudo gravado e enviado no ramo `calculos-repouso-2`. **Para a conversa nova:**
+(1) **o Nuno percorre o guião do iPhone** (`docs/verificacao-iphone.md`, partes 1 a 11; se não for a 23/12, gerar antes o calendário com
+`node scripts/kit-easyjet.js`) — nada desta sessão foi visto no iPhone; (2) **por decidir pelo Nuno:** o que se guarda na conta ao trocar de
+telemóvel (achado 3; a recomendação é a conta, depois de rever o RGPD), o 1.7 e o 3.10 do guião; (3) **por fazer da auditoria do
+percurso** (`docs/auditoria-percurso.md`): os avisos que não se tocam (6), a primeira vez com 15 ecrãs (8, com 3 esboços), rever uma mudança
+sem sair do Início (9), a leitura em segundo plano (2, no dev build); (4) **o Mobbin** está ligado à conta Claude do Nuno, mas esta conversa não o
+via: na nova, confirmar que aparece antes de fazer esboços; (5) continua a fila de 2026-11-18, abaixo, e os códigos da easyJet que o Nuno
+vai trazer (sessão Fable 5.2, pontos 1, 2, 5 e 6).
+ **Feito: o guião do iPhone**
 (`docs/verificacao-iphone.md`) — junta por ordem de ecrã as listas "Ver no iPhone" de 13 a 18 de novembro, com as respostas tiradas do
 motor — e o calendário de teste dele (`node scripts/kit-easyjet.js` → `docs/kit-teste/easyjet-1-escala.ics` e `…-2-faltam-horas.ics`;
 as datas contam a partir do dia em que se gera). Os 43 testes passam. **A seguir:** o Nuno percorre o guião.
@@ -33,10 +41,13 @@ parte 10 do guião):** as frases que mandavam preencher à mão (golden `test:in
 com a app fechada; "6 perguntas"; recusar o calendário explica-se e dá o botão, sem saltar para as Definições (entrada e Escala); a marca
 das boas-vindas grava-se com o perfil (`saveProfile`), por isso sair a meio do passo da escala já não as perde, nem às guias; de volta à
 app, a lista de calendários relê-se sozinha.
-**O aviso do calendário perdido — o Nuno escolheu a A2 (2026-12-23), por construir:** `design/calendario-perdido.html` (gerado do motor; medido a 390 e 375,
-de dia e de noite) — A1 a linha âmbar · **A2 o cartão na folga e a linha no dia de serviço (escolhida)** · A3 a etiqueta no número. Num dia
-de serviço o cartão inteiro não cabia sem deslizar. Sem Mobbin: a sessão começou antes de o ligar. Para construir falta guardar a hora
-da última leitura no telemóvel (hoje vive só em memória) e distinguir os três casos (permissão, calendário apagado, telemóvel novo).
+**O aviso do calendário perdido — o Nuno escolheu a A2 (2026-12-23) — CONSTRUÍDA (gravada e enviada; por ver no iPhone, parte 11 do guião):** golden
+primeiro (`test:homecards`: quando se avisa, a data da última leitura, o texto e o botão dos três casos, o lugar em cada estado, nas
+duas línguas). `data/calendarLost.js` (novo) diz porquê e o quê; `data/calendar.js` passa a dizer porque não leu (`why`: permissão ou
+calendário apagado); a hora da última leitura guarda-se no telemóvel (`cp_roster_read_<uid>`, `App.js`). Na folga é um cartão com o botão
+certo; nos outros estados a linha, antes do serviço (o cartão inteiro não cabia num dia de voo). Com o calendário perdido, o aviso "A escala
+mudou" cala-se: não há como o rever. **Fica como estava:** sem calendário e sem serviços por vir, o Início mostra "Bem-vindo · Liga a escala".
+Todos os estados regenerados (`design/estados-todos.html` e `…-noite.html`, 26).
 **Duas decisões para o Nuno (estão no guião):** as férias e a doença contam como "de fora" em "O que a app leu do calendário" (1.7);
 uma formação de vários dias num só evento deixa incertos os limites dos 14 dias à volta (3.10).
 **Expo:** o SDK 59 já saiu; a Expo Go da App Store ainda é a 58.0.9 (visto a 2026-12-23). Não a atualizar até a app subir ao 59. O

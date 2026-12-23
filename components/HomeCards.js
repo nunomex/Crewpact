@@ -392,7 +392,8 @@ function BigCard({ c, C, onOpen, l }) {
           </>
         ) : (c.sub || c.gain) ? (
           <View style={s.subRow}>
-            <Text style={[TXT3.cardSub, s.subTxt, { color: T.sub }]} numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE}>{c.sub || ''}</Text>
+            {/* `subLines`: um aviso que explica tem de se ler inteiro, também com a letra do sistema grande */}
+            <Text style={[TXT3.cardSub, s.subTxt, { color: T.sub }]} numberOfLines={c.subLines || 2} maxFontSizeMultiplier={MAX_SCALE}>{c.sub || ''}</Text>
             {c.gain ? <GainChip text={c.gain} /> : null}
           </View>
         ) : null}
@@ -431,7 +432,7 @@ function BigCard({ c, C, onOpen, l }) {
       ) : null}
       {c.action ? (
         <TouchableOpacity style={[s.act, { backgroundColor: T.act }]} onPress={() => onOpen(c.action.open)} activeOpacity={0.8} accessibilityRole="button" accessibilityLanguage={AL} accessibilityLabel={c.action.label}>
-          <Icon name={c.action.icon} size={16} color={T.actFg} />
+          {c.action.icon ? <Icon name={c.action.icon} size={16} color={T.actFg} /> : null}
           <Text style={[TXT3.act, { color: T.actFg }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.action.label}</Text>
         </TouchableOpacity>
       ) : null}

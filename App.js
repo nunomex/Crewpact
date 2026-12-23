@@ -244,6 +244,7 @@ export default function App() {
   const addRosterLog = (list) => setRosterLog((prev) => [...prev, ...(list || [])].slice(-400));
   // OS CÓDIGOS QUE A APP NÃO CONHECE, por dia (o mapa da app, 2026-11-16): cada leitura do calendário substitui os da sua janela.
   // O dia mostra-os na Escala como "código novo" e o Início diz o limite desse dia incerto (unknownLegal).
+  const [rosterReadAt, setRosterReadAt] = useState(null);   // a última vez que a app leu a escala NESTE telemóvel (ms) — o aviso do calendário perdido diz a data
   const [rosterUnknown, setRosterUnknown] = useState({});
   const saveRosterUnknown = (win, list) => setRosterUnknown((prev) => {
     const o = {};
@@ -706,7 +707,9 @@ export default function App() {
           AsyncStorage.getItem(`cp_rosterlog_${user.id}`),
           AsyncStorage.getItem(`cp_rosterunknown_${user.id}`),
         ]);
+        const rra = await AsyncStorage.getItem(`cp_roster_read_${user.id}`).catch(() => null);
         if (cancelled) return;
+        setRosterReadAt(Number(rra) || null);
         setCalendarId(ci || null);   // calendário do telemóvel escolhido (id) ou null = não ligado
         setCalendarName(cn || null); // nome do calendário (para o selo "Calendário · <nome>")
         setReadNotifIds(r ? new Set(JSON.parse(r)) : new Set());
@@ -1050,6 +1053,8 @@ export default function App() {
   // A base em vigor de cada dia, lida na hora (uma ref: pô-la nas dependências relia o calendário a cada render).
   const homeBaseAtRef = useRef(homeBaseAt);
   homeBaseAtRef.current = homeBaseAt;
+  const uidRef = useRef(null);
+  uidRef.current = user?.id || null;
   const checkRosterChanges = useCallback(async () => {
     if (!calendarId) return null;   // só deteta se houver calendário LIGADO (sem prompt; sem leitura "às cegas")
     try {
@@ -1062,6 +1067,9 @@ export default function App() {
       const { readStart, start, end } = detectWindow();
       const [fl, nf] = await Promise.all([getDutiesInRange(readStart, end, co, calendarId, { baseOf: (iso) => homeBaseAtRef.current(iso) }), getNonFlightInRange(readStart, end, co, calendarId)]);   // a mesma regra de agrupamento do import (ORO.FTL.235)
       if (!fl.ok && !nf.ok) return null;   // sem leitura válida → não marca cancelamentos
+      const readAt = Date.now();
+      setRosterReadAt(readAt);
+      if (uidRef.current) AsyncStorage.setItem(`cp_roster_read_${uidRef.current}`, String(readAt)).catch(() => {});
       const incoming = buildIncoming({ activities: fl.duties || [], nonflights: nf.items || [] });
       const window = { start: isoDay(start), end: isoDay(end) };
       // SÓ DETETA (não grava): expõe o diff p/ o user rever e CONFIRMAR no import (decisão do
@@ -1146,7 +1154,7 @@ export default function App() {
     dayLog, updateDayLog, removeDayLog,
     duties, saveDuty, removeDuty, addDutyService, updateDutyService, removeDutyService,
     notify,
-    rosterChanges, checkRosterChanges,
+    rosterChanges, checkRosterChanges, rosterReadAt,
     liveSync, markLiveSync, dismissLiveSync,
     openSimulation: () => setSimulateOpen(true),
     calendarId, setCalendarId,

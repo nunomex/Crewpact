@@ -266,6 +266,7 @@ balões (o título do estado, o número, a cor dos cartões) está proposta.
 |---|---|---|
 | O estado | `data/crewState.js` | `test:crewstate` |
 | O que vai para onde (topo, cartões, porquê) | `data/homeCards.js` | `test:homecards` |
+| O aviso de que a app deixou de ler a escala | `data/calendarLost.js` | `test:homecards` |
 | O desenho do Início | `components/HomeCards.js` (`HomeTop`, `BigCard`, `Slim`, `Checks`, `Changes`, `Voice`) | `test:design` (o guardião) |
 | A folha da Prova | `components/ProvaSheet.js` · `data/prova.js` | `test:prova` · `test:citacoes` |
 | A frase da folga | `data/stateVoice.js` | `test:voice` |

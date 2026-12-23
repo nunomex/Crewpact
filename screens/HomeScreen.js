@@ -1,6 +1,6 @@
 import { nightSectorIssues } from '../data/simulation';
 import React, { useContext, useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, AppState, RefreshControl, useWindowDimensions, Animated } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, AppState, Linking, RefreshControl, useWindowDimensions, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { CARD, TXT, TXT3, SPACE, RADIUS, BRAND } from '../data/constants';
@@ -13,6 +13,7 @@ import useStateShift, { useColorPass } from '../hooks/useStateShift';
 import useDark from '../hooks/useDark';
 import { durHM } from '../data/duration';
 import { homeCards, topGiant, unknownLegal } from '../data/homeCards';
+import { calendarLostWhy, calendarLostWarn } from '../data/calendarLost';
 import { stateVoice } from '../data/stateVoice';
 import { getUpcomingFlight } from '../data/calendar';
 import { catLabel } from '../data/extras';
@@ -186,7 +187,7 @@ function useStationWx(station) {
 export default function HomeScreen({ navigation }) {
   const isFocused = useIsFocused();
   const { width: winW } = useWindowDimensions();
-  const { user, lang, ftlSnap, dayLog, duties, rosterUnknown, company, calendarId, ae, crewCategory, crewContract, crewFleet, crewHistory, isPilot, rosterChanges, aeEvents, validities, markLiveSync, base, homeBaseAt, cabinGapMin, splitAdminMin, hotels, postFlightMin, vacationDaysYear, openSimulation, serviceStart, serviceStartExact, largada, rosterLog, notify, lifestyle } = useContext(AppContext);
+  const { user, lang, ftlSnap, dayLog, duties, rosterUnknown, company, calendarId, calendarName, ae, crewCategory, crewContract, crewFleet, crewHistory, isPilot, rosterChanges, rosterReadAt, aeEvents, validities, markLiveSync, base, homeBaseAt, cabinGapMin, splitAdminMin, hotels, postFlightMin, vacationDaysYear, openSimulation, serviceStart, serviceStartExact, largada, rosterLog, notify, lifestyle } = useContext(AppContext);
   // O COMANDANTE (easyJet CPT · TAP CTE): a discrição do 205(f) é dele — para o FO e a cabine é informação (auditoria
   // do tripulante, 2026-11-04).
   const isCommander = !!isPilot && ['CPT', 'CTE'].includes(String(crewCategory || '').toUpperCase());
@@ -251,6 +252,7 @@ export default function HomeScreen({ navigation }) {
   // ── Próximo voo (calendário) — carrega automaticamente ao abrir ──
   const [calFlight, setCalFlight] = useState(SHOW_DEMO_FLIGHT ? DEMO_FLIGHT : null);
   const [calOk, setCalOk] = useState(true); // acesso ao calendário do telemóvel
+  const [calWhy, setCalWhy] = useState(null); // porque não se leu: 'denied' (permissão) · 'gone' (o calendário já não existe) — data/calendar.js
   const [calErr, setCalErr] = useState(false); // a LEITURA rebentou (≠ "sem voos") — erro visível, não vazio falso
   const [syncing, setSyncing] = useState(true);
   const [syncDone, setSyncDone] = useState(false);
@@ -263,7 +265,7 @@ export default function HomeScreen({ navigation }) {
     try {
       // Só lê o calendário se houver um LIGADO (sem prompt; sem leitura "às cegas").
       const res = calendarId ? await getUpcomingFlight(company, calendarId) : { ok: false, flight: null };
-      setCalOk(res.ok); setCalErr(false);
+      setCalOk(res.ok); setCalErr(false); setCalWhy(res.ok ? null : res.why || null);
       if (res.ok) setLastReadMs(Date.now());
       setCalFlight(res.flight || (SHOW_DEMO_FLIGHT ? DEMO_FLIGHT : null));
     } catch { setCalErr(true); setCalFlight(SHOW_DEMO_FLIGHT ? DEMO_FLIGHT : null); }   // falha ≠ vazio: mostra o erro
@@ -962,6 +964,11 @@ export default function HomeScreen({ navigation }) {
   };
   if (bandAlerts.length) pushW({ id: 'ftl', first: true, tone: 'stop', ...(bandAlerts[0].id === 'legal' ? overW(bandAlerts[0]) : { title: bandAlerts[0].q, sub: bandAlerts[0].answer }), open: { to: 'item', id: bandAlerts[0].id } });
   else if (stateLevel === 'over') pushW({ id: 'ftl', first: true, tone: 'stop', title: l('Limites', 'Limits'), sub: `${t('home.statusOver', lang)}${stateReason ? ` · ${stateReason}` : ''}`, open: { to: 'stats' } });
+  // O CALENDÁRIO PERDIDO (A2 de design/calendario-perdido.html, 2026-12-23): a app deixou de ler a escala e diz-o — depois de um limite
+  // ultrapassado, antes de tudo o resto. Só com a leitura feita (nunca a piscar ao abrir) e fora do ecrã de ligar, que já o pede.
+  const lostWhy = syncDone && !demoOn && homeState !== 'setup' ? calendarLostWhy({ calendarId, readWhy: calWhy, duties, todayISO }) : null;
+  const lostW = calendarLostWarn({ why: lostWhy, lastReadMs: rosterReadAt, todayISO, name: calendarName }, lang);
+  if (lostW) pushW(lostW);
   if (docAlert) pushW({ id: 'doc', tone: 'stop', title: l('Documentos', 'Documents'), sub: docAlert.answer, open: { to: 'item', id: 'validades' } });
   // POSSÍVEL RDP (só cabine, só com o acordo que o tem — easyJet × SNPVAC Cl. 67.ª): candidato, nunca "vais receber".
   if (homeState === 'disrupcao' && ae && typeof ae.rdp === 'function' && crewCategory) {
@@ -977,7 +984,7 @@ export default function HomeScreen({ navigation }) {
   if (syncBehind) pushW({ id: 'sync', first: true, title: l('O registo', 'Your record'), sub: l('Ainda tem o planeado. Sincroniza a escala eCrew pelo calendário.', 'Still shows the plan. Sync your eCrew roster via the calendar.') });
   if (airportDis) pushW({ id: 'apt', first: true, title: `${l('Aeroporto', 'Airport')} ${(fsDep && fsDep.iata) || ''}`.trim(),
     sub: `${airportDis.delayedPct}% ${airportDis.side === 'dep' ? l('das partidas atrasadas', 'of departures delayed') : l('das chegadas atrasadas', 'of arrivals delayed')}${airportDis.avgDelayMin ? ` · ${l('média', 'avg')} ${airportDis.avgDelayMin} min` : ''}` });
-  if (rosterChanges && rosterChanges.counts && rosterChanges.counts.total) {
+  if (!lostW && rosterChanges && rosterChanges.counts && rosterChanges.counts.total) {   // sem calendário não há como rever: fica só o aviso dele
     const n = rosterChanges.counts.total;
     pushW({ id: 'roster', title: l('A escala mudou', 'Roster changed'), sub: l(`${n} ${n === 1 ? 'alteração' : 'alterações'} por rever · nada entra sem ti`, `${n} change${n === 1 ? '' : 's'} to review · nothing lands without you`), open: { to: 'review' } });
   }
@@ -1149,6 +1156,10 @@ export default function HomeScreen({ navigation }) {
       case 'sync': select(); syncFlight(); break;
       case 'pdf': select(); navigation.navigate('Escala', { screen: 'EscalaMain', params: { pdf: Date.now() } }); break;
       case 'connect': requestAccess(); break;
+      case 'settings': select(); Linking.openSettings(); break;
+      // a linha dos dias de serviço: explica e pergunta — nunca salta sozinha para as Definições (achado 4 da auditoria do percurso)
+      case 'calLost': if (lostW) { select(); Alert.alert(lostW.lost.title, lostW.lost.ask, [{ text: l('Agora não', 'Not now'), style: 'cancel' },
+        { text: lostW.lost.action.label, onPress: () => onOpen(lostW.lost.action.open) }]); } break;
       case 'demo': select(); setCalFlight(DEMO_FLIGHT); break;
       case 'share': shareNext(); break;
       case 'shareClose': shareClose(); break;

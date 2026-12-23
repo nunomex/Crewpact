@@ -518,6 +518,16 @@ cartão inteiro abre a revisão. O que se escreve decide-o `data/homeCards.js` (
 próxima primeiro; o campo que mais pesa — report > rota > tipo > off-block > on-block > setores). "Lido às" é a hora da deteção
 (a app não sabe quando a empresa mudou). Sem os dados do diff, fica a linha de antes.
 
+### O calendário perdido (A2, 2026-12-23 — `design/calendario-perdido.html`, escolhida pelo Nuno; no código)
+
+A app deixou de conseguir ler a escala: âmbar com "!" (pede uma ação; não é um limite). **Na folga**, quando é o principal, um cartão com
+o porquê, a data da última leitura e o botão certo: "Abrir as Definições" (permissão desligada) · "Escolher o calendário" (apagado ou
+recriado) · "Ligar ao calendário" (telemóvel novo). A frase calma e os três sinais calam-se. **Nos outros estados** encolhe para a linha dos
+avisos, antes do cartão do serviço: o cartão inteiro não cabia sem deslizar num dia de voo (medido). Tocar na linha explica e pergunta;
+nunca salta sozinha para as Definições. Um limite ultrapassado (vermelho) passa à frente. Quem só importa PDF nunca é avisado. O que
+diz decide-o `data/calendarLost.js`; onde entra, `data/homeCards.js` (`leadWarn`) — golden `test:homecards`. O texto do cartão vai até
+quatro linhas (`subLines`), para se ler inteiro com a letra do sistema grande.
+
 ### A mudança de estado (M2, 2026-11-14 — `design/mudanca-estado.html`, escolhida pelo Nuno; no código)
 
 Quando o Início muda de estado sozinho (o report chega, o voo aterra, o dia fecha), **o painel de partidas**: o título sai para cima

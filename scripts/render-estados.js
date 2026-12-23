@@ -16,6 +16,7 @@ Module._extensions['.js'] = function (m, filename) { if (filename.includes('node
 
 const { homeCards } = require(path.resolve('data/homeCards.js'));
 const { CARD } = require(path.resolve('data/constants.js'));
+const { calendarLostWarn } = require(path.resolve('data/calendarLost.js'));
 // os dados de teste do golden (correr o ficheiro imprime os testes — cala-se durante o require)
 const log = console.log; console.log = () => {};
 const { S } = require(path.resolve('scripts/homecards.test.js'));
@@ -26,6 +27,8 @@ const C = CARD.day;
 const WXL = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:15', st: 'LIS' };
 const WXA = { c: 12, label: 'chuva', ic: 'rain', st: 'LGW' };
 const OVER_W = { id: 'ftl', first: true, tone: 'stop', kind: 'O limite de hoje', title: 'Acima do limite · 45 min a mais', sub: 'PSV 12 h 30 de 11 h 45 · confirma com a companhia', open: { to: 'item', id: 'legal' } };
+// o calendário perdido (A2 de design/calendario-perdido.html): na folga o cartão, num dia de serviço a linha
+const LOST = (why) => calendarLostWarn({ why, lastReadMs: new Date('2026-11-09T08:14:00').getTime(), todayISO: '2026-11-11', name: 'eCrew' });
 const STATES = [
   ['Bem-vindo', 'sem calendário ligado', S.setup, '09:00'],
   ['Folga, sem serviços', 'a escala está vazia', S.vazia, '12:40'],
@@ -34,11 +37,14 @@ const STATES = [
     { iso: '2026-11-13', type: 'changed', kind: 'flight', route: 'LIS-FNC-LIS', report: '06:45', end: '12:25', fields: [{ key: 'report_time', label: { pt: 'Report', en: 'Report' }, before: '05:30', after: '06:45' }, { key: 'block_on', label: { pt: 'On-block', en: 'On-block' }, before: '11:10', after: '12:25' }] },
     { iso: '2026-11-15', type: 'added', kind: 'flight', route: 'LIS-LGW-LIS', report: '07:00', end: null, fields: [] },
     { iso: '2026-11-17', type: 'removed', kind: 'standby_home', kindLabel: 'Standby em casa', route: null, report: '08:00', end: '14:00', fields: [] }] } }, '12:00'],
+  ['Folga, a app deixou de ler a escala', 'a permissão desligada (A2)', { ...S.folga, warns: [LOST('denied')] }, '12:00'],
+  ['Folga, telemóvel novo', 'a escala veio da conta e o calendário não está ligado', { ...S.folga, warns: [LOST('new')] }, '12:00'],
   ['Folga, com o voo amanhã', 'o tempo do report de amanhã', { ...S.folgaHoras, wx: { report: { ...WXL, at: '05:30' } } }, '11:00'],
   ['Atenção', 'um documento a caducar (≤ 7 dias)', S.documento, '10:00'],
   ['Voo amanhã', 'a véspera, depois das 18:00', { ...S.vespera, wx: { report: WXL, night: { ...WXA } } }, '21:40'],
   ['Dia de voo', 'antes do report', { ...S.antes, wx: { report: WXL } }, '03:35'],
   ['Dia de voo, tudo a horas', 'a verificação (W1): o voo, o avião, o aeroporto', { ...S.antes, wx: { report: WXL }, calm: { seen: '03:33', flight: true, plane: { here: true, st: 'LIS' }, airport: true } }, '03:35'],
+  ['Dia de voo, a app deixou de ler a escala', 'a linha, antes do cartão do voo (A2)', { ...S.antes, warns: [LOST('gone')] }, '03:35'],
   ['Dia de voo, limite incerto', 'falta um dado para a lei decidir', S.incerto, '03:35'],
   ['Dia de voo, acima do limite', 'o aviso vermelho do ecrã', { ...S.antes, hero: { ...S.antes.hero, legal: { status: 'bad' } }, warns: [OVER_W] }, '03:35'],
   ['Atraso', 'disrupção: o avião ainda vem a caminho', S.disrupcao, '05:40'],
@@ -158,7 +164,7 @@ function cardHTML(c, P = C, look = {}) {
     body += c.pct != null ? `<div class="prog"><i style="width:${c.pct}%"></i><s style="left:${c.pct}%"></s></div>` : '';
   }
   return `<div class="cd${neu}${lt}" style="background:${B}${accentStyle}">${corner}<span class="kd"${kdStyle}>${sq}${esc(c.kind)}</span><span class="ct">${esc(c.title)}</span>${c.cities ? `<span class="cities">${esc(c.cities)}</span>` : ''}${body}
-    ${c.action ? `<div class="act">${ic(c.action.icon || 'bell', 16)}${esc(c.action.label)}</div>` : ''}</div>`;
+    ${c.action ? `<div class="act">${c.action.icon ? ic(c.action.icon, 16) : ''}${esc(c.action.label)}</div>` : ''}</div>`;
 }
 // Um telemóvel a partir da SAÍDA do homeCards (os esboços podem mexer num cartão e desenhar o resto como a app).
 // `night`: a paleta da noite (CARD.night, o modo noite N3). Sem dizer, de dia: desde 2026-11-17 a noite é a do iPhone (a véspera e a

@@ -34,22 +34,23 @@ export async function listCalendars() {
 
 // Eventos do calendário ESCOLHIDO no intervalo [start, end]. SÓ lê o calendário cujo id é
 // `calendarId` (o que o utilizador ligou) — nunca todos. Sem calendário escolhido OU sem
-// permissão → { ok:false } (a app trata como "não ligado" e mostra o "Ligar").
+// permissão → { ok:false } (a app trata como "não ligado" e mostra o "Ligar"), com o porquê em `why`: 'none' (nenhum escolhido) ·
+// 'denied' (permissão desligada) · 'gone' (o escolhido já não existe) — é o que o aviso do Início diz (data/calendarLost.js).
 async function fetchEvents(start, end, calendarId = null) {
-  if (!calendarId) return { ok: false, events: [] };
-  if (!(await ensureCalendarPermission())) return { ok: false, events: [] };
+  if (!calendarId) return { ok: false, why: 'none', events: [] };
+  if (!(await ensureCalendarPermission())) return { ok: false, why: 'denied', events: [] };
   const cals = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
-  if (!cals.some((c) => c.id === calendarId)) return { ok: false, events: [] }; // calendário já não existe
+  if (!cals.some((c) => c.id === calendarId)) return { ok: false, why: 'gone', events: [] }; // calendário já não existe
   const events = await Calendar.getEventsAsync([calendarId], start, end);
   events.sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
   return { ok: true, events };
 }
 
-// Próximo voo + estado da permissão: { ok, flight }. `ok:false` = sem acesso ao calendário.
+// Próximo voo + estado da permissão: { ok, flight, why }. `ok:false` = sem acesso ao calendário (`why`: ver fetchEvents).
 export async function getUpcomingFlight(company, calendarId = null) {
   const now = new Date();
-  const { ok, events } = await fetchEvents(now, new Date(now.getTime() + 21 * 24 * 3600 * 1000), calendarId);
-  if (!ok) return { ok: false, flight: null };
+  const { ok, why, events } = await fetchEvents(now, new Date(now.getTime() + 21 * 24 * 3600 * 1000), calendarId);
+  if (!ok) return { ok: false, why, flight: null };
   const codes = codesFor(company);
   for (const ev of events) {
     const f = mapFlight(ev, codes);

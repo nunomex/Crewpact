@@ -742,6 +742,50 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
 }
 
 // ═══ EM INGLÊS — os mesmos estados, nada indefinido ═══
+// ── O CALENDÁRIO PERDIDO (2026-12-23, achado 1 de docs/auditoria-percurso.md; A2 de design/calendario-perdido.html) ──
+// A app deixava de ler a escala e não o dizia: com serviços guardados o Início ficava igual, e a folga dizia "nada a vigiar".
+{
+  const { calendarLostWhy, calendarLostWarn, lastReadText } = require(path.resolve('data/calendarLost.js'));
+  const ms = (iso, hm) => new Date(`${iso}T${hm}:00`).getTime();
+  const D = (iso, source, x = {}) => ({ [iso]: { duty_date: iso, kind: 'flight', source, ...x } });
+  // quando se avisa
+  eq('perdido · permissão desligada', calendarLostWhy({ calendarId: 'x', readWhy: 'denied', duties: {}, todayISO: D11 }), 'denied');
+  eq('perdido · calendário apagado ou recriado', calendarLostWhy({ calendarId: 'x', readWhy: 'gone', duties: {}, todayISO: D11 }), 'gone');
+  eq('perdido · a ler bem → nada', calendarLostWhy({ calendarId: 'x', readWhy: null, duties: D(D12, 'calendar'), todayISO: D11 }), null);
+  eq('perdido · telemóvel novo: serviços do calendário por vir e nenhum calendário ligado', calendarLostWhy({ calendarId: null, duties: D(D12, 'calendar'), todayISO: D11 }), 'new');
+  eq('perdido · quem só importa PDF, só tem o passado, ou um serviço apagado → nunca avisa',
+    [D(D12, 'pdf'), D('2026-11-02', 'calendar'), D(D12, 'calendar', { deleted: true }), {}].map((d) => calendarLostWhy({ calendarId: null, duties: d, todayISO: D11 })), [null, null, null, null]);
+  // a última leitura
+  eq('perdido · a data da última leitura', [ms(D11, '08:14'), ms('2026-11-10', '23:50'), ms('2026-11-09', '08:14'), ms('2026-11-05', '08:14'), ms('2026-11-04', '08:14'), null].map((x) => lastReadText(x, D11)),
+    ['hoje às 08:14', 'ontem às 23:50', 'segunda 9, às 08:14', 'quinta 5, às 08:14', '4 nov, às 08:14', null]);
+  // o que se diz, e o botão de cada caso
+  const warn = (why, x = {}, lang = 'pt') => calendarLostWarn({ why, lastReadMs: ms('2026-11-09', '08:14'), todayISO: D11, name: 'eCrew', ...x }, lang);
+  const say = (w) => [w.lost.title, w.lost.sub, w.lost.action.label, w.lost.action.open.to];
+  eq('perdido · o cartão: permissão', say(warn('denied')), ['A app já não lê a tua escala', 'O que vês é de segunda 9, às 08:14. Se a companhia mudou alguma coisa depois, ainda não está aqui.', 'Abrir as Definições', 'settings']);
+  eq('perdido · o cartão: calendário apagado', say(warn('gone')), ['O calendário da escala desapareceu', 'O «eCrew» já não está neste telemóvel. O que vês é de segunda 9, às 08:14.', 'Escolher o calendário', 'connect']);
+  eq('perdido · o cartão: telemóvel novo', say(warn('new', { lastReadMs: null })), ['Liga a escala neste telemóvel', 'O que vês veio da tua conta. As mudanças da companhia só entram com o calendário ligado.', 'Ligar ao calendário', 'connect']);
+  eq('perdido · sem se saber a última leitura, não se inventa uma data', [warn('denied', { lastReadMs: null }), warn('gone', { lastReadMs: null, name: null })].map((w) => [w.lost.sub, w.sub]),
+    [['O acesso ao calendário está desligado. O que vês pode já ter mudado.', 'sem acesso ao calendário'], ['O calendário que escolheste já não está neste telemóvel. O que vês pode já ter mudado.', 'o calendário já não está no telemóvel']]);
+  eq('perdido · tocar na linha explica antes de sair da app (achado 4)', warn('denied').lost.ask, 'O que vês é de segunda 9, às 08:14. Se a companhia mudou alguma coisa depois, ainda não está aqui. Liga o acesso ao calendário nas Definições do iPhone.');
+  eq('perdido · sem razão não há aviso', calendarLostWarn({ why: null, todayISO: D11 }), null);
+  // onde aparece: na folga o cartão em cima (a frase calma e os três sinais calam-se); num dia de serviço a linha, antes do voo
+  const V = { bold: 'Folga a sério.', tail: 'Nada pendente, nada a vigiar.' }, WT = { roster: null, docs: true, month: true };
+  const fo = homeCards({ ...S.folga, warns: [warn('denied')], voice: V, watch: WT });
+  eq('perdido · folga: o cartão é o principal, sem a frase nem os sinais', fo.cards.map((c) => c.id), ['cal', 'nextHdr', 'next', 'month']);
+  eq('perdido · folga: âmbar com "!", o botão, e só o botão se toca', pick(fo.cards[0], ['t', 'color', 'kind', 'title', 'open', 'action']),
+    { t: 'card', color: 'alert', kind: '! Calendário', title: 'A app já não lê a tua escala', open: null, action: { id: 'cal', icon: null, label: 'Abrir as Definições', open: { to: 'settings' } } });
+  const an = homeCards({ ...S.antes, warns: [warn('denied')] });
+  eq('perdido · dia de voo: a linha antes do cartão do voo', [an.cards.map((c) => c.id), pick(an.cards[0], ['t', 'color', 'mark', 'title', 'sub', 'open'])],
+    [['cal', 'day', 'night'], { t: 'slim', color: 'alert', mark: '!', title: 'A escala parou de atualizar', sub: 'última leitura: segunda 9, às 08:14', open: { to: 'calLost' } }]);
+  const OVER = { id: 'ftl', first: true, tone: 'stop', title: 'Limites', sub: 'x', open: { to: 'stats' } };
+  eq('perdido · folga com um limite ultrapassado: o vermelho manda, o calendário fica em linha', homeCards({ ...S.folga, warns: [OVER, warn('gone')], voice: V, watch: WT }).cards.map((c) => [c.id, c.t]), [['ftl', 'slim'], ['nextHdr', 'hdr'], ['next', 'slim'], ['cal', 'slim']]);
+  // em todos os estados do Início o aviso aparece, nas duas línguas, e nada sai indefinido
+  for (const [k, st] of Object.entries(S)) if (k !== 'setup') for (const lang of ['pt', 'en']) for (const why of ['denied', 'gone', 'new']) {
+    const r = homeCards({ ...st, lang, warns: [warn(why, {}, lang)] });
+    yes(`perdido · ${k} · ${why} · ${lang}: vê-se`, r.cards.some((c) => c.id === 'cal') && !/undefined|NaN|\[object/.test(JSON.stringify(r)));
+  }
+}
+
 for (const [k, v] of Object.entries(S)) {
   const r = homeCards({ ...v, lang: 'en' });
   yes(`en · ${k} · nada indefinido`, !/undefined|NaN|\[object/.test(JSON.stringify(r)));

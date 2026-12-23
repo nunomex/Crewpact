@@ -217,6 +217,11 @@ export function homeCards(H = {}) {
     const tn = warnTone(w);
     return { t: 'slim', id: w.id, color: tn === 'stop' ? 'stop' : tn === 'info' ? 'neutral' : 'alert', ...(tn === 'stop' ? { mark: '✕' } : tn === 'alert' ? { mark: '!' } : {}),
       ...(w.kind ? { kind: w.kind } : {}), title: w.title, sub: w.sub || null, value: w.value || null, gain: false, open: w.open || null }; };
+  // O CALENDÁRIO PERDIDO (A2 de design/calendario-perdido.html, 2026-12-23; o que diz vem de data/calendarLost.js): quando é o principal da
+  // folga, o aviso é um cartão com o porquê e o botão certo; nos outros estados fica a linha (num dia de serviço o cartão não cabia sem
+  // deslizar — medido).
+  const leadWarn = (w) => (w.lost ? { t: 'card', id: w.id, color: 'alert', kind: l('! Calendário', '! Calendar'), title: w.lost.title, sub: w.lost.sub, subLines: 4,
+    gain: null, a: null, dur: null, b: null, pct: null, corner: null, open: null, action: { id: w.id, icon: null, label: w.lost.action.label, open: w.lost.action.open } } : slimWarn(w));
   const kindShort = (k) => ({ training: l('formação', 'training'), office: l('escritório', 'office'), standby_airport: 'standby', standby_home: 'standby', reserve: l('reserva', 'reserve'), positioning: l('posicionamento', 'positioning') }[k] || l('serviço', 'duty'));
 
   // ── E2 · "A ESCALA MUDOU" COM O QUÊ E QUANDO (design/escala-mudou.html E2, escolhida pelo Nuno a 2026-11-14) ──
@@ -595,7 +600,7 @@ export function homeCards(H = {}) {
       // ele, a calma (a voz e os três sinais). Depois o próximo serviço numa linha com o dia (como a B3: o topo já diz quanto falta).
       // Depois o 2.º aviso, ou as férias (de novembro em diante, com dias por gozar — CT art. 240.º), ou o mês (que fica nos Números).
       const infoW = warns.filter((w) => warnTone(w) === 'info');
-      const lead = alertWarns.length ? [slimWarn(alertWarns[0])] : [voiceItem, watchOf(H.watch)];
+      const lead = alertWarns.length ? [leadWarn(alertWarns[0])] : [voiceItem, watchOf(H.watch)];
       const sec = alertWarns[1] ? slimWarn(alertWarns[1]) : infoW[0] ? slimWarn(infoW[0]) : monthCard();
       cards = [...lead, ...laterOf(next), sec].filter(Boolean);
     }
