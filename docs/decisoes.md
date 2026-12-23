@@ -6,7 +6,28 @@ ponto de situação consolidado a partir de 2 de novembro de 2026.
 
 ---
 
-## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-11-18)
+## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-23)
+
+**ONDE FICÁMOS (2026-12-23):** sessão em Opus 5.6 (por gravar no Git). **Feito: o guião do iPhone**
+(`docs/verificacao-iphone.md`) — junta por ordem de ecrã as listas "Ver no iPhone" de 13 a 18 de novembro, com as respostas tiradas do
+motor — e o calendário de teste dele (`node scripts/kit-easyjet.js` → `docs/kit-teste/easyjet-1-escala.ics` e `…-2-faltam-horas.ics`;
+as datas contam a partir do dia em que se gera). Os 43 testes passam. **A seguir:** o Nuno percorre o guião.
+**Dois erros encontrados ao preparar o guião — CORRIGIDOS (golden primeiro; 43 suites + guardião + exportação iOS verdes; por ver no
+iPhone; sem revisão independente):**
+(1) **o cartão "A escala mudou" preso no Início.** Uma releitura que perdeu horas fica com o que estava guardado, mas a deteção
+automática contava esse dia como alteração, mesmo depois de confirmar. `missingOf` e `lostData` passaram de `data/rosterImport.js` para
+`data/rosterDiff.js` (a importação reexporta-os), e o `diffRoster` põe esses dias em `kept`, fora do `counts`. Para não ficar calado, o
+"Sincronizar" diz "Escala em dia" e, por baixo, "1 dia veio sem horas: fica o que estava guardado" (`test:diff` +9).
+(2) **"serviços sem hora de apresentação" quando não era isso.** Com mais de uma razão no mesmo período, a app chamava assim a tudo o
+que sobrava: às horas em falta e também aos dias com o tempo em terra a ler-se de duas maneiras (assistência em casa e voo), a que não
+falta nada. Agora cada dia conta por UMA razão (`readDays` deixou de contar os dias que já são de código ou de horas em falta) e dizem-se
+todas: na importação e na Simulação (`limitUnc`), no "Dentro dos limites?" e no "Quanto me falta para o limite?", que punha tudo na conta
+do código (`test:incomplete` +17). Nenhum número da lei mudou: só as razões que se dizem.
+**O método passou à versão 1.6:** o Opus 5.6 no lugar do 5.5, no método global e no `CLAUDE.md` daqui.
+**Duas decisões para o Nuno (estão no guião):** as férias e a doença contam como "de fora" em "O que a app leu do calendário" (1.7);
+uma formação de vários dias num só evento deixa incertos os limites dos 14 dias à volta (3.10).
+**Expo:** o SDK 59 já saiu; a Expo Go da App Store ainda é a 58.0.9 (visto a 2026-12-23). Não a atualizar até a app subir ao 59. O
+`expo install --check` pede versões mais novas (entre elas o worklets 0.13.3), mas o worklets só compara 0.13: não impede o arranque.
 
 **ONDE FICÁMOS (2026-11-18):** **a sessão Fable 5.2 fez os cinco pontos que não dependiam dos códigos — 3, 4, 7, 8 e 9** (a entrada logo
 abaixo; GRAVADO E ENVIADO a 2026-11-18, no ramo `calculos-repouso-2`). Ficam para quando chegarem os códigos da easyJet: os pontos 1, 2, 5 e 6.

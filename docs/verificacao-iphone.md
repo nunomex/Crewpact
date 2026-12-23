@@ -1,0 +1,181 @@
+# Guião do iPhone: tudo o que se fez de 13 a 18 de novembro
+
+Feito a 2026-12-23. Junta num só sítio as listas "Ver no iPhone" de `docs/decisoes.md`, por ordem de ecrã.
+Cada linha tem um número: basta responder "2.4 ✅" ou "2.4 ❌" com uma frase ou uma foto.
+
+As respostas entre aspas vieram do motor da app, com o calendário deste guião. Se o iPhone mostrar outra coisa, é um achado.
+
+**Se só tiveres tempo para uma parte, faz a 1, a 2 e a 3.** É aí que está o que nunca foi visto e mexe nas contas.
+
+---
+
+## Preparar
+
+1. **Não atualizes a Expo Go.** A 23 de dezembro a da App Store ainda é a 58, a que esta app usa. O SDK 59 já saiu, e quando a
+   Expo Go passar a 59 deixa de abrir a app.
+2. No PC, na pasta do projeto: `npm start`. No iPhone, abre a Expo Go e lê o código QR. O aviso de pacotes desatualizados é normal.
+3. Se não for hoje (23/12), gera o calendário outra vez: `node scripts/kit-easyjet.js`. As datas contam a partir do dia do teste.
+4. No iPhone, app Calendário: cria um calendário novo, **"CrewPact Guião"**.
+5. Envia para ti `docs/kit-teste/easyjet-1-escala.ics`, abre-o no iPhone e adiciona tudo a esse calendário.
+   **Guarda o ficheiro 2 para a parte 3.**
+6. Conta de teste: easyJet, piloto, base Lisboa. Nunca a tua escala verdadeira.
+
+| Dia | Se hoje for 23/12 | O que lá está |
+| --- | --- | --- |
+| há 2 dias, ontem | 21 e 22 dez | dois dias de voo já feitos |
+| amanhã | 24 dez | 4 setores, report 05:45, fim 14:10 |
+| +2 | 25 dez | `SBYX`, um código que a app não conhece, e "Dentista" |
+| +3 | 26 dez | LIS → OPO, acaba no Porto |
+| +4 | 27 dez | parte de Lisboa, sem a viagem do Porto |
+| +5 | 28 dez | escritório, 09:00–17:00 |
+| +7 | 30 dez | assistência em casa e voo no mesmo dia |
+| +15, +16 | 7 e 8 jan | repouso curto entre os dois |
+| +18 a +20 | 10 a 12 jan | férias |
+| +22, +23 | 14 e 15 jan | doença |
+
+---
+
+## 1 · Ler a escala
+
+Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar este calendário".
+
+- [ ] **1.1** A janela "Rever a escala" abre. Os dias vêm no quadradinho, com o número ao centro, e há uma linha com o mês quando se
+      passa de dezembro para janeiro. Se a conta já tinha serviços de outro calendário de teste, vêm em "Deixaram de aparecer":
+      toca neles para os apagar.
+- [ ] **1.2** Em "Novos" estão 9 dias. Levam o "!" os dias 24, 26, 27 e 30 de dezembro e 7 e 8 de janeiro.
+- [ ] **1.3** 26/12: "incerto — repouso antes: no máximo 40 h 20 — a 25/12 a escala tem um código que a app não conhece (SBYX)…".
+- [ ] **1.4** 27/12: "incerto — parte de LIS, mas o serviço de 26/12 acabou em OPO — falta um posicionamento na escala?".
+- [ ] **1.5** 7/1: "repouso antes de 8/1 10 h 20 de 12 h". 8/1: "repouso antes 10 h 20 de 12 h".
+- [ ] **1.6** "Também no calendário" sugere 3 dias de férias e 2 de doença.
+- [ ] **1.7** "O que a app leu do calendário" abre e fecha: 13 voos, 2 em terra, 4 de fora. O "Dentista" está de fora.
+      **Decide:** as férias e a doença também contam como "de fora", apesar de a app as ter lido. Fica assim?
+- [ ] **1.8** Confirma. Os serviços entram e o "Fechar" escrito cabe ao lado do título.
+
+## 2 · Escala
+
+- [ ] **2.1** Na 1.ª vez aparecem os balões da guia, no dia certo. "Saltar" e "Já percebi" funcionam.
+- [ ] **2.2** O mês em círculos: azul nos voos, lilás em terra, o anel em 2 fatias a 30/12, a lua a 26/12, tracejado nas férias e
+      números ao centro.
+- [ ] **2.3** Toca num dia: os serviços aparecem por baixo do mês, sem saltos, com os sinais explicados.
+- [ ] **2.4** 25/12: o cartão tracejado "Código novo · SBYX · 06:00–14:00", com "os limites e o repouso deste dia ficam incertos".
+- [ ] **2.5** Toca nesse cartão → "Avisar a CrewPact" → "Enviar". Agradece, e o cartão passa a "avisaste a CrewPact".
+      Isto escreve uma linha verdadeira na tabela `code_reports`; apaga-a no painel do Supabase no fim.
+- [ ] **2.6** Toca num serviço: a folha sobe com o Detalhe inteiro. "Fechar" e puxar para baixo voltam ao mês.
+- [ ] **2.7** Na folha: a Prova abre a partir do "§", o hotel da pernoita abre a 26/12, e nenhum dia tem "Completar".
+- [ ] **2.8** Muda para janeiro: a pílula diz "Janeiro 2027" e os botões "Hoje" e "Sincronizar" cabem lado a lado.
+
+## 3 · Mudanças e horas em falta
+
+**A mudança de última hora.** No Calendário do iPhone, muda o último voo de amanhã (`EZY9908`) para **14:40–16:20**. Faz isto hoje:
+a regra só conta mudanças nas 48 h antes. Volta à app.
+
+- [ ] **3.1** Início: o cartão âmbar "A escala mudou", com o dia, o antes riscado e "Rever e aceitar".
+- [ ] **3.2** "Rever e aceitar" abre a revisão com 24/12 em "Mudou" (14:10 → 16:20). Confirma.
+- [ ] **3.3** Aparece "Alterações de última hora", que cita o Art. 65.º. Toca em "Registar +1 SNC".
+- [ ] **3.4** Escala, 24/12: o cartão da SNC, 60,00 €, "Vem das mudanças da escala" e "Remover deste dia". **Não removas já.**
+- [ ] **3.5** Reabre a app: o cartão âmbar do Início desapareceu.
+
+**A releitura que perde horas.** No Calendário, muda o `OFC8 LIS` de 28/12 para **dia inteiro**. Na app: Escala → "Sincronizar" →
+"Sincronizar agora".
+
+- [ ] **3.6** A mensagem diz "Escala em dia", e por baixo "1 dia veio sem horas: fica o que estava guardado". O dia continua
+      09:00–17:00 e o cartão âmbar **não** volta ao Início. (Corrigido a 23/12: antes ficava preso.)
+
+**Os serviços a que faltam horas.** Adiciona agora `easyjet-2-faltam-horas.ics` ao mesmo calendário e sincroniza.
+
+- [ ] **3.7** Uma secção "Incertos · falta um dado" com 1, 3, 4 e 5 de janeiro. Não há "Corrigir ›". O dia 28/12 também lá está, com
+      "a leitura veio sem horas — fica o que estava guardado".
+- [ ] **3.8** Confirma. Os quatro dias ficam na Escala, e o Início e os Números abrem sem erro. É a primeira vez que a app
+      guarda um serviço sem fim vindo da importação.
+- [ ] **3.9** Detalhe de 5/1: a hora aparece como "— – 17:00", nunca "null".
+- [ ] **3.10** **Decide:** estes quatro dias tornam incertos os limites dos 14 dias à volta ("serviço … em 7 dias, máx. 60 h").
+      Está certo pela lei, mas é claro ou é ruído a mais? O aviso diz agora cada razão pelo que é: o código, as horas em falta e o
+      tempo em terra que se lê de duas maneiras. (Corrigido a 23/12: dizia "sem hora de apresentação".)
+- [ ] **3.11** Apaga do Calendário os dois eventos do ficheiro 2 e sincroniza. Vêm em "Deixaram de aparecer"; toca para os marcar e
+      confirma. **Faz isto antes da parte 8.**
+
+## 4 · Início, hoje
+
+- [ ] **4.1** Folga: a frase calma, os três sinais (Escala, Validades, O mês) e o próximo serviço numa linha, com o report à direita.
+- [ ] **4.2** Toca num número sublinhado a pontos: abre a folha com a conta e a lei. Na 1.ª vez há um balão a explicar.
+- [ ] **4.3** Toca no serviço de amanhã: a folha sobe por cima do Início, e fechar deixa-te no Início.
+- [ ] **4.4** As Validades abertas a partir do Início voltam ao Início com o ‹.
+- [ ] **4.5** Depois das 18:00: o título muda para "Voo amanhã" e o cartão diz "repouso acima do mínimo".
+      Se tiveres a app aberta às 18:00, a troca é animada.
+- [ ] **4.6** A linha do dia (report, parte, chega, fim) não tem textos por cima uns dos outros, com os 4 setores.
+- [ ] **4.7** A meteorologia aparece no topo, com "Meteorologia: MET Norway" por baixo dos cartões.
+- [ ] **4.8** O topo tem a mesma altura no Início, na Escala e nos Números.
+
+## 5 · Simular
+
+- [ ] **5.1** O botão redondo do meio abre a Simulação, com a folha do 1.º dia já aberta.
+- [ ] **5.2** Escreve report 06:00 e último calço 14:00. O veredicto muda enquanto escreves e nunca fica tapado pelo teclado.
+- [ ] **5.3** Com uma rota escrita, o − e o + dos setores saem e fica "pela rota".
+- [ ] **5.4** Fecha o dia e toca em "＋ Juntar outro dia": aparece o repouso entre os dois.
+- [ ] **5.5** Escolhe "Folga" num dia com serviço: diz "No lugar de…" e o dinheiro da troca desce.
+- [ ] **5.6** Põe um report 9 h depois do fim do dia anterior: o "✕" e o motivo ficam em cima.
+- [ ] **5.7** "Tirar este dia da simulação" e "Limpar a simulação" têm "Desfazer".
+- [ ] **5.8** Fecha a Simulação e volta: a lista continua lá. Amanhã começa limpa.
+- [ ] **5.9** "Pormenores" e "Calculadoras da lei" abrem e voltam. As calculadoras ainda têm o desenho antigo.
+
+## 6 · Números
+
+- [ ] **6.1** Dezembro: o total sozinho no topo, sem cêntimos cortados. "De onde vem" soma o total.
+- [ ] **6.2** "Extras ›" abre a folha com a SNC a 60,00 €. Não há botão de apagar.
+- [ ] **6.3** Janeiro: a doença diz "no total do mês".
+- [ ] **6.4** Vista do ano: os valores cabem e os extras abrem.
+- [ ] **6.5** "Limites · agora": diz "faltam", sem percentagens. As durações são todas "18 h 30", nunca "18:30".
+- [ ] **6.6** Volta à Escala, 24/12 → "Remover deste dia" → confirma. A SNC sai do dia e dos Números.
+
+## 7 · Perfil e modo noite
+
+- [ ] **7.1** Perfil: o avião percorre a carreira, o cartão de tripulante é escuro e a validade mais perto aparece.
+- [ ] **7.2** "A tua conta": cada janela abre depois de a folha fechar, sem prender o ecrã.
+- [ ] **7.3** "Mudar" → Contrato, Base e "Na easyJet desde": as páginas novas abrem, e a roda do mês funciona.
+- [ ] **7.4** **Com a app aberta**, passa o iPhone a escuro (Definições → Ecrã e brilho). A troca é imediata.
+- [ ] **7.5** Em escuro, percorre os quatro separadores, a Simulação, as Validades e a folha de um serviço.
+      Procura letras que não se leem e peças que ficaram claras.
+- [ ] **7.6** Troca de claro para escuro com uma folha aberta: muda tudo, sem fechar.
+- [ ] **7.7** Letra do sistema no máximo: os títulos das folhas partem em duas linhas e o "Fechar" fica no sítio.
+- [ ] **7.8** Movimentos reduzidos ligados: nada desliza, e nenhum conteúdo desaparece.
+- [ ] **7.9** VoiceOver na Simulação: ao mudar as horas, ouve-se o veredicto novo uma vez.
+
+---
+
+## 8 · Abrir a app uma vez por dia
+
+O Início segue o relógio, por isso estes estados só aparecem no próprio dia. Basta abrir e comparar.
+Só valem se tiveres feito o 3.11.
+
+| | Quando | "Dentro dos limites?" | "Tenho descanso?" |
+| --- | --- | --- | --- |
+| **8.1** | 24/12, antes das 05:45 e durante o dia | dentro, nos 4 setores | — |
+| **8.2** | 24/12, à noite: "Dia fechado" | dentro | "Incerto · no máximo 38 h 10 antes do report" |
+| **8.3** | 25/12: o dia do SBYX | "Incerto — falta saber o que é o código SBYX" | "Incerto · no máximo 38 h 10…" |
+| **8.4** | 26/12, depois das 09:30: a pernoita no Porto | dentro | "Incerto · no máximo 25 h 10 antes do report" |
+| **8.5** | 30/12, antes das 13:00 | dentro | "Incerto · 4 h (mín 12 h)" |
+| **8.6** | 7/1, à noite | dentro | "Não · 10 h 20 (mín 12 h)", com o "✕" vermelho |
+
+- [ ] **8.7** 26/12: o cartão do repouso diz que falta na escala a viagem de OPO para LIS.
+- [ ] **8.8** 29 e 31/12, durante o dia: o Início passa ao fecho do mês.
+
+---
+
+## 9 · À parte, com uma conta de cabine
+
+- [ ] **9.1** Importa o ficheiro 1. Depois, no Calendário, muda o último voo de **ontem** (`EZY9904`) para **14:20–15:40**,
+      sincroniza e confirma.
+- [ ] **9.2** Perfil → Relatórios → Disrupção: o selo "RDP · incerto" e o valor com "até", fora do total.
+- [ ] **9.3** Auditoria do mês: "até X €", com a frase de a correção ter sido vista depois do dia do serviço.
+
+## O que este guião não cobre
+
+- **Só na versão de teste instalada (dev build):** tocar numa notificação, ler um PDF e o Face ID.
+- **O voo ao vivo** (atrasos, os três anéis a fechar): os números de voo são inventados. Para o ver, põe no calendário um voo
+  público de amanhã, tirado do quadro de partidas do aeroporto.
+- **A SNC de 60 € a 240 €:** só existe de abril a outubro.
+- **iPhone pequeno (375 pt)** e Android.
+
+## No fim
+
+Apaga o calendário "CrewPact Guião", a linha do SBYX em `code_reports` e volta a ligar o teu calendário de teste.

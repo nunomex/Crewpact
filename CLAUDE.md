@@ -80,6 +80,6 @@ fadiga (FTL — Reg. UE 83/2014 · CS-FTL.1) e a remuneração prevista pelos ac
 - **"vamos ao advogado"** → pack jurídico completo.
 
 ## Modelo e esforço
-Segue a tabela do método global. Verificação de uma mudança: Opus 5.5 Alto. Verificação completa: UltraCode.
+Segue a tabela do método global. Verificação de uma mudança: Opus 5.6 Alto. Verificação completa: UltraCode.
 Fable 5.2 (Alto, sessão própria) só para arquitetura, bug que o Opus não resolveu à segunda tentativa, e auditar ou corrigir cálculos
-FTL/AE. Construir ecrãs a partir de um esboço aprovado: Opus 5.5. Rever a segurança: Opus 5.5 (o Fable desvia esses pedidos).
+FTL/AE. Construir ecrãs a partir de um esboço aprovado: Opus 5.6. Rever a segurança: Opus 5.6 (o Fable desvia esses pedidos).

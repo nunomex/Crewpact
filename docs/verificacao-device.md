@@ -1,5 +1,9 @@
 # Guião de verificação no device — o que construímos (2026-07-01)
 
+> **2026-12-23: começa por `docs/verificacao-iphone.md`** (tudo o que se fez de 13 a 18 de novembro, por ordem de ecrã). Este
+> guião é anterior: partes dele descrevem ecrãs que já mudaram (o ＋, o toque longo, o Editar, o "Completar"). Continua a valer
+> para a entrada, as contas, a TAP e o longo curso.
+
 Passo-a-passo para confirmar no telemóvel o que não dá para verificar no Windows. Tudo corre em
 **Expo Go** (não precisa de dev build). Marca ✅/❌ em cada linha; se ❌, diz-me o quê.
 
