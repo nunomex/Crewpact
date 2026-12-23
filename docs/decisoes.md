@@ -42,7 +42,24 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
      num cartão tracejado, "Falta a data", com o que falta; "já tens" abre o que está guardado; só o passaporte, o type rating e o instrutor se repetem.
    - **Dois erros antigos, corrigidos:** o inglês de nível 6, que não expira, contava no Perfil como documento sem data (golden em
      `test:profilecards`); e arrastar uma folha para fechar e escolher "Continuar a editar" deixava-a descida (`components/PeleSheet.js`, vale para todas).
-   - **A seguir:** Hotéis, Família, Relatórios, Disrupção, "Mudar de companhia", bloqueio, Face ID e reativar (3 esboços cada).
+   - **Os Hotéis: a A, a próxima primeiro (escolha do Nuno, 2026-12-23; `design/hoteis-3.html`), no código e por ver no iPhone.** Os 3 níveis de
+     julho (aeroporto → hotéis → ficha) passaram a **um ecrã e uma folha, com o sim dele**. Em grande, onde se dorme a seguir e daqui a quantos
+     dias; um cartão da cor do repouso por pernoita marcada, com "Ligar" e "Mapas"; sem hotel guardado, um tracejado que o pede; os outros
+     aeroportos em baixo. O que vai para onde: `data/hotelBoard.js` (golden `test:hotels`, 55); o ecrã: `screens/HoteisScreen.js`; a folha (ver,
+     escrever, juntar outro): `components/HotelSheet.js`. As estadias e o catálogo guardado não mudaram (`data/hotels.js`).
+   - **A folha a ver também abre no Início** (tocar na pernoita com hotel mostrava o formulário). Na Escala e no Detalhe continua a abrir a escrever.
+   - **Saíram** `HotelStationScreen` e `HotelDetailScreen`, e com eles a nota em letra manuscrita e a lista longa das estadias com o voo e as
+     noites (ficam as datas deste ano, ou a última).
+   - **Convenção da app, não lei:** a noite de ontem continua "agora" até ao report do dia seguinte, ou até ao meio-dia se não houver serviço.
+   - **Cinco erros antigos, corrigidos:** Milão Malpensa aparecia "Ferno (VA)" e outras cidades em inglês (os nomes em português estão em
+     `data/countries.js`, `cityName`); um nome de hotel comprido ficava cortado; procurar "Londres" ou "Milão" ao guardar um hotel não dava nada;
+     juntar um hotel num aeroporto que já tinha um substituía o antigo sem avisar (agora ficam os dois); e depois da meia-noite a pernoita passava a
+     passada com o tripulante ainda a caminho do hotel.
+   - **Verificado:** 45 suites, guardião e exportação iOS verdes. Numa página de ensaio com o ecrã verdadeiro: 11 percursos (ligar, mapas, caminho,
+     tornar o atual, editar, juntar outro, apagar e desfazer, procurar, erros, guardar o que falta, apagar o único) e medidas a 390 e 375, em
+     português e inglês, e de noite a 390 em português: nada cortado, contraste ≥ 4,5. **Não testado:** o iPhone, o teclado, a letra do sistema no
+     máximo, e a folha aberta a partir do Início.
+   - **Depois dos Hotéis:** Família, Relatórios, Disrupção, "Mudar de companhia", bloqueio, Face ID e reativar (3 esboços cada).
 
 **Verificado no ponto 4:** os 32 estados do Início, a Escala, os Números, o Perfil, o Detalhe e a Simulação desenhados com os componentes
 verdadeiros numa página de ensaio, a 375 e 390, em português e inglês, comparados com a versão anterior. Texto cortado: nenhum novo (quatro

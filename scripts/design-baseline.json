@@ -1,10 +1,10 @@
 {
  "gerado": "2026-12-23",
  "total": {
-  "tipoFora": 104,
-  "tipoMenor11": 56,
-  "espacoFora": 230,
-  "raioFora": 28,
+  "tipoFora": 83,
+  "tipoMenor11": 44,
+  "espacoFora": 210,
+  "raioFora": 26,
   "corSolta": 29,
   "ionicons": 6,
   "iconeNavSolto": 3,
@@ -38,36 +38,6 @@
    "tipoMenor11": 5,
    "espacoFora": 12,
    "raioFora": 0,
-   "corSolta": 0,
-   "ionicons": 0,
-   "iconeNavSolto": 0,
-   "amareloTexto": 0
-  },
-  "screens/HoteisScreen.js": {
-   "tipoFora": 7,
-   "tipoMenor11": 3,
-   "espacoFora": 8,
-   "raioFora": 1,
-   "corSolta": 0,
-   "ionicons": 0,
-   "iconeNavSolto": 0,
-   "amareloTexto": 0
-  },
-  "screens/HotelDetailScreen.js": {
-   "tipoFora": 5,
-   "tipoMenor11": 4,
-   "espacoFora": 6,
-   "raioFora": 0,
-   "corSolta": 0,
-   "ionicons": 0,
-   "iconeNavSolto": 0,
-   "amareloTexto": 0
-  },
-  "screens/HotelStationScreen.js": {
-   "tipoFora": 9,
-   "tipoMenor11": 5,
-   "espacoFora": 6,
-   "raioFora": 1,
    "corSolta": 0,
    "ionicons": 0,
    "iconeNavSolto": 0,

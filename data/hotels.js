@@ -93,6 +93,9 @@ export const hotelMakeCurrent = (h, idx) => {
   others[idx - 1] = bare(h);
   return { ...pick, others };
 };
+// Guardar um hotel num aeroporto que já tem um NÃO o substitui: junta-se, e o novo passa a ser o atual (até 2026-12-23, escolher à mão
+// um aeroporto já com hotel gravava por cima e o antigo perdia-se sem aviso). `fixed` = o aeroporto veio do hotel que se corrige.
+export const savesAsAnother = (hotels, station, { fixed = false, other = false } = {}) => !!((hotels || {})[String(station || '').toUpperCase()] && (other || !fixed));
 // Apagar: o atual promove o seguinte; o último limpa a estação (devolve null).
 export const hotelRemoveAt = (h, idx) => {
   if (!h) return null;

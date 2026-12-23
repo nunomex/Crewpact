@@ -84,11 +84,9 @@ import TrabalhoScreen from './screens/TrabalhoScreen';
 import FamiliaScreen      from './screens/FamiliaScreen';
 import ValidadesScreen    from './screens/ValidadesScreen';
 import HoteisScreen       from './screens/HoteisScreen';
-import HotelStationScreen from './screens/HotelStationScreen';
 import RelatoriosScreen   from './screens/RelatoriosScreen';
 import DisrupcaoScreen    from './screens/DisrupcaoScreen';
 import EstabilidadeScreen from './screens/EstabilidadeScreen';
-import HotelDetailScreen  from './screens/HotelDetailScreen';
 import TabBar             from './components/TabBar';   // a navegação: barra convencional polida (padrão "melhores apps")
 import OfflineBanner      from './components/OfflineBanner';
 import Toast              from './components/Toast';
@@ -175,8 +173,6 @@ function PerfilStack() {
       <Stack.Screen name="Familia" component={FamiliaScreen} />
       <Stack.Screen name="Validades"  component={ValidadesScreen} />
       <Stack.Screen name="Hoteis"     component={HoteisScreen} />
-      <Stack.Screen name="HotelStation" component={HotelStationScreen} />
-      <Stack.Screen name="HotelDetail" component={HotelDetailScreen} />
       <Stack.Screen name="Relatorios" component={RelatoriosScreen} />
       <Stack.Screen name="Disrupcao" component={DisrupcaoScreen} />
       <Stack.Screen name="Estabilidade" component={EstabilidadeScreen} />
@@ -241,6 +237,7 @@ export default function App() {
   const addHotelAlt = (station, h) => setHotels((prev) => { const k = String(station).toUpperCase(); return { ...prev, [k]: hotelAddAsCurrent(prev[k], h) }; });
   const makeHotelCurrent = (station, idx) => setHotels((prev) => { const k = String(station).toUpperCase(); return prev[k] ? { ...prev, [k]: hotelMakeCurrent(prev[k], idx) } : prev; });
   const removeHotelAt = (station, idx) => setHotels((prev) => { const k = String(station).toUpperCase(); const r = hotelRemoveAt(prev[k], idx); const n = { ...prev }; if (r) n[k] = r; else delete n[k]; return n; });
+  const restoreHotels = (station, reg) => setHotels((prev) => ({ ...prev, [String(station).toUpperCase()]: reg }));   // "Desfazer": o registo inteiro do aeroporto
   const removeHotel = (station) => setHotels((prev) => { const n = { ...prev }; delete n[String(station).toUpperCase()]; return n; });
   // ARQUIVO de alterações de escala (disrupção SNC/RDP): cada alteração CONFIRMADA no import
   // fica com antes→depois + carimbo de DETEÇÃO — a testemunha com memória (o eCrew reescreve
@@ -1155,7 +1152,7 @@ export default function App() {
     airlines, bases, countries, company, crewType, isPilot, cabinGapMin, splitAdminMin, crewCategory, crewContract, crewFleet, postFlightMin, postFlightSource, vacationDaysYear, vacationSource, employment, aeCovered: aeCoveredOverride, covered, crewHistory, crewAt, companyHistory, baseHistory, companyAt, aeAt, homeBaseAt, serviceStart, serviceStartExact, largada, serviceYears, base, baseObj, lifestyle, instructorRated, ae, caps, aeStatus,
     aeExtras, setAeExtras,
     aeEvents, addAeEvents, removeAeEvent,
-    hotels, saveHotel, saveHotelAt, addHotelAlt, makeHotelCurrent, removeHotelAt, removeHotel,
+    hotels, saveHotel, saveHotelAt, addHotelAlt, makeHotelCurrent, removeHotelAt, restoreHotels, removeHotel,
     rosterLog, addRosterLog, rosterUnknown, saveRosterUnknown,
     validities: lawValidities, rawValidities: validities, addValidity, updateValidity, removeValidity,
     remindersOn, toggleReminders,

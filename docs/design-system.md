@@ -249,9 +249,11 @@ Cada ecrã migrado vê-se no iPhone antes de fechar — passar de 12,5 para 13 m
 - **A REGRA DAS FOLHAS (o Nuno, 2026-11-14: "para as próximas folhas igual")** — nas folhas que sobem por cima de um ecrã (Prova,
   Hotel, Evento, Validades, Auditoria…) os dados são **campos**: rótulo pequeno (`TXT3.kind`), valor grande (20) e um fio por baixo
   (a tinta no campo onde se escreve, vermelho no que falta), como uma ficha dos Contactos — `Field` (ler) e `FieldInput`
-  (escrever) e `DateWheel` (uma data: o campo abre a roda por baixo dele, 2026-12-23), em `components/Field.js` (imagem 3417; esboços `design/hotel-form.html` F2 e `design/prova-campos.html` PA). **Os
+  (escrever) e `DateWheel` (uma data: o campo abre a roda por baixo dele, 2026-12-23) e `FieldAction` (ler e agir: o campo inteiro é o botão, com o ícone num
+  círculo à direita — o telefone liga, o mapa abre; `empty` = "Juntar o telefone", 2026-12-23), em `components/Field.js` (imagem 3417; esboços `design/hotel-form.html` F2 e `design/prova-campos.html` PA). **Os
   cartões ficam nos ecrãs** (Início, Escala, Detalhe, Números). A folha: `PeleSheet bg={CARD.day.sheet}` + `SheetHeader card`
-  ("Fechar" escrito) + a ação larga no fundo (`WideButton`); a lista desliza e o botão fica.
+  ("Fechar" escrito) + a ação larga no fundo (`WideButton`); a lista desliza e o botão fica. O título corta às duas linhas; o nome de um
+  hotel pode ir a quatro (`titleLines`), porque é ele que se procura na porta. Com o teclado, o corpo encolhe (`hooks/useKeyboardHeight.js`).
 - **Página modal (`Modal` a deslizar + `SheetHeader`)** — fluxo com vários passos, formulário longo,
   lista grande ou ecrã de partilha (formulário de serviço, importar, calendário, notificações, partilhas,
   Simulação). Ocupa o ecrã, **fecha com ✕ à direita**.

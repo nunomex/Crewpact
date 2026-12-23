@@ -31,7 +31,7 @@ código, a aba Números chama-se `Estatísticas`.
 
 ```
 INÍCIO (HomeScreen)
-  folhas: Porquê (QuestionDetailSheet) · Prova (ProvaSheet) · Auditoria do mês (AuditSheet) · Hotel da pernoita (HotelSheet)
+  folhas: Porquê (QuestionDetailSheet) · Prova (ProvaSheet) · Auditoria do mês (AuditSheet) · Hotel da pernoita (HotelSheet, abre a ver)
           · Partilhar o voo (FlightShareCard) · Notificações (NotificationsBell)
   folha: Rever a escala (RosterReview → RosterImportSheet)   pelo cartão "A escala mudou"; confirma e fica no Início (2026-12-23)
   folha: o serviço (ServiceSheet — a mesma da Escala)   tocar num dia; fecha e fica no Início (achado 3, feito)
@@ -69,7 +69,7 @@ PERFIL (SettingsScreen)
   ├ Trabalho (TrabalhoScreen) → Página do perfil (categoria, início, vínculo, férias, pós-voo, instrutor, PPY…)
   ├ Família (FamiliaScreen) — janela de confirmação · partilhar o voo
   ├ Validades (ValidadesScreen) · folha: ValiditySheet (2026-12-23)
-  ├ Hotéis (HoteisScreen) → Estação (HotelStationScreen) → Hotel (HotelDetailScreen) — a folha do hotel em cada um
+  ├ Hotéis (HoteisScreen) · folha: HotelSheet, a ver ou a escrever (2026-12-23; eram três ecrãs)
   ├ Relatórios (RelatoriosScreen) → Disrupção (DisrupcaoScreen) · Estabilidade (EstabilidadeScreen) — Nome e nº em cada um
   └ Biblioteca (InfoScreen) — a procura, as fontes oficiais
 ```

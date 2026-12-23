@@ -141,6 +141,13 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.1d** Toca no médico, muda a data e arrasta a folha para baixo: pergunta se queres descartar. "Continuar a editar" deixa a folha no sítio.
 - [ ] **7.1e** Toca na Nota: o teclado abre, o campo fica à vista e o título da folha não sai do ecrã. Depois "Apagar" → "Desfazer" repõe-o.
 - [ ] **7.1f** Num perfil de cabine, "Juntar" → "Fiz os quatro no mesmo dia" (ao fundo da lista): uma data só, e os quatro aparecem no mesmo cartão.
+- [ ] **7.1g** Perfil → Hotéis, sem nenhum guardado: o título "Hotéis", uma frase, e um cartão tracejado "Falta o hotel" do Porto a 26/12.
+- [ ] **7.1h** "Guardar o hotel": escreve um nome comprido, um telefone teu e uma nota. O teclado abre, o campo tocado fica à vista e o título não sai do
+      ecrã. Guarda: o cartão fica da cor do repouso, com o nome inteiro, "Ligar" e "Mapas". Em cima aparece "3 dias" em grande.
+- [ ] **7.1i** "Ligar" pergunta se queres ligar para o número. "Mapas" abre os Mapas. Toca no cartão → "Caminho para o aeroporto" abre as direções.
+- [ ] **7.1j** Na folha, "Juntar outro": o novo passa a ser o atual e o antigo fica em "Outro hotel". "Apagar" → "Desfazer" repõe-o.
+- [ ] **7.1k** "Juntar" (em cima, à direita) e escreve "Londres": aparecem os cinco aeroportos. Arrasta a folha para baixo a meio: pergunta se descartas.
+- [ ] **7.1l** No Início, toca na pernoita a 26/12 (ou na véspera): a folha abre a mostrar o hotel, e não o formulário.
 - [ ] **7.2** "A tua conta": cada janela abre depois de a folha fechar, sem prender o ecrã.
 - [ ] **7.3** "Mudar" → Contrato, Base e "Na easyJet desde": as páginas novas abrem, e a roda do mês funciona.
 - [ ] **7.4** **Com a app aberta**, passa o iPhone a escuro (Definições → Ecrã e brilho). A troca é imediata.

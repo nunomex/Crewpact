@@ -5,13 +5,14 @@
 //   init: { step: 'pick' }  → a lista da função; tocar num tipo passa ao formulário na mesma folha (o ‹ volta à lista)
 //   init: { form }          → o formulário (formOf = corrigir · renewFormOf = "Já renovei" · annualDraft() = "Fiz os quatro no mesmo dia")
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Keyboard, Platform, useWindowDimensions } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Keyboard, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';
 import { Field, FieldInput, DateWheel } from './Field';
 import { WideButton } from './PillButton';
 import Icon from './Icon';
+import useKeyboardHeight from '../hooks/useKeyboardHeight';
 import { CARD, TXT, TXT3, SPACE, RADIUS } from '../data/constants';
 import { t } from '../data/i18n';
 import { select, success, warning } from '../data/haptics';
@@ -62,7 +63,7 @@ export default function ValiditySheet({ visible, init, onClose, onSave, onSaveMa
   const [f, setF] = useState(null);                 // o formulário; null = a lista de "Juntar"
   const [wheel, setWheel] = useState(null);         // a roda aberta: 'date' · 'prev' · null
   const [tried, setTried] = useState(false);
-  const [kb, setKb] = useState(0);
+  const kb = useKeyboardHeight();   // com o teclado aberto a folha sobe: o corpo encolhe para o título não sair do ecrã
   const snap = useRef('null');
   const scRef = useRef(null);
   const ys = useRef({});
@@ -73,14 +74,6 @@ export default function ValiditySheet({ visible, init, onClose, onSave, onSaveMa
     if (scRef.current) scRef.current.scrollTo({ y: 0, animated: false });
   };
   useEffect(() => { if (visible) show((init && init.form) || null); }, [visible]);   // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Com o teclado aberto a folha sobe: o corpo encolhe para o título não sair do ecrã.
-  useEffect(() => {
-    const ios = Platform.OS === 'ios';
-    const a = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setKb((e.endCoordinates && e.endCoordinates.height) || 0));
-    const b = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(0));
-    return () => { a.remove(); b.remove(); };
-  }, []);
 
   const dirty = !!f && JSON.stringify(f) !== snap.current;
   const close = () => { if (dirty) { confirmDiscard(lang, onClose); return; } onClose(); };

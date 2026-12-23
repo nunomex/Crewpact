@@ -559,7 +559,9 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
     ['OPO → LIS', 'Porto → Lisboa', 'EZY1010', '+154,51 €', 'per diem', null, ['15:15', '16:00', '16:50', '17:20'], { l: 'Dentro do limite', sub: 'PSV 1 h 35 de 12 h', r: { k: 'margem', v: '10 h 25', l: 'de margem' } }]);
   // as cidades só em português quando a app as tem (data/countries.js) ou o aeroporto é português; senão, nenhuma linha
   const tfs = homeCards({ ...S.antes, hero: { ...HERO, stations: ['LIS', 'TFS'], sectors: 1 } }).cards[0];
-  eq('cidade sem nome em português (Tenerife) · sem a linha das cidades', tfs.cities, null);
+  const got = homeCards({ ...S.antes, hero: { ...HERO, stations: ['LIS', 'GOT'], sectors: 1 } }).cards[0];
+  eq('cidade sem nome em português (Gotemburgo) · sem a linha das cidades', got.cities, null);
+  eq('Tenerife Sul tem nome desde 2026-12-23', tfs.cities, 'Lisboa → Tenerife Sul');
   eq('em inglês · as cidades do catálogo', homeCards({ ...S.antes, lang: 'en', hero: { ...HERO, stations: ['OPO', 'LIS'], sectors: 1 } }).cards[0].cities, 'Porto → Lisbon');
   // sem hora de report: a linha começa na partida
   const nr = homeCards({ ...S.antes, hero: { ...HERO, report: null, psv: {} } }).cards[0];

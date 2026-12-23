@@ -24,6 +24,7 @@ export default function SheetHeader({
   dot = 'yellow',            // 'yellow' (marca) · 'red' (alerta) · null (sem ponto)
   right = null, style,
   sub = null,                // (card) uma linha por baixo do título: "até agora, 10 jan 2027" (as Validades, 2026-12-23)
+  titleLines = 2,            // (card) o nome de um hotel pode precisar de três: é ele que se procura na porta (2026-12-23)
   card = false,              // janelas da direção 3.0 (C1, 2026-11-13): sem rótulo, título grande (TXT3.month) e a tinta da folha branca
 }) {
   if (card) {
@@ -31,7 +32,7 @@ export default function SheetHeader({
       <View style={[s.head, s.headCard, style]}>
         {onBack ? <IconButton icon="back" onPress={onBack} label={backLabel} style={[s.back, { backgroundColor: CARD.auto.round }]} /> : null}
         <View style={s.titleBox}>
-          <Text style={[TXT3.month, s.titleCard]} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={2} accessibilityRole="header">{title}</Text>
+          <Text style={[TXT3.month, s.titleCard]} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={titleLines} accessibilityRole="header">{title}</Text>
           {sub ? <Text style={[TXT3.cardSub, s.subCard]} maxFontSizeMultiplier={MAX_SCALE}>{sub}</Text> : null}
         </View>
         {right}

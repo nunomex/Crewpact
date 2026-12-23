@@ -65,8 +65,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 import { textWidth } from './fontMetrics';
-import { baseCityName } from './countries';
-import { airportInfo } from './airports';
+import { cityName } from './airports';
 
 const WD = { pt: ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
 const WDS = { pt: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
@@ -335,17 +334,10 @@ export function homeCards(H = {}) {
   // extenso deixaram de se ver (só se ouvem no VoiceOver) e os códigos já não se repetem por cima da linha.
   // As cidades: em português só quando a app tem o nome (data/countries.js) ou o aeroporto é português (o catálogo já o diz em
   // português: Porto, Funchal, Ponta Delgada); senão, nenhuma linha (nunca uma cidade em inglês num ecrã em português).
-  const cityName = (code) => {
-    const k = String(code || '').trim().toUpperCase(); if (!k) return null;
-    const a = airportInfo(k);
-    if (lang === 'en') return (a && a.city) || null;
-    const pt = baseCityName(k, null, 'pt'); if (pt && pt !== k) return pt;
-    return a && a.cc === 'PT' && a.city ? a.city : null;
-  };
   const citiesOf = (d) => {
     const st = Array.isArray(d && d.stations) ? d.stations : []; if (st.length < 2) return null;
     const pick2 = st.length <= 3 ? st : [st[0], st[st.length - 1]];
-    const names = pick2.map(cityName);
+    const names = pick2.map((c) => cityName(c, lang));
     return names.every(Boolean) ? names.join(' → ') : null;
   };
   const lineOf = (d) => {

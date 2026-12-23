@@ -12,6 +12,7 @@
 //   <FieldInput label="Nome do hotel" value={name} onChangeText={setName} error={attempted && !name ? 'Falta o nome.' : null} />
 import React, { forwardRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import Icon from './Icon';
 import MonthYearWheel from './MonthYearWheel';
 import { CARD, TXT3, SPACE } from '../data/constants';
 
@@ -19,15 +20,30 @@ const W = CARD.auto;
 
 // Ler. `big` = o número da folha (34, `TXT3.unit`); `text` = um parágrafo (a regra) no lugar do valor; `children` = um valor feito
 // à mão (o dinheiro com os cêntimos mais pequenos).
-export function Field({ label, value, big = false, text, color, children, last = false }) {
+export function Field({ label, value, big = false, text, color, children, last = false, sub = null }) {
   if (value == null && !text && !children) return null;
   return (
-    <View style={[s.field, last ? s.last : null]} accessible accessibilityLabel={`${label}: ${text || value || ''}`}>
+    <View style={[s.field, last ? s.last : null]} accessible accessibilityLabel={`${label}: ${[text || value, sub].filter(Boolean).join(', ')}`}>
       <Text style={[TXT3.kind, s.label]}>{label}</Text>
       {children || (text
         ? <Text style={[TXT3.line, s.text]}>{text}</Text>
         : <Text style={[big ? TXT3.unit : s.value, { color: color || W.ink }]} allowFontScaling={!big}>{value}</Text>)}
+      {sub ? <Text style={[TXT3.cardSub, s.label]}>{sub}</Text> : null}
     </View>
+  );
+}
+
+// Ler e agir: o campo inteiro é o botão, com o ícone num círculo à direita (a imagem 3417: o telefone liga, o mapa abre). `empty` = o
+// que se lê, mais leve, quando ainda não há valor ("Juntar o telefone"); `small` = um valor que não é o principal (15).
+export function FieldAction({ label, value, empty, glyph, onPress, hint, small = false }) {
+  return (
+    <TouchableOpacity style={[s.field, s.actRow]} onPress={onPress} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`${label}: ${value || empty}`} accessibilityHint={hint}>
+      <View style={s.dateMain}>
+        <Text style={[TXT3.kind, s.label]} maxFontSizeMultiplier={1.3}>{label}</Text>
+        <Text style={[value && !small ? s.value : TXT3.line, { color: value ? W.ink : W.tabSub }]} maxFontSizeMultiplier={1.3}>{value || empty}</Text>
+      </View>
+      <View style={s.actIc}><Icon name={glyph} size={17} color={W.ink} /></View>
+    </TouchableOpacity>
   );
 }
 
@@ -90,4 +106,6 @@ const s = StyleSheet.create({
   dateRow: { flexDirection: 'row', alignItems: 'flex-end', gap: SPACE.sm },
   dateMain: { flex: 1, gap: SPACE.xxs },
   dateErr: { paddingTop: SPACE.xs },
+  actRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
+  actIc: { width: 44, height: 44, borderRadius: 999, backgroundColor: W.round, alignItems: 'center', justifyContent: 'center' },
 });

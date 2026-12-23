@@ -1251,7 +1251,7 @@ export default function HomeScreen({ navigation }) {
       </Animated.View>
 
       {/* Hotel da pernoita — registar/editar (estação derivada da escala). */}
-      <HotelSheet visible={hotelOpen} onClose={() => setHotelOpen(false)} station={closeNsStation || nsHotelStation} />
+      <HotelSheet view visible={hotelOpen} onClose={() => setHotelOpen(false)} station={closeNsStation || nsHotelStation} />
 
       {/* Folha "porquê" — abre dos avisos e dos cartões. */}
       <QuestionDetailSheet item={detailItem} lang={lang}

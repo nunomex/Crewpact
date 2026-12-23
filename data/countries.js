@@ -10,13 +10,30 @@ const NAMES = {
 
 // Cidades das bases em português (2026-11-03): a tabela `bases` guarda o nome em inglês ("Lisbon",
 // "Milan Malpensa"). Chave = código IATA da base. Fora do mapa → o nome da tabela.
-const CITY_PT = {
+export const CITY_PT = {
   LIS: 'Lisboa', OPO: 'Porto', FAO: 'Faro',
   AGP: 'Málaga', PMI: 'Palma de Maiorca', ALC: 'Alicante', BCN: 'Barcelona',
   GVA: 'Genebra', BSL: 'Basileia', BER: 'Berlim', AMS: 'Amesterdão', RAK: 'Marraquexe',
   MXP: 'Milão Malpensa', LIN: 'Milão Linate', NAP: 'Nápoles', FCO: 'Roma Fiumicino',
   BOD: 'Bordéus', LYS: 'Lyon', NTE: 'Nantes', NCE: 'Nice', CDG: 'Paris CDG', ORY: 'Paris Orly',
   EDI: 'Edimburgo', LGW: 'Londres Gatwick', LTN: 'Londres Luton', SEN: 'Londres Southend',
+  // Os destinos onde se dorme (2026-12-23): o catálogo dos aeroportos escreve a freguesia, em inglês ("Ferno (VA)" é Milão Malpensa).
+  LHR: 'Londres Heathrow', STN: 'Londres Stansted', MAN: 'Manchester', BHX: 'Birmingham', BRS: 'Bristol', LPL: 'Liverpool', NCL: 'Newcastle',
+  GLA: 'Glasgow', BFS: 'Belfast', DUB: 'Dublin', MAD: 'Madrid', SVQ: 'Sevilha', BIO: 'Bilbau', VLC: 'Valência', IBZ: 'Ibiza', MAH: 'Menorca',
+  TFS: 'Tenerife Sul', TFN: 'Tenerife Norte', LPA: 'Grã-Canária', ACE: 'Lanzarote', FUE: 'Fuerteventura', SCQ: 'Santiago de Compostela', OVD: 'Astúrias',
+  VCE: 'Veneza', BGY: 'Bérgamo', TRN: 'Turim', VRN: 'Verona', PSA: 'Pisa', BLQ: 'Bolonha', FLR: 'Florença', PMO: 'Palermo', BRI: 'Bari', BDS: 'Brindisi',
+  CTA: 'Catânia', CAG: 'Cagliari', OLB: 'Ólbia', TLS: 'Toulouse', LIL: 'Lille', MRS: 'Marselha', MPL: 'Montpellier', SXB: 'Estrasburgo', BVA: 'Paris Beauvais',
+  ZRH: 'Zurique', MUC: 'Munique', HAM: 'Hamburgo', DUS: 'Düsseldorf', CGN: 'Colónia', STR: 'Estugarda', VIE: 'Viena', LUX: 'Luxemburgo', BRU: 'Bruxelas',
+  CPH: 'Copenhaga', ARN: 'Estocolmo', OSL: 'Oslo', KEF: 'Reiquiavique', PRG: 'Praga', BUD: 'Budapeste', KRK: 'Cracóvia', WAW: 'Varsóvia', ATH: 'Atenas',
+  AGA: 'Agadir', CMN: 'Casablanca', SID: 'Sal', BVC: 'Boa Vista', RAI: 'Praia', PXO: 'Porto Santo', TER: 'Terceira', SMA: 'Santa Maria',
+};
+// Em inglês, só onde o catálogo não diz o nome por que a cidade é conhecida.
+export const CITY_EN = {
+  BSL: 'Basel', MXP: 'Milan Malpensa', LIN: 'Milan Linate', NAP: 'Naples', FCO: 'Rome Fiumicino', CDG: 'Paris CDG', ORY: 'Paris Orly', LYS: 'Lyon',
+  LGW: 'London Gatwick', LTN: 'London Luton', SEN: 'London Southend', LHR: 'London Heathrow', STN: 'London Stansted', NCL: 'Newcastle', MAH: 'Menorca',
+  TFS: 'Tenerife South', TFN: 'Tenerife North', LPA: 'Gran Canaria', ACE: 'Lanzarote', FUE: 'Fuerteventura', OVD: 'Asturias', VCE: 'Venice', BGY: 'Bergamo',
+  TRN: 'Turin', VRN: 'Verona', FLR: 'Florence', TLS: 'Toulouse', LIL: 'Lille', MRS: 'Marseille', MPL: 'Montpellier', BVA: 'Paris Beauvais', CGN: 'Cologne',
+  BRU: 'Brussels', KRK: 'Krakow', ATH: 'Athens', SID: 'Sal', BVC: 'Boa Vista', PXO: 'Porto Santo', TER: 'Terceira', SMA: 'Santa Maria',
 };
 
 // Nome da cidade de uma base, localizado. `city` = o nome da tabela (inglês), usado em EN e como recurso.
