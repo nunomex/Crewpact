@@ -92,7 +92,8 @@ eq('uma definição que não se conhece: a casa dela', at('PerfilPagina', null, 
 eq('a linha de cada página', [M.subs.docs(9, 'pt'), M.subs.docs(1, 'pt'), M.subs.docs(0, 'pt')], ['9 documentos', '1 documento', 'nenhum documento']);
 eq('hotéis', [M.subs.hotels(4, 'pt'), M.subs.hotels(1, 'pt'), M.subs.hotels(0, 'en')], ['4 guardados', '1 guardado', 'none saved']);
 eq('links', [M.subs.links(2, 'pt'), M.subs.links(1, 'pt'), M.subs.links(0, 'pt')], ['2 links ativos', '1 link ativo', 'nenhum link ativo']);
-eq('a prova: quantos estão confirmados', [M.subs.proof(2, 1, 'pt'), M.subs.proof(2, 0, 'pt'), M.subs.proof(0, 0, 'pt'), M.subs.proof(3, 2, 'en')], ['1 de 2 confirmado', '2 por confirmar', 'nada este mês', '2 of 3 confirmed']);
+eq('a prova: quantos estão confirmados', [M.subs.proof(2, 1, 'pt'), M.subs.proof(2, 0, 'pt'), M.subs.proof(0, 0, 'pt'), M.subs.proof(3, 2, 'en')], ['1 de 2 confirmado', '2 por confirmar', 'nada este mês', '2 of 3 confirmed']);   // a Estabilidade
+eq('as mudanças da escala: no menu, o nome curto', [at('Disrupcao', { press }).page.title, at('Disrupcao', { press }, 'en').page.title], ['Mudanças', 'Changes']);
 eq('a prova: mais do que um confirmado', M.subs.proof(3, 2, 'pt'), '2 de 3 confirmados');
 
 // ═══ 6 · O MOVIMENTO ═══

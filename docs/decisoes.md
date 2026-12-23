@@ -93,7 +93,7 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
      Não há barra: há peças soltas por cima da página. Nas quatro abas, a cápsula com as abas e o círculo de tinta do Simular. Ao entrar numa página, a cápsula
      encolhe até ser um círculo (tocar volta à aba) e abre-se a da página, com o ícone, o nome e uma linha; o círculo passa a ser a ação dali, com o nome escrito.
      - **A ação em cada sítio** (a pergunta dele: "vão estar pela app toda, certo?" — sim): Início, Escala, Números e Perfil = **Simular** · Validades e
-       Hotéis = **Juntar** · Família = **Enviar** (sem voo para enviar, Simular) · Disrupção e Estabilidade = **Prova** (sem nada no mês, Simular) · Biblioteca =
+       Hotéis = **Juntar** · Família = **Enviar** (sem voo para enviar, Simular) · Mudanças da escala = **Prova** (abre o caso à espera; sem nenhum, Simular) · Estabilidade = **Prova** · Biblioteca =
        **Procurar** · Relatórios = **PDF** (sem serviços feitos, Simular) · "O teu trabalho" e as definições = **Simular**. O "Guardar" das
        definições fica escrito na página, porque grava logo.
      - **A regra para este utilizador** (a minha opinião, dita ao Nuno): o círculo nunca faz nada de definitivo ao primeiro toque; abre uma folha ou põe o
@@ -132,7 +132,31 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        cortado, contraste ≥ 4,5. **Não testado:** o iPhone, a partilha verdadeira, o VoiceOver, a letra do sistema no máximo, e o CSV aberto num Excel em
        português (usa vírgulas; o Excel de cá pode esperar ponto e vírgula).
      - O aspeto do PDF e a marca da hora corrigida (ponto 7 da sessão Fable) continuam por desenhar.
-   - **A seguir:** Disrupção, "Mudar de companhia", bloqueio, Face ID e reativar (3 esboços cada).
+   - **A DISRUPÇÃO: a A, "um botão de cada vez" (escolha do Nuno, 2026-12-23; `design/mudancas-3.html`), no código. POR VER NO IPHONE.** A página
+     chama-se "Mudanças da escala" (no menu, "Mudanças"). O topo diz quanto há por reclamar; o caso mais recente está aberto a laranja (o que mudou, quanto vale até, o
+     passo a seguir) e os outros numa linha. Confirmar abre a folha do caso com duas perguntas de sim ou não; dois "não" dão a prova (um PDF por caso);
+     com a prova feita, o cartão diz onde se entrega e tem "Pôr X € no mês"; um "sim" tira o caso da lista e diz a cláusula. Tudo com "Desfazer".
+     - **Onde está:** `data/changesBoard.js` (o que se diz; golden `test:changes`, 86, a 49.ª suite) · `components/ClaimSheet.js` ·
+       `screens/DisrupcaoScreen.js`. As respostas ficam no telemóvel (`cp_claims_<uid>`); se a mudança voltar a mudar, a resposta deixa de contar.
+     - **Os erros, corrigidos com o golden primeiro:** o que já está no mês, ou não se aplica, deixou de contar como por reclamar (aqui, nos Relatórios, no
+       Início e nos Números); as respostas já não se perdem ao sair; e **a prova de um SNC já não fala do RDF**: esse formulário só existe na Cl. 67.ª, n.º 7,
+       da cabine (RDP). Nem a Cl. 66.ª nem os acordos dos pilotos (Art. 63.º e 65.º) dizem por onde se pede um SNC, e a app di-lo assim.
+     - **Convenção da app, não da lei:** a laranja só ficam os casos do mês corrente, do anterior e do mês de onde se veio; os mais antigos em linhas sem cor.
+     - **Verificado:** 49 suites, guardião e exportação iOS verdes. No computador, com casos inventados: confirmar → prova → pôr no mês → desfazer; não se
+       aplica → desfazer; o caso incerto; a falha ao fazer o PDF; piloto; sem nada; 390 e 375, português e inglês, dia e noite: nada cortado, contraste ≥ 4,5.
+       **Não testado:** o iPhone, a partilha verdadeira, o VoiceOver e a letra do sistema no máximo.
+     - A Estabilidade (só TAP) fica como está: é para a vez da TAP.
+   - **O PERFIL: a A, "tudo em lista" (escolha do Nuno, 2026-12-23; `design/perfil-7.html`); com os cartões da 1, "grupos pequenos"
+     (`design/perfil-8.html`, escolha do Nuno no mesmo dia; as outras: 2 = dois números em cima; 3 = sem cartões). Por construir.** O Nuno achou os cartões da A grandes, e são: 368 pontos o maior. O problema: três estilos na mesma página, a mesma coisa dita várias
+     vezes (a base três, a categoria três, a companhia quatro) e os sítios mais usados ao fundo. A = tudo em lista, os seis sítios à vista já com a
+     resposta (recomendada); B = um cartão azul com quem és e os sítios em mosaicos; C = três separadores. Nas três: o topo numa linha, "Mudanças da
+     escala" com entrada própria, e o laranja só com alguma coisa para tratar. Na A e na C a linha da carreira com o avião sai; na B fica, dentro do cartão.
+   - **A opinião sobre o desenho (pedida pelo Nuno, 2026-12-23):** está bonito e é uma só app; afinar, por esta ordem: o Perfil (em curso, acima), os
+     dois topos grandes (duas linhas na Escala e nos Números, uma nas páginas) e a letra miúda dos Números (a explicação dos Extras devia
+     estar na Prova). Os dois últimos por decidir.
+     - **Dois erros corrigidos:** "1 paragem noturna" e "1 dia de folga" no singular (`screens/StatsScreen.js`); e o Perfil passou a contar todos os documentos
+       guardados, como as Validades (`data/profileCards.js` · `saved`, golden `test:profilecards`).
+   - **A seguir:** o Perfil (construir a escolhida), "Mudar de companhia", bloqueio, Face ID e reativar (3 esboços cada).
 
 **Verificado no ponto 4:** os 32 estados do Início, a Escala, os Números, o Perfil, o Detalhe e a Simulação desenhados com os componentes
 verdadeiros numa página de ensaio, a 375 e 390, em português e inglês, comparados com a versão anterior. Texto cortado: nenhum novo (quatro

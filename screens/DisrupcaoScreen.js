@@ -1,251 +1,256 @@
-// DISRUPÇÃO DE ESCALA — revisão de candidatos (mockup design/disrupcao.html frame ②).
-// A app DETETA (arquivo + motor puro data/disruption.js); TU confirmas o que ela não pode
-// saber (assistência, códigos LATE/NSO/… na escala) — o visto amarelo é uma DECLARAÇÃO.
-// Só os confirmados entram no PDF-prova (para anexar ao formulário RDF do crew portal).
-// "Candidato" e "até X €" de propósito: a aprovação do pagamento é da empresa (Cl. 67.ª/7).
-import React, { useContext, useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, Keyboard } from 'react-native';
+// CrewPact · MUDANÇAS DA ESCALA (a Disrupção; a opção A de design/mudancas-3.html, escolhida pelo Nuno a 2026-12-23): um botão de cada vez.
+// A app viu a escala mudar em cima da hora; o acordo paga (SNC: Cl. 66.ª da cabine, Art. 65.º dos pilotos · RDP: Cl. 67.ª, só cabine).
+//   em cima   — quanto falta reclamar, sem o que já está no mês nem o que não se aplica
+//   a laranja — o caso mais recente aberto, com o passo a seguir; os outros por confirmar numa linha
+//   "Confirmar" abre a folha do caso: duas perguntas no lugar da frase da lei → a prova em PDF → onde se entrega → pô-lo no mês
+//   em baixo  — os mais antigos, os que já estão no mês e os que não se aplicam (tudo se abre e se desfaz)
+// O que se decide está em data/changesBoard.js (golden test:changes); os casos, em data/disruption.js. Referências: as imagens 3409, 3435,
+// 3432 e 3417 do Nuno e as do Mobbin citadas no esboço.
+import React, { useContext, useEffect, useMemo, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Keyboard, AppState, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '../data/secureStorage';
-import { GUTTER, PELE, PELE_FONT, BRAND, MONEY, TXT3, SPACE } from '../data/constants';
-import PeleHeader from '../components/PeleHeader';
-import PeleSide from '../components/PeleSide';
-import RecordIdentitySheet from '../components/RecordIdentitySheet';
-import Icon from '../components/Icon';
-import useTabBarSpace from '../hooks/useTabBarSpace';
-import useMenuPage from '../hooks/useMenuPage';
-import { subs } from '../data/menuDock';
+import { AppContext } from '../data/appContext';
+import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
 import { t } from '../data/i18n';
 import { select, success } from '../data/haptics';
-import { AppContext } from '../data/appContext';
-import { disruptionsByDuty, disruptionDelta, disruptionHtml, declarationFor } from '../data/disruption';
+import Icon from '../components/Icon';
+import IconButton from '../components/IconButton';
+import ClaimSheet, { ChangeRow } from '../components/ClaimSheet';
+import RecordIdentitySheet from '../components/RecordIdentitySheet';
+import { HomeTop } from '../components/HomeCards';
+import useTabBarSpace from '../hooks/useTabBarSpace';
+import useMenuPage from '../hooks/useMenuPage';
+import { topGiant } from '../data/homeCards';
+import { disruptionsByDuty, disruptionDelta, disruptionHtml } from '../data/disruption';
+import { changesBoard, claimSheet, claimKey, answer, mark, euros } from '../data/changesBoard';
 import { printToPdfAndShare } from '../data/pdf';
 import { warmFontsCss, fontsCssNow } from '../data/pdfFonts';
 
-const MONS = {
-  pt: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
-  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-};
+const C = CARD.auto;
+const MAX = 1.3;
 const MON3 = { pt: ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'], en: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] };
-const WD3 = { pt: ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'], en: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] };
-const fmtEur = (n, lang) => { const [i, d] = Number(n || 0).toFixed(2).split('.'); const g = i.replace(/\B(?=(\d{3})+(?!\d))/g, lang === 'en' ? ',' : ' '); return lang === 'en' ? `€${g}.${d}` : `${g},${d} €`; };
 
 export default function DisrupcaoScreen({ navigation, route }) {
-  const { lang, rosterLog, duties, isPilot, aeAt, crewAt, crewCategory, user, company, notify, aeEvents, addAeEvents } = useContext(AppContext);
+  const { lang, rosterLog, duties, isPilot, aeAt, crewAt, crewCategory, user, company, notify, aeEvents, addAeEvents, removeAeEvent, claims, setClaims } = useContext(AppContext);
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const lg = lang === 'en' ? 'en' : 'pt';
-  const locale = lang === 'en' ? 'en-GB' : 'pt-PT';
+  const who = company?.name || 'easyJet';
+  const { width: winW } = useWindowDimensions();
   const tabSpace = useTabBarSpace();
-  React.useEffect(() => { warmFontsCss(); }, []);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const sub = AppState.addEventListener('change', (a) => { if (a === 'active') setNow(new Date()); }); return () => sub.remove(); }, []);
+  useEffect(() => { warmFontsCss(); }, []);
 
-  // Período (mês, ‹ › até ao atual) — a disrupção reclama-se perto do mês em causa.
-  const now = new Date();
-  // `ym` = o mês do serviço de onde se veio (o aviso do RDP no Início, a SNC no dia da Escala); sem ele, o mês corrente.
-  const fromYm = /^\d{4}-\d{2}$/.test(String(route?.params?.ym || '')) ? route.params.ym : null;
-  const [pDate, setPDate] = useState(fromYm ? new Date(+fromYm.slice(0, 4), +fromYm.slice(5, 7) - 1, 1) : new Date(now.getFullYear(), now.getMonth(), 1));
-  const ymOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  const ym = ymOf(pDate);
-  const atNow = ym >= ymOf(now);
-  const monthLabel = `${MONS[lg][pDate.getMonth()]} ${pDate.getFullYear()}`;
-
-  // Candidatos do mês (motor puro sobre o arquivo) + valores crew-aware do AE (Anexo I).
-  // Um SNC e um RDP por serviço: o plano contra o serviço final (Art. 63.º/4 · Cl. 66.ª/3 · Cl. 67.ª/1; auditoria A-024, bloco 5).
-  const all = useMemo(() => disruptionsByDuty(rosterLog, { isPilot, duties }), [rosterLog, isPilot, duties]);
-  const cands = useMemo(() => all.filter((c) => String(c.dutyDate).slice(0, 7) === ym), [all, ym]);
-  const archivedMonth = useMemo(() => (rosterLog || []).filter((e) => String(e.dutyDate).slice(0, 7) === ym).length, [rosterLog, ym]);
-  // Valores do Anexo I já MODELADOS no AE (effective-dated): snc(ym) · rdp(cat, ym) =
-  // max(setor nominal, piso 18/23) — a mesma fonte dos extras (golden test:ae).
-  // O acordo e a categoria DESSE mês (linha do tempo do contrato, 2026-11-03).
-  const ae = aeAt(ym);
-  const catYm = crewAt(ym).category || crewCategory;
-  const valueOf = (c) => {
-    if (c.type === 'snc') return { eur: ae && ae.snc ? ae.snc(ym) : (ae && ae.SNC_EUR) || null, label: null };
-    const eur = ae && ae.rdp ? ae.rdp(catYm, ym) : null;
-    return { eur, label: l('1 setor nominal ou o mínimo do Anexo I — o maior', '1 nominal sector or the Annex I floor — whichever is higher') };
+  // O mês do serviço de onde se veio (o aviso do RDP no Início, a SNC no dia da Escala, os Relatórios): o caso dele abre primeiro.
+  const from = /^\d{4}-\d{2}$/.test(String(route?.params?.ym || '')) ? route.params.ym : null;
+  // Um SNC e um RDP por serviço: o plano contra o serviço final (auditoria A-024). Cada caso pelo acordo e pela categoria DO SEU mês; os
+  // valores do Anexo I já estão modelados no AE: snc(ym) · rdp(cat, ym) = 1 setor nominal ou o mínimo, o maior (golden test:ae).
+  const cands = useMemo(() => disruptionsByDuty(rosterLog, { isPilot, duties }), [rosterLog, isPilot, duties]);
+  const eurOf = (c) => {
+    const ym = String(c.dutyDate).slice(0, 7), ae = aeAt(ym);
+    if (!ae) return null;
+    if (c.type === 'snc') return (ae.snc ? ae.snc(ym) : ae.SNC_EUR) || null;
+    return ae.rdp ? ae.rdp(crewAt(ym).category || crewCategory, ym) : null;
   };
-  const totalEur = cands.reduce((a, c) => a + (c.uncertain ? 0 : (valueOf(c).eur || 0)), 0);   // o candidato incerto não é dinheiro certo (2.ª revisão, achado 10)
+  const pays = (c) => { const ae = aeAt(String(c.dutyDate).slice(0, 7)); return !!(ae && (c.type === 'snc' ? ae.SNC_EUR != null : ae.rdp)); };
+  const b = useMemo(() => changesBoard({ cands, claims, events: aeEvents, eurOf, pays, isPilot, now, from, lang: lg, who }),
+    [cands, claims, aeEvents, isPilot, now, from, lg, who, aeAt, crewAt, crewCategory]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Declarações (o visto amarelo): default DESLIGADO — declarar é um ato teu, não da app.
-  const [declared, setDeclared] = useState({});
-  const toggle = (id) => { select(); setDeclared((d) => ({ ...d, [id]: !d[id] })); };
-  const confirmed = cands.filter((c) => declared[c.id]);
-
-  // Identidade (a mesma do 245 — cp_record) + geração do PDF-prova.
+  // A folha de um caso, e a do nome e do número (a mesma do Registo: `cp_record_<uid>`), que faz o PDF.
+  const [caseKey, setCaseKey] = useState(null);
+  const [caseOpen, setCaseOpen] = useState(false);
+  const cur = cands.find((c) => claimKey(c) === caseKey) || null;
+  const sheet = cur ? claimSheet(cur, { claims, events: aeEvents, eurOf, lang: lg, who, now }) : null;
   const [recOpen, setRecOpen] = useState(false);
   const [recForm, setRecForm] = useState({ name: '', crewId: '' });
-  React.useEffect(() => {
+  useEffect(() => {
     if (!user?.id) return;
     AsyncStorage.getItem(`cp_record_${user.id}`).then((v) => { if (v) { try { setRecForm(JSON.parse(v)); } catch { /* corrompido */ } } }).catch(() => {});
   }, [user?.id]);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);   // o escudo: o toque que fecha a partilha não aterra nos cartões (ver RelatoriosScreen)
 
-  // O círculo do menu é a "Prova": abre a folha do nome e do número. Sem nada confirmado, diz o que falta; sem candidatos, é o Simular.
-  useMenuPage({
-    sub: subs.proof(cands.length, confirmed.length, lang),
-    press: cands.length ? () => {
-      if (busy) return;
-      if (!confirmed.length) { notify && notify(l('Falta confirmares', 'Nothing confirmed yet'), l('Marca o que se aplica a ti; só isso entra na prova.', 'Tick what applies to you; only that goes in the evidence.'), 'alert'); return; }
-      select(); setRecOpen(true);
-    } : null,
-  });
+  const openCase = (key) => { if (busy) return; select(); setNow(new Date()); setCaseKey(key); setCaseOpen(true); };
+  const openProof = (key) => { if (busy) return; select(); setCaseKey(key); setRecOpen(true); };
+  // O círculo do menu é a "Prova": abre o caso que está à espera. Sem nenhum, é o Simular.
+  useMenuPage({ sub: b.sub, press: b.next ? () => openCase(b.next) : null });
 
-  const fmtDay = (iso) => { const d = new Date(`${iso}T12:00:00`); return isNaN(d) ? iso : `${WD3[lg][d.getDay()]} ${d.getDate()} ${MON3[lg][d.getMonth()]}`; };
-  const fmtDet = (s) => String(s || '').replace('T', ', ');
+  const undo = (f) => ({ label: l('Desfazer', 'Undo'), onPress: () => { success(); f(); } });
+  const unlog = (key) => {
+    const e = b.logged.find((r) => r.key === key), ev = e && (aeEvents || []).find((x) => x.id === e.id);
+    if (!ev) return;
+    removeAeEvent(ev.id);
+    notify && notify(l('Tirado do mês', 'Taken off the month'), e.title, 'del', undo(() => addAeEvents([ev])));
+  };
+  const act = (what) => {
+    if (!cur) return;
+    const key = caseKey, before = (claims || {})[key], title = sheet.title;
+    setCaseOpen(false);
+    if (what === 'proof') { setTimeout(() => setRecOpen(true), 350); return; }   // uma folha de cada vez: a 2.ª sobe depois de a 1.ª descer
+    success();
+    if (what === 'unlog') { unlog(key); return; }
+    setClaims((all) => mark(all, cur, { out: true }));
+    notify && notify(l('Fora da lista', 'Off the list'), title, 'del', undo(() => setClaims((all) => ({ ...all, [key]: before }))));
+  };
+  const log = (r) => {
+    if (busy) return;
+    const [type, date] = r.key.split('|'), id = `clm-${type}-${date}`;
+    success();
+    addAeEvents([{ id, date, type }]);
+    notify && notify(l('Já conta no mês', 'Now in the month'), r.title, 'ok', undo(() => removeAeEvent(id)));
+  };
 
   const generate = () => {
-    if (!confirmed.length) return;
+    const c = cur;
+    if (!c) return;
     if (user?.id) AsyncStorage.setItem(`cp_record_${user.id}`, JSON.stringify(recForm)).catch(() => {});
-    // Modal→partilha: teclado e folha fecham ANTES do print (lição do 245 — iOS trava).
+    // O teclado e a folha têm de fechar ANTES de o print/share apresentar (o iOS trava com transições sobrepostas — 2026-07-10).
     Keyboard.dismiss();
     setRecOpen(false);
     setBusy(true);
     setTimeout(async () => {
       try {
-        const events = confirmed.map((c) => {
-          const v = valueOf(c);
-          return {
-            dutyDate: c.dutyDate, route: c.route || null, type: c.type, clause: c.clause,
-            beforeLine: l(`report ${c.before.report || '—'} · fim do serviço ${c.before.end || '—'}+30`, `report ${c.before.report || '—'} · end of duty ${c.before.end || '—'}+30`),
-            afterLine: disruptionDelta(c, lang),
-            detectedAt: fmtDet(c.detectedAt),
-            lawLine: c.type === 'rdp'
-              ? (c.uncertain
-                ? l('AE easyJet×SNPVAC (BTE 8/2024), Cl. 67.ª: alteração ≥119 min — INCERTO: a app não viu a alteração no dia da operação, ou o fim real ficou abaixo dos 119 min · Anexo I/11', 'easyJet×SNPVAC CLA (BTE 8/2024), Cl. 67: change ≥119 min — UNCERTAIN: the app did not see the change on the day of operation, or the real end was under 119 min · Annex I/11')
-                : l('AE easyJet×SNPVAC (BTE 8/2024), Cl. 67.ª: alteração ≥119 min no dia da operação · Anexo I/11', 'easyJet×SNPVAC CLA (BTE 8/2024), Cl. 67: change ≥119 min on the day of operation · Annex I/11'))
-              : isPilot
-                ? (String(c.dutyDate || '') >= '2026-06-26'
-                  ? l('AE easyJet×SPAC (BTE 29/2026), Art. 65.º: SNC nas 48h (início −2h / fim +2h) · Anexo I/11', 'easyJet×SPAC CLA (BTE 29/2026), Art. 65: SNC within 48h (start −2h / end +2h) · Annex I/11')
-                  : l('AE easyJet×SPAC (BTE 40/2023), Art. 63.º: SNC nas 48h (início −2h / fim +2h) · Anexo I/12', 'easyJet×SPAC CLA (BTE 40/2023), Art. 63: SNC within 48h (start −2h / end +2h) · Annex I/12'))
-                : l('AE easyJet×SNPVAC (BTE 8/2024), Cl. 66.ª: SNC nas 48h (início −2h / fim +2h) · Anexo I/10', 'easyJet×SNPVAC CLA (BTE 8/2024), Cl. 66: SNC within 48h (start −2h / end +2h) · Annex I/10'),
-            valueLabel: v.eur != null ? `${fmtEur(v.eur, lang)}${v.label ? ` (${v.label})` : ''}` : l('ver Anexo I do AE', 'see CLA Annex I'),
-            declared: true,
-          };
-        });
-        const header = {
-          name: recForm.name, crewId: recForm.crewId, operator: company?.name || '',
-          generatedAt: new Date().toLocaleString(locale),
-          ghost: `${MON3[lg][pDate.getMonth()]} ’${String(pDate.getFullYear()).slice(2)}`,
-        };
-        await printToPdfAndShare(disruptionHtml({ header, events }, lang, fontsCssNow()), 'CrewPact · Disrupção');
+        await printToPdfAndShare(disruptionHtml({ header: header(c), events: [evidence(c)] }, lang, fontsCssNow()), `CrewPact · ${c.type.toUpperCase()} ${c.dutyDate}`);
+        const at = new Date();
+        setNow(at);
+        setClaims((all) => mark(all, c, { doneAt: `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}` }));
         success();
-        notify && notify(l('Prova gerada', 'Evidence generated'));
-        // O € nasce de REGISTO: os tipos snc/rdp JÁ existem no sistema de eventos do AE
-        // (entram no mês como os DDO/WFLY). Sugere-se — registo deliberado, nunca automático.
-        const toLog = confirmed.filter((c) => !c.uncertain && !(aeEvents || []).some((e) => e && e.date === c.dutyDate && e.type === c.type));   // o incerto não se regista como dinheiro
-        if (toLog.length && addAeEvents) {
-          setTimeout(() => {
-            Alert.alert(
-              l('Registar no mês?', 'Log in the month?'),
-              l(`${toLog.length} evento(s) de disrupção podem entrar no € do mês (como os DDO/WFLY). A empresa ainda tem de aprovar o pagamento.`, `${toLog.length} disruption event(s) can join the month’s € (like DDO/WFLY). The company still has to approve the payment.`),
-              [
-                { text: l('Agora não', 'Not now'), style: 'cancel' },
-                { text: l('Registar', 'Log'), onPress: () => { addAeEvents(toLog.map((c) => ({ date: c.dutyDate, type: c.type }))); success(); } },
-              ],
-            );
-          }, 600);
-        }
-      } catch { Alert.alert(l('Disrupção', 'Disruption'), t('duties.recErr', lang)); }
-      setTimeout(() => setBusy(false), 600);   // engole o toque-fantasma da dispensa (Android)
+        notify && notify(l('Prova feita', 'Proof made'));
+      } catch { Alert.alert(TITLE, t('duties.recErr', lang)); }
+      setTimeout(() => setBusy(false), 600);   // engole o toque-fantasma da dispensa da partilha
     }, 450);
   };
+  const header = (c) => ({
+    name: recForm.name, crewId: recForm.crewId, operator: company?.name || '', generatedAt: new Date().toLocaleString(lang === 'en' ? 'en-GB' : 'pt-PT'),
+    ghost: `${MON3[lg][+c.dutyDate.slice(5, 7) - 1]} ’${c.dutyDate.slice(2, 4)}`,
+  });
+  const evidence = (c) => {
+    const eur = eurOf(c), nominal = c.type === 'rdp' ? l(' (1 setor nominal ou o mínimo do Anexo I — o maior)', ' (1 nominal sector or the Annex I floor — whichever is higher)') : '';
+    return {
+      dutyDate: c.dutyDate, route: c.route || null, type: c.type, clause: c.clause, declared: true,
+      beforeLine: l(`report ${c.before.report || '—'} · fim do serviço ${c.before.end || '—'}+30`, `report ${c.before.report || '—'} · end of duty ${c.before.end || '—'}+30`),
+      afterLine: disruptionDelta(c, lang), detectedAt: String(c.detectedAt || '').replace('T', ', '),
+      valueLabel: eur != null ? `${euros(eur, lg)}${nominal}` : l('ver Anexo I do AE', 'see CLA Annex I'),
+      lawLine: c.type === 'rdp'
+        ? (c.uncertain
+          ? l('AE easyJet×SNPVAC (BTE 8/2024), Cl. 67.ª: alteração ≥119 min — INCERTO: a app não viu a alteração no dia da operação, ou o fim real ficou abaixo dos 119 min · Anexo I/11', 'easyJet×SNPVAC CLA (BTE 8/2024), Cl. 67: change ≥119 min — UNCERTAIN: the app did not see the change on the day of operation, or the actual end was below 119 min · Annex I/11')
+          : l('AE easyJet×SNPVAC (BTE 8/2024), Cl. 67.ª: alteração ≥119 min no dia da operação · Anexo I/11', 'easyJet×SNPVAC CLA (BTE 8/2024), Cl. 67: change ≥119 min on the day of operation · Annex I/11'))
+        : isPilot
+          ? (String(c.dutyDate || '') >= '2026-06-26'
+            ? l('AE easyJet×SPAC (BTE 29/2026), Art. 65.º: SNC nas 48h (início −2h / fim +2h) · Anexo I/11', 'easyJet×SPAC CLA (BTE 29/2026), Art. 65: SNC within 48h (start −2h / end +2h) · Annex I/11')
+            : l('AE easyJet×SPAC (BTE 40/2023), Art. 63.º: SNC nas 48h (início −2h / fim +2h) · Anexo I/12', 'easyJet×SPAC CLA (BTE 40/2023), Art. 63: SNC within 48h (start −2h / end +2h) · Annex I/12'))
+          : l('AE easyJet×SNPVAC (BTE 8/2024), Cl. 66.ª: SNC nas 48h (início −2h / fim +2h) · Anexo I/10', 'easyJet×SNPVAC CLA (BTE 8/2024), Cl. 66: SNC within 48h (start −2h / end +2h) · Annex I/10'),
+    };
+  };
+
+  const TITLE = l('Mudanças da escala', 'Roster changes');
+  const badge = <View style={s.mark}><Text style={[TXT3.badge, { color: CARD.onCard }]} allowFontScaling={false}>!</Text></View>;
+  const names = (r, ink, sub) => (
+    <View style={s.names}>
+      <Text style={[TXT3.slimTitle, { color: ink }]} maxFontSizeMultiplier={MAX}>{r.title}</Text>
+      <Text style={[TXT3.slimSub, { color: sub }]} maxFontSizeMultiplier={MAX}>{r.sub}</Text>
+    </View>
+  );
+  const value = (r, ink) => (r.val ? <Text style={[TXT3.slimTitle, { color: ink }]} maxFontSizeMultiplier={MAX}>{r.val}</Text> : null);
+  // Uma linha: o caso, o que mudou e quanto; tocar abre a folha dele. Sem a mudança guardada neste telemóvel, só se lê.
+  const row = (r, { hot = false, key = r.key, id = r.key } = {}) => {
+    const ink = hot ? CARD.onCard : C.ink, sub = hot ? CARD.onCardSub : C.neutralSub;
+    const inner = <>{hot ? badge : null}{names(r, ink, sub)}{value(r, ink)}{key ? <Icon name="chevron" size={13} color={hot ? ink : C.tabSub} /> : null}</>;
+    const look = [s.card, s.row, { backgroundColor: hot ? C.alert : C.neutral }];
+    return key ? (
+      <TouchableOpacity key={id} style={look} onPress={() => openCase(key)} activeOpacity={0.7} accessibilityRole="button"
+        accessibilityLabel={[r.title, r.sub, r.val].filter(Boolean).join(', ')} accessibilityHint={l('Abre este caso', 'Opens this case')}>{inner}</TouchableOpacity>
+    ) : <View key={id} style={look} accessible>{inner}</View>;
+  };
+  const heading = (txt) => <Text style={[TXT3.pill, s.heading]} accessibilityRole="header" maxFontSizeMultiplier={MAX}>{txt}</Text>;
+  const back = <IconButton icon="back" onPress={() => navigation.goBack()} label={l('Voltar', 'Back')} style={{ backgroundColor: C.round }} />;
+  const quiet = !b.top && !b.open && !b.done.length;
 
   return (
-    <SafeAreaView style={s.safe} edges={['top']}>
-      <PeleSide label={l('DISRUPÇÃO', 'DISRUPTION')} accent={`${cands.length} ${l('CANDIDATOS', 'CANDIDATES')}`} />
-      <View style={s.head}>
-        <PeleHeader onBack={() => navigation.goBack()}
-          eyebrow={l('Relatórios · disrupção', 'Reports · disruption')}
-          ghost={String(cands.length).padStart(2, '0')}
-          word={l('Candidatos', 'Candidates')}
-          kick={(
-            <Text style={s.kick} numberOfLines={1}>
-              {monthLabel}{totalEur ? <Text style={s.kickOk}>{`  ·  ${l('até', 'up to')} ${fmtEur(totalEur, lang)}`}</Text> : null}
-              {cands.length ? `  ·  ${l('confirma o que se aplica', 'confirm what applies')}` : ''}
-            </Text>
-          )} />
-      </View>
-
-      <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
-        {/* Navegação do mês */}
-        <View style={s.perRow}>
-          <TouchableOpacity onPress={() => { select(); setPDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1)); }} hitSlop={8} style={s.perBtn} activeOpacity={0.7}
-            accessibilityRole="button" accessibilityLabel={l('Mês anterior', 'Previous month')}>
-            <Icon name="chevron" rot={180} size={14} color={PELE.ink} />
-          </TouchableOpacity>
-          <Text style={s.perLbl} allowFontScaling={false}>{monthLabel}</Text>
-          <TouchableOpacity disabled={atNow} onPress={() => { select(); setPDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1)); }} hitSlop={8} style={s.perBtn} activeOpacity={0.7}
-            accessibilityRole="button" accessibilityLabel={l('Mês seguinte', 'Next month')}>
-            <Icon name="chevron" size={14} color={atNow ? PELE.ghost : PELE.ink} />
-          </TouchableOpacity>
+    <SafeAreaView style={[s.safe, { backgroundColor: C.desk }]} edges={['top']}>
+      <StatusBar style="auto" />
+      {b.top ? (
+        <HomeTop top={b.top} C={C} size={topGiant(b.top, winW - 2 * SPACE.lgPlus).size} l={l} left={back} rightW={0} />
+      ) : (
+        <View style={s.top}>
+          <View style={s.topRow}>{back}<Text style={[TXT3.month, s.flex, { color: C.ink }]} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={MAX}>{TITLE}</Text></View>
+          <Text style={[TXT3.what, { color: C.soft }]} maxFontSizeMultiplier={MAX}>{b.lead}</Text>
         </View>
-
-        {!cands.length ? (
-          <Text style={s.empty}>
-            {archivedMonth
-              ? l(`${archivedMonth} alteração(ões) arquivada(s) em ${monthLabel} — nenhuma qualifica (RDP ≥119 min no dia · SNC ≥2h nas 48h).`, `${archivedMonth} archived change(s) in ${monthLabel} — none qualifies (RDP ≥119 min day-of · SNC ≥2h within 48h).`)
-              : l(`Sem alterações arquivadas em ${monthLabel}. O arquivo enche a partir de agora: cada alteração que confirmares no import fica guardada com o antes→depois e o carimbo.`, `No archived changes in ${monthLabel}. The archive fills from now on: every change you confirm at import is kept with before→after and a timestamp.`)}
-          </Text>
-        ) : cands.map((c) => {
-          const v = valueOf(c);
-          const on = !!declared[c.id];
-          return (
-            <View key={c.id} style={s.cand}>
-              <View style={s.cTop}>
-                <Text style={s.cDay} numberOfLines={1}>{fmtDay(c.dutyDate)}{c.route ? ` · ${c.route}` : ''}</Text>
-                <View style={s.cBadge}><Text style={s.cBadgeTxt} allowFontScaling={false}>{c.type.toUpperCase()} · {c.type === 'rdp' ? (c.uncertain ? l('incerto', 'uncertain') : l('no dia', 'day-of')) : '48h'}</Text></View>
+      )}
+      <View style={[s.sheet, { backgroundColor: C.sheet }]}>
+        <ScrollView style={s.flex} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
+          {/* Com a prova feita: onde se entrega, e pô-lo no mês. */}
+          {b.done.map((r) => (
+            <View key={r.key} style={[s.card, { backgroundColor: C.neutral }]}>
+              <View style={s.line}>{names(r, C.ink, C.neutralSub)}{value(r, C.ink)}</View>
+              <Text style={[TXT3.cardSub, { color: C.neutralSub }]} maxFontSizeMultiplier={MAX}>{r.text}</Text>
+              <View style={s.btns}>
+                {r.log ? (
+                  <TouchableOpacity style={[s.btn, s.flex, { backgroundColor: C.ink }]} onPress={() => log(r)} activeOpacity={0.85} accessibilityRole="button">
+                    <Text style={[TXT3.act, { color: C.sheet }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{r.log}</Text>
+                  </TouchableOpacity>
+                ) : null}
+                <TouchableOpacity style={[s.btn, r.log ? null : s.flex, { backgroundColor: C.round }]} onPress={() => openCase(r.key)} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={l('Ver o caso', 'See the case')}>
+                  <Text style={[TXT3.act, { color: C.ink }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('Ver', 'See')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[s.btn, r.log ? null : s.flex, { backgroundColor: C.round }]} onPress={() => openProof(r.key)} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={l('PDF, fazer a prova outra vez', 'PDF, make the proof again')}>
+                  <Text style={[TXT3.act, { color: C.ink }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>PDF</Text>
+                </TouchableOpacity>
               </View>
-              <Text style={s.cDiff} numberOfLines={2}>{disruptionDelta(c, lang)}</Text>
-              <Text style={s.cWhen} numberOfLines={2}>{l('alteração detetada', 'change detected')}: <Text style={s.cWhenB}>{fmtDet(c.detectedAt)}</Text> ({l('sincronização', 'sync')})</Text>
-              <View style={s.cLaw}>
-                <Text style={s.cLawTxt}>
-                  {c.clause}{c.type === 'rdp' ? (c.uncertain ? l(' — ≥119 min, se foi no dia da operação → até ', ' — ≥119 min, if on the day → up to ') : l(' — ≥119 min no dia da operação → ', ' — ≥119 min on the day → ')) : l(' — ≥2h nas 48h antes → ', ' — ≥2h within 48h → ')}
-                  <Text style={s.cEur}>{v.eur != null ? fmtEur(v.eur, lang) : l('Anexo I', 'Annex I')}</Text>
-                  {v.label ? <Text style={s.cLawSub}> · {v.label}</Text> : null}
-                </Text>
-              </View>
-              <TouchableOpacity style={s.cAsk} activeOpacity={0.7} onPress={() => toggle(c.id)}
-                accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
-                <View style={[s.tick, !on && s.tickOff]}>{on ? <Icon name="check" size={11} color={PELE.ink} /> : null}</View>
-                <Text style={s.cAskTxt}>{declarationFor(c.type, c.clause, lang)}</Text>
-              </TouchableOpacity>
             </View>
-          );
-        })}
-        {cands.length ? <Text style={s.how}>{l('PDF para anexar ao formulário RDF do crew portal', 'PDF to attach to the crew portal RDF form')}</Text> : null}
-      </ScrollView>
-
-      {/* A identidade dos documentos (nome + nº de tripulante) — pedida ao gerar, guardada; uma peça só (2026-11-14). */}
+          ))}
+          {/* O caso aberto: a mudança e o passo a seguir. O cartão inteiro é o botão. */}
+          {b.open ? (
+            <TouchableOpacity style={[s.card, { backgroundColor: C.alert }]} onPress={() => openCase(b.open.key)} activeOpacity={0.85} accessibilityRole="button"
+              accessibilityLabel={[b.open.title, b.open.sub, b.open.val, `${b.open.change.what}: ${b.open.change.by}`].filter((x) => x && x.trim()).join(', ')} accessibilityHint={b.open.bar}>
+              <View style={s.line}>{badge}{names(b.open, CARD.onCard, CARD.onCardSub)}{value(b.open, CARD.onCard)}</View>
+              <ChangeRow change={b.open.change} ink={CARD.onCard} sub={CARD.onCardSub} lang={lg} />
+              <View style={s.act}><Text style={[TXT3.act, { color: CARD.onCard }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{b.open.bar}</Text></View>
+            </TouchableOpacity>
+          ) : null}
+          {b.rest.map((r) => row(r, { hot: true }))}
+          {quiet ? heading(l('O que conta', 'What counts')) : null}
+          {quiet ? b.rules.map((r) => (
+            <View key={r.t} style={[s.card, s.rule, { backgroundColor: C.neutral }]} accessible>
+              <Text style={[TXT3.slimTitle, { color: C.ink }]} maxFontSizeMultiplier={MAX}>{r.t}</Text>
+              <Text style={[TXT3.cardSub, { color: C.neutralSub }]} maxFontSizeMultiplier={MAX}>{r.s}</Text>
+            </View>
+          )) : null}
+          {b.older.length ? heading(l('Mais antigos', 'Older')) : null}
+          {b.older.map((r) => row(r))}
+          {b.logged.length ? heading(l('Já no mês', 'Already in the month')) : null}
+          {b.logged.map((r) => row(r, { key: r.cand, id: r.id }))}
+          {b.out.length ? heading(l('Não se aplicam', 'Don’t apply')) : null}
+          {b.out.map((r) => row(r))}
+          <Text style={[TXT3.cardSub, s.foot]} maxFontSizeMultiplier={MAX}>{b.foot}</Text>
+        </ScrollView>
+      </View>
+      <ClaimSheet visible={caseOpen && !!sheet} sheet={sheet} lang={lg} onClose={() => setCaseOpen(false)} onAct={act}
+        onAnswer={(k, v) => setClaims((all) => answer(all, cur, k, v))} />
       <RecordIdentitySheet visible={recOpen} onClose={() => setRecOpen(false)} form={recForm} setForm={setRecForm} onGenerate={generate} lang={lang}
-        title={l('O teu nome e número', 'Your name and ID')} sub={l('A prova sai com o teu nome e número — os mesmos do Registo 245.', 'The evidence carries your name and ID — same as the 245 record.')} cta={l('Gerar prova (PDF)', 'Generate evidence (PDF)')} />
+        title={l('A prova', 'The proof')} sub={sheet ? [sheet.title, cur.route].filter(Boolean).join(' · ') : null} cta={l('Fazer o PDF', 'Make the PDF')}
+        hint={l('O PDF leva o antes, o depois e quando a app viu a mudança. O nome e o número ficam guardados para a próxima.', 'The PDF has the before, the after and when the app saw the change. Your name and number are kept for next time.')} />
     </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: PELE.paper },
-  head: { paddingHorizontal: GUTTER },
-  scroll: { paddingHorizontal: GUTTER },
-  kick: { fontFamily: PELE_FONT.bodyBold, fontSize: 12.5, color: PELE.grey, marginTop: 6 },
-  kickOk: { color: MONEY.gain, fontFamily: PELE_FONT.bodyHeavy },
-  perRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 12 },
-  perBtn: { width: 30, height: 30, borderRadius: 10, backgroundColor: PELE.soft, alignItems: 'center', justifyContent: 'center' },
-  perLbl: { fontSize: 13, fontFamily: PELE_FONT.bodyBold, color: PELE.ink, textTransform: 'capitalize', minWidth: 130, textAlign: 'center' },
-  empty: { fontSize: 12, fontFamily: PELE_FONT.bodyMed, color: PELE.grey, lineHeight: 19, paddingVertical: 8 },
-  cand: { borderWidth: 1, borderColor: PELE.line, borderRadius: 16, padding: 13, marginBottom: 11 },
-  cTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  cDay: { fontSize: 12.5, fontFamily: PELE_FONT.bodyHeavy, color: PELE.ink, flexShrink: 1 },
-  cBadge: { backgroundColor: PELE.warnSoft, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 },
-  cBadgeTxt: { fontSize: 8.5, fontFamily: PELE_FONT.bodyHeavy, letterSpacing: 1, color: PELE.warnText, textTransform: 'uppercase' },   // o âmbar de texto do modo (sobre o suave âmbar)
-  cDiff: { fontSize: 11.5, fontFamily: PELE_FONT.bodyBold, color: PELE.warn, marginTop: 7 },
-  cWhen: { fontSize: 9.5, fontFamily: PELE_FONT.bodyMed, color: PELE.grey, marginTop: 4, lineHeight: 15 },
-  cWhenB: { fontFamily: PELE_FONT.bodyHeavy, color: PELE.ink },
-  cLaw: { backgroundColor: PELE.soft, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 6, marginTop: 7 },
-  cLawTxt: { fontSize: 9.5, fontFamily: PELE_FONT.bodyBold, color: PELE.ink, lineHeight: 15 },
-  cLawSub: { fontFamily: PELE_FONT.bodyMed, color: PELE.grey },
-  cEur: { color: MONEY.gain, fontFamily: PELE_FONT.bodyHeavy },
-  cAsk: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
-  tick: { width: 20, height: 20, borderRadius: 99, backgroundColor: BRAND.marker, alignItems: 'center', justifyContent: 'center' },
-  tickOff: { backgroundColor: PELE.paper, borderWidth: 1.5, borderColor: PELE.line },
-  cAskTxt: { flex: 1, fontSize: 10, fontFamily: PELE_FONT.bodyBold, color: PELE.grey, lineHeight: 15 },
-  how: { ...TXT3.cardSub, color: PELE.grey, textAlign: 'center', paddingTop: SPACE.xs },
+  safe: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
+  top: { paddingHorizontal: SPACE.lgPlus, paddingBottom: SPACE.xxl },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, paddingTop: SPACE.sm, paddingBottom: SPACE.md, minHeight: 64 },
+  sheet: { flex: 1, marginTop: -SPACE.lg, borderTopLeftRadius: RADIUS.sheet, borderTopRightRadius: RADIUS.sheet, overflow: 'hidden' },
+  sheetIn: { paddingHorizontal: SPACE.md, paddingTop: SPACE.md, gap: SPACE.sm },
+  card: { borderRadius: RADIUS.xl, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.md, gap: SPACE.md },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 66 },
+  rule: { gap: SPACE.xs },
+  line: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.md },
+  names: { flex: 1, minWidth: 0, gap: SPACE.xxs },
+  mark: { width: 24, height: 24, borderRadius: RADIUS.pill, backgroundColor: CARD.dur, alignItems: 'center', justifyContent: 'center' },
+  act: { height: 44, borderRadius: RADIUS.lg, backgroundColor: CARD.act, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SPACE.md },
+  btns: { flexDirection: 'row', gap: SPACE.sm },
+  btn: { height: 44, borderRadius: RADIUS.pill, paddingHorizontal: SPACE.lg, alignItems: 'center', justifyContent: 'center' },
+  heading: { color: C.tabSub, paddingHorizontal: SPACE.lg, paddingTop: SPACE.sm },
+  foot: { color: C.tabSub, paddingHorizontal: SPACE.lg },
 });

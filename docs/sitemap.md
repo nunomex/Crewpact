@@ -33,7 +33,8 @@ e o círculo de tinta passa a ser a ação do sítio (`data/menuDock.js`):
 | Início · Escala · Números · Perfil | Simular |
 | Validades · Hotéis | Juntar (abre a folha) |
 | Família | Enviar (a folha do 1.º voo; sem voo, Simular) |
-| Disrupção · Estabilidade | Prova (a folha do nome e número; sem nada no mês, Simular) |
+| Mudanças da escala (DisrupcaoScreen) | Prova (abre a folha do caso à espera; sem nenhum, Simular) |
+| Estabilidade | Prova (a folha do nome e número; sem nada no mês, Simular) |
 | Biblioteca | Procurar (sobe e põe o cursor) |
 | Relatórios | PDF (a folha do nome e número; sem serviços feitos, Simular) |
 | O teu trabalho · definições | Simular |
@@ -48,7 +49,7 @@ INÍCIO (HomeScreen)
   folha: o serviço (ServiceSheet — a mesma da Escala)   tocar num dia; fecha e fica no Início (achado 3, feito)
   folha: Possível RDP (QuestionDetailSheet)   pelo aviso, só cabine; com a mudança já guardada, o botão "Fazer a prova em PDF" (2026-12-23)
   ├ Validades (ValidadesScreen)       empilha-se no Início (o ‹ volta cá) · folha: ValiditySheet (Juntar → o documento · corrigir · "Já renovei")
-  └ Disrupção (DisrupcaoScreen)       empilha-se no Início, no mês do serviço
+  └ Mudanças da escala (DisrupcaoScreen)  empilha-se no Início, no caso do mês do serviço
   a dica da 1.ª visita (Tip) aponta para o Simular
   → Escala › ligar o calendário · ler o PDF
   → Definições do iPhone               só pelo aviso "A app já não lê a tua escala", com a permissão desligada (2026-12-23)
@@ -61,7 +62,7 @@ ESCALA (EscalaScreen) — o mês em círculos; tocar num dia mostra os serviços
   folhas: o serviço (ServiceSheet — o Detalhe inteiro: a Prova, o hotel, os outros serviços do dia) · Importar escala (calendário |
           PDF) · ler a escala (RosterImportSheet) · escolher o calendário (CalendarPickerSheet) · Hotel (HotelSheet) · as guias da
           1.ª vez (GuideBubble)
-  └ Disrupção (DisrupcaoScreen)       pelo cartão da SNC/RDP de um dia ("A prova da mudança · Fazer o PDF"), se a mudança está guardada
+  └ Mudanças da escala (DisrupcaoScreen)  pelo cartão da SNC/RDP de um dia ("A prova da mudança · Fazer o PDF"), se a mudança está guardada
 
 [SIMULAR] — a Simulação (SimulationSheet), por cima de tudo
   a linha do tempo: um cartão por dia, o repouso entre os dias, ＋ Juntar outro dia, o resultado, Limpar
@@ -81,7 +82,7 @@ PERFIL (SettingsScreen)
   ├ Família (FamiliaScreen) · folha: Enviar a chegada (FlightShareCard, 2026-12-23; também no cartão do Perfil e no Início) · a imagem: ArrivalImage · o link abre web/chegada (voo.crewpact.app)
   ├ Validades (ValidadesScreen) · folha: ValiditySheet (2026-12-23)
   ├ Hotéis (HoteisScreen) · folha: HotelSheet, a ver ou a escrever (2026-12-23; eram três ecrãs)
-  ├ Relatórios (RelatoriosScreen) · folhas: Que período? (PeriodSheet, 2026-12-23) · Nome e nº (RecordIdentitySheet) → Disrupção (DisrupcaoScreen, no mês do que está por reclamar) · Estabilidade (EstabilidadeScreen, só TAP) — Nome e nº em cada um
+  ├ Relatórios (RelatoriosScreen) · folhas: Que período? (PeriodSheet, 2026-12-23) · Nome e nº (RecordIdentitySheet) → Mudanças da escala (DisrupcaoScreen, no caso do mês do que está por reclamar; folhas: o caso, ClaimSheet, 2026-12-23 → Nome e nº) · Estabilidade (EstabilidadeScreen, só TAP) — Nome e nº em cada um
   └ Biblioteca (InfoScreen) — a procura, as fontes oficiais
 ```
 

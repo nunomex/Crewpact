@@ -65,6 +65,11 @@ check('snc: candidato detetado (antecipação ≥2h nas 48h)', !!snc && snc.date
 check('snc: € do crédito do AE (>0)', snc && snc.eur > 0);
 const sncReg = monthAudit({}, { ...OPTS, rosterLog: sncLog, events: [{ date: '2026-07-17', type: 'snc' }] });
 check('snc REGISTADO não repete', sncReg.items.filter((i) => i.kind === 'snc').length === 0);
+{ // o que o tripulante disse que não se aplica (Mudanças da escala) não é dinheiro esquecido
+  const { claimKey, claimSig } = require(path.resolve('data/changesBoard.js')); const { disruptionsByDuty } = require(path.resolve('data/disruption.js'));
+  const [k] = disruptionsByDuty(sncLog, { isPilot: false }), claims = { [claimKey(k)]: { sig: claimSig(k), a: 'y', out: true } };
+  check('SNC que não se aplica → fora da auditoria', !!k && monthAudit({}, { ...OPTS, rosterLog: sncLog, claims }).count === 0);
+}
 const sncDup = monthAudit({}, { ...OPTS, rosterLog: [...sncLog, ...sncLog] });
 check('snc duplicado no arquivo → 1 item', sncDup.items.filter((i) => i.kind === 'snc').length === 1);
 

@@ -182,13 +182,14 @@ export const disruptionsByDuty = (log = [], { isPilot = false, duties = null } =
 // "depois" da última; SNC se o líquido antecipa o início ≥ 2 h ou atrasa o fim ≥ 2 h (evaluateDisruption: assistência
 // fora; na cabine, a mudança no próprio dia ≥ 119 min é RDP, não SNC). Tira os dias que já têm SNC registado.
 // (Substitui o `shortNoticeCandidates` da Escala, que propunha um SNC por CADA mudança nos 7 dias, sem 48 h nem 2 h.)
-export const sncToRegister = (log = [], { isPilot = false, events = [] } = {}) => {
+// `skip(c)`: o que o tripulante já disse que não se aplica (data/changesBoard.js) não se volta a propor.
+export const sncToRegister = (log = [], { isPilot = false, events = [], skip = null } = {}) => {
   // Bloco 8b: a MESMA conta do ecrã Disrupção, dos Relatórios e da Auditoria (`disruptionsByDuty`) — antes a Escala juntava as
   // mudanças do próprio dia ao SNC da cabine e os dois ecrãs davam respostas diferentes para o mesmo serviço. A leitura de
   // fundo (o SNC compara com o serviço final? acumula com o RDP?) está no pack do advogado (D2).
   const registered = new Set((events || []).filter((e) => e && e.type === 'snc').map((e) => String(e.date)));
   return disruptionsByDuty(log, { isPilot })
-    .filter((c) => c.type === 'snc' && !registered.has(String(c.dutyDate)))
+    .filter((c) => c.type === 'snc' && !registered.has(String(c.dutyDate)) && !(skip && skip(c)))
     .map((c) => ({ date: c.dutyDate, clause: c.clause, dStartMin: c.dStartMin, dEndMin: c.dEndMin }));
 };
 
@@ -315,28 +316,31 @@ export const declarationFor = (type, clause, lang = 'pt') => {
     ? `Not called from standby, and the change was not a direct consequence, within 12 h, of a disruption outside the company's control (airport inoperative for easyJet flights, or industrial action by an external agency or subcontractor) (${ref}).`
     : `Não fui chamado de assistência e a alteração não foi consequência direta, nas 12 h seguintes, de uma perturbação fora do controlo da empresa (aeroporto inoperacional para os voos da easyJet, ou ação industrial de uma agência externa ou subcontratante) (${ref}).`;
 };
+// O formulário RDF (Cl. 67.ª, n.º 7) só existe no RDP: a cláusula do SNC (66.ª da cabine, Art. 65.º dos pilotos) não diz por onde se pede.
+// `regPlain` e `approvalPlain` = as mesmas linhas sem o RDF (2026-12-23; antes a prova de um SNC mandava para o RDF).
 const DL = {
   pt: {
-    reg: 'Irregularidade de escala — prova de apoio ao RDF', title: 'Relatório de Disrupção de Escala',
+    reg: 'Irregularidade de escala — prova de apoio ao RDF', regPlain: 'Irregularidade de escala — prova de apoio', title: 'Relatório de Disrupção de Escala',
     crew: 'Tripulante', crewId: 'Nº', operator: 'Operador', generated: 'Gerado',
     published: 'Publicado (snapshot)', change: 'Alteração detetada', law: 'Base legal', decl: 'Declaração',
     declTxt: 'Não chamado de assistência; sem códigos LATE/NSO/RCON/UNCT/DECL/RFSD na escala (confirmado pelo tripulante).',
-    value: 'Valor de referência do Anexo I:', approval: '— a aprovação do pagamento é da competência da empresa (formulário RDF, crew portal).',
+    value: 'Valor de referência do Anexo I:', approval: '— a aprovação do pagamento é da competência da empresa (formulário RDF, crew portal).', approvalPlain: '— a aprovação do pagamento é da competência da empresa.',
     method: 'Método e limitações:', methodTxt: 'Os horários "publicado" e "alteração" provêm do calendário da escala sincronizado com este dispositivo; os carimbos indicam o momento em que a alteração foi DETETADA pela aplicação (sincronização), não o momento de publicação pela empresa. Documento de apoio — não substitui os registos oficiais do operador.',
     signature: 'Assinatura', placeDate: 'Local e data', sync: 'sincronização do calendário',
   },
   en: {
-    reg: 'Roster irregularity — RDF supporting evidence', title: 'Roster Disruption Report',
+    reg: 'Roster irregularity — RDF supporting evidence', regPlain: 'Roster irregularity — supporting evidence', title: 'Roster Disruption Report',
     crew: 'Crew member', crewId: 'ID', operator: 'Operator', generated: 'Generated',
     published: 'Published (snapshot)', change: 'Change detected', law: 'Legal basis', decl: 'Declaration',
     declTxt: 'Not called from standby; no LATE/NSO/RCON/UNCT/DECL/RFSD codes on the roster (confirmed by the crew member).',
-    value: 'Annex I reference value:', approval: '— payment approval rests with the company (RDF form, crew portal).',
+    value: 'Annex I reference value:', approval: '— payment approval rests with the company (RDF form, crew portal).', approvalPlain: '— payment approval rests with the company.',
     method: 'Method and limitations:', methodTxt: 'The "published" and "change" times come from the roster calendar synced to this device; timestamps mark when the change was DETECTED by the app (sync), not when the company published it. Supporting document — it does not replace the operator’s official records.',
     signature: 'Signature', placeDate: 'Place and date', sync: 'calendar sync',
   },
 };
 export const disruptionHtml = ({ header = {}, events = [] } = {}, lang = 'pt', fontsCss = '', labelsOverride = null) => {
-  const L = { ...(DL[lang] || DL.pt), ...(labelsOverride || {}) };
+  const D = DL[lang] || DL.pt, rdf = events.every((e) => e.type === 'rdp');
+  const L = { ...D, reg: rdf ? D.reg : D.regPlain, ...(labelsOverride || {}) };
   const mi = (k, v) => (v ? `<div class="mi"><div class="mk">${esc(L[k])}</div><div class="mv">${esc(v)}</div></div>` : '');
   const evBlocks = events.map((e) => `
   <div class="ev">
@@ -348,7 +352,7 @@ export const disruptionHtml = ({ header = {}, events = [] } = {}, lang = 'pt', f
       ${e.declared ? `<div class="row"><div class="w">${esc(L.decl)}</div><div class="v">${esc(labelsOverride && labelsOverride.declTxt ? L.declTxt : declarationFor(e.type, e.clause, lang))}</div></div>` : ''}
     </div>
     ${e.valueLabel
-      ? `<div class="law">${esc(L.value)} <span class="eur">${esc(e.valueLabel)}</span> ${esc(L.approval)}</div>`
+      ? `<div class="law">${esc(L.value)} <span class="eur">${esc(e.valueLabel)}</span> ${esc(e.type === 'rdp' ? L.approval : L.approvalPlain)}</div>`
       : e.note ? `<div class="law">${esc(e.note)}</div>` : ''}
   </div>`).join('');
 

@@ -198,6 +198,16 @@ const html = disruptionHtml({
 }, 'pt', '');
 check('prova: wordmark + cláusula + valor marcado', html.includes('CREW<i>PACT</i>') && html.includes('Cl. 67.ª') && html.includes('class="eur">23,00 €'));
 check('prova: escape do nome', html.includes('Nuno &lt;Silva&gt;'));
+// O formulário RDF só existe no RDP (Cl. 67.ª, n.º 7); a cláusula do SNC (66.ª · Art. 65.º) não diz por onde se pede.
+{
+  const ev = (type, clause) => ({ dutyDate: '2026-07-14', route: 'x', type, clause, beforeLine: 'a', afterLine: 'b', detectedAt: 'c', lawLine: 'd', valueLabel: '20,00 €', declared: true });
+  const H = (...e) => disruptionHtml({ header: { name: 'A' }, events: e }, 'pt', ''), HE = (...e) => disruptionHtml({ header: { name: 'A' }, events: e }, 'en', '');
+  const r = ev('rdp', 'Cl. 67.ª'), s1 = ev('snc', 'Cl. 66.ª'), s2 = ev('snc', 'Art. 65.º');
+  check('prova do RDP: fala do RDF', H(r).includes('prova de apoio ao RDF') && H(r).includes('formulário RDF, crew portal') && HE(r).includes('RDF form'));
+  check('prova do SNC: não fala do RDF, na cabine nem nos pilotos', ![H(s1), H(s2), HE(s1), HE(s2)].some((h) => /RDF/.test(h)));
+  check('… e continua a dizer quem aprova', H(s1).includes('a aprovação do pagamento é da competência da empresa.'));
+  check('as duas juntas: o RDF só na linha do RDP', (H(r, s1).match(/RDF/g) || []).length === 1);
+}
 check('prova: método e limitações presentes', html.includes('DETETADA pela aplicação'));
 
 // ── RDP pelo VOO AO VIVO (Cl. 67.ª/1 — lida no BTE 8/2024 p. 304–305, fontes/ae-easyjet/, 2026-11-04) ──

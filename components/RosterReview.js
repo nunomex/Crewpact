@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import { AppContext } from '../data/appContext';
 import { doneMessage } from '../data/rosterImport';
 import { sncToRegister } from '../data/disruption';
+import { claimState } from '../data/changesBoard';
 import { success } from '../data/haptics';
 import RosterImportSheet from './RosterImportSheet';
 
@@ -10,7 +11,7 @@ import RosterImportSheet from './RosterImportSheet';
 // janela no Início e na Escala, com o que vem depois de confirmar — a mensagem, a pergunta da SNC e a releitura das alterações.
 // Antes isto vivia só na Escala, e rever a partir do Início mudava de aba e deixava lá quem a abriu.
 export default function RosterReview({ visible, source = 'calendar', onConnect, onClose }) {
-  const { lang, ae: aeNow, isPilot, rosterLog, aeEvents, addAeEvents, notify, checkRosterChanges } = useContext(AppContext);
+  const { lang, ae: aeNow, isPilot, rosterLog, aeEvents, addAeEvents, claims, notify, checkRosterChanges } = useContext(AppContext);
   const l = (pt, en) => (lang === 'en' ? en : pt);
   // sempre o arquivo mais recente: a pergunta da SNC faz-se depois de gravar, já noutro desenho do ecrã
   const src = useRef({ log: [], events: [] });
@@ -26,7 +27,7 @@ export default function RosterReview({ visible, source = 'calendar', onConnect, 
     const hasSnc = !!(aeNow && Array.isArray(aeNow.EXTRA_KINDS) && aeNow.EXTRA_KINDS.some((k) => k.id === 'snc'));
     if (!hasSnc || !addAeEvents) return;
     setTimeout(() => {
-      const list = sncToRegister(src.current.log, { isPilot: !!isPilot, events: src.current.events });
+      const list = sncToRegister(src.current.log, { isPilot: !!isPilot, events: src.current.events, skip: (c) => claimState(c, { claims }) === 'out' });
       const cand = { total: list.length, dates: list.map((x) => x.date) };
       if (!cand.total) return;
       Alert.alert(

@@ -37,6 +37,7 @@ export function profileTop({ lang = 'pt', crewType, name, category, categoryLabe
 // items = as validades COMO DIZ A LEI (lawfulValidities). Devolve null sem documentos que expiram; senão
 // { item: { id, type, label, expiry, days, band } | null, bar: 0..1 | null, dots: [band…], counts }.
 export function nearestValidity(items, { isPilot = false, today = new Date(), lang = 'pt' } = {}) {
+  const saved = (Array.isArray(items) ? items : []).filter((v) => v && v.type).length;   // todos, com os que não expiram: o número do ecrã das Validades
   const list = (Array.isArray(items) ? items : []).filter((v) => v && v.type && !isNoExpiryType(v.type) && !(v.type === 'lang' && v.level === 6));   // o inglês de nível 6 não expira (FCL.055 c))
   if (!list.length) return null;
   const rows = list.map((v) => ({ v, st: validityStatus(v.expiry, today) }));
@@ -45,7 +46,7 @@ export function nearestValidity(items, { isPilot = false, today = new Date(), la
   const dots = [...dated.map((r) => r.st.band), ...undated.map(() => 'none')];
   const counts = { total: rows.length, valid: 0, expiring: 0, expired: 0, none: 0 };
   for (const b of dots) counts[b] += 1;
-  if (!dated.length) return { item: null, bar: null, dots, counts };
+  if (!dated.length) return { item: null, bar: null, dots, counts, saved };
   const n = dated[0];
   // A barra do tempo gasto: só quando a lei dá o prazo (calc 'done') e se sabe de onde conta — a data feita, ou a validade
   // anterior quando a renovação foi nos últimos 3 meses (computeExpiry: from 'prev').
@@ -58,7 +59,7 @@ export function nearestValidity(items, { isPilot = false, today = new Date(), la
   }
   return {
     item: { id: n.v.id, type: n.v.type, label: validityLabel(n.v.type, isPilot, lang, n.v.program || null), expiry: n.v.expiry, days: n.st.days, band: n.st.band },
-    bar, dots, counts,
+    bar, dots, counts, saved,
   };
 }
 

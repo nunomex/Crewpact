@@ -158,7 +158,7 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.1s** O menu novo, nas quatro abas: a cápsula com os quatro nomes e o círculo "Simular". Lê-se como menu, ou parece mais um cartão? As abas têm espaço para o dedo?
 - [ ] **7.1t** Perfil → Validades: a cápsula encolhe para um círculo, abre-se "Validades · N documentos" e o círculo preto passa a "Juntar". O movimento é fluido? Toca no
   círculo da esquerda: volta ao Perfil e as abas reaparecem.
-- [ ] **7.1u** O círculo preto em cada página: Hotéis "Juntar", Família "Enviar", Biblioteca "Procurar" (o teclado abre), Relatórios "PDF", Relatórios → Disrupção "Prova". Nenhum faz nada definitivo ao primeiro toque.
+- [ ] **7.1u** O círculo preto em cada página: Hotéis "Juntar", Família "Enviar", Biblioteca "Procurar" (o teclado abre), Relatórios "PDF", Relatórios → Mudanças da escala "Prova". Nenhum faz nada definitivo ao primeiro toque.
 - [ ] **7.1v** Desliza até ao fundo em cada aba e em cada página: a última linha fica toda acima do menu. Repete de noite.
 - [ ] **7.1w** Definições do iPhone → Acessibilidade → Movimento → Reduzir movimento: o menu muda sem deslizar. Com o VoiceOver, o círculo da esquerda diz "Voltar: Perfil" e as abas escondidas não se ouvem.
 - [ ] **7.1x** Põe a letra do iPhone no máximo: os nomes no menu não ficam cortados.
@@ -168,7 +168,12 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
       ficheiro: os serviços, as horas e os acumulados são os do ecrã. Fecha a partilha: nenhum cartão abre sozinho por baixo.
 - [ ] **7.1aa** Escolhe o mês a decorrer: diz "até hoje", e uma frase diz quantos serviços ainda não fizeste. No PDF não aparece nenhum deles.
 - [ ] **7.1ab** "Escala em tabela": o ficheiro abre no Numbers ou no Excel com uma coluna por campo? Se vier tudo numa coluna só, aponta-o.
-- [ ] **7.1ac** Com uma SNC por reclamar, o cartão laranja está em cima e abre a Disrupção nesse mês. Sem nenhuma, há uma linha "Mudanças da escala".
+- [ ] **7.1ac** Com uma SNC por reclamar, o cartão laranja está em cima e abre "Mudanças da escala" nesse caso. Sem nenhuma, há uma linha "Mudanças da escala".
+- [ ] **7.1ad** "Mudanças da escala": o topo diz quanto há por reclamar e o caso mais recente está aberto a laranja, com o que estava riscado e o que passou a ser. Percebe-se sem explicação?
+- [ ] **7.1ae** "Confirmar" → responde "Não" às duas: a folha não salta e "Fazer a prova" acende. Faz o PDF (nome inventado): leva só aquele caso, e num
+      SNC não fala do RDF. Fecha a partilha: o cartão diz "prova feita hoje" e onde se entrega.
+- [ ] **7.1af** "Pôr X € no mês" e depois "Desfazer" no aviso: o caso vai e volta. Nos Números, os Extras desse mês sobem e voltam a descer.
+- [ ] **7.1ag** Noutro caso, responde "Sim" a uma pergunta e tira-o da lista: o valor do topo desce e ele fica em "Não se aplicam". Fecha a app e reabre: continua lá.
 - [ ] **7.2** "A tua conta": cada janela abre depois de a folha fechar, sem prender o ecrã.
 - [ ] **7.3** "Mudar" → Contrato, Base e "Na easyJet desde": as páginas novas abrem, e a roda do mês funciona.
 - [ ] **7.4** **Com a app aberta**, passa o iPhone a escuro (Definições → Ecrã e brilho). A troca é imediata.
@@ -206,7 +211,7 @@ Só valem se tiveres feito o 3.11.
       sincroniza e confirma.
 - [ ] **9.2** Perfil → Relatórios → o cartão laranja (ou "Mudanças da escala"): o selo "RDP · incerto" e o valor com "até", fora do total.
 - [ ] **9.3** Auditoria do mês: "até X €", com a frase de a correção ter sido vista depois do dia do serviço.
-- [ ] **9.4** Escala: num dia com uma SNC registada, o cartão dela tem "A prova da mudança · Fazer o PDF". Tocar abre a Disrupção nesse mês,
+- [ ] **9.4** Escala: num dia com uma SNC registada, o cartão dela tem "A prova da mudança · Fazer o PDF". Tocar abre "Mudanças da escala" nesse caso,
       e o ‹ volta ao dia. (Também existe para pilotos.)
 - [ ] **9.5** Só com um voo verdadeiro que se atrase 2 h ou mais: o aviso "Possível RDP" abre a folha dele, com o valor "até", a regra e o
       formulário RDF. Sem a mudança guardada, não há botão.

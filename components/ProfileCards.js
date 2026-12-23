@@ -80,7 +80,7 @@ export function ValidityCard({ nv, l, fmtDate, onPress }) {
   const dots = (
     <View style={s.dots} accessible={false}>
       {nv.dots.map((b, i) => <View key={i} style={[s.dot, b === 'none' ? s.dotNone : { backgroundColor: b === 'expired' ? C.stop : b === 'expiring' ? C.alert : C.ink }]} />)}
-      <Text style={[TXT3.cardSub, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{nv.counts.total === 1 ? l('1 documento', '1 document') : l(`${nv.counts.total} documentos`, `${nv.counts.total} documents`)}</Text>
+      <Text style={[TXT3.cardSub, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{nv.saved === 1 ? l('1 documento', '1 document') : l(`${nv.saved} documentos`, `${nv.saved} documents`)}</Text>
     </View>
   );
   if (!it) {

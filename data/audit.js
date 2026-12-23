@@ -16,13 +16,14 @@
 import { nightStopStation } from './hotels';
 import { sectorDistancesNM } from './perdiem';
 import { disruptionsByDuty } from './disruption';
+import { claimState } from './changesBoard';
 
 const r2 = (n) => +(+n || 0).toFixed(2);
 
 // monthAudit(duties, opts) → { items, totalEur, count }
 //   opts: { ym:'YYYY-MM', ae, cat, fleet, base, rosterLog, events, isPilot }
 //   items ordenados por € descendente; cada um com provaId (o § da Prova explica-o).
-export const monthAudit = (duties = {}, { ym, ae = null, cat = null, fleet = null, base = null, rosterLog = [], events = [], isPilot = false } = {}) => {
+export const monthAudit = (duties = {}, { ym, ae = null, cat = null, fleet = null, base = null, rosterLog = [], events = [], claims = null, isPilot = false } = {}) => {
   const empty = { items: [], totalEur: 0, count: 0 };
   if (!ym || !ae || !cat) return empty;   // sem AE modelado/categoria não há radar (gate honesto)
   const prefix = String(ym) + '-';
@@ -74,6 +75,7 @@ export const monthAudit = (duties = {}, { ym, ae = null, cat = null, fleet = nul
     if (!date || !String(date).startsWith(prefix)) continue;
     if (!hasKind(c.type)) continue;                       // AE sem crédito deste tipo (ex.: TAP) → fora
     const key = `${c.type}|${date}`;
+    if (claimState(c, { claims }) === 'out') continue;     // o tripulante disse que não se aplica (Mudanças da escala)
     if (registered.has(key) || seen.has(key)) continue;   // já registado / duplicado → não repete
     seen.add(key);
     const eur = (typeof ae.monthExtras === 'function') ? r2((ae.monthExtras(cat, { [c.type]: 1 }, { ym, index: ae.indexFactor ? ae.indexFactor(ym) : 1 }) || {}).total) : 0;

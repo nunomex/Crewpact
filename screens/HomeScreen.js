@@ -195,7 +195,7 @@ export default function HomeScreen({ navigation }) {
   const isFocused = useIsFocused();
   const { width: winW } = useWindowDimensions();
   const tabSpace = useTabBarSpace();   // o menu flutua por cima da folha
-  const { user, lang, ftlSnap, dayLog, duties, rosterUnknown, company, calendarId, calendarName, ae, crewCategory, crewContract, crewFleet, crewHistory, isPilot, rosterChanges, checkRosterChanges, rosterReadAt, aeEvents, validities, markLiveSync, base, homeBaseAt, cabinGapMin, splitAdminMin, hotels, postFlightMin, vacationDaysYear, openSimulation, serviceStart, serviceStartExact, largada, rosterLog, notify, lifestyle } = useContext(AppContext);
+  const { user, lang, ftlSnap, dayLog, duties, rosterUnknown, company, calendarId, calendarName, ae, crewCategory, crewContract, crewFleet, crewHistory, isPilot, rosterChanges, checkRosterChanges, rosterReadAt, aeEvents, claims, validities, markLiveSync, base, homeBaseAt, cabinGapMin, splitAdminMin, hotels, postFlightMin, vacationDaysYear, openSimulation, serviceStart, serviceStartExact, largada, rosterLog, notify, lifestyle } = useContext(AppContext);
   // O COMANDANTE (easyJet CPT · TAP CTE): a discrição do 205(f) é dele — para o FO e a cabine é informação (auditoria
   // do tripulante, 2026-11-04).
   const isCommander = !!isPilot && ['CPT', 'CTE'].includes(String(crewCategory || '').toUpperCase());
@@ -779,8 +779,8 @@ export default function HomeScreen({ navigation }) {
   // Corre também na FOLGA (2026-11-14, F2): o sinal "O mês · nada por confirmar" só é verdade se o radar correr — e, se encontrar
   // alguma coisa, é o aviso dele que aparece.
   const audit = useMemo(() => ((homeState === 'fecho' || homeState === 'folga') && ae && crewCategory
-    ? monthAudit(duties || {}, { ym: todayISO.slice(0, 7), ae, cat: crewCategory, fleet: crewFleet, base, rosterLog: rosterLog || [], events: aeEvents || [], isPilot })
-    : null), [homeState, duties, ae, crewCategory, crewFleet, base, rosterLog, aeEvents, isPilot, todayISO]);
+    ? monthAudit(duties || {}, { ym: todayISO.slice(0, 7), ae, cat: crewCategory, fleet: crewFleet, base, rosterLog: rosterLog || [], events: aeEvents || [], claims, isPilot })
+    : null), [homeState, duties, ae, crewCategory, crewFleet, base, rosterLog, aeEvents, claims, isPilot, todayISO]);
 
   // Configuração: o "porquê" completo (privacidade + a dica do portal) vive ATRÁS de "Saber mais".
   const setupWhyItem = homeState === 'setup' ? {

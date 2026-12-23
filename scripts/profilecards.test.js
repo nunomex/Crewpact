@@ -66,6 +66,7 @@ const nv = nearestValidity(VS, { isPilot: true, today: TODAY, lang: 'pt' });
 eq('validade · a mais perto (43 dias), sem "a expirar" (a janela é de 30)', [nv.item.id, nv.item.days, nv.item.band], ['v1', 43, 'valid']);
 eq('validade · o certificado médico não tem barra (só o "válido até")', nv.bar, null);
 eq('validade · um ponto por documento, do mais perto ao mais longe (a licença não conta)', nv.dots, ['valid', 'valid', 'valid']);
+eq('validade · "N documentos" conta todos os guardados, como o ecrã das Validades (a licença também)', nv.saved, 4);
 eq('validade · as contagens', nv.counts, { total: 3, valid: 3, expiring: 0, expired: 0, none: 0 });
 const nv2 = nearestValidity([{ id: 'o', type: 'opc', program: 'geral', doneDate: '2026-06-10', expiry: '2026-12-31', expiryFrom: 'done' }], { isPilot: true, today: TODAY });
 yes('validade · o OPC tem barra: o tempo gasto desde a data feita (a lei dá 6 meses)', nv2.bar != null && nv2.bar > 0.7 && nv2.bar < 0.8, String(nv2.bar));

@@ -9,6 +9,7 @@ import { doneServices } from './ftlRecord';
 import { durHM } from './duration';
 import { dm, monOf } from './hotelBoard';
 import { wdLong } from './escalaDay';
+import { claimState, euros } from './changesBoard';
 
 const L = (lang) => (pt, en) => (lang === 'en' ? en : pt);
 const MONS = {
@@ -24,7 +25,6 @@ const isYear = (id) => String(id).length === 4;
 const plural = (n, l) => `${n} ${n === 1 ? l('serviço', 'duty') : l('serviços', 'duties')}`;
 const hours = (min) => (min ? durHM(min) : '0 h');
 const group = (n, sep) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
-const euros = (n, lang) => { const [i, d] = Number(n).toFixed(2).split('.'); return lang === 'en' ? `€${group(i, ',')}.${d}` : `${group(i, ' ')},${d} €`; };
 
 // "2026-12" ou "2026" em datas: do 1.º dia (dentro) ao dia a seguir ao último (fora).
 export const periodRange = (id) => {
@@ -108,13 +108,15 @@ const inView = (now, period) => (ym) => ym === ymOf(now) || ym === prevYm(now) |
 
 // POR RECLAMAR — um cartão por mês com SNC/RDP que ainda não estão registados no mês (a mesma conta da Auditoria, data/audit.js).
 // `cands` = data/disruption.js · disruptionsByDuty; `eurOf(c)` = o valor pelo acordo desse mês. O incerto não é dinheiro certo.
-export function claimCards({ cands, events, eurOf, now, period, lang = 'pt' }) {
+// `claims` = o que o tripulante respondeu nas Mudanças da escala (data/changesBoard.js): o que não se aplica sai; com a prova de todos os
+// casos do mês feita, o cartão fica sem cor (`done`).
+export function claimCards({ cands, events, claims = null, eurOf, now, period, lang = 'pt' }) {
   const l = L(lang), seen = inView(now, period);
-  const logged = new Set((events || []).filter(Boolean).map((e) => `${e.type}|${e.date}`));
+  const st = (c) => claimState(c, { claims, events });
   const months = new Map();
   for (const c of cands || []) {
     const ym = String(c.dutyDate).slice(0, 7);
-    if (!seen(ym) || logged.has(`${c.type}|${c.dutyDate}`)) continue;
+    if (!seen(ym) || ['logged', 'out'].includes(st(c))) continue;
     months.set(ym, [...(months.get(ym) || []), c]);
   }
   return [...months.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([ym, list]) => {
@@ -123,10 +125,12 @@ export function claimCards({ cands, events, eurOf, now, period, lang = 'pt' }) {
     const one = list.length === 1 ? list[0] : null, y = ym.slice(0, 4) === String(now.getFullYear()) ? '' : ym.slice(0, 4);
     const who = one ? `${one.type.toUpperCase()} ${l('de', 'on')} ${wdLong(one.dutyDate, lang)}, ${dm(one.dutyDate, lang)}${y ? ` ${y}` : ''}`
       : l(`${count} em ${monthOf(ym, 'pt')}${y ? ` de ${y}` : ''}`, `${count} in ${monthOf(ym, 'en')}${y ? ` ${y}` : ''}`);
+    const done = list.every((c) => st(c) === 'done');
     return {
       ym,
       title: eur ? l(`Até ${euros(eur, 'pt')} por reclamar`, `Up to ${euros(eur, 'en')} to claim`) : sure.length ? l(`${count} por reclamar`, `${count} to claim`) : l(`${count} por confirmar`, `${count} to confirm`),
-      sub: `${who} · ${sure.length ? l('falta confirmares', 'to be confirmed') : l('incerto', 'uncertain')}`,
+      sub: `${who} · ${done ? l('prova feita', 'proof made') : sure.length ? l('falta confirmares', 'to be confirmed') : l('incerto', 'uncertain')}`,
+      ...(done ? { done } : {}),
     };
   });
 }

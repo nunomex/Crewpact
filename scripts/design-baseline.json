@@ -1,9 +1,9 @@
 {
  "gerado": "2026-12-23",
  "total": {
-  "tipoFora": 70,
-  "tipoMenor11": 35,
-  "espacoFora": 188,
+  "tipoFora": 63,
+  "tipoMenor11": 31,
+  "espacoFora": 179,
   "raioFora": 24,
   "corSolta": 18,
   "ionicons": 6,
@@ -20,16 +20,6 @@
    "raioFora": 0,
    "corSolta": 0,
    "ionicons": 1,
-   "iconeNavSolto": 0,
-   "amareloTexto": 0
-  },
-  "screens/DisrupcaoScreen.js": {
-   "tipoFora": 7,
-   "tipoMenor11": 4,
-   "espacoFora": 9,
-   "raioFora": 0,
-   "corSolta": 0,
-   "ionicons": 0,
    "iconeNavSolto": 0,
    "amareloTexto": 0
   },

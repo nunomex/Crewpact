@@ -34,7 +34,7 @@ export const MENU_PAGES = {
   Hoteis: p('bed', 'Hotéis', 'Hotels'),
   Familia: p('fam', 'Família', 'Family'),
   Relatorios: p('doc', 'Relatórios', 'Reports', { pt: 'PDF e CSV', en: 'PDF and CSV' }),
-  Disrupcao: p('sync', 'Disrupção', 'Disruption'),
+  Disrupcao: p('sync', 'Mudanças', 'Changes'),   // o nome inteiro, "Mudanças da escala", não cabe no menu a 375
   Estabilidade: p('sync', 'Estabilidade', 'Stability'),
   Biblioteca: p('book', 'Biblioteca', 'Library', { pt: 'lei e acordos', en: 'law, agreements' }),
   PerfilTrabalho: p('rank', JOB.pt, JOB.en),
@@ -54,7 +54,7 @@ export const MENU_ACTIONS = {
   Hoteis: a('plus', 'Juntar', 'Add', 'Juntar um hotel', 'Add a hotel'),
   Familia: a('share', 'Enviar', 'Send', 'Enviar a chegada', 'Send the arrival'),
   Relatorios: a('doc', 'PDF', 'PDF', 'Fazer o registo de tempos', 'Make the times record'),
-  Disrupcao: a('doc', 'Prova', 'Proof', 'Gerar a prova em PDF', 'Generate the evidence as PDF'),
+  Disrupcao: a('doc', 'Prova', 'Proof', 'Abrir o caso por confirmar', 'Open the case to confirm'),
   Estabilidade: a('doc', 'Prova', 'Proof', 'Gerar a prova em PDF', 'Generate the evidence as PDF'),
   Biblioteca: a('search', 'Procurar', 'Search', 'Procurar na lei e nos acordos', 'Search the law and agreements'),
 };

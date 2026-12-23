@@ -73,7 +73,7 @@ function MonthBar({ ratio, color, delay }) {
 // Estatísticas (PELE) — dial adaptativo no topo (Ganhos com AE · Segurança sem AE) + cards que
 // abrem folhas de detalhe. Re-skin: TODOS os cálculos (data/stats.js · ftl · AE) ficam intactos.
 export default function StatsScreen({ navigation }) {
-  const { lang, duties, dayLog, rosterUnknown, ae: aeNow, aeAt, crewAt, companyHistory, companyAt, airlines, homeBaseAt, crewCategory, crewContract, crewFleet, postFlightMin, crewHistory, company, aeEvents, vacationDaysYear, user, isPilot, base, rosterLog, serviceStart, serviceStartExact, largada, lifestyle } = useContext(AppContext);
+  const { lang, duties, dayLog, rosterUnknown, ae: aeNow, aeAt, crewAt, companyHistory, companyAt, airlines, homeBaseAt, crewCategory, crewContract, crewFleet, postFlightMin, crewHistory, company, aeEvents, claims, vacationDaysYear, user, isPilot, base, rosterLog, serviceStart, serviceStartExact, largada, lifestyle } = useContext(AppContext);
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const locale = lang === 'en' ? 'en-GB' : 'pt-PT';
   const tabSpace = useTabBarSpace();
@@ -228,7 +228,7 @@ export default function StatsScreen({ navigation }) {
     { k: 'base', nm: l('Base', 'Base'), ic: 'wallet', val: A.base || 0, sub: baseSub },
     (A.perDiem > 0) && { k: 'diem', nm: l('Per diem', 'Per diem'), ic: 'plane', val: A.perDiem, sub: `${st.flights} ${l('voos', 'flights')} · ${st.sectors} ${l('setores', 'sectors')}` },
     // TAP: a estadia paga-se nos dias SEM voo (Cl. 7.ª/9.ª) — as noites fora não são o número de AC2/B (revisão do bloco 6).
-    (A.nightStops > 0) && { k: 'pern', nm: l('Pernoitas', 'Night stops'), ic: 'bed', val: A.nightStops, sub: (ae && ae.PER_DIEM_BY_DAY) ? (isPilot ? l('estadia nos dias sem voo (per diem B, RRRGS Cl. 9.ª)', 'stay on days without flights (per diem B, RRRGS Cl. 9)') : l('estadia nos dias sem voo (AC2, RRRGS Cl. 7.ª)', 'stay on days without flights (AC2, RRRGS Cl. 7)')) : `${st.nightStops} ${l('paragens noturnas', 'night stops')}` },
+    (A.nightStops > 0) && { k: 'pern', nm: l('Pernoitas', 'Night stops'), ic: 'bed', val: A.nightStops, sub: (ae && ae.PER_DIEM_BY_DAY) ? (isPilot ? l('estadia nos dias sem voo (per diem B, RRRGS Cl. 9.ª)', 'stay on days without flights (per diem B, RRRGS Cl. 9)') : l('estadia nos dias sem voo (AC2, RRRGS Cl. 7.ª)', 'stay on days without flights (AC2, RRRGS Cl. 7)')) : `${st.nightStops} ${st.nightStops === 1 ? l('paragem noturna', 'night stop') : l('paragens noturnas', 'night stops')}` },
     // Posicionamento (bloco 6): pilotos pelos setores (Art. 44.º); cabine pela tabela do Anexo I.18 — o acordo não diz onde acaba
     // o curto, por isso conta o curto e diz-se até onde pode ir.
     (A.positioning > 0) && { k: 'pos', nm: l('Posicionamento', 'Positioning'), ic: 'plane', val: A.positioning, sub: (!isYear && A.positioningMax > A.positioning) ? l(`o curto; até ${fmtEur0(A.positioningMax)} conforme a duração da viagem (Anexo I.18)`, `short rate; up to ${fmtEur0(A.positioningMax)} by trip length (App. I.18)`) : l('posicionamentos do período', 'positioning in the period') },
@@ -310,8 +310,8 @@ export default function StatsScreen({ navigation }) {
   // na Auditoria dos meses antigos.
   const auditCat = !isYear && st.ym ? crewAt(st.ym).category : null;
   const audit = useMemo(() => (ae && auditCat && !isYear && st.ym
-    ? monthAudit(duties || {}, { ym: st.ym, ae, cat: auditCat, fleet: crewAt(st.ym).fleet, base: homeBaseAt(st.ym), rosterLog: rosterLog || [], events: aeEvents || [], isPilot })
-    : null), [ae, auditCat, isYear, st.ym, duties, crewFleet, base, rosterLog, aeEvents, isPilot]); // eslint-disable-line react-hooks/exhaustive-deps
+    ? monthAudit(duties || {}, { ym: st.ym, ae, cat: auditCat, fleet: crewAt(st.ym).fleet, base: homeBaseAt(st.ym), rosterLog: rosterLog || [], events: aeEvents || [], claims, isPilot })
+    : null), [ae, auditCat, isYear, st.ym, duties, crewFleet, base, rosterLog, aeEvents, claims, isPilot]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // LIMITES DO ACORDO (esboço design/limites-ae.html, aprovado 2026-11-03): o motor dos RUPT da TAP
   // (ae/tapLimits.js) sobre a escala — só os meses na TAP e abrangidos pelo AE (a linha do tempo do
@@ -699,7 +699,7 @@ export default function StatsScreen({ navigation }) {
             ) : null}
           </View>
         ) : null}
-        <Text style={[TXT3.cardSub, s.note]}><Text style={[TXT3.dur, { color: C.ink }]}>{st.offDays}</Text> {l('dias de folga e', 'days off and')} <Text style={[TXT3.dur, { color: C.ink }]}>{st.nightStops}</Text> {l('paragens noturnas', 'night stops')} {isYear ? l('no ano', 'this year') : l('no mês', 'this month')}.{st.reducedRests ? l(' Abaixo do mínimo = menos do que o serviço anterior ou 12 h na base / 10 h fora (ORO.FTL.235). A app estima: confirma com a companhia.', ' Below the minimum = less than the preceding duty or 12 h at base / 10 h away (ORO.FTL.235). The app estimates: confirm with the company.') : ''}{st.uncertainRests ? l(` ${st.uncertainRests} ${st.uncertainRests === 1 ? 'repouso incerto' : 'repousos incertos'}: a app não consegue dizer se cumprem — dependem de um facto que a escala não traz (se o voo foi atribuído durante uma assistência, se a companhia usa repouso reduzido, uma hora em falta no serviço anterior). O motivo de cada um está no serviço.`, ` ${st.uncertainRests} uncertain ${st.uncertainRests === 1 ? 'rest' : 'rests'}: the app cannot tell whether they comply — they depend on a fact the roster does not carry (whether the flight was assigned during a standby, whether the company uses reduced rest, a missing time in the previous duty). Each one's reason is in the duty.`) : ''}</Text>
+        <Text style={[TXT3.cardSub, s.note]}><Text style={[TXT3.dur, { color: C.ink }]}>{st.offDays}</Text> {st.offDays === 1 ? l('dia de folga e', 'day off and') : l('dias de folga e', 'days off and')} <Text style={[TXT3.dur, { color: C.ink }]}>{st.nightStops}</Text> {st.nightStops === 1 ? l('paragem noturna', 'night stop') : l('paragens noturnas', 'night stops')} {isYear ? l('no ano', 'this year') : l('no mês', 'this month')}.{st.reducedRests ? l(' Abaixo do mínimo = menos do que o serviço anterior ou 12 h na base / 10 h fora (ORO.FTL.235). A app estima: confirma com a companhia.', ' Below the minimum = less than the preceding duty or 12 h at base / 10 h away (ORO.FTL.235). The app estimates: confirm with the company.') : ''}{st.uncertainRests ? l(` ${st.uncertainRests} ${st.uncertainRests === 1 ? 'repouso incerto' : 'repousos incertos'}: a app não consegue dizer se cumprem — dependem de um facto que a escala não traz (se o voo foi atribuído durante uma assistência, se a companhia usa repouso reduzido, uma hora em falta no serviço anterior). O motivo de cada um está no serviço.`, ` ${st.uncertainRests} uncertain ${st.uncertainRests === 1 ? 'rest' : 'rests'}: the app cannot tell whether they comply — they depend on a fact the roster does not carry (whether the flight was assigned during a standby, whether the company uses reduced rest, a missing time in the previous duty). Each one's reason is in the duty.`) : ''}</Text>
         </ScrollView>
       </PeleSheet>
 

@@ -80,6 +80,14 @@ eq('de outro ano, com o ano', C([c('2025-02-09', 'snc')], { period: '2025' })[0]
 eq('a mudança de um serviço de amanhã já conta, como no ecrã da Disrupção', C([c('2026-12-24', 'snc')]).length, 1);
 eq('os sinais da estabilidade, nos mesmos meses', signalCount({ cands: [c('2026-12-09', 'x'), c('2026-11-09', 'x'), c('2026-06-09', 'x')], now, period: '2026-10' }), 2);
 eq('sem valor no acordo', C([c('2026-12-09', 'snc')], { eurOf: () => null })[0].title, '1 SNC por reclamar');
+// as respostas do ecrã "Mudanças da escala" (data/changesBoard.js)
+{
+  const { claimKey, claimSig } = require(path.resolve('data/changesBoard.js'));
+  const s = c('2026-12-09', 'snc'), r = c('2026-12-18', 'rdp'), rec = (k, x) => ({ [claimKey(k)]: { sig: claimSig(k), ...x } });
+  eq('o que não se aplica não se reclama', C([s, r], { claims: rec(s, { a: 'y', out: true }) }), [{ ym: '2026-12', title: 'Até 45,40 € por reclamar', sub: 'RDP de sexta, 18 dez · falta confirmares' }]);
+  eq('com a prova feita, falta pô-lo no mês, e já não é laranja', C([r], { claims: rec(r, { a: 'n', b: 'n', doneAt: 'x' }) }), [{ ym: '2026-12', title: 'Até 45,40 € por reclamar', sub: 'RDP de sexta, 18 dez · prova feita', done: true }]);
+  eq('uma por fazer mantém a cor', C([s, r], { claims: rec(r, { a: 'n', b: 'n', doneAt: 'x' }) })[0].done, undefined);
+}
 eq('em inglês, com milhares', C([c('2026-12-09', 'snc')], { lang: 'en', eurOf: () => 1240.5 })[0], { ym: '2026-12', title: 'Up to €1,240.50 to claim', sub: 'SNC on Wednesday, 9 Dec · to be confirmed' });
 
 // ── Parte 4 — a carreira ──

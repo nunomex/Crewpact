@@ -72,6 +72,7 @@ import LoginScreen        from './screens/LoginScreen';
 import OnboardingScreen   from './screens/OnboardingScreen';
 import FirstRunScreen     from './screens/FirstRunScreen';
 import { sameAccount }    from './data/firstRun';
+import { readClaims }     from './data/changesBoard';
 import LockScreen         from './screens/LockScreen';
 import ReactivateScreen   from './screens/ReactivateScreen';
 import BiometricOfferScreen from './screens/BiometricOfferScreen';
@@ -251,6 +252,8 @@ export default function App() {
     for (const u of list || []) if (u && u.dateISO) (o[u.dateISO] || (o[u.dateISO] = [])).push({ code: u.code, title: u.title, start: u.start || null, end: u.end || null, ...(u.endISO ? { endISO: u.endISO } : {}) });
     return o;
   });
+  // O que o tripulante respondeu em cada mudança (as duas perguntas, a prova feita, o que não se aplica): data/changesBoard.js. Só local.
+  const [claims, setClaims] = useState({});
   const addAeEvents = (list) => setAeEvents((prev) => [
     ...prev,
     ...(list || []).filter((e) => e && e.type && e.date).map((e, i) => ({ id: e.id || `ev${Date.now().toString(36)}${prev.length + i}`, date: e.date, type: e.type })),
@@ -699,7 +702,7 @@ export default function App() {
         // entrou com uma conta viva (sem apagamento agendado): uma marca antiga de apagamento deste utilizador já não vale — reativou-a
         // (talvez noutro telemóvel); sem isto, passados os 7 dias apagava-se aqui uma conta que existe (data/accountPurge.js)
         if (!user.deletionAt) clearDeletionMark(AsyncStorage, user.id);
-        const [r, dl, fs, pf, al, ax, vd, rm, ci, cn, ev, ht, rlg, runk] = await Promise.all([
+        const [r, dl, fs, pf, al, ax, vd, rm, ci, cn, ev, ht, rlg, runk, clm] = await Promise.all([
           AsyncStorage.getItem(`cp_read_${user.id}`),
           AsyncStorage.getItem(`cp_daylog_${user.id}`),
           AsyncStorage.getItem(`cp_ftlsnap_${user.id}`),
@@ -714,6 +717,7 @@ export default function App() {
           AsyncStorage.getItem(`cp_hotels_${user.id}`),
           AsyncStorage.getItem(`cp_rosterlog_${user.id}`),
           AsyncStorage.getItem(`cp_rosterunknown_${user.id}`),
+          AsyncStorage.getItem(`cp_claims_${user.id}`),
         ]);
         const rra = await AsyncStorage.getItem(`cp_roster_read_${user.id}`).catch(() => null);
         if (cancelled) return;
@@ -739,6 +743,7 @@ export default function App() {
         } catch { setAeEvents([]); setAeExtras({}); }
         try { setHotels(ht ? (JSON.parse(ht) || {}) : {}); } catch { setHotels({}); }   // hotéis de pernoita
         try { setRosterLog(rlg ? (JSON.parse(rlg) || []) : []); } catch { setRosterLog([]); }  // arquivo de alterações (disrupção)
+        setClaims(readClaims(clm));
         try { setRosterUnknown(runk ? (JSON.parse(runk) || {}) : {}); } catch { setRosterUnknown({}); }  // os códigos que a app não conhece
         try { setValidities(vd ? (JSON.parse(vd) || []) : []); } catch { setValidities([]); }  // validades & docs
         setRemindersOn(rm === '1');                                                          // lembretes opt-in
@@ -821,6 +826,7 @@ export default function App() {
   useEffect(() => { if (hydrated.current && user?.id) AsyncStorage.setItem(`cp_ae_events_${user.id}`, JSON.stringify(aeEvents)).catch(() => {}); }, [aeEvents, user?.id]);
   useEffect(() => { if (hydrated.current && user?.id) AsyncStorage.setItem(`cp_hotels_${user.id}`, JSON.stringify(hotels)).catch(() => {}); }, [hotels, user?.id]);
   useEffect(() => { if (hydrated.current && user?.id) AsyncStorage.setItem(`cp_rosterlog_${user.id}`, JSON.stringify(rosterLog)).catch(() => {}); }, [rosterLog, user?.id]);
+  useEffect(() => { if (hydrated.current && user?.id) AsyncStorage.setItem(`cp_claims_${user.id}`, JSON.stringify(claims)).catch(() => {}); }, [claims, user?.id]);
   useEffect(() => { if (hydrated.current && user?.id) AsyncStorage.setItem(`cp_rosterunknown_${user.id}`, JSON.stringify(rosterUnknown)).catch(() => {}); }, [rosterUnknown, user?.id]);
   useEffect(() => { if (hydrated.current && user?.id) AsyncStorage.setItem(`cp_validities_${user.id}`, JSON.stringify(validities)).catch(() => {}); }, [validities, user?.id]);
   useEffect(() => { if (hydrated.current && user?.id) AsyncStorage.setItem(`cp_reminders_${user.id}`, remindersOn ? '1' : '0').catch(() => {}); }, [remindersOn, user?.id]);
@@ -1150,7 +1156,7 @@ export default function App() {
     profile, setProfile,
     airlines, bases, countries, company, crewType, isPilot, cabinGapMin, splitAdminMin, crewCategory, crewContract, crewFleet, postFlightMin, postFlightSource, vacationDaysYear, vacationSource, employment, aeCovered: aeCoveredOverride, covered, crewHistory, crewAt, companyHistory, baseHistory, companyAt, aeAt, homeBaseAt, serviceStart, serviceStartExact, largada, serviceYears, base, baseObj, lifestyle, instructorRated, ae, caps, aeStatus,
     aeExtras, setAeExtras,
-    aeEvents, addAeEvents, removeAeEvent,
+    aeEvents, addAeEvents, removeAeEvent, claims, setClaims,
     hotels, saveHotel, saveHotelAt, addHotelAlt, makeHotelCurrent, removeHotelAt, restoreHotels, removeHotel,
     rosterLog, addRosterLog, rosterUnknown, saveRosterUnknown,
     validities: lawValidities, rawValidities: validities, addValidity, updateValidity, removeValidity,

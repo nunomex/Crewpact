@@ -38,7 +38,7 @@ const C = CARD.auto;
 const MAX = 1.3;
 
 export default function RelatoriosScreen({ navigation }) {
-  const { lang, duties, dayLog, user, company, notify, rosterLog, isPilot, ae, aeAt, crewAt, crewCategory, crewHistory, companyHistory, baseHistory, airlines, bases, serviceStart, base, postFlightMin, homeBaseAt, cabinGapMin, splitAdminMin, aeEvents } = useContext(AppContext);
+  const { lang, duties, dayLog, user, company, notify, rosterLog, isPilot, ae, aeAt, crewAt, crewCategory, crewHistory, companyHistory, baseHistory, airlines, bases, serviceStart, base, postFlightMin, homeBaseAt, cabinGapMin, splitAdminMin, aeEvents, claims: said } = useContext(AppContext);
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const lg = lang === 'en' ? 'en' : 'pt';
   const locale = lang === 'en' ? 'en-GB' : 'pt-PT';
@@ -58,14 +58,14 @@ export default function RelatoriosScreen({ navigation }) {
   // SNC/RDP — só quando o acordo os modela (easyJet). Cada caso pelo acordo e pela categoria DO SEU mês (linha do tempo do contrato).
   const hasDisruption = !!(ae && ae.SNC_EUR != null);
   const claims = useMemo(() => (!hasDisruption ? [] : claimCards({
-    cands: disruptionsByDuty(rosterLog, { isPilot, duties }), events: aeEvents, now, period: b.period, lang: lg,
+    cands: disruptionsByDuty(rosterLog, { isPilot, duties }), events: aeEvents, claims: said, now, period: b.period, lang: lg,
     eurOf: (c) => {
       const ym = String(c.dutyDate).slice(0, 7), a = aeAt(ym);
       if (!a) return 0;
       if (c.type === 'snc') return (a.snc ? a.snc(ym) : a.SNC_EUR) || 0;
       return a.rdp ? a.rdp(crewAt(ym).category || crewCategory, ym) : 0;
     },
-  })), [hasDisruption, rosterLog, isPilot, duties, aeEvents, now, b.period, lg, crewCategory]);   // eslint-disable-line react-hooks/exhaustive-deps
+  })), [hasDisruption, rosterLog, isPilot, duties, aeEvents, said, now, b.period, lg, crewCategory]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Guardião da estabilidade (TAP): a mesma fundação, outra lei — conformidade, não €.
   const hasStability = !!(ae && /^tap/.test(String(ae.AE_ID || '')));
   const signals = useMemo(() => (hasStability ? signalCount({ cands: stabilityCandidates(rosterLog, { isPilot }), now, period: b.period }) : 0), [hasStability, rosterLog, isPilot, now, b.period]);
@@ -178,7 +178,7 @@ export default function RelatoriosScreen({ navigation }) {
       )}
       <View style={[s.sheet, { backgroundColor: C.sheet }]}>
         <ScrollView style={s.flex} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
-          {claims.map((c) => card({ key: `c${c.ym}`, title: c.title, sub: c.sub, hot: true, onPress: () => go('Disrupcao', { ym: c.ym }), hint: l('Abre os casos desse mês', 'Opens that month’s cases') }))}
+          {claims.map((c) => card({ key: `c${c.ym}`, title: c.title, sub: c.sub, hot: !c.done, onPress: () => go('Disrupcao', { ym: c.ym }), hint: l('Abre os casos desse mês', 'Opens that month’s cases') }))}
           {signals ? card({ key: 'sinais', title: l(signals === 1 ? '1 sinal fora dos limites' : `${signals} sinais fora dos limites`, signals === 1 ? '1 flag outside the limits' : `${signals} flags outside the limits`),
             sub: l('estabilidade do planeamento', 'roster stability'), hot: true, onPress: () => go('Estabilidade') }) : null}
           {b.can ? (
