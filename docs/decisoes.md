@@ -222,7 +222,22 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        histórico: os meses antes da easyJet ficam sem salário, como antes da admissão. Se a escala lida for de outra companhia, a app não a propõe.
      - **Verificado no computador:** a lista na primeira vez (390×844 e 375×667, cabe inteira) e na página "Companhia", em português e inglês, de dia
        e de noite; tocar numa fechada não a escolhe; uma conta que já é da Ryanair vê o visto na sua, com a easyJet por escolher.
-   - **A seguir:** bloqueio, Face ID e reativar (3 esboços cada).
+   - **O botão, segunda volta: a 2 nos Relatórios. ESCOLHIDA pelo Nuno (2026-12-23), por construir.** O Nuno voltou à ideia 2 ("achei interessante"). Revista página a
+     página, a 1 e a 2 só diferem em duas. **Nos Relatórios a 2 é melhor:** o círculo "PDF" não diz que papel faz (o Processo de carreira também é
+     PDF); a lista diz os três pelo nome, e a página passa a mostrar os serviços que vão assinados. Custa um toque, uma vez por mês. **Na Família
+     fica a 1:** envia-se quase sempre a última chegada, e a lista punha um toque a mais em cada dia de voo. A regra: a lista só onde há coisas
+     diferentes para escolher.
+   - **Bloqueio, Face ID e conta por apagar: a A nos três (`design/bloqueio-3.html`). ESCOLHIDA pelo Nuno (2026-12-23), por construir.** São os três últimos ecrãs da
+     `Porta`. A A nos três: o bloqueio com o desenho do Início e os cartões fechados num monte (o círculo do menu passa a "Abrir", e os
+     cartões abrem-se para o sítio) · o Face ID numa folha por cima do Início · a conta por apagar com os dias em grande, como nas Validades.
+     - **Nas três ideias do bloqueio:** a capa que tapa a app no multitarefas (`obscured`, `App.js`) fica com o mesmo desenho; cancelar o Face ID
+       (`user_cancel`) deixa de abanar e de dizer que falhou; "Sair da conta" passa para a página da palavra-passe.
+     - **A saber ao construir a A:** a app tem de estar montada por baixo só depois de o Face ID dar certo, e a capa sai por cima dela. A cor do
+       arranque (`app.json`, preta) acerta-se com o dev build, senão continua a haver um clarão.
+     - **Medido** a 390, em português, de dia e de noite, com o Face ID a falhar e na página da palavra-passe: nada cortado, contraste ≥ 5,0.
+     - Se no iPhone o botão "Abrir" não se perceber logo, a alternativa é a B (o botão largo, por extenso).
+   - **A pasta `supabase/.temp` saiu do git (2026-12-23, com o "sim" do Nuno).** São notas que a ferramenta do Supabase escreve sozinha (a versão
+     mais recente dela e a que projeto está ligada); a app não as usa. Ficam no PC e no `.gitignore`. Noutro PC, `npx supabase link` volta a criá-las.
 
 **Verificado no ponto 4:** os 32 estados do Início, a Escala, os Números, o Perfil, o Detalhe e a Simulação desenhados com os componentes
 verdadeiros numa página de ensaio, a 375 e 390, em português e inglês, comparados com a versão anterior. Texto cortado: nenhum novo (quatro

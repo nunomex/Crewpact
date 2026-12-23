@@ -28,3 +28,6 @@ fontes/**/*.pdf
 
 # Capturas do navegador de teste (Playwright MCP)
 .playwright-mcp/
+
+# Supabase CLI — notas que a ferramenta escreve sozinha (versão mais recente, projeto ligado). Só neste PC.
+supabase/.temp/

@@ -37,7 +37,8 @@ combinações de letra e 924 espaçamentos fora da escala (medido a 2026-11-02).
 | `mudancas-3.html` | Mudanças da escala (era a Disrupção) | A, no código |
 | `perfil-7.html` → `perfil-8.html` | o Perfil em lista (o 8 é o tamanho dos cartões) | A do 7 com a 1 do 8, no código |
 | `mudar-companhia-3.html` | a página "Companhia" | B, no código |
-| `botao-menu-3.html` | o que faz o botão do menu em cada página | 1, no código |
+| `botao-menu-3.html` | o que faz o botão do menu em cada página | 1, no código; a 2 só nos Relatórios (escolhida, por construir) |
+| `bloqueio-3.html` | o bloqueio, a oferta do Face ID e a conta por apagar | A nos três, por construir |
 
 ## Direção 3.0 · cartões de cor (aprovada pelo Nuno a 2026-11-11, por construir)
 
