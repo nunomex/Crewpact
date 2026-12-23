@@ -156,12 +156,8 @@ function EscalaStack() {
 // 2026-07-09): a referência (lei FTL + AE + fontes oficiais) é consulta, não operação —
 // mora no Perfil como as Validades. As rotas vivem na PerfilStack.
 
-// A navegação é a TAB BAR convencional polida (components/TabBar.js, padrão Flighty/
-// Airbnb/iOS) — o dock flutuante + FAB speed-dial morreram 2026-07-09 (e a linha de
-// palavras intermédia foi rejeitada no device). As funções do speed-dial realojadas:
-// Serviço → FAB "+" da Escala · Simulação/Evento → linha do polegar do Início (acts
-// por estado) · Pesquisa → a INFO tem procura própria (lei + AE) desde a fusão da
-// Biblioteca. SearchModal (a antiga pesquisa global) foi APAGADO — órfão desde então.
+// A navegação é o MENU de peças soltas (components/TabBar.js, 2026-12-23): as quatro abas numa cápsula e o círculo da ação do sítio.
+// O nome de cada página no menu e a sua ação vivem em data/menuDock.js; uma rota nova sem nome lá faz falhar o test:menu.
 
 // Perfil (ABA desde 2026-07-09) — definições + sub-ecrãs próprios: Validades, Hotéis,
 // e a BIBLIOTECA (a antiga aba INFO: lei FTL + AE explicados + fontes, com a procura).

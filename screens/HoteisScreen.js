@@ -11,13 +11,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Icon from '../components/Icon';
 import IconButton from '../components/IconButton';
-import PillButton, { WideButton } from '../components/PillButton';
+import { WideButton } from '../components/PillButton';
 import HotelSheet from '../components/HotelSheet';
-import { HomeTop, pillWidth } from '../components/HomeCards';
+import { HomeTop } from '../components/HomeCards';
 import { topGiant } from '../data/homeCards';
 import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
 import { select } from '../data/haptics';
 import useTabBarSpace from '../hooks/useTabBarSpace';
+import useMenuPage from '../hooks/useMenuPage';
+import { subs } from '../data/menuDock';
 import { AppContext } from '../data/appContext';
 import { hotelMapsUrl, hotelTelUrl } from '../data/hotels';
 import { hotelBoard, nowParts } from '../data/hotelBoard';
@@ -46,6 +48,7 @@ export default function HoteisScreen({ navigation }) {
   const b = hotelBoard({ hotels, duties, base: homeBaseAt || base, now: nowParts(), lang });
 
   const show = (st) => { select(); setStation(st); setOpen(true); };
+  useMenuPage({ sub: subs.hotels(b.total, lang), press: () => show(null) });   // o círculo do menu: "Juntar"
   const go = (url) => { select(); Linking.openURL(url).catch(() => {}); };
   const moreTxt = (n) => (n === 1 ? l('mais 1 hotel', '1 more hotel') : l(`mais ${n} hotéis`, `${n} more hotels`));
 
@@ -92,18 +95,16 @@ export default function HoteisScreen({ navigation }) {
   );
 
   const back = <IconButton icon="back" onPress={() => navigation.goBack()} label={l('Voltar', 'Back')} style={{ backgroundColor: C.round }} />;
-  const addLbl = l('Juntar', 'Add');
   const bare = !b.total && !b.up.length;
-  const addBtn = bare ? null : <PillButton label={addLbl} onPress={() => show(null)} a11yLabel={l('Juntar um hotel', 'Add a hotel')} />;
   return (
     <SafeAreaView style={[s.safe, { backgroundColor: C.desk }]} edges={['top']}>
       <StatusBar style="auto" />
       {b.top ? (
-        <HomeTop top={b.top} C={C} size={topGiant(b.top, winW - 2 * SPACE.lgPlus).size} l={l} left={back} right={addBtn} rightW={pillWidth(addLbl)} />
+        <HomeTop top={b.top} C={C} size={topGiant(b.top, winW - 2 * SPACE.lgPlus).size} l={l} left={back} right={null} rightW={0} />
       ) : (
         // Sem pernoita marcada, ou na primeira vez, não há número em grande: o nome da página e uma frase.
         <View style={s.top}>
-          <View style={s.topRow}>{back}<Text style={[TXT3.month, s.flex, { color: C.ink }]} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('Hotéis', 'Hotels')}</Text>{addBtn}</View>
+          <View style={s.topRow}>{back}<Text style={[TXT3.month, s.flex, { color: C.ink }]} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('Hotéis', 'Hotels')}</Text></View>
           <Text style={[TXT3.what, { color: C.soft }]} maxFontSizeMultiplier={MAX}>{b.lead}</Text>
         </View>
       )}

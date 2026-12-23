@@ -7,12 +7,14 @@ import React, { useContext, useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, Keyboard } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '../data/secureStorage';
-import { GUTTER, PELE, PELE_FONT, BRAND, MONEY } from '../data/constants';
+import { GUTTER, PELE, PELE_FONT, BRAND, MONEY, TXT3, SPACE } from '../data/constants';
 import PeleHeader from '../components/PeleHeader';
 import PeleSide from '../components/PeleSide';
 import RecordIdentitySheet from '../components/RecordIdentitySheet';
 import Icon from '../components/Icon';
 import useTabBarSpace from '../hooks/useTabBarSpace';
+import useMenuPage from '../hooks/useMenuPage';
+import { subs } from '../data/menuDock';
 import { t } from '../data/i18n';
 import { select, success } from '../data/haptics';
 import { AppContext } from '../data/appContext';
@@ -76,6 +78,16 @@ export default function DisrupcaoScreen({ navigation, route }) {
     AsyncStorage.getItem(`cp_record_${user.id}`).then((v) => { if (v) { try { setRecForm(JSON.parse(v)); } catch { /* corrompido */ } } }).catch(() => {});
   }, [user?.id]);
   const [busy, setBusy] = useState(false);
+
+  // O círculo do menu é a "Prova": abre a folha do nome e do número. Sem nada confirmado, diz o que falta; sem candidatos, é o Simular.
+  useMenuPage({
+    sub: subs.proof(cands.length, confirmed.length, lang),
+    press: cands.length ? () => {
+      if (busy) return;
+      if (!confirmed.length) { notify && notify(l('Falta confirmares', 'Nothing confirmed yet'), l('Marca o que se aplica a ti; só isso entra na prova.', 'Tick what applies to you; only that goes in the evidence.'), 'alert'); return; }
+      select(); setRecOpen(true);
+    } : null,
+  });
 
   const fmtDay = (iso) => { const d = new Date(`${iso}T12:00:00`); return isNaN(d) ? iso : `${WD3[lg][d.getDay()]} ${d.getDate()} ${MON3[lg][d.getMonth()]}`; };
   const fmtDet = (s) => String(s || '').replace('T', ', ');
@@ -153,7 +165,7 @@ export default function DisrupcaoScreen({ navigation, route }) {
           )} />
       </View>
 
-      <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 132 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
         {/* Navegação do mês */}
         <View style={s.perRow}>
           <TouchableOpacity onPress={() => { select(); setPDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1)); }} hitSlop={8} style={s.perBtn} activeOpacity={0.7}
@@ -199,19 +211,8 @@ export default function DisrupcaoScreen({ navigation, route }) {
             </View>
           );
         })}
+        {cands.length ? <Text style={s.how}>{l('PDF para anexar ao formulário RDF do crew portal', 'PDF to attach to the crew portal RDF form')}</Text> : null}
       </ScrollView>
-
-      {/* CTA fixo — só os DECLARADOS entram na prova. */}
-      <View style={s.ctaBar}>
-        <TouchableOpacity style={[s.ctaMain, (!confirmed.length || busy) && s.ctaOff]} activeOpacity={0.85} disabled={!confirmed.length || busy}
-          onPress={() => { select(); setRecOpen(true); }}
-          accessibilityRole="button" accessibilityLabel={l('Gerar prova', 'Generate evidence')}>
-          <Text style={s.ctaTxt} allowFontScaling={false}>
-            {busy ? l('A gerar…', 'Generating…') : `${l('Gerar prova', 'Generate evidence')}${confirmed.length ? ` · ${confirmed.length} ${l(confirmed.length === 1 ? 'confirmado' : 'confirmados', 'confirmed')}` : ''}`}
-          </Text>
-        </TouchableOpacity>
-        <Text style={s.ctaSub}>{l('PDF para anexar ao formulário RDF do crew portal', 'PDF to attach to the crew portal RDF form')}</Text>
-      </View>
 
       {/* A identidade dos documentos (nome + nº de tripulante) — pedida ao gerar, guardada; uma peça só (2026-11-14). */}
       <RecordIdentitySheet visible={recOpen} onClose={() => setRecOpen(false)} form={recForm} setForm={setRecForm} onGenerate={generate} lang={lang}
@@ -246,9 +247,5 @@ const s = StyleSheet.create({
   tick: { width: 20, height: 20, borderRadius: 99, backgroundColor: BRAND.marker, alignItems: 'center', justifyContent: 'center' },
   tickOff: { backgroundColor: PELE.paper, borderWidth: 1.5, borderColor: PELE.line },
   cAskTxt: { flex: 1, fontSize: 10, fontFamily: PELE_FONT.bodyBold, color: PELE.grey, lineHeight: 15 },
-  ctaBar: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: PELE.paper, borderTopWidth: 1, borderTopColor: PELE.line, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 12 },
-  ctaMain: { backgroundColor: PELE.ink, borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
-  ctaOff: { opacity: 0.35 },
-  ctaTxt: { fontSize: 12.5, fontFamily: PELE_FONT.bodyHeavy, color: PELE.paper },
-  ctaSub: { fontSize: 9, fontFamily: PELE_FONT.bodyMed, color: PELE.grey, textAlign: 'center', marginTop: 6 },
+  how: { ...TXT3.cardSub, color: PELE.grey, textAlign: 'center', paddingTop: SPACE.xs },
 });

@@ -6,9 +6,10 @@
 import React, { useRef, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Easing } from 'react-native';
 import { PELE, PELE_FONT, BRAND } from '../data/constants';
+import { DOCK } from '../data/menuDock';
 import useReduceMotion from '../hooks/useReduceMotion';
 
-export default function Tip({ visible, bold, tail, onDismiss, style, arrow = 'down', lang = 'pt' }) {
+export default function Tip({ visible, bold, tail, onDismiss, style, arrow = 'down', right = false, lang = 'pt' }) {
   const reduce = useReduceMotion();
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -19,7 +20,7 @@ export default function Tip({ visible, bold, tail, onDismiss, style, arrow = 'do
   if (!visible) return null;
   const scale = v.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] });
   return (
-    <Animated.View pointerEvents="box-none" style={[s.wrap, style, { opacity: v, transform: [{ scale }] }]}>
+    <Animated.View pointerEvents="box-none" style={[s.wrap, right && s.right, style, { opacity: v, transform: [{ scale }] }]}>
       {arrow === 'up' ? <View style={[s.tri, s.triUp]} /> : null}
       <TouchableOpacity activeOpacity={0.9} onPress={onDismiss} accessibilityRole="button"
         accessibilityLabel={`${bold} ${tail}`}
@@ -31,13 +32,15 @@ export default function Tip({ visible, bold, tail, onDismiss, style, arrow = 'do
           <Text style={s.ok}>{lang === 'en' ? 'TAP TO DISMISS' : 'TOCA PARA DISPENSAR'}</Text>
         </View>
       </TouchableOpacity>
-      {arrow === 'down' ? <View style={[s.tri, s.triDown]} /> : null}
+      {arrow === 'down' ? <View style={[s.tri, s.triDown, right && s.triRight]} /> : null}
     </Animated.View>
   );
 }
 
 const s = StyleSheet.create({
   wrap: { position: 'absolute', alignSelf: 'center', alignItems: 'center', zIndex: 30 },
+  right: { alignSelf: 'auto', alignItems: 'flex-end', right: DOCK.side },   // encostada à direita: aponta ao círculo do menu
+  triRight: { marginRight: DOCK.h / 2 - 7 },
   card: { backgroundColor: PELE.slab, borderRadius: 14, paddingVertical: 11, paddingHorizontal: 14, maxWidth: 240,
     shadowColor: '#14161A', shadowOpacity: 0.25, shadowRadius: 13, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
   tx: { fontSize: 11.5, fontFamily: PELE_FONT.body, color: PELE.onSlab, lineHeight: 17 },   // sempre sobre a placa escura (N3): o branco de dia e de noite

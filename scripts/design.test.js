@@ -185,6 +185,9 @@ for (const f of ['App.js', ...MARCA_DIRS.flatMap((d) => fs.readdirSync(d).filter
     for (const k of ['alert', 'stop']) texto(`(${modo}) a tinta dos cartões sobre "${k}"`, CARD.onCardSub, P[k]);
     for (const k of ['desk', 'sheet', 'neutral']) texto(`(${modo}) a tinta sobre "${k}"`, P.ink, P[k]);
     texto(`(${modo}) o texto secundário sobre o neutro`, P.neutralSub, P.neutral);
+    // o menu em peças soltas (2026-12-23): as abas fechadas e a linha da página sobre a peça
+    texto(`(${modo}) o menu: a letra fechada sobre a peça`, P.tabSub, P.raised);
+    texto(`(${modo}) o menu: a tinta sobre a peça`, P.ink, P.raised);
     texto(`(${modo}) o ganho fora da pílula sobre a folha`, P.gainOut, P.sheet);
     // o ponto "ao vivo": vê-se pelo amarelo ou pelo aro de tinta à volta (S2, 2026-11-14) — um dos dois a 3:1 com a secretária
     if (ratio(BRAND.signal, P.desk) < 3 && !(P.liveRing && ratio(P.liveRing, P.desk) >= 3)) cores.sinalFraco++;

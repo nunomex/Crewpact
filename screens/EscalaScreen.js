@@ -86,7 +86,7 @@ export default function EscalaScreen({ navigation, route }) {
   const [gridW, setGridW] = useState(() => Dimensions.get('window').width - GUTTER * 2);
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);   // A1 · o ano em meses (toque em "Novembro 2026 ▾")
   const reduceMotion = useReduceMotion();
-  const scrollH = useRef(0);                            // a altura à vista da folha (para os serviços do dia ficarem à vista)
+  const scrollH = useRef(0);                            // a altura à vista da folha, sem o que o menu tapa (para os serviços do dia ficarem à vista)
   const scrollY = useRef(0);                            // quanto a folha já está deslizada
   const dayBlockRef = useRef({ y: 0, h: 0 });           // onde ficam os serviços do dia, dentro da folha
   const wantScroll = useRef(false);                     // escolheu-se um dia: desliza o mínimo para os serviços aparecerem
@@ -681,7 +681,7 @@ export default function EscalaScreen({ navigation, route }) {
               <Text style={[TXT3.kind, s.hdrTxt, { color: C.tabSub }]} numberOfLines={1}>{`${l('A tua escala', 'Your roster')}${calendarId && calendarName ? ` · ${calendarName}` : ''}`}</Text>
               <PillButton label={syncLabel} onPress={openHub} ink={C.ink} a11yLabel={calendarId ? l('Calendário e sincronizar', 'Calendar and sync') : l('Importar escala', 'Import roster')} />
             </View>
-            <ScrollView style={s.flex} contentContainerStyle={[s.startPad, { paddingBottom: tabSpace }]} showsVerticalScrollIndicator={false}>
+            <ScrollView style={s.flex} contentContainerStyle={[s.startPad, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
               <Text style={[TXT3.month, { color: C.ink }]}>{l('Serviços', 'Duties')}</Text>
               <Text style={[TXT3.what, { color: C.soft }]}>{l('Ainda não tens escala. Liga o calendário do telemóvel (ou importa por PDF) e mostramos os teus serviços aqui.', "You have no roster yet. Connect your phone calendar (or import a PDF) and we'll show your duties here.")}</Text>
               <View style={[s.empty, { borderColor: C.round }]}>
@@ -705,7 +705,7 @@ export default function EscalaScreen({ navigation, route }) {
             {/* A FOLHA: o mês inteiro (o círculo A); por baixo, a legenda — ou, com um dia escolhido, os serviços dele. */}
             <View style={[s.sheet, { backgroundColor: C.sheet }]}>
               <ScrollView ref={scrollRef} style={s.flex} contentContainerStyle={[s.list, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}
-                  onLayout={(e) => { scrollH.current = e.nativeEvent.layout.height; }}
+                  onLayout={(e) => { scrollH.current = e.nativeEvent.layout.height - tabSpace; }}
                   onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32}
                   refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.caption} colors={[C.caption]}
                     onRefresh={async () => {

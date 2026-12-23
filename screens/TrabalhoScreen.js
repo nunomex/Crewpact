@@ -11,6 +11,7 @@ import Icon from '../components/Icon';
 import LineCard from '../components/LineCard';
 import usePerfilActions from '../hooks/usePerfilActions';
 import useTabBarSpace from '../hooks/useTabBarSpace';
+import useMenuPage from '../hooks/useMenuPage';
 import { AppContext } from '../data/appContext';
 import { cleanLabel } from '../components/OptCard';
 import { baseCityName } from '../data/countries';
@@ -40,6 +41,7 @@ export default function TrabalhoScreen({ navigation }) {
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const A = usePerfilActions();
   const tabSpace = useTabBarSpace();
+  useMenuPage({ sub: company?.name || null });
   const page = (kind) => { select(); navigation.navigate('PerfilPagina', { kind }); };
   const companyBases = (bases || []).filter((b) => b.airline_id === company?.id);
   const month = (iso) => (iso ? new Date(`${String(iso).slice(0, 10)}T00:00:00`).toLocaleDateString(lang === 'en' ? 'en-GB' : 'pt-PT', { month: 'long', year: 'numeric' }) : l('Por definir', 'Not set'));

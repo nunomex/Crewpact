@@ -10,13 +10,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Icon from '../components/Icon';
 import IconButton from '../components/IconButton';
-import PillButton, { WideButton } from '../components/PillButton';
+import { WideButton } from '../components/PillButton';
 import ValiditySheet, { annualDraft } from '../components/ValiditySheet';
-import { HomeTop, pillWidth } from '../components/HomeCards';
+import { HomeTop } from '../components/HomeCards';
 import { topGiant } from '../data/homeCards';
 import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
 import { select, success, warning } from '../data/haptics';
 import useTabBarSpace from '../hooks/useTabBarSpace';
+import useMenuPage from '../hooks/useMenuPage';
+import { subs } from '../data/menuDock';
 import { AppContext } from '../data/appContext';
 import { validityLabel } from '../data/validities';
 import { validityBoard, formOf, renewFormOf } from '../data/validityBoard';
@@ -45,6 +47,7 @@ export default function ValidadesScreen({ navigation }) {
   const byId = (id) => (validities || []).find((v) => v.id === id);
   const show = (x) => { select(); setInit(x); setOpen(true); };
   const add = () => show({ step: 'pick' });
+  useMenuPage({ sub: subs.docs(b.total, lang), press: add });   // o círculo do menu: "Juntar"
   const edit = (id) => { const v = byId(id); if (v) show({ form: formOf(v, { isPilot }) }); };
   const renew = (id) => { const v = byId(id); if (v) show({ form: renewFormOf(v, { isPilot }) }); };
   const save = (id, item) => { if (id) updateValidity(id, item); else addValidity(item); setOpen(false); };
@@ -107,17 +110,15 @@ export default function ValidadesScreen({ navigation }) {
   };
 
   const back = <IconButton icon="back" onPress={() => navigation.goBack()} label={l('Voltar', 'Back')} style={{ backgroundColor: C.round }} />;
-  const addLbl = l('Juntar', 'Add');
-  const addBtn = b.total ? <PillButton label={addLbl} onPress={add} a11yLabel={l('Juntar um documento', 'Add a document')} /> : null;
   return (
     <SafeAreaView style={[s.safe, { backgroundColor: C.desk }]} edges={['top']}>
       <StatusBar style="auto" />
       {b.top ? (
-        <HomeTop top={b.top} C={C} size={topGiant(b.top, winW - 2 * SPACE.lgPlus).size} l={l} left={back} right={addBtn} rightW={pillWidth(addLbl)} />
+        <HomeTop top={b.top} C={C} size={topGiant(b.top, winW - 2 * SPACE.lgPlus).size} l={l} left={back} right={null} rightW={0} />
       ) : (
         // Sem nenhuma data não há número em grande: o nome da página e uma frase.
         <View style={s.top}>
-          <View style={s.topRow}>{back}<Text style={[TXT3.month, s.flex, { color: C.ink }]} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('Validades', 'Currency')}</Text>{addBtn}</View>
+          <View style={s.topRow}>{back}<Text style={[TXT3.month, s.flex, { color: C.ink }]} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('Validades', 'Currency')}</Text></View>
           <Text style={[TXT3.what, { color: C.soft }]} maxFontSizeMultiplier={MAX}>{b.lead || l('Escreves a data uma vez; a app avisa antes de caducar.', 'Enter the date once; the app warns you before it expires.')}</Text>
         </View>
       )}

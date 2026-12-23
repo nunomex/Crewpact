@@ -14,6 +14,8 @@ import { HomeTop } from '../components/HomeCards';
 import { topGiant } from '../data/homeCards';
 import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
 import useTabBarSpace from '../hooks/useTabBarSpace';
+import useMenuPage from '../hooks/useMenuPage';
+import { subs } from '../data/menuDock';
 import useArrival from '../hooks/useArrival';
 import { AppContext } from '../data/appContext';
 
@@ -27,6 +29,8 @@ export default function FamiliaScreen({ navigation }) {
   const tabSpace = useTabBarSpace();
   const { board: b, send, resend, sheet } = useArrival();
   const sendLbl = l('Enviar a chegada', 'Send the arrival');
+  // O círculo do menu é "Enviar", para o voo do primeiro cartão; sem nada para enviar hoje, fica o Simular.
+  useMenuPage({ sub: subs.links(b.links.length, lang), press: b.main ? () => send(b.main) : null });
 
   const hour = (hh) => (
     <View style={s.hour}>
@@ -62,12 +66,10 @@ export default function FamiliaScreen({ navigation }) {
       <View style={[s.sheet, { backgroundColor: C.sheet }]}>
         <ScrollView style={s.flex} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
           {b.main ? (
-            <View style={[s.card, { backgroundColor: C.flightFill }]}>
-              <View style={s.row} accessible accessibilityLabel={said(b.main)}>{hour(b.main.hh)}{names(b.main)}</View>
-              <TouchableOpacity style={[s.act, { backgroundColor: C.onFillAct }]} onPress={() => send(b.main)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={`${sendLbl}, ${b.main.city}`}>
-                <Icon name="share" size={16} color={C.onFill} />
-                <Text style={[TXT3.act, { color: C.onFill }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{sendLbl}</Text>
-              </TouchableOpacity>
+            // um só voo envia-se pelo círculo do menu; com mais voos, cada um tem o seu botão
+            <View style={[s.card, s.row, { backgroundColor: C.flightFill }]}>
+              <View style={[s.row, s.flex]} accessible accessibilityLabel={said(b.main)}>{hour(b.main.hh)}{names(b.main)}</View>
+              {b.others.length ? round(`${sendLbl}, ${b.main.city}`, C.onFillGo, C.onFill, () => send(b.main)) : null}
             </View>
           ) : null}
           {b.others.map((f) => (
@@ -118,7 +120,6 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
   hour: { width: 60, alignItems: 'flex-start' },
   date: { width: 36, alignItems: 'center' },
-  act: { minHeight: 44, borderRadius: RADIUS.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.sm, paddingHorizontal: SPACE.md },
   round: { width: 44, height: 44, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center' },
   dashed: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.tabSub },
   heading: { color: C.tabSub, paddingHorizontal: SPACE.lg, paddingTop: SPACE.sm },

@@ -155,6 +155,13 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.1p** Num dia sem voo: "Hoje não tens voo" e o próximo voo num cartão tracejado. Em modo de avião, "Enviar" diz que não há ligação.
 - [ ] **7.1q** A imagem nova: cartão azul com a hora em grande e a perna por baixo. Vê-a no WhatsApp, em pequeno na conversa: lê-se a hora sem abrir?
 - [ ] **7.1r** Só depois de publicada a página nova: abre o link antes de partir ("Ainda não partiu"), no ar e depois de aterrar. **Num voo que sai atrasado, vê se diz "No ar" ainda no chão**; se disser, aponta a hora.
+- [ ] **7.1s** O menu novo, nas quatro abas: a cápsula com os quatro nomes e o círculo "Simular". Lê-se como menu, ou parece mais um cartão? As abas têm espaço para o dedo?
+- [ ] **7.1t** Perfil → Validades: a cápsula encolhe para um círculo, abre-se "Validades · N documentos" e o círculo preto passa a "Juntar". O movimento é fluido? Toca no
+  círculo da esquerda: volta ao Perfil e as abas reaparecem.
+- [ ] **7.1u** O círculo preto em cada página: Hotéis "Juntar", Família "Enviar", Biblioteca "Procurar" (o teclado abre), Relatórios → Disrupção "Prova". Nenhum faz nada definitivo ao primeiro toque.
+- [ ] **7.1v** Desliza até ao fundo em cada aba e em cada página: a última linha fica toda acima do menu. Repete de noite.
+- [ ] **7.1w** Definições do iPhone → Acessibilidade → Movimento → Reduzir movimento: o menu muda sem deslizar. Com o VoiceOver, o círculo da esquerda diz "Voltar: Perfil" e as abas escondidas não se ouvem.
+- [ ] **7.1x** Põe a letra do iPhone no máximo: os nomes no menu não ficam cortados.
 - [ ] **7.2** "A tua conta": cada janela abre depois de a folha fechar, sem prender o ecrã.
 - [ ] **7.3** "Mudar" → Contrato, Base e "Na easyJet desde": as páginas novas abrem, e a roda do mês funciona.
 - [ ] **7.4** **Com a app aberta**, passa o iPhone a escuro (Definições → Ecrã e brilho). A troca é imediata.

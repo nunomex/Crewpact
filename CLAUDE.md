@@ -27,7 +27,7 @@ fadiga (FTL — Reg. UE 83/2014 · CS-FTL.1) e a remuneração prevista pelos ac
 - **Guiões de verificação no device:** `docs/verificacao-device.md` · `docs/verificacao-calendario.md`.
 
 ## Regras do projeto (resumo; detalhe na Constituição)
-1. **Golden-first.** Nenhum número FTL/AE muda sem o teste golden mudar antes. `npm test` corre 46 suites (contadas a 2026-12-23; a 2.ª, `test:ftl-fontes`, confere cada número FTL no texto oficial de `fontes/ftl/`; `test:unknown` e `test:incomplete` são as do que a escala não diz — os códigos que a app não conhece e os serviços a que faltam horas; a última é o guardião do design);
+1. **Golden-first.** Nenhum número FTL/AE muda sem o teste golden mudar antes. `npm test` corre 47 suites (contadas a 2026-12-23; a 2.ª, `test:ftl-fontes`, confere cada número FTL no texto oficial de `fontes/ftl/`; `test:unknown` e `test:incomplete` são as do que a escala não diz — os códigos que a app não conhece e os serviços a que faltam horas; a última é o guardião do design);
    o `pre-push` bloqueia se falhar.
 2. **Citar a lei.** Onde é lei, o artigo; onde é convenção, dizê-lo e escolher o conservador.
 3. **Dinheiro sem arredondar.** Todo o € mostra cêntimos.
@@ -45,7 +45,8 @@ fadiga (FTL — Reg. UE 83/2014 · CS-FTL.1) e a remuneração prevista pelos ac
    que o iOS troca sozinho; a paleta em bruto (`CARD.day`, `PELE_DAY`…) só com motivo — o guardião tranca-o (`docs/design-system.md`
    §14, "O modo noite no código"); o que é sempre escuro com letra branca usa a placa (`PELE.slab`).
    **Direção 3.0 "cartões de cor" (aprovada 2026-11-11):** esboço `design/inicio-cartoes.html`, regras em `docs/design-system.md`
-   §14. **O Início e a barra de abas já estão no código** (2026-11-11, por ver no iPhone): o que vai para onde decide-o
+   §14. **O Início já está no código** (2026-11-11, por ver no iPhone), e **o menu** também (2026-12-23, por ver no iPhone: peças soltas; dentro de
+   uma página o círculo é a ação do sítio; `components/TabBar.js`, `data/menuDock.js`, golden `test:menu`): o que vai para onde decide-o
    `data/homeCards.js` (golden `test:homecards`), o desenho é `components/HomeCards.js`, tokens `CARD`/`TXT3`. **A Escala
    também** (2026-11-13, por ver no iPhone): SÓ O MÊS, com o dia num círculo (o anel com uma fatia por serviço; esboço
    `design/escala-circulos.html`, A); tocar num dia mostra os serviços dele por baixo do mês (`design/escala-dia-por-baixo.html`,

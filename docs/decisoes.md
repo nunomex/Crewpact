@@ -77,7 +77,7 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
      verdadeiro (a função `share-day` não foi lida; o apagar definitivo é o que está anotado desde julho).
    - **A imagem que se envia e a página ao vivo: o par 1, "o cartão do voo" (escolha do Nuno, 2026-12-23; `design/chegada-3.html`), no código. A
      PÁGINA ESTÁ POR PUBLICAR** (voo.crewpact.app continua com a antiga; publicar é arrastar a pasta `web/chegada` inteira, com `fonts/`, para o
-     Cloudflare Pages, e só com o sim dele).
+     Cloudflare Pages; o sim dele já existe, falta o acesso, ver em baixo).
      - **A imagem** (`components/ArrivalImage.js`; os textos em `data/arrivalBoard.js` · `imageText`, golden `test:arrival`, 77): a hora em grande e a
        perna por baixo; azul, e salva quando já aterrou. Cores sempre de dia: é um ficheiro, igual para todos. Com atraso, a hora grande é a nova e a
        perna leva o horário. A aterrar noutro dia, diz o dia. **Já em terra diz "já aterrou · horário"**, nunca "aterrou às": a app só sabe a hora da
@@ -90,20 +90,30 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        cortado, contraste ≥ 4,5, nenhum pedido a terceiros; o tempo a passar (atrasa, falha a rede, aterra, deixa de pedir). A cidade cabe numa
        linha em 8366 dos 8372 nomes do catálogo. **Não testado:** o iPhone, o WhatsApp verdadeiro e o servidor verdadeiro. **A confirmar com um voo
        real:** se a hora de partida que o servidor manda é a real ou a do horário (com a do horário, um voo atrasado no chão diria "No ar").
-   - **O menu que se dobra: escolhida a 2, a ação da página, MAS com o desenho do vídeo (o Nuno, 2026-12-23).** A 1.ª ronda (`design/menu-dobra-3.html`)
-     mantinha a barra plana e só a dobrava dentro das páginas; ele quer o menu do vídeo. **A 2.ª ronda está POR ESCOLHER: `design/menu-dobra-4.html`**,
-     animada e sobre os ecrãs verdadeiros da app.
-     - **O que o vídeo faz:** não há barra; há peças soltas por cima da página, só uma aberta de cada vez. Ao entrar numa página, a cápsula das abas
-       encolhe até ser um círculo e, ao mesmo tempo, abre-se a da página (ícone, nome, uma linha por baixo e, à direita, um botão redondo de ação).
-     - **As três só diferem no sítio da ação:** A = tal e qual o vídeo (botão redondo dentro da cápsula, o Simular sempre ao lado) · B = o círculo preto
-       é sempre a ação do sítio (Simular nas abas, Juntar ou Enviar na página), a recomendada · C = a ação por escrito dentro da cápsula, sem o Simular.
-     - **Medidas (390):** peças de 62 de altura, a 22 do fundo e a 12 dos lados, 8 entre elas; cada aba 72 (68 a 375). Movimento: 300 ms a abrir, 240 a voltar.
-     - **Dois erros meus corrigidos:** (1) disse que em cápsula cada aba ficava com ~58 pt; com quatro abas e o Simular num círculo à parte são 72 a 390 e 68 a
-       375, contra ~75 e ~72 hoje; (2) disse que o nome da página se repetia no topo; as páginas de hoje não têm o nome escrito em lado nenhum.
-     - **Custos:** de uma página para outra aba passam a ser dois toques; o menu passa a flutuar (os 9 ecrãs que usam `useTabBarSpace` precisam de mais espaço no
-       fundo); o "Juntar" sai do topo das páginas e, na Família, o botão grande do primeiro cartão também. O desfoque do vídeo ficou de fora: na Expo Go não é garantido.
-     - **Risco:** duas barras em cápsula já falharam no iPhone em novembro (uma lia-se como mais um cartão, a outra estava apertada). Estas são brancas e levantadas do
-       fundo, e têm espaço; só o iPhone o confirma. A barra de hoje guarda-se até ele a aprovar.
+   - **O MENU DO VÍDEO: a B, "o círculo é a ação do sítio" (escolha do Nuno, 2026-12-23; `design/menu-dobra-4.html`), no código. POR VER NO IPHONE.**
+     Não há barra: há peças soltas por cima da página. Nas quatro abas, a cápsula com as abas e o círculo de tinta do Simular. Ao entrar numa página, a cápsula
+     encolhe até ser um círculo (tocar volta à aba) e abre-se a da página, com o ícone, o nome e uma linha; o círculo passa a ser a ação dali, com o nome escrito.
+     - **A ação em cada sítio** (a pergunta dele: "vão estar pela app toda, certo?" — sim): Início, Escala, Números e Perfil = **Simular** · Validades e
+       Hotéis = **Juntar** · Família = **Enviar** (sem voo para enviar, Simular) · Disrupção e Estabilidade = **Prova** (sem nada no mês, Simular) · Biblioteca =
+       **Procurar** · Relatórios, "O teu trabalho" e as definições = **Simular**. A dos Relatórios decide-se nos 3 esboços deles; o "Guardar" das
+       definições fica escrito na página, porque grava logo.
+     - **A regra para este utilizador** (a minha opinião, dita ao Nuno): o círculo nunca faz nada de definitivo ao primeiro toque; abre uma folha ou põe o
+       cursor. E o menu só se dobra dentro das páginas: nas quatro abas está sempre tudo à vista.
+     - **Onde está:** `components/TabBar.js` (o desenho, com o Reanimated: é a 1.ª vez que a app o usa) · `data/menuDock.js` (medidas, tempos, nomes das páginas,
+       que ação em cada sítio; golden `test:menu`, 270) · `hooks/useMenuPage.js` (cada página diz a sua linha e o seu toque). O menu flutua: o fundo de
+       cada ecrã usa `useTabBarSpace` (84 a contar do fundo, com linha de casa).
+     - **Saíram das páginas:** o "Juntar" do topo das Validades e dos Hotéis, o botão grande do primeiro voo na Família e a barra "Gerar prova" da Disrupção e da Estabilidade.
+     - **Verificado:** 47 suites e exportação iOS verdes. Num ensaio no computador, com o menu, o Reanimated e os ecrãs verdadeiros: abrir e voltar passo a passo
+       (as peças nunca se tocam: 8 pontos entre elas em todos os momentos), seis toques seguidos, a página sozinha na aba, os movimentos reduzidos, todas as
+       ações, 390 e 375, português e inglês, de dia e de noite: nada cortado, contraste ≥ 4,5. **Não testado:** o iPhone, a fluidez verdadeira, o VoiceOver e a
+       letra do sistema no máximo (no menu cresce até 1,2 vezes, porque a peça tem altura fixa).
+     - **Custos:** de uma página para outra aba são dois toques. **Risco:** duas barras em cápsula falharam no iPhone em novembro; a N2 recupera-se do git
+       (`551e3c2`) se esta não passar.
+     - **Visto de passagem, por fazer:** a Biblioteca tem partes do texto só em português quando a app está em inglês.
+   - **Os temporários vivem no D: (regra do Nuno, 2026-12-23):** `D:\PROJECTOS\CrewPact-temp`, nunca no C: (encheu, e foi isso que fez falhar a publicação à
+     primeira). O que era deste projeto no C: foi mudado para lá.
+   - **A página ao vivo: o Nuno disse que sim, mas NÃO ESTÁ PUBLICADA.** Este PC não tem sessão iniciada na Cloudflare. Ou ele arrasta a pasta `web/chegada`
+     inteira para o Cloudflare Pages, ou corre `npx wrangler login` uma vez e publica-se daqui.
    - **Para "vamos às leis":** rever o que a política de privacidade diz da família (já não há nomes no servidor).
    - **Depois da Família:** Relatórios, Disrupção, "Mudar de companhia", bloqueio, Face ID e reativar (3 esboços cada).
 

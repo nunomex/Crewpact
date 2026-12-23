@@ -22,10 +22,20 @@ Oferta do Face ID (BiometricOffer)   uma vez, na 2.ª abertura da app
 → a app
 ```
 
-## 2. A barra de abas — cinco lugares
+## 2. O menu — as quatro abas e o círculo da ação (2026-12-23)
 
-`Início · Escala · [Simular] · Números · Perfil` (`components/TabBar.js`). O Simular não é uma aba: abre a Simulação por cima de tudo. No
-código, a aba Números chama-se `Estatísticas`.
+`Início · Escala · Números · Perfil` numa cápsula e, ao lado, o círculo do **Simular** (`components/TabBar.js`; abre a Simulação por cima de tudo). No
+código, a aba Números chama-se `Estatísticas`. Dentro de uma página, a cápsula encolhe para um círculo que volta à aba, abre-se a da página com o nome,
+e o círculo de tinta passa a ser a ação do sítio (`data/menuDock.js`):
+
+| Onde | O círculo |
+|---|---|
+| Início · Escala · Números · Perfil | Simular |
+| Validades · Hotéis | Juntar (abre a folha) |
+| Família | Enviar (a folha do 1.º voo; sem voo, Simular) |
+| Disrupção · Estabilidade | Prova (a folha do nome e número; sem nada no mês, Simular) |
+| Biblioteca | Procurar (sobe e põe o cursor) |
+| Relatórios · O teu trabalho · definições | Simular (a dos Relatórios decide-se no redesenho deles) |
 
 ## 3. Cada aba
 

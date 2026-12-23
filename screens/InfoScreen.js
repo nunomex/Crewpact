@@ -1,7 +1,7 @@
 // BIBLIOTECA (ex-aba INFO, 2026-07-09) — a REFERÊNCIA da app (lei FTL + AE explicados +
 // fontes oficiais + procura), agora EMPURRADA do Perfil (cartão "Biblioteca"). PORTE de
 // `design/info-carteira.html`; PROCURA filtra a lei e o AE; FOLHA de detalhe ao toque.
-import React, { useState, useMemo, useContext } from 'react';
+import React, { useState, useMemo, useContext, useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, StyleSheet, Dimensions, Keyboard } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -10,6 +10,7 @@ import PeleHeader from '../components/PeleHeader';
 import PeleSheet from '../components/PeleSheet';
 import PeleSide from '../components/PeleSide';
 import useTabBarSpace from '../hooks/useTabBarSpace';
+import useMenuPage from '../hooks/useMenuPage';
 import { AppContext } from '../data/appContext';
 import { PELE as P, PELE_FONT as F, BRAND } from '../data/constants';
 import { domainsFor } from '../data/infoCatalog';
@@ -100,6 +101,9 @@ export default function InfoScreen() {
   const [q, setQ] = useState('');
   const [sheetItem, setSheetItem] = useState(null);
   const dom = domains[cur];
+  // O círculo do menu é "Procurar": sobe ao cimo e põe o cursor na procura.
+  const listRef = useRef(null), inputRef = useRef(null);
+  useMenuPage({ press: () => { listRef.current?.scrollTo({ y: 0, animated: false }); inputRef.current?.focus(); } });
   const searching = q.trim().length > 0;
   const results = useMemo(() => {
     if (!searching) return [];
@@ -127,12 +131,12 @@ export default function InfoScreen() {
         {/* BIBLIOTECA (2026-07-09): a antiga aba INFO empurrada do Perfil — ‹ voltar, sem sino */}
         <PeleHeader size="detail" onBack={() => navigation.goBack()} eyebrow={eyebrow} ghost="§" word={searching ? 'Procura' : (dom.word || 'A lei')} />
       </View>
-      <ScrollView style={s.scroll} contentContainerStyle={{ paddingBottom: tabSpace }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={listRef} style={s.scroll} contentContainerStyle={{ paddingBottom: tabSpace + 16 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
 
         <View style={s.searchWrap}>
           <View style={s.search}>
             <Icon name="search" size={15} color={P.grey} />
-            <TextInput style={s.searchInput} placeholder="procurar na referência…" placeholderTextColor={P.grey} value={q} onChangeText={setQ} autoCorrect={false} />
+            <TextInput ref={inputRef} style={s.searchInput} placeholder="procurar na referência…" placeholderTextColor={P.grey} value={q} onChangeText={setQ} autoCorrect={false} />
             {q ? <TouchableOpacity onPress={() => setQ('')} hitSlop={8}><Icon name="close" size={14} color={P.grey} /></TouchableOpacity> : null}
           </View>
         </View>

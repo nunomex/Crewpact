@@ -53,6 +53,7 @@ import { scheduleWakeUp } from '../data/reminders';
 import HotelSheet from '../components/HotelSheet';
 import AsyncStorage from '../data/secureStorage';
 import Tip from '../components/Tip';
+import useTabBarSpace from '../hooks/useTabBarSpace';
 
 // ══ INÍCIO 3.0 "CARTÕES DE COR" (2026-11-11 — esboço APROVADO pelo Nuno: design/inicio-cartoes.html, design-system §14) ══
 // Em cima, no fundo: a pílula do estado, o número do próximo marco em DUAS linhas e dois factos ao lado de um fio. Por baixo,
@@ -193,6 +194,7 @@ function useStationWx(station) {
 export default function HomeScreen({ navigation }) {
   const isFocused = useIsFocused();
   const { width: winW } = useWindowDimensions();
+  const tabSpace = useTabBarSpace();   // o menu flutua por cima da folha
   const { user, lang, ftlSnap, dayLog, duties, rosterUnknown, company, calendarId, calendarName, ae, crewCategory, crewContract, crewFleet, crewHistory, isPilot, rosterChanges, checkRosterChanges, rosterReadAt, aeEvents, validities, markLiveSync, base, homeBaseAt, cabinGapMin, splitAdminMin, hotels, postFlightMin, vacationDaysYear, openSimulation, serviceStart, serviceStartExact, largada, rosterLog, notify, lifestyle } = useContext(AppContext);
   // O COMANDANTE (easyJet CPT · TAP CTE): a discrição do 205(f) é dele — para o FO e a cabine é informação (auditoria
   // do tripulante, 2026-11-04).
@@ -1223,7 +1225,7 @@ export default function HomeScreen({ navigation }) {
       )}
       {/* A FOLHA: o cartão do momento e o do que vem a seguir. Num iPhone pequeno desliza; o topo e a barra ficam. */}
       <Animated.View style={[s.sheet, { backgroundColor: sheetBg }]}>
-        <ScrollView ref={homeScrollRef} style={s.sheetScroll} contentContainerStyle={s.sheetIn} showsVerticalScrollIndicator={false} alwaysBounceVertical
+        <ScrollView ref={homeScrollRef} style={s.sheetScroll} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.md }]} showsVerticalScrollIndicator={false} alwaysBounceVertical
           refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.caption} colors={[C.caption]}
             onRefresh={async () => {
               setRefreshing(true); const t0 = Date.now();
@@ -1267,8 +1269,8 @@ export default function HomeScreen({ navigation }) {
       {/* Enviar a chegada — a mesma folha da Família e do Perfil. */}
       <FlightShareCard card={sendCard} onClose={() => setSendCard(null)} />
 
-      {/* Dica do ＋ (1.ª visita pós-folha) — flutua acima da tab bar, seta ao ＋. */}
-      <Tip visible={plusTip} arrow="down" lang={lang} style={{ bottom: SPACE.md }}
+      {/* A dica do Simular (1.ª visita): flutua acima do menu, com a seta no círculo de tinta, à direita. */}
+      <Tip visible={plusTip} arrow="down" lang={lang} right style={{ bottom: tabSpace + SPACE.sm }}
         bold={l('Simula aqui.', 'Simulate here.')}
         tail={l('Um serviço ou uma troca — as contas antes de dizeres que sim.', 'A duty or a swap — the maths before you say yes.')}
         onDismiss={dismissPlusTip} />
