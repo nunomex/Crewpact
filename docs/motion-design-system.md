@@ -22,7 +22,7 @@ Cada animação tem de servir pelo menos um destes: **feedback · continuidade �
   - **O `Animated` core continua a base** — é o idioma de todo o motion existente, funciona e é disciplinado. Não se reescreve o que funciona.
   - **O Reanimated entra só onde o `Animated` não chega**, e o motivo fica escrito: (1) animações de **layout** (entradas, saídas, mudanças de altura) — substitui a `LayoutAnimation`, que anima alturas no thread JS e não tem ramo de movimentos reduzidos próprio; (2) gestos que precisam do thread de UI. Usa sempre `ReduceMotion.System` / `useReducedMotion`.
   - Peso: zero (já é dependência e já vem na Expo Go). A troca faz-se ecrã a ecrã, na revisão do bloco C, nunca de rajada.
-- Gestos: `PanResponder` (PeleSheet, carteira das Validades).
+- Gestos: `PanResponder` (PeleSheet).
 - `useNativeDriver: false` aceita-se só quando a propriedade obriga (largura de barras, teclado) — transform/opacity primeiro.
 
 ---
@@ -35,7 +35,6 @@ Formalizados do que a app já pratica (exemplos vivos citados). Animação nova 
 |---|---|---|---|
 | Micro-feedback (shake, kick de swipe) | 40–110 ms | linear / out | Login shake 55/55/45/40 · Escala swipe-mês 110 |
 | Fade / transição de superfície | 180–260 ms | `Easing.out(cubic)` | PeleSheet in 180 · Login/Onboarding painel 130 out/200 in · Toast out 260 |
-| Reordenação / cartas | 260–280 ms | out(cubic) | carteira das Validades |
 | Entrada de conteúdo de ecrã | 820 ms | out(cubic) | `useEnter` |
 | Dados a crescer (barras, count-up) | 700–800 ms (+delay escalonado) | out(cubic) / linear | GrowBar 800 · MonthBar 700 |
 | Loops ambiente | 650–750 ms por perna | inOut(quad) | Skeleton 750 · pulse 650 |
@@ -94,7 +93,7 @@ Onde o movimento existe hoje — atualizar quando se adiciona/remove:
 - `screens/OnboardingScreen.js` — slide direcional entre perguntas (o gesto do Login: 130/200, topo e botão fixos; reduce = corte)
 - `screens/LockScreen.js` — entrada 240 + fade 150 no DESBLOQUEIO (sem corte seco p/ a app) + shake no falhanço (reduce-aware)
 - `screens/EscalaScreen.js` — swipe de mês: kick 110 + spring-back (gesto — persiste em reduce)
-- `screens/ValidadesScreen.js` — carteira de cartões (PanResponder + shuffle 260–280; reduce = assenta sem viagem)
+- `screens/ValidadesScreen.js` — sem movimento próprio desde 2026-12-23 (a carteira saiu); a folha é a `PeleSheet`
 - `screens/StatsScreen.js` — GrowBar 800 / MonthBar 700 (reduce-aware)
 - `components/HomeCards.js` · `CheckRing` (2026-11-14, a verificação W1 antes do report) — o anel desenha-se (o traço do SVG, `useNativeDriver: false`: a propriedade obriga) 700 out(cubic), escalonado 180 depois de 250, e o visto assenta 220; só quando um sinal PASSA a certo (nunca a cada abertura); interrompido = fica no fim; reduce = já fechado
 - `hooks/useStateShift.js` + `components/HomeCards.js` · **a mudança de estado M2** (2026-11-14, `design/mudanca-estado.html`) — quando o Início muda de estado com o ecrã à vista: o título sai para cima e o novo entra de baixo (220) · só os algarismos que mudam rolam (a cópia por cima da linha, posta pelas larguras da Hanken; 260, escalonados 45) · a frase, os factos e a unidade aparecem só se mudaram (220) · os cartões novos sobem 8 e aparecem com os anteriores a desvanecer por cima (220) · o fundo e a folha passam de cor (260, `useNativeDriver: false`: a cor de fundo obriga) — o resto no thread nativo. Nunca ao abrir; o valor nasce no início (sem um desenho do fim antes); interrompida = fica no fim; reduce = troca imediata (o gancho não começa a passagem). Os anéis da verificação, se entram com a folga, desenham-se a seguir (250 ms de atraso) — fazem parte do mesmo momento

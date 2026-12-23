@@ -24,7 +24,8 @@ const dimOf = (y, m) => new Date(y, m, 0).getDate();
 
 // monthsAhead (2026-11-03): quantos meses À FRENTE se aceitam (0 = nunca no futuro, a antiguidade;
 // 12 = uma promoção ou mudança de contrato já marcada).
-export default function MonthYearWheel({ value, onChange, lang = 'pt', yearsBack = 50, monthsAhead = 0, withDay = false }) {
+// start (2026-12-23, as Validades): onde a roda abre enquanto não há valor — 'AAAA-MM' (o dia em "—") ou 'AAAA-MM-DD'.
+export default function MonthYearWheel({ value, onChange, lang = 'pt', yearsBack = 50, monthsAhead = 0, withDay = false, start = null }) {
   const names = MONTHS[lang] || MONTHS.pt;
   const now = new Date();
   const lim = new Date(now.getFullYear(), now.getMonth() + Math.max(0, monthsAhead), 1);
@@ -34,7 +35,7 @@ export default function MonthYearWheel({ value, onChange, lang = 'pt', yearsBack
   const years = Array.from({ length: maxY - firstY + 1 }, (_, i) => firstY + i);
   // O último dia que se pode escolher: o do mês, ou hoje no mês atual (sem meses à frente).
   const maxDay = (y, m) => { const dim = dimOf(y, m); return (monthsAhead === 0 && y === now.getFullYear() && m === now.getMonth() + 1) ? Math.min(dim, now.getDate()) : dim; };
-  const [sel, setSel] = useState(() => { const p = parse(value); return p ? { y: p.y, m: p.m, d: withDay ? p.d : null } : { y: now.getFullYear() - 5, m: 1, d: null }; });
+  const [sel, setSel] = useState(() => { const p = parse(value) || parse(start); return p ? { y: p.y, m: p.m, d: withDay ? p.d : null } : { y: now.getFullYear() - 5, m: 1, d: null }; });
   const selRef = useRef(sel);
   const dRef = useRef(null);
   const mRef = useRef(null);

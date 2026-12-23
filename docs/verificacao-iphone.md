@@ -134,6 +134,13 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 ## 7 · Perfil e modo noite
 
 - [ ] **7.1** Perfil: o avião percorre a carreira, o cartão de tripulante é escuro e a validade mais perto aparece.
+- [ ] **7.1a** Perfil → Validades. "Juntar" → Médico: a roda abre com o dia em "—", e "Guardar" sem dia diz o que falta. Escolhe um dia daqui a
+      duas semanas e guarda: aparece em grande, num cartão laranja com "!".
+- [ ] **7.1b** "Já renovei" nesse cartão: a roda abre na data antiga. Roda o ano para a frente e guarda: o laranja desaparece.
+- [ ] **7.1c** Junta o SEP e o CRM com a mesma data em "Feito em": ficam no mesmo cartão, com a mesma data à esquerda.
+- [ ] **7.1d** Toca no médico, muda a data e arrasta a folha para baixo: pergunta se queres descartar. "Continuar a editar" deixa a folha no sítio.
+- [ ] **7.1e** Toca na Nota: o teclado abre, o campo fica à vista e o título da folha não sai do ecrã. Depois "Apagar" → "Desfazer" repõe-o.
+- [ ] **7.1f** Num perfil de cabine, "Juntar" → "Fiz os quatro no mesmo dia" (ao fundo da lista): uma data só, e os quatro aparecem no mesmo cartão.
 - [ ] **7.2** "A tua conta": cada janela abre depois de a folha fechar, sem prender o ecrã.
 - [ ] **7.3** "Mudar" → Contrato, Base e "Na easyJet desde": as páginas novas abrem, e a roda do mês funciona.
 - [ ] **7.4** **Com a app aberta**, passa o iPhone a escuro (Definições → Ecrã e brilho). A troca é imediata.

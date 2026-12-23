@@ -36,7 +36,7 @@ INÍCIO (HomeScreen)
   folha: Rever a escala (RosterReview → RosterImportSheet)   pelo cartão "A escala mudou"; confirma e fica no Início (2026-12-23)
   folha: o serviço (ServiceSheet — a mesma da Escala)   tocar num dia; fecha e fica no Início (achado 3, feito)
   folha: Possível RDP (QuestionDetailSheet)   pelo aviso, só cabine; com a mudança já guardada, o botão "Fazer a prova em PDF" (2026-12-23)
-  ├ Validades (ValidadesScreen)       empilha-se no Início (o ‹ volta cá)
+  ├ Validades (ValidadesScreen)       empilha-se no Início (o ‹ volta cá) · folha: ValiditySheet (Juntar → o documento · corrigir · "Já renovei")
   └ Disrupção (DisrupcaoScreen)       empilha-se no Início, no mês do serviço
   a dica da 1.ª visita (Tip) aponta para o Simular
   → Escala › ligar o calendário · ler o PDF
@@ -68,7 +68,7 @@ PERFIL (SettingsScreen)
   ├ Página do perfil (PerfilPaginaScreen) — base · contrato · frota · largada · abrangido pelo AE (e as do Trabalho)
   ├ Trabalho (TrabalhoScreen) → Página do perfil (categoria, início, vínculo, férias, pós-voo, instrutor, PPY…)
   ├ Família (FamiliaScreen) — janela de confirmação · partilhar o voo
-  ├ Validades (ValidadesScreen)
+  ├ Validades (ValidadesScreen) · folha: ValiditySheet (2026-12-23)
   ├ Hotéis (HoteisScreen) → Estação (HotelStationScreen) → Hotel (HotelDetailScreen) — a folha do hotel em cada um
   ├ Relatórios (RelatoriosScreen) → Disrupção (DisrupcaoScreen) · Estabilidade (EstabilidadeScreen) — Nome e nº em cada um
   └ Biblioteca (InfoScreen) — a procura, as fontes oficiais

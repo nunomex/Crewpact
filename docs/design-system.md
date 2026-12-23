@@ -85,7 +85,7 @@ secundários, nunca se empilham mais de 2.
 | `MarkRow` | as linhas das janelas 3.0 (notificações, calendário) | o quadradinho de 36 pelo mapa B (laranja "!" · vermelho "✕" · neutro com ícone) + título + linha de baixo + hora ou seta |
 | `SheetHeader` | cabeçalho de folhas e páginas modais | rótulo (ponto amarelo) + título `TXT.titleLg` + "Fechar" escrito à direita; ‹ opcional à esquerda; `card` = o das janelas 3.0 (sem rótulo, título `TXT3.month`). Não recriar à mão |
 | `Porta` | ecrãs **antes da app** (entrada, código, nome, palavra-passe, Face ID, bloqueio, reativar, configuração) | placa de tinta com a marca + folha de papel com o passo; ‹ e `footer` (ação larga) como no §10; a placa encolhe para faixa com o teclado; `progress` = "Configuração · 2 de 6" + barra amarela na faixa. **Nunca** num ecrã com barra de abas (§11) |
-| `MonthYearWheel` | escolher mês e ano (antiguidade, promoção) | roda de 2 colunas; `monthsAhead` (0 = nunca no futuro); o valor só nasce quando a pessoa mexe; ajustável no VoiceOver |
+| `MonthYearWheel` | escolher mês e ano (antiguidade, promoção) | roda de 2 colunas; `monthsAhead` (0 = nunca no futuro); `start` = onde abre enquanto não há valor; o valor só nasce quando a pessoa mexe; ajustável no VoiceOver |
 | `OptCard` | escolher uma opção (configuração, páginas do Perfil) | o MESMO cartão em todo o lado: código · nome · apoio · círculo vazio ou visto amarelo (ou etiqueta "atual") |
 | `AeLimitsSection` / `AeLimitSheet` | limites do acordo de empresa (Números) | lista agrupada pelo resultado (Excede · Incerto · Dentro) com uma frase por regra; a folha fecha SEMPRE com o resumo da app, a citação literal do BTE (cláusula e página), a fonte oficial e "como a app conta". Nunca "legal" (esboço `design/limites-ae.html`) |
 | `Pagina` | página de definição empilhada (Perfil) | ‹ em cima à esquerda · título · explicação · conteúdo · UMA ação no fundo (quando há) — à Flighty |
@@ -234,7 +234,7 @@ Cada ecrã migrado vê-se no iPhone antes de fechar — passar de 12,5 para 13 m
 - **Guardar num formulário** (decidido 2026-11-02, opção 2 do Mobbin): **uma só ação principal, larga, no
   fundo** (`PrimaryButton`), que sobe com o teclado; **sair é o ✕ do cabeçalho** — sem "Cancelar" a competir
   com o Guardar. (Os "Cancelar" dos alertas nativos do iOS ficam: são do sistema.) Por migrar no bloco C:
-  Validades e formulário de evento usam um botão de Guardar feito à mão em vez do `PrimaryButton`.
+  o formulário de evento usa um botão de Guardar feito à mão em vez do `PrimaryButton` (as Validades já têm o `WideButton`, 2026-12-23).
 - **✕ à direita confirmado** (2026-11-02, opção A do Mobbin).
 - **Exceção registada:** o resultado da Simulação tem ✕ e um botão "Fechar" no fundo (gramática de poster,
   2026-07-15). Fica até a revisão do ecrã decidir se o botão do fundo passa a outra ação.
@@ -249,7 +249,7 @@ Cada ecrã migrado vê-se no iPhone antes de fechar — passar de 12,5 para 13 m
 - **A REGRA DAS FOLHAS (o Nuno, 2026-11-14: "para as próximas folhas igual")** — nas folhas que sobem por cima de um ecrã (Prova,
   Hotel, Evento, Validades, Auditoria…) os dados são **campos**: rótulo pequeno (`TXT3.kind`), valor grande (20) e um fio por baixo
   (a tinta no campo onde se escreve, vermelho no que falta), como uma ficha dos Contactos — `Field` (ler) e `FieldInput`
-  (escrever), em `components/Field.js` (imagem 3417; esboços `design/hotel-form.html` F2 e `design/prova-campos.html` PA). **Os
+  (escrever) e `DateWheel` (uma data: o campo abre a roda por baixo dele, 2026-12-23), em `components/Field.js` (imagem 3417; esboços `design/hotel-form.html` F2 e `design/prova-campos.html` PA). **Os
   cartões ficam nos ecrãs** (Início, Escala, Detalhe, Números). A folha: `PeleSheet bg={CARD.day.sheet}` + `SheetHeader card`
   ("Fechar" escrito) + a ação larga no fundo (`WideButton`); a lista desliza e o botão fica.
 - **Página modal (`Modal` a deslizar + `SheetHeader`)** — fluxo com vários passos, formulário longo,
@@ -471,7 +471,7 @@ vermelhos da 2.0 revistos um a um, e o amarelo da marca (`BRAND.signal/marker`) 
 muda, também nas folhas de estilo fixas. Fora do iOS (o Android ainda não está montado; os testes) a viva é a do dia.
 **A paleta em bruto só com motivo**, e o guardião tranca-o: o Início e a barra de abas (pelo gancho `useDark()`, `hooks/useDark.js`:
 animam e comparam cores), o que é sempre igual nos dois modos (o balão das guias, o aviso, a placa da Porta, o poster do ano, que vai
-como imagem), a navegação e a carteira das Validades (anima as cores dos cartões). As barras de estado: `style="auto"`.
+como imagem), e a navegação (a carteira das Validades saiu a 2026-12-23). As barras de estado: `style="auto"`.
 
 **As regras da noite (todas medidas pelo guardião, de dia e de noite):**
 - **As superfícies da noite são as do 3.0:** o papel do 2.0 = a folha (#1F222A), o suave = o neutro (#2A2E38), a tinta = a clara
@@ -624,6 +624,11 @@ aba Escala saiu. As Validades (uma página) empilham-se na aba onde se está (o 
 folha logo depois de outra, esperar `SHEET_AFTER_MS` (no iOS, um Modal a abrir com outro a fechar bloqueia o ecrã).
 
 **No código (2026-11-13, ainda mais tarde):** o "Ver tudo" (o corpo do Detalhe, `DutyDetailBody`) está no 3.0 — escolha B de `design/detalhe-3.html`: o cartão de cor do serviço com a perna B2 (DH marcado) e os cartões neutros (Limites com a barra B9, Completar, Horário com a régua B3, Pernoita com "Mapas ↗", Pagamento com o total em A1, Outros serviços com a linha B7). Serve a Escala e o ecrã do Detalhe.
+
+**As Validades, por data (A de `design/validades-3.html`, 2026-12-23):** o topo é o `HomeTop` com o voltar à esquerda (`left`) e "Juntar" à direita;
+um cartão por data, com o dia e o mês em grande à esquerda (a imagem 3409); o que caduca no mesmo dia fica junto; a cor só no que caduca em 30 dias
+("!") ou já caducou ("✕"), com "Já renovei"; sem data, cartão tracejado (incerto); o ano escreve-se quando muda. As linhas têm 44 pt. O que vai
+para onde: `data/validityBoard.js`, golden em `npm run test:validities`. A folha: `components/ValiditySheet.js` (campos F2 e a roda da data).
 
 **No código (2026-11-13, mais tarde ainda — substitui os parágrafos seguintes):** o dia do mês é o **círculo A** de `design/escala-circulos.html` (o número num círculo de 38 pt; o anel com uma fatia por serviço, pela hora, na cor do tipo, com um fio de 5° entre fatias; os dias feitos iguais aos outros (sem sinal de "feito"); férias e baixa = anel tracejado; hoje = disco a tinta por dentro; o escolhido = anel de tinta por fora; o destino e a lua por baixo; desenhado com `react-native-svg`). **Tocar num dia** (a V1 de `design/escala-dia-por-baixo.html`): o mês fica inteiro, o topo recolhe (`HomeTop compact`) e os serviços do dia aparecem por baixo da grelha, no lugar da legenda; **tocar num serviço abre a folha dele** (janela nativa, `pageSheet`, com o `DutyDetailBody`). **A legenda** (P1 de `design/escala-legenda-5.html`): na 1.ª vez a guiada (balões sobre os dias verdadeiros — a peça `components/GuideBubble.js`, comum às guias da app, regras em `docs/guias.md`); depois **nada por baixo do mês** — o dia escolhido explica os seus sinais por extenso (pílulas neutras com a amostra), cada serviço leva à frente o anel do tipo num disco branco, e "O que quer dizer cada sinal? Ver no meu mês" repete os balões. **Tamanhos em sincronia com o Início:** o círculo 44 (os botões redondos do topo), o número 20 (`TXT3.fact`), o destino 12 (`TXT3.dur`), os dias da semana 11.
 

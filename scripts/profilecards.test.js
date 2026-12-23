@@ -72,6 +72,7 @@ yes('validade · o OPC tem barra: o tempo gasto desde a data feita (a lei dá 6 
 const nv3 = nearestValidity([{ id: 'a', type: 'medical', expiry: '2026-11-30' }, { id: 'b', type: 'passport', expiry: '2026-11-01' }, { id: 'c', type: 'medical' }], { isPilot: true, today: TODAY });
 eq('validade · o caducado vem primeiro; o sem data no fim', [nv3.item.id, nv3.item.band, nv3.dots], ['b', 'expired', ['expired', 'expiring', 'none']]);
 eq('validade · a 16 dias está "a expirar"', nearestValidity([{ id: 'a', type: 'medical', expiry: '2026-11-30' }], { isPilot: true, today: TODAY }).item.band, 'expiring');
+eq('validade · o inglês nível 6 não expira: não conta como sem data', nearestValidity([{ id: 'l', type: 'lang', level: 6, expiry: null }], { isPilot: true, today: TODAY }), null);
 eq('validade · sem documentos: nada', nearestValidity([], { isPilot: true, today: TODAY }), null);
 eq('validade · só sem data: os pontos, sem "a mais perto"', nearestValidity([{ id: 'a', type: 'medical' }], { isPilot: true, today: TODAY }).item, null);
 

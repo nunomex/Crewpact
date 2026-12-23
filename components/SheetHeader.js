@@ -23,13 +23,17 @@ export default function SheetHeader({
   closeLabel = 'Fechar', backLabel = 'Voltar',
   dot = 'yellow',            // 'yellow' (marca) · 'red' (alerta) · null (sem ponto)
   right = null, style,
+  sub = null,                // (card) uma linha por baixo do título: "até agora, 10 jan 2027" (as Validades, 2026-12-23)
   card = false,              // janelas da direção 3.0 (C1, 2026-11-13): sem rótulo, título grande (TXT3.month) e a tinta da folha branca
 }) {
   if (card) {
     return (
       <View style={[s.head, s.headCard, style]}>
         {onBack ? <IconButton icon="back" onPress={onBack} label={backLabel} style={[s.back, { backgroundColor: CARD.auto.round }]} /> : null}
-        <Text style={[TXT3.month, s.titleCard]} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={2} accessibilityRole="header">{title}</Text>
+        <View style={s.titleBox}>
+          <Text style={[TXT3.month, s.titleCard]} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={2} accessibilityRole="header">{title}</Text>
+          {sub ? <Text style={[TXT3.cardSub, s.subCard]} maxFontSizeMultiplier={MAX_SCALE}>{sub}</Text> : null}
+        </View>
         {right}
         {onClose ? <PillButton label={closeLabel} onPress={onClose} ink={CARD.auto.ink} /> : null}
       </View>
@@ -57,7 +61,9 @@ const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.md, paddingHorizontal: SPACE.xl, paddingTop: SPACE.s, paddingBottom: SPACE.md },
   back: { marginRight: SPACE.xs },
   headCard: { alignItems: 'center', paddingHorizontal: SPACE.lgPlus, paddingTop: SPACE.sm, paddingBottom: SPACE.md },
-  titleCard: { flex: 1, color: CARD.auto.ink },
+  titleBox: { flex: 1, minWidth: 0 },
+  titleCard: { color: CARD.auto.ink },
+  subCard: { color: CARD.auto.tabSub },
   mid: { flex: 1, minHeight: 36, justifyContent: 'center' },
   eyeRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, marginBottom: SPACE.xs },
   dot: { width: 7, height: 7, borderRadius: 99 },

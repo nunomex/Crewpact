@@ -17,6 +17,11 @@ const OUT = Dimensions.get('window').height;
 export default function PeleSheet({ visible, onClose, onClosed, children, bg }) {
   const closedRef = useRef(onClosed);
   closedRef.current = onClosed;
+  // O arrasto nasce uma vez só: sem isto chamava o `onClose` do primeiro desenho (um formulário via-se vazio e fechava sem perguntar).
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const visRef = useRef(visible);
+  visRef.current = visible;
   const reduce = useReduceMotion();                       // RM: fade sem deslocação (o arrasto mantém-se — é gesto)
   const ty = useRef(new Animated.Value(OUT)).current;   // translateY: OUT = fora do ecrã (baixo)
   const op = useRef(new Animated.Value(0)).current;      // opacidade do scrim (e da folha em reduce-motion)
@@ -60,11 +65,14 @@ export default function PeleSheet({ visible, onClose, onClosed, children, bg }) 
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 3,
       onPanResponderMove: (_, g) => { if (g.dy > 0) { ty.setValue(g.dy); op.setValue(Math.max(0, 1 - g.dy / 420)); } },
       onPanResponderRelease: (_, g) => {
-        if (g.dy > 90) { onClose && onClose(); }   // dispara a saída animada (efeito acima)
-        else Animated.parallel([
+        const settle = () => Animated.parallel([
           Animated.spring(ty, { toValue: 0, bounciness: 5, useNativeDriver: false }),
           Animated.timing(op, { toValue: 1, duration: 140, useNativeDriver: false }),
         ]).start();
+        if (g.dy > 90) {
+          if (closeRef.current) closeRef.current();   // dispara a saída animada (efeito acima)
+          setTimeout(() => { if (visRef.current) settle(); }, 60);   // ficou aberta ("Descartar alterações?") → volta ao sítio
+        } else settle();
       },
       onPanResponderTerminate: () => Animated.spring(ty, { toValue: 0, useNativeDriver: false }).start(),
     }),

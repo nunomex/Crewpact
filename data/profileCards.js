@@ -37,7 +37,7 @@ export function profileTop({ lang = 'pt', crewType, name, category, categoryLabe
 // items = as validades COMO DIZ A LEI (lawfulValidities). Devolve null sem documentos que expiram; senão
 // { item: { id, type, label, expiry, days, band } | null, bar: 0..1 | null, dots: [band…], counts }.
 export function nearestValidity(items, { isPilot = false, today = new Date(), lang = 'pt' } = {}) {
-  const list = (Array.isArray(items) ? items : []).filter((v) => v && v.type && !isNoExpiryType(v.type));
+  const list = (Array.isArray(items) ? items : []).filter((v) => v && v.type && !isNoExpiryType(v.type) && !(v.type === 'lang' && v.level === 6));   // o inglês de nível 6 não expira (FCL.055 c))
   if (!list.length) return null;
   const rows = list.map((v) => ({ v, st: validityStatus(v.expiry, today) }));
   const dated = rows.filter((r) => r.st.days != null).sort((a, b) => a.st.days - b.st.days);

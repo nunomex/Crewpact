@@ -176,8 +176,9 @@ function GainChip({ text }) {
 // "toca"); tocar abre a folha da Prova a começar pela conta desenhada (`onOpen({ to: 'prova', … calc, title })`). Na 1.ª vez, o balão
 // das guias aponta o primeiro número sublinhado (`guide` — quem guarda que já foi visto é o ecrã; `onGuideDone` ao fechar).
 const GUIDE_W = 280;
+// `left` (as Validades, 2026-12-23): o voltar, à esquerda na fila das pílulas, num ecrã empilhado que usa este topo.
 // `shift` (M2, o Início): { go, from } de hooks/useStateShift.js — durante uma passagem, o topo anterior para o título e os algarismos.
-export function HomeTop({ top, C, size, onPill2, right, rightW = 44, l, compact = false, titled = false, why = null, onOpen = null, guide = false, onGuideDone = null, shift = null }) {
+export function HomeTop({ top, C, size, onPill2, right, rightW = 44, l, compact = false, titled = false, why = null, onOpen = null, guide = false, onGuideDone = null, shift = null, left = null }) {
   const { width: winW } = useWindowDimensions();
   const AL = a11yLang(l);
   const [lay, setLay] = React.useState({});   // as medidas do herói, da coluna dos factos e do 1.º número com porquê (para o balão)
@@ -226,6 +227,7 @@ export function HomeTop({ top, C, size, onPill2, right, rightW = 44, l, compact 
   return (
     <View style={[s.top, compact ? s.topCompact : null, guideOn ? s.topFront : null]}>
       <View style={s.pills}>
+        {left}
         {head ? (
           <View style={s.titleWrap} accessible accessibilityRole="header" accessibilityLanguage={AL} accessibilityLabel={top.pill.live ? `${top.pill.text}, ${l('agora', 'now')}` : top.pill.text}>
             <ShiftText go={titleGo} dy={SHIFT.title} delay={SHIFT.delayIn} style={[TXT3.stateTitle, s.titleTxt, { color: C.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15}>{top.pill.text}</ShiftText>

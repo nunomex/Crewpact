@@ -11,7 +11,8 @@
 //   <Field label="A regra · resumo da app" text="Aclimatado, …" />
 //   <FieldInput label="Nome do hotel" value={name} onChangeText={setName} error={attempted && !name ? 'Falta o nome.' : null} />
 import React, { forwardRef, useState } from 'react';
-import { View, Text, TextInput, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import MonthYearWheel from './MonthYearWheel';
 import { CARD, TXT3, SPACE } from '../data/constants';
 
 const W = CARD.auto;
@@ -48,25 +49,26 @@ export const FieldInput = forwardRef(function FieldInput({ label, error, style, 
   );
 });
 
-// Uma data em três campos (DD / MM / AAAA), na mesma gramática: rótulo pequeno, os valores grandes, um fio por baixo de cada.
-// Serve o Extra do mês e as Validades. `error` = a frase por baixo (o fio fica vermelho).
-export function DateField({ label, d, m, y, onD, onM, onY, error, a11y }) {
-  const box = (v, on, ph, w, max) => (
-    <TextInput value={v} onChangeText={(t) => on(t.replace(/\D/g, '').slice(0, max))} placeholder={ph} placeholderTextColor={W.caption}
-      keyboardType="number-pad" maxLength={max} accessibilityLabel={`${a11y || label} · ${ph}`}
-      style={[s.input, s.dateIn, { width: w }, error ? s.dateErr : null]} />
-  );
+// Uma data: o campo (rótulo pequeno, valor grande, fio) que abre a roda do dia, do mês e do ano por baixo dele (as Validades,
+// 2026-12-23 — antes três caixas DD/MM/AAAA). `shown` = a data já escrita; `empty` = o que se lê enquanto não há data; `error` = a
+// frase por baixo; `onClear` = tirar uma data opcional; o resto (`value`, `start`, `yearsBack`, `monthsAhead`) é da roda.
+export function DateWheel({ label, shown, empty, open, onToggle, value, start, onChange, onClear, clearLabel, error, hint, lang = 'pt', yearsBack = 10, monthsAhead = 0 }) {
   return (
-    <View style={s.dateWrap}>
-      <Text style={[TXT3.kind, s.label]}>{label}</Text>
-      <View style={s.dateRow}>
-        {box(d, onD, 'DD', 52, 2)}
-        <Text style={[TXT3.fact, { color: W.tabSub }]}>/</Text>
-        {box(m, onM, 'MM', 52, 2)}
-        <Text style={[TXT3.fact, { color: W.tabSub }]}>/</Text>
-        {box(y, onY, 'AAAA', 84, 4)}
+    <View>
+      <View style={[s.field, s.dateRow, open ? s.focus : null, error ? s.err : null]}>
+        <TouchableOpacity style={s.dateMain} onPress={onToggle} activeOpacity={0.7} accessibilityRole="button" accessibilityState={{ expanded: !!open }}
+          accessibilityLabel={`${label}: ${shown || empty}`} accessibilityHint={hint}>
+          <Text style={[TXT3.kind, s.label]}>{label}</Text>
+          <Text style={[s.value, { color: shown ? W.ink : W.caption }]} maxFontSizeMultiplier={1.3}>{shown || empty}</Text>
+        </TouchableOpacity>
+        {onClear && shown ? (
+          <TouchableOpacity onPress={onClear} hitSlop={14} accessibilityRole="button" accessibilityLabel={`${clearLabel}: ${label}`}>
+            <Text style={[TXT3.act, { color: W.ink }]}>{clearLabel}</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
-      {error ? <Text style={[TXT3.cardSub, s.errTxt]}>{error}</Text> : null}
+      {error ? <Text style={[TXT3.cardSub, s.errTxt, s.dateErr]} accessibilityLiveRegion="polite">{error}</Text> : null}
+      {open ? <MonthYearWheel withDay value={value} start={start} onChange={onChange} lang={lang} yearsBack={yearsBack} monthsAhead={monthsAhead} /> : null}
     </View>
   );
 }
@@ -85,8 +87,7 @@ const s = StyleSheet.create({
   inRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   inFlex: { flex: 1 },
   errTxt: { color: W.ink },
-  dateWrap: { paddingTop: SPACE.sm, paddingBottom: SPACE.sm, gap: SPACE.xs },
-  dateRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
-  dateIn: { textAlign: 'center', borderBottomWidth: 1.5, borderBottomColor: CARD.rule, fontVariant: ['tabular-nums'] },
-  dateErr: { borderBottomColor: W.stop },
+  dateRow: { flexDirection: 'row', alignItems: 'flex-end', gap: SPACE.sm },
+  dateMain: { flex: 1, gap: SPACE.xxs },
+  dateErr: { paddingTop: SPACE.xs },
 });

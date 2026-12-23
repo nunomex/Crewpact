@@ -220,5 +220,108 @@ eq('ordena: expirado → a expirar → válido', sortValidities(items, REF).map(
 eq('inglês nível 4 / 5 / 6 → 48 / 72 / sem prazo', [langRenewMonths(4), langRenewMonths(5), langRenewMonths(6)], [48, 72, null]);
 eq('limitações médicas crew-aware', [medCodes(true).some((c) => c.code === 'OML'), medCodes(false).some((c) => c.code === 'OML')], [true, false]);
 
+// ── Parte 3 — A ARRUMAÇÃO POR DATA (a opção A de design/validades-3.html, escolhida pelo Nuno a 2026-12-23) e o formulário ──────
+{
+  const { validityBoard, validityPicker, blankForm, formOf, renewFormOf, validityForm, formItem, annualForm, ANNUAL } = require(path.resolve('data/validityBoard.js'));
+  const D23 = new Date(2026, 11, 23, 12, 0, 0);
+  const done = (id, type, d) => ({ id, type, doneDate: d, expiry: computeExpiry({ type, isPilot: false, doneISO: d }).expiry, expiryFrom: 'done' });
+  const DOCS = [
+    { id: 'pass', type: 'passport', expiry: '2031-05-14' }, done('tri', 'triennial', '2025-03-11'), done('asec', 'asec', '2026-03-12'), done('sep', 'sep', '2026-03-12'),
+    { id: 'med', type: 'medical', expiry: '2027-01-10' }, done('faid', 'faid', '2026-03-12'), done('crm', 'crm', '2026-03-12'), { id: 'dg', type: 'dg', expiry: '2027-09-30' }, { id: 'cca', type: 'cca', expiry: null, number: 'PT.CCA.0000' },
+  ];
+  const cab = (items, lang = 'pt', ref = D23) => validityBoard(items, { isPilot: false, lang, ref });
+  const b = cab(DOCS);
+  // O topo: o mais perto em grande, o último dia e o que vem a seguir (com quantos são).
+  eq('por data · o topo', [b.top.what, b.top.giant, b.top.facts], ['Médico · caduca daqui a', { l1: '18', unit: 'dias' }, [{ v: '10 jan 2027', l: 'último dia' }, { v: '31 mar', l: 'a seguir · 4 documentos' }]]);
+  eq('por data · em inglês', [cab(DOCS, 'en').top.what, cab(DOCS, 'en').top.giant, cab(DOCS, 'en').top.facts], ['Medical · expires in', { l1: '18', unit: 'days' }, [{ v: '10 Jan 2027', l: 'last day' }, { v: '31 Mar', l: 'next · 4 documents' }]]);
+  // O que caduca em 30 dias: um cartão de cor, com o sítio de onde vem a data.
+  eq('por data · para renovar', b.hot.map((g) => [g.iso, g.day, g.mon, g.band, g.note, g.items.map((x) => x.id)]), [['2027-01-10', '10', 'jan', 'expiring', 'a data que está no relatório médico', ['med']]]);
+  // O resto: um grupo por data; os do mesmo dia juntos, na ordem do catálogo; os dias só até um ano; o ano quando muda.
+  eq('por data · os grupos', b.groups.map((g) => [g.iso, g.year, g.days, g.items.map((x) => x.id)]), [
+    ['2027-03-31', null, '98 dias', ['sep', 'crm', 'faid', 'asec']], ['2027-09-30', null, '281 dias', ['dg']], ['2028-03-31', '2028', null, ['tri']], ['2031-05-14', '2031', null, ['pass']]]);
+  eq('por data · não expira', b.refs.map((x) => [x.id, x.name, x.number]), [['cca', 'Atestado de cabine', 'PT.CCA.0000']]);
+  eq('por data · todos aparecem uma vez', [...b.hot, ...b.groups].flatMap((g) => g.items).concat(b.undated, b.refs).map((x) => x.id).sort(), DOCS.map((x) => x.id).sort());
+  // Sem nada a caducar: sem cor; o ano do primeiro escreve-se.
+  const calm = cab(DOCS.map((x) => (x.id === 'med' ? { ...x, expiry: '2029-12-10' } : x)));
+  eq('nada a caducar · sem cartões de cor, o topo junta os quatro', [calm.hot.length, calm.top.what, calm.top.giant.l1, calm.top.facts[0].v, calm.groups[0].year], [0, '4 documentos · caducam daqui a', '98', '31 mar 2027', '2027']);
+  // Caducado: vermelho; o topo diz há quanto tempo; o que já está no topo não se repete no cartão, os outros dizem os dias.
+  const late = cab([{ id: 'm', type: 'medical', expiry: '2026-12-18' }, { id: 'p', type: 'passport', expiry: '2027-01-17' }, { id: 'd', type: 'dg', expiry: '2027-01-17' }]);
+  eq('caducado · o topo', [late.top.what, late.top.giant, late.top.facts], ['Médico · caducou há', { l1: '5', unit: 'dias' }, [{ v: '18 dez 2026', l: 'último dia' }, { v: '17 jan 2027', l: 'a seguir · 2 documentos' }]]);
+  eq('caducado · os cartões', late.hot.map((g) => [g.band, g.note, g.items.map((x) => x.id)]), [['expired', 'a data que está no relatório médico', ['m']], ['expiring', 'daqui a 25 dias', ['d', 'p']]]);
+  eq('caducado há muito · o segundo diz há quantos dias', cab([{ id: 'm', type: 'medical', expiry: '2024-01-05' }, { id: 'p', type: 'passport', expiry: '2026-12-22' }]).hot[1].note, 'caducou há 1 dia');
+  // O próprio dia ainda vale; um dia no singular.
+  eq('caduca hoje', [cab([{ id: 'm', type: 'medical', expiry: '2026-12-23' }]).top.what, cab([{ id: 'm', type: 'medical', expiry: '2026-12-23' }]).top.giant, cab([{ id: 'm', type: 'medical', expiry: '2026-12-23' }]).hot[0].band], ['Médico · caduca', { l1: 'hoje', unit: null }, 'expiring']);
+  eq('caduca amanhã · singular', cab([{ id: 'm', type: 'medical', expiry: '2026-12-24' }]).top.giant, { l1: '1', unit: 'dia' });
+  eq('a 30 dias entra na cor, a 31 não', [cab([{ id: 'm', type: 'medical', expiry: '2027-01-22' }]).hot.length, cab([{ id: 'm', type: 'medical', expiry: '2027-01-23' }]).hot.length], [1, 0]);
+  // Os quatro anuais a caducar juntos: um só cartão, com a data em que foram feitos.
+  const four = cab(DOCS, 'pt', new Date(2027, 2, 10, 12));
+  eq('os quatro juntos num só cartão', four.hot.filter((g) => g.iso === '2027-03-31').map((g) => [g.items.length, g.note]), [[4, 'daqui a 21 dias']]);
+  eq('os quatro no topo', [cab(DOCS.filter((x) => x.id !== 'med'), 'pt', new Date(2027, 2, 10, 12)).top.what, cab(DOCS.filter((x) => x.id !== 'med'), 'pt', new Date(2027, 2, 10, 12)).hot[0].note], ['4 documentos · caducam daqui a', 'feitos a 12 mar 2026']);
+  // Sem data: à parte, com o que falta; sem nenhuma data não há número em grande.
+  const und = cab(lawfulValidities([{ id: 'x', type: 'dg', doneDate: '2026-05-12', expiry: '2028-05-31' }], false));
+  eq('sem data · diz o que falta', [und.top, und.undated.map((x) => [x.id, x.missing]), und.lead], [null, [['x', 'escreve a data do certificado']], 'Falta a data num documento: sem ela, a app não avisa.']);
+  const pil = (items, lang = 'pt') => validityBoard(items, { isPilot: true, lang, ref: D23 });
+  eq('sem data · o programa do operador', pil(lawfulValidities([{ id: 'o', type: 'opc', doneDate: '2026-10-05' }], true)).undated[0].missing, 'falta dizer o programa do operador');
+  eq('só o que não expira', [cab([DOCS[8]]).top, cab([DOCS[8]]).lead], [null, 'O que tens não expira. Junta o que caduca, e a app avisa antes.']);
+  eq('inglês nível 6 não expira, nem quando guardado sem data', pil([{ id: 'l', type: 'lang', level: 6, expiry: null }]).refs.map((x) => [x.name, x.detail]), [['Inglês ICAO', 'nível 6']]);
+  eq('piloto · o que distingue cada um', pil([{ id: 't', type: 'typeRating', expiry: '2027-08-31', aircraft: 'A320' }, { id: 'l', type: 'lang', level: 5, expiry: '2030-01-31' }, { id: 'm', type: 'medical', expiry: '2027-06-30', limitations: ['VDL', 'OML'] }, { id: 'i', type: 'instructor', instrKind: 'TRI', expiry: '2028-02-29' }]).groups.flatMap((g) => g.items).map((x) => x.detail), ['VDL · OML', 'A320', 'TRI', 'nível 5']);
+  eq('piloto · de onde vem a data', [['medical', null], ['typeRating', null], ['passport', null], ['crm', null], ['lineCheck', 'ebt']].map(([type, program]) => pil([{ id: 'z', type, program, expiry: '2027-01-02' }]).hot[0].note), ['a data que está no certificado médico', 'a data que está na licença', 'a data que está no passaporte', 'a data que o operador marca', 'a data que o operador marca']);
+  eq('uma validade escrita à mão num tipo com prazo da lei', cab([{ id: 's', type: 'sep', expiry: '2027-01-02' }]).hot[0].note, 'a data que escreveste');
+  eq('vazio', [cab([]).total, cab([]).top, cab([]).lead], [0, null, null]);
+
+  // Juntar: a lista da função, cada tipo uma vez; os que já tens dizem-no; só o passaporte, o type rating e o instrutor se repetem.
+  for (const [isPilot, instructorRated] of [[false, false], [true, false], [true, true]]) {
+    eq(`juntar · todo o catálogo, uma vez (${isPilot ? 'piloto' : 'cabine'}${instructorRated ? ' instrutor' : ''})`, validityPicker([], { isPilot, instructorRated }).flatMap((g) => g.items).map((x) => x.type).sort(), validityCatalog(isPilot, { instructorRated }).map((x) => x.id).sort());
+  }
+  eq('juntar · os grupos da cabine', validityPicker(DOCS, { isPilot: false }).map((g) => [g.title, g.items.length]), [['Documentos', 3], ['Refrescamento anual', 4], ['Outros prazos', 2]]);
+  const pk = validityPicker([DOCS[0], DOCS[4]], { isPilot: false }).flatMap((g) => g.items);
+  eq('juntar · já tens o médico (abre o que há); outro passaporte pode ser', pk.filter((x) => ['medical', 'passport', 'sep'].includes(x.type)).map((x) => [x.type, x.has, x.openId]), [['medical', true, 'med'], ['passport', true, null], ['sep', false, null]]);
+
+  // O formulário. Escrever a data: só o "válido até" ou o "feito em"; a validade calcula-a a lei.
+  const F = (f, isPilot = false, lang = 'pt') => validityForm(f, { isPilot, lang });
+  const add = (type, x = {}) => ({ ...blankForm(type), ...x });
+  eq('juntar · médico sem data não se guarda', [F(add('medical')).canSave, F(add('medical')).error], [false, 'Escolhe a data na roda.']);
+  eq('juntar · com o mês e sem o dia', F(add('medical', { date: '2029-01' })).error, 'Falta o dia.');
+  eq('juntar · médico com data', [F(add('medical', { date: '2029-01-10' })).canSave, F(add('medical', { date: '2029-01-10' })).expiry], [true, '2029-01-10']);
+  eq('juntar · SEP feito a 05-01-2027 → 31-01-2028 (ORO.CC.140 e) 1))', F(add('sep', { date: '2027-01-05' })).expiry, '2028-01-31');
+  eq('juntar · o atestado não pede data', [F(add('cca')).canSave, F(add('cca')).isRef], [true, true]);
+  eq('juntar · OPC sem programa', [F(add('opc', { date: '2026-10-05' }), true).canSave, F(add('opc', { date: '2026-10-05' }), true).needsProgram], [false, true]);
+  eq('juntar · OPC regra geral', F(add('opc', { program: 'geral', date: '2026-10-05' }), true).expiry, '2027-04-30');
+  eq('juntar · inglês sem nível; nível 6 sem data', [F(add('lang', { date: '2030-01-31' }), true).canSave, F(add('lang', { level: 6 }), true).canSave], [false, true]);
+
+  // "Já renovei": a data nova tem de ser depois da que havia; a validade anterior entra sozinha e a lei decide se conta.
+  const sep = DOCS[3], med = DOCS[4];
+  eq('já renovei · médico: abre sem data, na roda da antiga', [renewFormOf(med, { isPilot: false }).date, renewFormOf(med, { isPilot: false }).start, renewFormOf(med, { isPilot: false }).oldExpiry], [null, '2027-01-10', '2027-01-10']);
+  eq('já renovei · a mesma data não é uma renovação', F({ ...renewFormOf(med, { isPilot: false }), date: '2027-01-10' }).error, 'Tem de ser depois de 10 jan 2027.');
+  const rs = renewFormOf(sep, { isPilot: false });
+  eq('já renovei · SEP nos 3 últimos meses conta da anterior (ORO.CC.140 e) 2))', [F({ ...rs, date: '2027-02-10' }).expiry, F({ ...rs, date: '2027-02-10' }).from], ['2028-03-31', 'prev']);
+  eq('já renovei · SEP antes disso conta do fim do mês em que se fez', [F({ ...rs, date: '2026-12-20' }).expiry, F({ ...rs, date: '2026-12-20' }).from], ['2027-12-31', 'done']);
+  eq('já renovei · o que se guarda', formItem({ ...rs, date: '2027-02-10' }, { isPilot: false }), { type: 'sep', expiry: '2028-03-31', doneDate: '2027-02-10', program: null, prevExpiry: '2027-03-31', number: null, nationality: null, aircraft: null, level: null, instrKind: null, limitations: null, note: null });
+  eq('já renovei · o passaporte novo tem outro número (o antigo fica à vista)', [renewFormOf({ id: 'p', type: 'passport', expiry: '2027-01-02', number: 'AB1', nationality: 'PRT' }, { isPilot: false }).number, renewFormOf({ id: 'p', type: 'passport', expiry: '2027-01-02', number: 'AB1', nationality: 'PRT' }, { isPilot: false }).oldNumber], ['', 'AB1']);
+  // Corrigir (tocar no documento): a data que lá está, e uma data feita mais tarde só SUGERE a validade anterior.
+  eq('corrigir · abre com a data guardada', [formOf(med, { isPilot: false }).date, formOf(sep, { isPilot: false }).date], ['2027-01-10', '2026-03-12']);
+  eq('corrigir · não obriga a ser depois', F({ ...formOf(med, { isPilot: false }), date: '2026-12-10' }).canSave, true);
+  eq('corrigir · sugere a validade anterior, não a usa', [F({ ...formOf(sep, { isPilot: false }), date: '2027-02-10' }).prevSuggest, F({ ...formOf(sep, { isPilot: false }), date: '2027-02-10' }).expiry], ['2027-03-31', '2028-02-29']);
+  // "Fiz os quatro no mesmo dia" (cabine; aprovado pelo Nuno a 2026-12-23): uma data, os quatro refrescamentos anuais (ORO.CC.140).
+  const Q = (date, items, lang = 'pt') => annualForm(date, items, { lang });
+  eq('os quatro · são os do catálogo com o prazo anual', ANNUAL.every((ty) => ruleForType(ty, false).months === 12 && ruleForType(ty, false).window3) && ANNUAL.length === validityCatalog(false).filter((d) => ruleForType(d.id, false).window3).length, true);
+  eq('os quatro · sem data; sem o dia', [Q(null, []).error, Q('2026-12', []).error, Q(null, []).canSave], ['Escolhe a data na roda.', 'Falta o dia.', false]);
+  const q0 = Q('2026-12-12', []);
+  eq('os quatro · nenhum guardado: junta quatro, todos até ao fim do mês', [q0.canSave, q0.same, q0.saves.map((x) => [x.id, x.item.type, x.item.doneDate, x.item.expiry, x.item.prevExpiry])], [true, '2027-12-31', ANNUAL.map((ty) => [null, ty, '2026-12-12', '2027-12-31', null])]);
+  const q1 = Q('2027-02-10', DOCS);
+  eq('os quatro · renovar nos 3 últimos meses: cada um conta da sua validade anterior', [q1.same, q1.saves.map((x) => [x.id, x.item.expiry, x.item.prevExpiry])], ['2028-03-31', [['sep', '2028-03-31', '2027-03-31'], ['crm', '2028-03-31', '2027-03-31'], ['faid', '2028-03-31', '2027-03-31'], ['asec', '2028-03-31', '2027-03-31']]]);
+  const mixed = [done('sep', 'sep', '2026-03-12'), { ...done('crm', 'crm', '2025-12-03'), note: 'sala 2' }];
+  const q2 = Q('2026-12-12', mixed);
+  eq('os quatro · validades diferentes: diz uma a uma, e a nota fica', [q2.same, q2.rows.map((r) => [r.type, r.expiry, r.from]), q2.saves.find((x) => x.id === 'crm').item.note], ['2027-12-31', [['sep', '2027-12-31', 'done'], ['crm', '2027-12-31', 'prev'], ['faid', '2027-12-31', 'done'], ['asec', '2027-12-31', 'done']], 'sala 2']);
+  const q3 = Q('2027-01-15', mixed);
+  eq('os quatro · uma conta da anterior, as outras não', [q3.same, q3.rows.map((r) => r.expiry)], [null, ['2028-03-31', '2028-01-31', '2028-01-31', '2028-01-31']]);
+  const q4 = Q('2026-03-12', [done('sep', 'sep', '2026-03-12')]);
+  eq('os quatro · o que já tem essa data não se mexe', [q4.canSave, q4.saves.map((x) => x.item.type)], [true, ['crm', 'faid', 'asec']]);
+  eq('os quatro · já estão todos com essa data', [Q('2026-03-12', DOCS).canSave, Q('2026-03-12', DOCS).error], [false, 'Já estão os quatro com essa data.']);
+  eq('os quatro · nunca troca uma data por outra mais antiga', [Q('2026-01-05', mixed).canSave, Q('2026-01-05', mixed).error], [false, 'SEP: já está feito a 12 mar 2026, depois dessa data.']);
+  eq('os quatro · no cartão de cor, só quando caducam os quatro juntos', [four.hot.find((g) => g.iso === '2027-03-31').annual, b.hot[0].annual, cab(DOCS.filter((x) => x.id !== 'crm'), 'pt', new Date(2027, 2, 10, 12)).hot.find((g) => g.iso === '2027-03-31').annual], [true, false, false]);
+  eq('a lei por baixo do campo', F(add('sep')).law, '12 meses, a contar do fim do mês (ORO.CC.140). Renovada nos 3 últimos meses da validade, conta a partir da anterior.');
+}
+
 console.log(`\nvalidades — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);
 if (fail) process.exit(1);

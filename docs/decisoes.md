@@ -28,7 +28,21 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
    - **Um erro antigo, encontrado e corrigido** (golden em `test:flightstatus`, 87): com o voo atrasado, reabrir a app depois da hora
      **planeada** de chegada dava o dia por fechado com o avião no ar. O atraso conhecido fica guardado (`cp_livehold_<uid>`) e segura o voo
      até 1 h depois da chegada prevista (`delayHold`/`heldEndMs`, `data/flightDelay.js`).
-5. Depois, passar para o desenho novo, um a um: Validades, Hotéis, Família, Relatórios, Disrupção, "Mudar de companhia", bloqueio, Face ID e reativar.
+5. **EM CURSO: passar para o desenho novo, um a um.** **As Validades: a A, por data (escolha do Nuno, 2026-12-23;
+   `design/validades-3.html`), no código e por ver no iPhone.** O mais perto de caducar em grande, um cartão por data, e o que caduca no mesmo dia
+   junto; a cor só no que caduca em 30 dias ("!") ou já caducou ("✕"). A carteira saiu. O que vai para onde: `data/validityBoard.js` (golden em
+   `test:validities`, 267); o ecrã: `screens/ValidadesScreen.js`; a folha de juntar, corrigir e renovar: `components/ValiditySheet.js`. As contas
+   dos prazos não mudaram (`data/validities.js`).
+   - **"Já renovei"** entrou, porque está desenhado na A: só no que está a cor. A data nova tem de ser depois da que havia. Na cabine, a validade que
+     havia entra sozinha como a anterior (o tripulante disse que renovou), e a lei decide se conta (ORO.CC.140 e) 2)). Ao corrigir continua só a sugerir.
+   - **"Fiz os quatro no mesmo dia"** (aprovado pelo Nuno, 2026-12-23; só cabine): uma data para os quatro anuais (SEP, CRM, primeiros socorros,
+     segurança; ORO.CC.140), em "Juntar" e no cartão de cor quando os quatro caducam juntos (este sítio não estava no esboço). Cada um segue a sua
+     conta (`annualForm`): o que já havia é uma renovação, o que falta junta-se, o que já tem essa data não se mexe, e uma data mais antiga é recusada.
+   - **Não estava no esboço:** vários a caducar no mesmo dia ficam num só cartão de cor, cada um com o seu "Já renovei"; o que não tem data fica
+     num cartão tracejado, "Falta a data", com o que falta; "já tens" abre o que está guardado; só o passaporte, o type rating e o instrutor se repetem.
+   - **Dois erros antigos, corrigidos:** o inglês de nível 6, que não expira, contava no Perfil como documento sem data (golden em
+     `test:profilecards`); e arrastar uma folha para fechar e escolher "Continuar a editar" deixava-a descida (`components/PeleSheet.js`, vale para todas).
+   - **A seguir:** Hotéis, Família, Relatórios, Disrupção, "Mudar de companhia", bloqueio, Face ID e reativar (3 esboços cada).
 
 **Verificado no ponto 4:** os 32 estados do Início, a Escala, os Números, o Perfil, o Detalhe e a Simulação desenhados com os componentes
 verdadeiros numa página de ensaio, a 375 e 390, em português e inglês, comparados com a versão anterior. Texto cortado: nenhum novo (quatro
