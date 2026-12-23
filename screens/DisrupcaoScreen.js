@@ -1,8 +1,9 @@
-// CrewPact · MUDANÇAS DA ESCALA (a Disrupção; a opção A de design/mudancas-3.html, escolhida pelo Nuno a 2026-12-23): um botão de cada vez.
+// CrewPact · MUDANÇAS DA ESCALA (a Disrupção; a opção A de design/mudancas-3.html, escolhida pelo Nuno a 2026-12-23): um caso de cada vez.
 // A app viu a escala mudar em cima da hora; o acordo paga (SNC: Cl. 66.ª da cabine, Art. 65.º dos pilotos · RDP: Cl. 67.ª, só cabine).
 //   em cima   — quanto falta reclamar, sem o que já está no mês nem o que não se aplica
-//   a laranja — o caso mais recente aberto, com o passo a seguir; os outros por confirmar numa linha
-//   "Confirmar" abre a folha do caso: duas perguntas no lugar da frase da lei → a prova em PDF → onde se entrega → pô-lo no mês
+//   a laranja — o caso mais recente aberto, com o que mudou e o que falta; os outros por confirmar numa linha
+//   o círculo do menu, "Prova", abre a folha desse caso (tocar no cartão também; a página não repete o botão — a ideia 1 de
+//   design/botao-menu-3.html): duas perguntas no lugar da frase da lei → a prova em PDF → onde se entrega → pô-lo no mês
 //   em baixo  — os mais antigos, os que já estão no mês e os que não se aplicam (tudo se abre e se desfaz)
 // O que se decide está em data/changesBoard.js (golden test:changes); os casos, em data/disruption.js. Referências: as imagens 3409, 3435,
 // 3432 e 3417 do Nuno e as do Mobbin citadas no esboço.
@@ -67,7 +68,7 @@ export default function DisrupcaoScreen({ navigation, route }) {
 
   const openCase = (key) => { if (busy) return; select(); setNow(new Date()); setCaseKey(key); setCaseOpen(true); };
   const openProof = (key) => { if (busy) return; select(); setCaseKey(key); setRecOpen(true); };
-  // O círculo do menu é a "Prova": abre o caso que está à espera. Sem nenhum, é o Simular.
+  // O círculo do menu é a "Prova": abre o caso que está à espera. Sem nenhum, o botão sai.
   useMenuPage({ sub: b.sub, press: b.next ? () => openCase(b.next) : null });
 
   const undo = (f) => ({ label: l('Desfazer', 'Undo'), onPress: () => { success(); f(); } });
@@ -194,13 +195,19 @@ export default function DisrupcaoScreen({ navigation, route }) {
               </View>
             </View>
           ))}
-          {/* O caso aberto: a mudança e o passo a seguir. O cartão inteiro é o botão. */}
+          {/* O caso aberto: a mudança e o que falta. Abre-se com o círculo do menu ou tocando no cartão. */}
           {b.open ? (
             <TouchableOpacity style={[s.card, { backgroundColor: C.alert }]} onPress={() => openCase(b.open.key)} activeOpacity={0.85} accessibilityRole="button"
-              accessibilityLabel={[b.open.title, b.open.sub, b.open.val, `${b.open.change.what}: ${b.open.change.by}`].filter((x) => x && x.trim()).join(', ')} accessibilityHint={b.open.bar}>
-              <View style={s.line}>{badge}{names(b.open, CARD.onCard, CARD.onCardSub)}{value(b.open, CARD.onCard)}</View>
+              accessibilityLabel={[b.open.title, b.open.sub, b.open.val, `${b.open.change.what}: ${b.open.change.by}`].filter(Boolean).join(', ')} accessibilityHint={l('Abre este caso', 'Opens this case')}>
+              <View style={s.line}>
+                {badge}
+                <View style={s.names}>
+                  <View style={s.line}><Text style={[TXT3.slimTitle, s.flex, { color: CARD.onCard }]} maxFontSizeMultiplier={MAX}>{b.open.title}</Text>{value(b.open, CARD.onCard)}<View style={s.chev}><Icon name="chevron" size={13} color={CARD.onCard} /></View></View>
+                  {/* À largura do cartão: num dia de quatro voos, a rota e o que falta cabem numa linha. */}
+                  <Text style={[TXT3.slimSub, { color: CARD.onCardSub }]} maxFontSizeMultiplier={MAX}>{b.open.sub}</Text>
+                </View>
+              </View>
               <ChangeRow change={b.open.change} ink={CARD.onCard} sub={CARD.onCardSub} lang={lg} />
-              <View style={s.act}><Text style={[TXT3.act, { color: CARD.onCard }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{b.open.bar}</Text></View>
             </TouchableOpacity>
           ) : null}
           {b.rest.map((r) => row(r, { hot: true }))}
@@ -241,8 +248,8 @@ const s = StyleSheet.create({
   rule: { gap: SPACE.xs },
   line: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.md },
   names: { flex: 1, minWidth: 0, gap: SPACE.xxs },
+  chev: { height: 20, justifyContent: 'center' },   // ao meio do título (slimTitle, linha de 20)
   mark: { width: 24, height: 24, borderRadius: RADIUS.pill, backgroundColor: CARD.dur, alignItems: 'center', justifyContent: 'center' },
-  act: { height: 44, borderRadius: RADIUS.lg, backgroundColor: CARD.act, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SPACE.md },
   btns: { flexDirection: 'row', gap: SPACE.sm },
   btn: { height: 44, borderRadius: RADIUS.pill, paddingHorizontal: SPACE.lg, alignItems: 'center', justifyContent: 'center' },
   heading: { color: C.tabSub, paddingHorizontal: SPACE.lg, paddingTop: SPACE.sm },

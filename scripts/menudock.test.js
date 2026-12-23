@@ -4,7 +4,8 @@
  *   Parte 1 — as medidas: as peças nunca se tocam, enchem a largura e cada toque tem 44 ou mais.
  *   Parte 2 — onde se está: a página aberta dentro de uma aba, ou a raiz dela (com as quatro abas à vista).
  *   Parte 3 — nenhuma página fica sem nome no menu: lê as rotas de App.js e as linhas de "O teu trabalho".
- *   Parte 4 — a ação de cada sítio; onde não há, é o Simular.
+ *   Parte 4 — a ação de cada sítio, uma por página (a ideia 1 de design/botao-menu-3.html): nas abas é o Simular; numa página sem nada
+ *             para fazer o botão sai, e o nome dela ocupa a largura.
  *   Parte 5 — a linha por baixo do nome.
  *   Parte 6 — o movimento: a meio da dobra há sempre alguma coisa escrita nas cápsulas.
  * Executar:  node scripts/menudock.test.js   (ou: npm run test:menu)
@@ -26,13 +27,14 @@ const eq = (label, got, exp) => { const g = JSON.stringify(got), e = JSON.string
 const yes = (label, cond, extra = '') => { if (cond) ok++; else { fail++; console.log(`✗ ${label} ${extra}`); } };
 
 // ═══ 1 · AS MEDIDAS ═══
-eq('390 · as do esboço', M.dock(390), { tabs: { left: 12, width: 296 }, act: { left: 316, width: 62 }, page: { left: 82, width: 226 }, tab: 72 });
+eq('390 · as do esboço', M.dock(390), { tabs: { left: 12, width: 296 }, act: { left: 316, width: 62 }, page: { left: 82, width: 226 }, solo: { left: 82, width: 296 }, tab: 72 });
 for (const w of [320, 375, 390, 393, 402, 430, 440]) {
   const d = M.dock(w);
   yes(`${w} · abertas: 8 entre a cápsula das abas e o círculo`, d.act.left - (d.tabs.left + d.tabs.width) === 8);
   yes(`${w} · dobradas: 8 entre o círculo da aba e a página`, d.page.left - (d.tabs.left + M.DOCK.h) === 8);
   yes(`${w} · dobradas: 8 entre a página e o círculo da ação`, d.act.left - (d.page.left + d.page.width) === 8);
   yes(`${w} · acabam a 12 da margem`, w - (d.act.left + d.act.width) === 12);
+  yes(`${w} · sem botão, o nome da página começa no mesmo sítio e vai até à margem`, d.solo.left === d.page.left && w - (d.solo.left + d.solo.width) === 12);
   yes(`${w} · cada aba tem 44 ou mais`, d.tab >= 44, String(d.tab));
   yes(`${w} · as quatro abas cabem na cápsula`, d.tab * 4 + 2 * M.DOCK.pad <= d.tabs.width + 0.01);
 }
@@ -75,14 +77,19 @@ for (const [n, d] of [...Object.entries(M.MENU_PAGES), ...Object.entries(M.MENU_
 const at = (name, reg, lang = 'pt', params) => M.menuOf({ state: st(3, four(perfil(root('PerfilMain'), { key: 'k', name, ...(params ? { params } : {}) }))), pages: reg ? new Map([['k', reg]]) : new Map(), lang });
 const press = () => {};
 eq('Validades · Juntar', (({ icon, label, hint }) => ({ icon, label, hint }))(at('Validades', { press }).action), { icon: 'plus', label: 'Juntar', hint: 'Juntar um documento' });
+eq('Companhia · Juntar', (({ icon, label, hint }) => ({ icon, label, hint }))(at('Companhia', { press }).action), { icon: 'plus', label: 'Juntar', hint: 'Juntar uma companhia ou uma função' });
+eq('Companhia · o nome', (({ title, sub, icon }) => ({ title, sub, icon }))(at('Companhia', { sub: 'easyJet', press }).page), { title: 'Companhia', sub: 'easyJet', icon: 'plane' });
 eq('as palavras', ['Validades', 'Hoteis', 'Familia', 'Relatorios', 'Disrupcao', 'Estabilidade', 'Biblioteca'].map((n) => at(n, { press }).action.label), ['Juntar', 'Juntar', 'Enviar', 'PDF', 'Prova', 'Prova', 'Procurar']);
 eq('em inglês', ['Validades', 'Familia', 'Disrupcao', 'Biblioteca'].map((n) => at(n, { press }, 'en').action.label), ['Add', 'Send', 'Proof', 'Search']);
 yes('o toque é o da página', at('Validades', { press }).action.press === press);
-eq('sem nada para enviar, o círculo é o Simular', at('Familia', { press: null }).action, null);
-eq('antes de a página dizer o que faz, também', at('Validades', null).action, null);
-eq('uma página sem ação própria: o Simular', ['PerfilTrabalho', 'PerfilPagina'].map((n) => at(n, { press }).action), [null, null]);
-eq('Relatórios sem serviços feitos: o Simular', at('Relatorios', { press: null }).action, null);
-eq('nas abas não há página nem ação', M.menuOf({ state: st(0, four(root('Perfil'))), pages: new Map(), lang: 'pt' }), { page: null, action: null });
+// Dentro de uma página o Simular nunca aparece: ou é a ação dela, ou o botão sai.
+const btn = (m) => (m.action ? m.action.label : m.solo ? 'sem botão' : 'por dizer');
+eq('sem nada para enviar, o botão sai', btn(at('Familia', { press: null })), 'sem botão');
+eq('Relatórios sem serviços feitos, Mudanças sem casos', ['Relatorios', 'Disrupcao', 'Estabilidade'].map((n) => btn(at(n, { press: null }))), ['sem botão', 'sem botão', 'sem botão']);
+eq('uma página sem ação própria: sem botão, mesmo antes de se registar', ['PerfilTrabalho', 'PerfilPagina'].flatMap((n) => [btn(at(n, { press })), btn(at(n, null))]), ['sem botão', 'sem botão', 'sem botão', 'sem botão']);
+eq('antes de a página dizer o que faz, o botão não se tira (senão piscava)', btn(at('Validades', null)), 'por dizer');
+eq('com ação, há botão', ['Validades', 'Hoteis', 'Companhia', 'Biblioteca'].map((n) => at(n, { press }).solo), [false, false, false, false]);
+eq('nas abas não há página nem ação: o botão é o Simular', M.menuOf({ state: st(0, four(root('Perfil'))), pages: new Map(), lang: 'pt' }), { page: null, action: null, solo: false });
 for (const [n, a] of Object.entries(M.MENU_ACTIONS)) { yes(`a ação de "${n}" tem ícone`, temIcone(a.icon), a.icon); for (const lg of ['pt', 'en']) yes(`a ação de "${n}" (${lg}) cabe no círculo`, a[lg].length <= 8, a[lg]); }
 
 // ═══ 5 · O NOME E A LINHA POR BAIXO ═══
@@ -112,6 +119,12 @@ for (const [dir, name] of [[1, 'abrir'], [-1, 'voltar']]) for (let x = 0; x <= 1
   if (step < 46) yes(`${name}, a ${Math.round(x * 100)} %: os nomes não se atropelam`, tabs <= 0.2, `passo ${step.toFixed(0)} · abas ${tabs.toFixed(2)}`);
 }
 yes('no círculo, a palavra nova só entra depois de a outra sair', M.FADE.into[0] >= M.FADE.out[1]);
+// Sem botão: o círculo sai no princípio, com a palavra que tinha, e a cápsula do nome toma-lhe o lugar; ao voltar, entra quando ela já encolheu.
+{ const d = M.dock(390), right = (f) => d.act.left + (d.solo.left - d.act.left) * f + M.DOCK.h + (d.solo.width - M.DOCK.h) * f, wide = (f) => M.DOCK.h + (d.solo.width - M.DOCK.h) * f;
+  yes('sem botão, a cápsula nasce no lugar do círculo e a ponta direita não mexe', [0, 0.25, 0.5, 0.75, 1].every((f) => Math.abs(right(f) - 378) < 0.01));
+  for (let x = 0; x <= 1.0001; x += 0.05) yes(`sem botão, a abrir, a ${Math.round(x * 100)} %: nunca há um buraco no canto`, Math.max(lin(x, M.FADE.gone, [1, 0]), lin(x, M.FADE.shell, [0, 1])) >= 0.5);
+  yes('… e ao fechar o círculo só volta com a cápsula já no lugar dele', wide(1 - curve(M.FADE.back[0])) <= M.DOCK.h + 24, wide(1 - curve(M.FADE.back[0])).toFixed(0));
+  yes('… e acaba de entrar antes de ela desaparecer', M.FADE.back[1] <= 1 - M.FADE.shell[0]); }
 eq('abrir 300, voltar 240, movimentos reduzidos 150', [M.MOVE.open, M.MOVE.close, M.MOVE.calm], [300, 240, 150]);
 yes('voltar é mais rápido do que abrir', M.MOVE.close < M.MOVE.open);
 

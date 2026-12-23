@@ -165,7 +165,7 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.1s** O menu novo, nas quatro abas: a cápsula com os quatro nomes e o círculo "Simular". Lê-se como menu, ou parece mais um cartão? As abas têm espaço para o dedo?
 - [ ] **7.1t** Perfil → Validades: a cápsula encolhe para um círculo, abre-se "Validades · N documentos" e o círculo preto passa a "Juntar". O movimento é fluido? Toca no
   círculo da esquerda: volta ao Perfil e as abas reaparecem.
-- [ ] **7.1u** O círculo preto em cada página: Hotéis "Juntar", Família "Enviar", Biblioteca "Procurar" (o teclado abre), Relatórios "PDF", Relatórios → Mudanças da escala "Prova". Nenhum faz nada definitivo ao primeiro toque.
+- [ ] **7.1u** O círculo preto em cada página: Hotéis "Juntar", Família "Enviar", Biblioteca "Procurar" (o teclado abre), Relatórios "PDF", Relatórios → Mudanças da escala "Prova" (com um caso à espera). Nenhum faz nada definitivo ao primeiro toque.
 - [ ] **7.1v** Desliza até ao fundo em cada aba e em cada página: a última linha fica toda acima do menu. Repete de noite.
 - [ ] **7.1w** Definições do iPhone → Acessibilidade → Movimento → Reduzir movimento: o menu muda sem deslizar. Com o VoiceOver, o círculo da esquerda diz "Voltar: Perfil" e as abas escondidas não se ouvem.
 - [ ] **7.1x** Põe a letra do iPhone no máximo: os nomes no menu não ficam cortados.
@@ -181,6 +181,21 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
       SNC não fala do RDF. Fecha a partilha: o cartão diz "prova feita hoje" e onde se entrega.
 - [ ] **7.1af** "Pôr X € no mês" e depois "Desfazer" no aviso: o caso vai e volta. Nos Números, os Extras desse mês sobem e voltam a descer.
 - [ ] **7.1ag** Noutro caso, responde "Sim" a uma pergunta e tira-o da lista: o valor do topo desce e ele fica em "Não se aplicam". Fecha a app e reabre: continua lá.
+- [ ] **7.1ah** Perfil → "O teu trabalho" → "Mudar ou corrigir": abre a página "Companhia" com um cartão (a companhia, a categoria, a cidade e "desde…") e o
+      calendário da escala por baixo. O círculo preto diz "Juntar". Percebe-se o que fazer sem explicação?
+- [ ] **7.1ai** "Juntar" → easyJet → a outra função (cabine, se a conta de teste é de piloto) → as respostas todas, com um mês antes da tua entrada: antes de
+      gravar, uma frase diz que meses mudam. Grava: ficam dois cartões, com "AGORA" no de cima. Nos Números, um mês desses conta com a outra função.
+- [ ] **7.1aj** Toca no cartão de baixo, muda o mês e guarda: o de cima não mexe. Volta a tocar nele → "Tirar da lista": o aviso diz como ficam os meses.
+      Lê-se até ao fim antes de desaparecer? "Desfazer" repõe o cartão.
+- [ ] **7.1ak** Abre "Juntar", responde a uma pergunta e arrasta a folha para baixo: pergunta se queres descartar. Em modo de avião, "Juntar" diz que não
+      gravou e as respostas continuam lá.
+- [ ] **7.1al** Perfil → "O teu trabalho": não há botão preto e o nome da página vai até à margem. Volta ao Perfil: o "Simular" reaparece. O movimento é limpo
+      nos dois sentidos, ou o botão parece piscar?
+- [ ] **7.1am** Relatórios: o registo de tempos já não tem cartão, faz-se no "PDF" do menu. Encontras-lo sem pensar? O mesmo nas Mudanças da escala: o cartão laranja
+      diz "falta confirmares" e abre-se ao tocar nele ou na "Prova".
+- [ ] **7.1an** Em Mudanças da escala, com um só caso: responde "Sim" a uma pergunta e tira-o da lista. O botão "Prova" sai; toca em "Desfazer" e ele volta.
+- [ ] **7.1ao** "O teu trabalho" → "Mudar ou corrigir" → "Juntar" → "Companhia": a easyJet escolhe-se; a Hi Fly, a Ryanair, a Jet2, a Volotea e a Wizz estão em "Em
+      breve" e tocar nelas não faz nada. (Na Expo Go, a TAP escolhe-se, com a etiqueta TESTE: é só para os ensaios.)
 - [ ] **7.2** "A tua conta": cada janela abre depois de a folha fechar, sem prender o ecrã.
 - [ ] **7.3** "O teu trabalho" → Contrato, Base e "Na easyJet desde": as páginas novas abrem, e a roda do mês funciona.
 - [ ] **7.4** **Com a app aberta**, passa o iPhone a escuro (Definições → Ecrã e brilho). A troca é imediata.

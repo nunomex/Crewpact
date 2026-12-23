@@ -151,7 +151,8 @@ eq('YTD ingénuo (4× SFO 5000) — confirma a diferença', rNaive.aeYtd.base, 2
 // ── LINHA DO TEMPO DO CONTRATO (2026-11-03, aprovada pelo Nuno): a companhia e a base também têm
 // datas. Três linhas SEPARADAS: categoria/contrato · companhia+tipo · base. Mudar de companhia
 // ("mudei") começa períodos novos na data de entrada; os meses antigos ficam com o AE antigo.
-const { resolveCompany, migrateCompany, resolveBase, migrateBase, addBaseChange, startEmployment } = require(path.resolve('data/crewHistory.js'));
+const { resolveCompany, migrateCompany, resolveBase, migrateBase, addBaseChange, addJob } = require(path.resolve('data/crewHistory.js'));
+const startEmployment = (lines, job) => addJob(lines, job).lines;   // juntar uma companhia (os períodos: scripts/company.test.js)
 const { getAe } = require(path.resolve('ae/index.js'));
 
 eq('migrateCompany do escalar → 1 período no mês do serviceStart', migrateCompany({ company: 'easyjet', crewType: 'cabin', serviceStart: '2018-05-01' }), [{ company: 'easyjet', crewType: 'cabin', from: '2018-05' }]);
@@ -246,8 +247,9 @@ eq('entrada adiada para julho: julho TAP/CAB2/OPO', [resolveCompany(Mv7.companyH
 // Uma promoção na companhia antiga DEPOIS da nova data de entrada deixa de valer.
 const L1cm = startEmployment({ ...L0, crewHistory: [...L0.crewHistory, { category: 'CM', contract: '12/12', from: '2026-03' }] }, { company: 'tap', crewType: 'cabin', category: 'CAB2', base: 'LIS', from: '2026-05' });
 eq('entrada antecipada para fevereiro: a promoção de março na easyJet cai', resolveCrew(moveEmploymentStart(L1cm, '2026-02').crewHistory, '2026-03').category, 'CAB2');
-// Uma só companhia: nada muda (a antiguidade não reescreve a categoria nem a base).
-eq('uma só companhia: as linhas ficam iguais', moveEmploymentStart(L0, '2019-01'), { crewHistory: L0.crewHistory, companyHistory: L0.companyHistory, baseHistory: L0.baseHistory });
+// Uma só companhia: muda o começo da companhia (a categoria e a base não se reescrevem). Até 2026-12-23 as linhas ficavam iguais, e os
+// meses entre a data nova e a antiga contavam como "antes da admissão": sem salário.
+eq('uma só companhia: só muda o começo dela', moveEmploymentStart(L0, '2017-01'), { crewHistory: L0.crewHistory, companyHistory: [{ company: 'easyjet', crewType: 'cabin', from: '2017-01' }], baseHistory: L0.baseHistory });
 
 // ── FROTA com datas (pilotos TAP, 2026-11-03): a frota faz parte do posto, como a categoria (linha da
 // categoria). Passar de NB a WB em junho não muda as ajudas de custo de maio.

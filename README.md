@@ -41,7 +41,7 @@ CrewPact/
 │   ├── constants.js        # Paleta, dados do Anexo I, calculadoras, notificações
 │   └── clauses.js          # 97 cláusulas do AE (PT + EN)
 └── screens/
-    ├── OnboardingScreen.js  # Seleção de companhia, categoria e contrato
+    ├── CompanhiaScreen.js   # As companhias com as datas: juntar, corrigir, tirar
     ├── HomeScreen.js        # Remuneração, notificações, simulação mês/ano
     ├── ListScreen.js        # 97 cláusulas com pesquisa e filtros
     ├── DetailScreen.js      # Texto da cláusula + calculadoras interativas

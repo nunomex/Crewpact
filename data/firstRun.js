@@ -1,11 +1,9 @@
 // CrewPact · A PRIMEIRA VEZ (2026-12-23) — a opção B de design/primeira-vez.html, escolhida pelo Nuno: liga-se a escala antes das
 // perguntas, e ela responde pela companhia e pela base; o resto pergunta-se numa só página. PURO (golden scripts/firstrun.test.js).
 //
-// Partilhado com "Mudar de companhia" (screens/OnboardingScreen.js): as perguntas que cada companhia pede (profileShape) e o perfil
-// que se grava (profilePayload) são os mesmos nos dois sítios.
+// Partilhado com a página "Companhia" (data/companyBoard.js): as perguntas que cada companhia pede (profileShape).
 import { getAe } from '../ae';
 import { ROSTER_CODES, isRosterPending } from './rosterCodes';
-import { startEmployment } from './crewHistory';
 import { homeCards } from './homeCards';
 
 // ── 1 · O que a escala responde ──
@@ -56,11 +54,10 @@ export function profileShape(d = {}, { airlines = [], bases = [] } = {}) {
   const requiresCategory = airline?.requires_category ?? !!ae;
   const requiresContract = airline?.requires_contract ?? false;
   const hasFleet = !!ae && Array.isArray(ae.FLEETS) && ae.FLEETS.length > 1;
-  const moved = d.changeKind === 'moved';   // "Mudei de companhia": a data de entrada, com ou sem acordo
   return {
     airline, ae, companyBases, hasCategory: !!ae && requiresCategory, hasContract: !!ae && requiresContract, hasFleet,
     fields: ['company', 'crewType', ...(requiresCategory ? ['crewCategory'] : []), ...(requiresContract ? ['crewContract'] : []),
-      ...(hasFleet ? ['crewFleet'] : []), ...(companyBases.length ? ['base'] : []), ...(requiresCategory || moved ? ['serviceStart'] : [])],
+      ...(hasFleet ? ['crewFleet'] : []), ...(companyBases.length ? ['base'] : []), ...(requiresCategory ? ['serviceStart'] : [])],
   };
 }
 
@@ -85,11 +82,8 @@ export function missingFields(d = {}, shape) {
 }
 
 // ── 3 · O perfil que se grava ──
-// `before` = o perfil de antes, só em "Mudar de companhia". LINHA DO TEMPO DO CONTRATO (2026-11-03): categoria/contrato ·
-// companhia+tipo · base.
-// · "MUDEI": períodos novos a partir do mês de entrada na nova — os meses antigos ficam com a companhia, o acordo e a base antigos.
-// · 1.ª vez ou "ESTOU A CORRIGIR": linhas NOVAS com um só período (sem isto, o histórico da antiga continuava a mandar).
-export function profilePayload(d = {}, shape, before = null) {
+// Linhas do tempo novas, com um só período (categoria/contrato · companhia+tipo · base). Juntar e corrigir companhias: data/companyBoard.js.
+export function profilePayload(d = {}, shape) {
   const real = isRealMonth(d.serviceStart);
   const payload = {
     company: d.company,
@@ -103,18 +97,11 @@ export function profilePayload(d = {}, shape, before = null) {
     serviceStartExact: real && hasDay(d.serviceStart),
   };
   const startYm = payload.serviceStart ? payload.serviceStart.slice(0, 7) : null;
-  if (before && d.changeKind === 'moved' && startYm) {
-    // O vínculo continua o de antes (muda-se no Perfil, com data); a frota é a respondida agora.
-    return { ...payload, ...startEmployment(
-      { crewHistory: before.crewHistory, companyHistory: before.companyHistory, baseHistory: before.baseHistory },
-      { company: d.company, crewType: d.crewType, category: payload.crewCategory, contract: payload.crewContract, fleet: payload.crewFleet, employment: before.employment, base: payload.base, from: startYm },
-    ) };
-  }
   const from = startYm || '2000-01';
   return {
     ...payload,
     crewHistory: payload.crewCategory ? [{ category: payload.crewCategory, contract: payload.crewContract || '12/12', ...(payload.crewFleet ? { fleet: payload.crewFleet } : {}), from }] : [],
-    companyHistory: [{ company: d.company, crewType: d.crewType === 'pilot' ? 'pilot' : 'cabin', ...(before && before.employment ? { employment: before.employment } : {}), from }],
+    companyHistory: [{ company: d.company, crewType: d.crewType === 'pilot' ? 'pilot' : 'cabin', from }],
     baseHistory: payload.base ? [{ base: payload.base, from }] : [],
   };
 }

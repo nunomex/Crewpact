@@ -1,7 +1,8 @@
 /*
  * OS RELATÓRIOS (data/reportBoard.js) — PURO. A opção A de design/relatorios-3.html: o mês em cima.
  *   Parte 1 — o período: abre no último mês completo; a folha lista os meses com serviços feitos e os outros anos.
- *   Parte 2 — o topo diz o que vai no papel: os mesmos serviços do Registo e da tabela (data/ftlRecord.js · doneServices).
+ *   Parte 2 — o topo diz que papel é (o círculo do menu fá-lo) e o que lá vai: os mesmos serviços do Registo e da tabela
+ *             (data/ftlRecord.js · doneServices).
  *   Parte 3 — o que está por reclamar: por mês, sem os já registados; o incerto não é dinheiro certo.
  *   Parte 4 — a carreira, que não depende do mês.
  * Executar:  node scripts/reports.test.js   (ou: npm run test:reports)
@@ -50,21 +51,21 @@ eq('o mês em datas', [periodRange('2026-12'), periodRange('2026')], [{ start: '
 eq('o nome do ficheiro', [csvName('2026-03', 'pt'), csvName('2026', 'pt'), csvName('2026-03', 'en')], ['CrewPact-escala-marco-2026.csv', 'CrewPact-escala-2026.csv', 'CrewPact-roster-march-2026.csv']);
 
 // ── Parte 2 — o topo ──
-eq('novembro', B().top, { what: 'O que vai no papel de novembro', giant: { l1: '3', unit: 'serviços' }, facts: [{ v: '8 h', l: 'de voo' }, { v: '6', l: 'setores' }] });
+eq('novembro', B().top, { what: 'Registo de tempos de novembro', giant: { l1: '3', unit: 'serviços' }, facts: [{ v: '8 h', l: 'de voo' }, { v: '6', l: 'setores' }] });
 eq('o topo é o Registo: os mesmos números', (() => { const m = buildRecordModel({ duties: Object.fromEntries(Object.entries(duties).filter(([k]) => k.startsWith('2026-11'))), dayLog: {}, asOf: now }).totals; return [m.duties, m.flightMin, m.sectors]; })(), [3, 480, 6]);
 eq('dezembro ainda corre', (({ top, note, pill }) => [top.what, top.giant, top.facts[1], note, pill])(B({ period: '2026-12' })),
-  ['Dezembro, até hoje', { l1: '1', unit: 'serviço' }, { v: '2', l: 'setores' }, 'Os 2 serviços que ainda não fizeste entram quando os fizeres.', 'Dezembro']);
+  ['Registo de tempos de dezembro, até hoje', { l1: '1', unit: 'serviço' }, { v: '2', l: 'setores' }, 'Os 2 serviços que ainda não fizeste entram quando os fizeres.', 'Dezembro']);
 eq('falta só um', B({ period: '2026-12', now: new Date('2026-12-24T12:00:00') }).note, 'O serviço que ainda não fizeste entra quando o fizeres.');
 eq('um mês que acabou não tem nota', B().note, null);
-eq('o ano', (({ top, note, pill }) => [top.what, top.giant.l1, note, pill])(B({ period: '2026' })), ['2026, até hoje', '5', 'Os 2 serviços que ainda não fizeste entram quando os fizeres.', '2026']);
-eq('um mês de outro ano leva o ano', (({ top, pill }) => [top.what, pill])(B({ period: '2025-11' })), ['O que vai no papel de novembro de 2025', 'Nov 2025']);
-eq('o ano passado', B({ period: '2025' }).top.what, 'O que vai no papel de 2025');
+eq('o ano', (({ top, note, pill }) => [top.what, top.giant.l1, note, pill])(B({ period: '2026' })), ['Registo de tempos de 2026, até hoje', '5', 'Os 2 serviços que ainda não fizeste entram quando os fizeres.', '2026']);
+eq('um mês de outro ano leva o ano', (({ top, pill }) => [top.what, pill])(B({ period: '2025-11' })), ['Registo de tempos de novembro de 2025', 'Nov 2025']);
+eq('o ano passado', B({ period: '2025' }).top.what, 'Registo de tempos de 2025');
 eq('a linha do Perfil: o mês e os serviços', [B().short, B({ period: '2026-12' }).short, B({ period: '2025-11' }).short], ['novembro, 3 serviços', 'dezembro, 1 serviço até hoje', B({ period: '2025-11' }).line.split(' · ').slice(0, 2).join(', ')]);
 eq('a linha da folha do nome', [B().line, B({ period: '2026-12' }).line, B({ period: '2025-11' }).line], ['novembro · 3 serviços · 8 h de voo', 'dezembro, até hoje · 1 serviço · 1 h de voo', 'novembro de 2025 · 1 serviço · 1 h 50 de voo']);
 eq('um mês só em terra: 0 h de voo', B({ duties: { '2026-11-03': { kind: 'office', report_time: '09:00', block_on: '17:00' } } }).top.facts, [{ v: '0 h', l: 'de voo' }, { v: '0', l: 'setores' }]);
 eq('em inglês', (({ top, note, pill, line }) => [top.what, top.giant.unit, top.facts.map((f) => f.l), note, pill, line])(B({ period: '2026-12', lang: 'en' })),
-  ['December so far', 'duty', ['flying', 'sectors'], 'The 2 duties you haven’t done yet join once you do them.', 'December', 'December so far · 1 duty · 1 h flying']);
-eq('novembro em inglês', B({ lang: 'en' }).top.what, 'What goes on the November record');
+  ['Times record for December so far', 'duty', ['flying', 'sectors'], 'The 2 duties you haven’t done yet join once you do them.', 'December', 'December so far · 1 duty · 1 h flying']);
+eq('novembro em inglês', B({ lang: 'en' }).top.what, 'Times record for November');
 
 // ── Parte 3 — por reclamar ──
 const c = (date, type, x = {}) => ({ id: `${type}${date}`, dutyDate: date, type, ...x });
@@ -89,7 +90,7 @@ eq('sem valor no acordo', C([c('2026-12-09', 'snc')], { eurOf: () => null })[0].
   eq('com a prova feita, falta pô-lo no mês, e já não é laranja', C([r], { claims: rec(r, { a: 'n', b: 'n', doneAt: 'x' }) }), [{ ym: '2026-12', title: 'Até 45,40 € por reclamar', sub: 'RDP de sexta, 18 dez · prova feita', done: true }]);
   eq('uma por fazer mantém a cor', C([s, r], { claims: rec(r, { a: 'n', b: 'n', doneAt: 'x' }) })[0].done, undefined);
 }
-eq('em inglês, com milhares', C([c('2026-12-09', 'snc')], { lang: 'en', eurOf: () => 1240.5 })[0], { ym: '2026-12', title: 'Up to €1,240.50 to claim', sub: 'SNC on Wednesday, 9 Dec · to be confirmed' });
+eq('em inglês, com milhares', C([c('2026-12-09', 'snc')], { lang: 'en', eurOf: () => 1240.5 })[0], { ym: '2026-12', title: 'Up to €1,240.50 to claim', sub: 'SNC on Wed, 9 Dec · to be confirmed' });
 
 // ── Parte 4 — a carreira ──
 eq('desde o início de serviço', B({ serviceStart: '2019-04-01' }).career, 'desde abril de 2019 · 14 h registadas');

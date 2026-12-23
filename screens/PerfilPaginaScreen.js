@@ -4,7 +4,7 @@
 // histórico em linha do tempo, o seletor com a pílula, o número grande, a fonte do valor, o contador). As gravações não mudaram.
 // Uma rota ('PerfilPagina', param `kind`) → uma página à Flighty: título, explicação (com a lei), e um de
 // dois modelos aprovados:
-//   · CARTÕES (os mesmos da configuração, components/OptCard) — tocar GRAVA e volta ao índice; na
+//   · UMA LISTA de opções (components/SettingParts) — tocar GRAVA e volta ao índice; na
 //     categoria/contrato/antiguidade há um mês na roda e "Guardar" (são duas escolhas);
 //   · ESCOLHA RÁPIDA (pós-voo) ou contador (férias) — grava logo, sem botão.
 // As gravações são as de sempre (hooks/usePerfilActions); nenhuma regra nova.
@@ -12,7 +12,7 @@ import React, { useContext, useState } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import { getLocales } from 'expo-localization';
 import Pagina from '../components/Pagina3';
-import { itemsOf } from '../components/OptCard';
+import { itemsOf } from '../data/optLabels';
 import { WideButton } from '../components/PillButton';
 import { ChoiceCard, MonthField, HistoryLine, PillSelect, BigValue, SourceNote, Stepper, SettingCard } from '../components/SettingParts';
 import MonthYearWheel from '../components/MonthYearWheel';
@@ -22,7 +22,7 @@ import useReduceMotion from '../hooks/useReduceMotion';
 import { AppContext } from '../data/appContext';
 import { countryName as countryNameOf, baseCityName } from '../data/countries';
 import { basesByCountry } from '../data/firstRun';
-import { companyStartYm } from '../data/crewHistory';
+import { companyStartYm, entryFloor } from '../data/crewHistory';
 import { select } from '../data/haptics';
 import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
 
@@ -118,6 +118,8 @@ export default function PerfilPaginaScreen({ route, navigation }) {
   // ── Antiguidade — roda de mês e ano + Guardar ──
   if (kind === 'inicio') {
     const coName = company?.name || l('companhia', 'airline');
+    const floor = entryFloor(companyHistory);   // a entrada não pode ser antes da companhia anterior
+    const tooEarly = !!floor && /^\d{4}-\d{2}/.test(ym) && ym.slice(0, 7) <= floor;
     const save = () => {
       // Com o dia → a data inteira e a marca (serviceStartExact). Sem ele → o mês (dia 01 por convenção); mesmo mês de antes e
       // sem dia antes → fica o que lá estava.
@@ -129,9 +131,10 @@ export default function PerfilPaginaScreen({ route, navigation }) {
       <Pagina {...back}
         title={l(`Na ${coName} desde`, `With ${coName} since`)}
         lead={l('A antiguidade entra no salário (anuidades, senioridade, prémio de permanência, subsídios do 1.º ano — conforme o acordo): sem ela, sai incompleto. Mês e ano chegam; o dia, se o souberes, acerta o mês em que entraste.', 'Seniority goes into your pay (service-year pay, long-service award, first-year allowances — depending on the agreement): without it, your pay is incomplete. Month and year are enough; the day, if you know it, settles the month you joined.')}
-        footer={<WideButton label={l('Guardar', 'Save')} onPress={save} disabled={!/^\d{4}-\d{2}(-\d{2})?$/.test(ym) || ym === startVal} />}>
+        footer={<WideButton label={l('Guardar', 'Save')} onPress={save} disabled={!/^\d{4}-\d{2}(-\d{2})?$/.test(ym) || ym === startVal || tooEarly} />}>
         <SettingCard><MonthYearWheel withDay value={startVal || null} onChange={setYm} lang={lang} /></SettingCard>
-        <Text style={[TXT3.cardSub, s.note]}>{l('O dia é opcional (— é "não sei"). Só conta no mês em que entraste, que se paga pelos dias, e nos subsídios desse ano.', 'The day is optional (— means "don\'t know"). It only matters in the month you joined, paid by the day, and in that year\'s allowances.')}</Text>
+        <Text style={[TXT3.cardSub, s.note]}>{tooEarly ? l(`Em ${ymLabel(floor)} começaste na companhia anterior. Escolhe um mês depois, ou corrige-a na página “Companhia”.`, `In ${ymLabel(floor)} you started at your previous airline. Pick a later month, or fix it on the “Airline” page.`)
+          : l('O dia é opcional (— é "não sei"). Só conta no mês em que entraste, que se paga pelos dias, e nos subsídios desse ano.', 'The day is optional (— means "don\'t know"). It only matters in the month you joined, paid by the day, and in that year\'s allowances.')}</Text>
       </Pagina>
     );
   }

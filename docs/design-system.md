@@ -84,12 +84,12 @@ secundários, nunca se empilham mais de 2.
 | `PillButton` | "Fechar" das janelas · os botões escritos do topo ("Sincronizar", "Notificações") | pílula de contorno 38, contorno 1,5, `TXT3.pill`, toque 44, contagem num círculo laranja no canto (C1 + S1, 2026-11-13). `WideButton` = a ação larga no fundo de uma janela |
 | `MarkRow` | as linhas das janelas 3.0 (notificações, calendário) | o quadradinho de 36 pelo mapa B (laranja "!" · vermelho "✕" · neutro com ícone) + título + linha de baixo + hora ou seta |
 | `SheetHeader` | cabeçalho de folhas e páginas modais | rótulo (ponto amarelo) + título `TXT.titleLg` + "Fechar" escrito à direita; ‹ opcional à esquerda; `card` = o das janelas 3.0 (sem rótulo, título `TXT3.month`). Não recriar à mão |
-| `Porta` | ecrãs **antes da app** (entrada, código, nome, palavra-passe, Face ID, bloqueio, reativar, configuração) | placa de tinta com a marca + folha de papel com o passo; ‹ e `footer` (ação larga) como no §10; a placa encolhe para faixa com o teclado; `progress` = "Configuração · 2 de 6" + barra amarela na faixa. **Nunca** num ecrã com barra de abas (§11) |
+| `Porta` | o bloqueio, a oferta do Face ID e reativar a conta (a entrada e a primeira vez são a `Entrada`; "Mudar de companhia" é uma página, 2026-12-23) | placa de tinta com a marca + folha de papel com o passo; ‹ e `footer` (ação larga) como no §10; a placa encolhe para faixa com o teclado; `progress` = "Configuração · 2 de 6" + barra amarela na faixa. **Nunca** num ecrã com barra de abas (§11) |
 | `MonthYearWheel` | escolher mês e ano (antiguidade, promoção) | roda de 2 colunas; `monthsAhead` (0 = nunca no futuro); `start` = onde abre enquanto não há valor; o valor só nasce quando a pessoa mexe; ajustável no VoiceOver |
-| `OptCard` | escolher uma opção (configuração, páginas do Perfil) | o MESMO cartão em todo o lado: código · nome · apoio · círculo vazio ou visto amarelo (ou etiqueta "atual") |
+| `AnswerList` / `CalendarList` | escolher uma resposta sobre quem és (primeira vez, Companhia) ou o calendário da escala | a MESMA lista em todo o lado, dentro da folha: código · nome · apoio · ✓. O que está à vista mas não se escolhe fica num cartão à parte, com o título ("Em breve"): linhas de 40 em vez de 56, letra `line` em `tabSub`, sem argola (`components/ProfileAnswers.js`, `components/CalendarList.js`; 2026-12-23, no lugar do `OptCard`) |
 | `AeLimitsSection` / `AeLimitSheet` | limites do acordo de empresa (Números) | lista agrupada pelo resultado (Excede · Incerto · Dentro) com uma frase por regra; a folha fecha SEMPRE com o resumo da app, a citação literal do BTE (cláusula e página), a fonte oficial e "como a app conta". Nunca "legal" (esboço `design/limites-ae.html`) |
 | `Pagina` | página de definição empilhada (Perfil) | ‹ em cima à esquerda · título · explicação · conteúdo · UMA ação no fundo (quando há) — à Flighty |
-| `Toast` | `notify(title, sub, kind, action?)` global | toasts locais proibidos; `action={label,onPress}` = pílula "Desfazer" (5 s, kind `del`) — ver motion §7 |
+| `Toast` | `notify(title, sub, kind, action?)` global | toasts locais proibidos; `action={label,onPress}` = pílula "Desfazer" (5 s, kind `del`) — ver motion §7. Título `TXT3.act` (14), apoio `cardSub` (13) até três linhas: ao tirar ou apagar, o apoio diz o que muda |
 | `ConfirmDialog` / `CenterDialog` | confirmação / conteúdo centrado | convenção: `Alert` nativo DENTRO de Modal; `ConfirmDialog` fora. **Fronteira do desfazer (2026-07-15): local = apaga-já + toast "Desfazer" (5 s); servidor-irreversível (conta·link família·sessão) = confirmação honesta.** |
 | `Skeleton`, `CountUp`, `useEnter` | loading / números / entrada | todos respeitam reduce-motion |
 | `PrimaryButton` / `GhostButton`, `Banner`, `Eyebrow` | botões/banner/rótulo partilhados | PELE-FICADOS por dentro (2026-07-09), API intacta — canónicos da pele |
@@ -326,7 +326,8 @@ O que muda em relação à §2 ("branco · preto · amarelo, plana, hairline"):
   - **Nas quatro abas:** a cápsula com as abas (72 pt cada a 390, 68 a 375), a aberta numa pastilha, e o círculo de tinta do **Simular**, a única forma cheia.
   - **Numa página:** o círculo com o ícone da aba (volta a ela), a cápsula da página (ícone, nome em `TXT3.menu`, uma linha) e o círculo de tinta com **a ação do sítio**, sempre com o nome escrito. Uma página nova diz a sua linha e o seu toque com `useMenuPage`; o nome, o ícone e a ação vão a `data/menuDock.js` (o `test:menu` falha se uma rota não tiver nome).
   - **O círculo nunca faz nada de definitivo ao primeiro toque:** abre uma folha ou põe o cursor. O que grava logo fica escrito na página.
-  - **O movimento:** 300 ms a abrir, 240 a voltar, com a curva das folhas do iPhone (`bezier(.32,.72,0,1)`); a pastilha da aba aberta passa por cima das outras e tapa-as, as letras nunca se cruzam. Movimentos reduzidos: as peças mudam logo de sítio e só a letra se esbate. Sem vidro nem desfoque.
+  - **Uma coisa por página** (a 1 de `design/botao-menu-3.html`, escolhida pelo Nuno a 2026-12-23; por ver no iPhone): o círculo faz logo o principal e a página **não o repete** num botão ou num cartão; o resto fica nas linhas dela. Sem nada para fazer (`press: null`), o círculo sai e a cápsula do nome vai até à margem. O Simular é só das quatro abas. Falta a Biblioteca (desenho antigo), que ainda tem o campo de procura.
+  - **O movimento:** 300 ms a abrir, 240 a voltar, com a curva das folhas do iPhone (`bezier(.32,.72,0,1)`); a pastilha da aba aberta passa por cima das outras e tapa-as, as letras nunca se cruzam. O círculo que sai esbate-se no primeiro terço, com a palavra que tinha; o que volta aparece já com a palavra certa. Movimentos reduzidos: as peças mudam logo de sítio e só a letra se esbate. Sem vidro nem desfoque.
   - **O fundo dos ecrãs** acaba acima do menu com `useTabBarSpace`.
 - **Regras de conteúdo** (estão escritas no esboço): nada se repete entre o topo e os cartões · o selo entre duas horas é
   o intervalo entre elas · PSV e limites em h:mm, o que falta em "1 h 40" · o que um serviço rende vai a verde numa pílula
@@ -557,6 +558,16 @@ avisos, antes do cartão do serviço: o cartão inteiro não cabia sem deslizar 
 nunca salta sozinha para as Definições. Um limite ultrapassado (vermelho) passa à frente. Quem só importa PDF nunca é avisado. O que
 diz decide-o `data/calendarLost.js`; onde entra, `data/homeCards.js` (`leadWarn`) — golden `test:homecards`. O texto do cartão vai até
 quatro linhas (`subLines`), para se ler inteiro com a letra do sistema grande.
+
+### A companhia, a tua linha do tempo (B, 2026-12-23 — `design/mudar-companhia-3.html`, escolhida pelo Nuno; no código)
+
+Um cartão neutro por **companhia e função**, a de agora em cima com a pílula "AGORA": o nome (`cardTitle`), a categoria com a cidade
+(`slimSub`) e as datas (`lineVal`). Com mais de um, um fio à esquerda liga-os, com um ponto cheio no de agora. Por baixo, o calendário da
+escala. **Juntar é o círculo do menu**, e a página não o repete.
+- **A folha** (`components/CompanySheet.js`) segue a regra dos campos (§11): cada campo abre a lista na MESMA folha (o ‹ volta) e a data abre a
+  roda por baixo. Só se pergunta o que muda.
+- **Antes de gravar, uma frase diz que meses mudam**; ao tirar um período, o aviso diz com que companhia ficam. Tudo tem "Desfazer".
+- O que se pergunta e as frases: `data/companyBoard.js` (golden `test:company`). O ecrã: `screens/CompanhiaScreen.js`.
 
 ### A mudança de estado (M2, 2026-11-14 — `design/mudanca-estado.html`, escolhida pelo Nuno; no código)
 

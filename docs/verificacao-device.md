@@ -126,14 +126,15 @@ SINTÉTICOS (título do género "EZY1234 LIS-OPO", com horas) — nunca dados re
 - [ ] **‹** volta: da escolha ao passo, do passo à antiguidade (e "Continuar" volta a gravar).
 - [ ] **Mudar de companhia** (Perfil) com o calendário já ligado: o 7.º passo NÃO aparece.
 
-### 0f-bis · TAP bloqueada na configuração (2026-11-03, decisão do Nuno)
-- [ ] Conta nova → "Voas para quem?": a TAP aparece **esbatida**, com "brevemente" e "A app ainda não lê a escala
-      desta companhia."; tocar não faz nada (VoiceOver diz "indisponível"). As outras escolhem-se como antes.
-- [ ] Perfil → Mudar de companhia → "Mudei de companhia": a TAP também não se escolhe.
+### 0f-bis · Só a easyJet se escolhe (a TAP desde 2026-11-03, as outras desde 2026-12-23, decisões do Nuno)
+- [ ] Conta nova → "Confirma quem és" → Companhia: a easyJet escolhe-se; a Hi Fly, a Ryanair, a Jet2, a Volotea e a Wizz estão num cartão **"Em
+      breve"**, com "A app ainda não lê a escala destas companhias."; tocar não faz nada (VoiceOver diz "indisponível").
+- [ ] Perfil → "O teu trabalho" → "Mudar ou corrigir" → "Juntar" → Companhia: a mesma lista.
+- [ ] Na Expo Go a TAP escolhe-se, com a etiqueta TESTE (só em desenvolvimento); na versão das lojas fica em "Em breve".
 
 ### 0h · Limites do acordo (2026-11-03, esboço `design/limites-ae.html`)
-_Conta de TESTE na TAP (a TAP está bloqueada na configuração: usar uma conta de teste que já esteja na TAP, ou tirar
-`'tap'` de `ROSTER_PENDING` só no PC). Serviços INVENTADOS no calendário de teste._
+_Conta de TESTE na TAP (na Expo Go a TAP escolhe-se com a etiqueta TESTE; na versão das lojas está
+bloqueada, `ROSTER_READY`). Serviços INVENTADOS no calendário de teste._
 - [ ] Números → por baixo de Voo e Corpo aparece "Limites do acordo", com o nome do regulamento (já sem "Só o médio curso").
 - [ ] Com 3 noturnos em 7 dias (ex.: seg, qua e sex às 20h00–23h40, com serviço de dia pelo meio): aviso vermelho
       "1 excede" no topo; cartão "Trabalho noturno · Cl. 22.ª — 3 serviços noturnos em 7 dias, sem descanso semanal
@@ -218,17 +219,12 @@ fevereiro e março, e alguns voos em abril e maio). Nunca dados reais._
 - [ ] **Base, sempre foi esta:** Base → outra cidade → "Sempre foi esta" → a caixa diz "Corrige a base desde que
       entraste na easyJet, em …" (sem roda) → Guardar → o histórico fica só com essa cidade.
 - [ ] **‹** no "desde quando?" volta à lista (não sai da página); tocar na base atual volta ao Perfil sem mudar nada.
-- [ ] **Mudar de companhia, mudei:** Perfil → Mudar de companhia → **SEM janela de confirmação**; abre a Porta com
-      "Mudar de companhia · 1 de N" e **"O que aconteceu?"** ("Hoje estás na easyJet, cabine, desde …").
-      "Mudei de companhia" → TAP → cabine → categoria → base → **"Na TAP desde?"** (explicação easyJet/TAP) →
-      maio 2026 → por baixo "Os serviços de antes continuam a mostrar o dinheiro da easyJet" → Continuar.
+- [ ] **Mudar de companhia** é a página "Companhia" desde 2026-12-23: os pontos 7.1ah a 7.1ak de `docs/verificacao-iphone.md`.
+      Os três pontos seguintes pedem uma conta easyJet → TAP em maio de 2026: ficam para a vez da TAP, que hoje não se pode escolher.
 - [ ] Estatísticas, vista **Mês**: **abril** diz "EASYJET · AE" e o dinheiro da easyJet; **maio** diz "TAP · AE".
       Vista **Ano**: soma os dois. Detalhe de um serviço de abril: o € e a Prova são da easyJet.
 - [ ] Perfil → Categoria: o histórico só mostra a categoria da TAP (não a FA da easyJet).
 - [ ] Perfil → **Na TAP desde** → abril 2026 → Guardar → Estatísticas de abril passam a TAP.
-- [ ] **Cancelar** no "O que aconteceu?" volta à app sem mudar nada.
-- [ ] **Estou a corrigir** → as respostas substituem tudo (abril e maio passam a ser da companhia nova).
-- [ ] "Na … desde?" antes da data de entrada na companhia antiga → aparece "Isto é antes de entrares na easyJet…".
 - [ ] **Vínculo:** Perfil → Vínculo → Agência → "Agência, desde quando?" (Mudei de vínculo · Sempre foi assim) →
       mês atual → Guardar. Estatísticas: o mês atual fica sem salário do AE e os meses ANTES continuam com ele.
       "Sempre foi assim" → todos os meses na companhia atual sem salário do AE.

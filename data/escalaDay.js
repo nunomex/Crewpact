@@ -58,6 +58,8 @@ const wdIdx = (iso) => new Date(`${iso}T00:00:00`).getDay();
 // O dia da semana curto da app ("sex"), o mesmo da Escala — as janelas usam-no no quadradinho do dia (o do iPhone em pt-PT diz "sexta").
 export const wdShort = (iso, lang = 'pt') => (WD_SHORT[lang] || WD_SHORT.pt)[wdIdx(iso)];
 export const wdLong = (iso, lang = 'pt') => (WD_LONG[lang] || WD_LONG.pt)[wdIdx(iso)];
+// No nome de um caso ("RDP de sexta, 18 dez"): em inglês é o curto, porque por extenso partia o título ("RDP on Wednesday, 9 / Dec").
+export const wdCase = (iso, lang = 'pt') => (lang === 'en' ? wdShort(iso, 'en') : wdLong(iso, 'pt'));
 
 // ── A ESCALA EM AGENDA (A2 em acordeão + os dias passados em D; esboços design/escala-agenda.html e escala-passado.html,
 // escolhidos pelo Nuno a 2026-11-13) ──

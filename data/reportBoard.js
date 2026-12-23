@@ -1,14 +1,14 @@
 // CrewPact · OS RELATÓRIOS, O MÊS EM CIMA (a opção A de design/relatorios-3.html, escolhida pelo Nuno a 2026-12-23). Módulo PURO (sem
 // React Native), golden em scripts/reports.test.js (npm run test:reports). Decide:
 //   · o período: abre no último mês completo (é o que se assina); a folha lista só os meses com serviços feitos;
-//   · o topo: o que vai no papel. Os serviços são os do Registo e da tabela (data/ftlRecord.js · doneServices): o ecrã e o PDF não
-//     podem dizer números diferentes;
+//   · o topo: que papel é (o Registo, que o círculo do menu faz) e o que lá vai. Os serviços são os do Registo e da tabela
+//     (data/ftlRecord.js · doneServices): o ecrã e o PDF não podem dizer números diferentes;
 //   · o que está por reclamar (SNC/RDP), um cartão por mês;
 //   · a carreira, que não depende do mês.
 import { doneServices } from './ftlRecord';
 import { durHM } from './duration';
 import { dm, monOf } from './hotelBoard';
-import { wdLong } from './escalaDay';
+import { wdCase } from './escalaDay';
 import { claimState, euros } from './changesBoard';
 
 const L = (lang) => (pt, en) => (lang === 'en' ? en : pt);
@@ -91,7 +91,7 @@ export function reportBoard({ duties, now, lang = 'pt', period = null, postFligh
   return {
     period: id, can: true, lead: null, career,
     top: {
-      what: running(id, now) ? cap(say) : l(`O que vai no papel de ${say}`, `What goes on the ${say} record`),
+      what: l(`Registo de tempos de ${say}`, `Times record for ${say}`),   // o papel que o círculo do menu faz
       giant: { l1: String(t.n), unit: t.n === 1 ? l('serviço', 'duty') : l('serviços', 'duties') },
       facts: [{ v: hours(t.flight), l: l('de voo', 'flying') }, { v: String(t.sectors), l: t.sectors === 1 ? l('setor', 'sector') : l('setores', 'sectors') }],
     },
@@ -124,7 +124,7 @@ export function claimCards({ cands, events, claims = null, eurOf, now, period, l
     const sure = list.filter((c) => !c.uncertain), eur = sure.reduce((t, c) => t + (Number(eurOf(c)) || 0), 0);
     const count = ['snc', 'rdp'].map((k) => [k.toUpperCase(), list.filter((c) => c.type === k).length]).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(l(' e ', ' and '));
     const one = list.length === 1 ? list[0] : null, y = ym.slice(0, 4) === String(now.getFullYear()) ? '' : ym.slice(0, 4);
-    const who = one ? `${one.type.toUpperCase()} ${l('de', 'on')} ${wdLong(one.dutyDate, lang)}, ${dm(one.dutyDate, lang)}${y ? ` ${y}` : ''}`
+    const who = one ? `${one.type.toUpperCase()} ${l('de', 'on')} ${wdCase(one.dutyDate, lang)}, ${dm(one.dutyDate, lang)}${y ? ` ${y}` : ''}`
       : l(`${count} em ${monthOf(ym, 'pt')}${y ? ` de ${y}` : ''}`, `${count} in ${monthOf(ym, 'en')}${y ? ` ${y}` : ''}`);
     const done = list.every((c) => st(c) === 'done');
     return {

@@ -10,7 +10,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Icon from '../components/Icon';
 import IconButton from '../components/IconButton';
-import { WideButton } from '../components/PillButton';
 import ValiditySheet, { annualDraft } from '../components/ValiditySheet';
 import { HomeTop } from '../components/HomeCards';
 import { topGiant } from '../data/homeCards';
@@ -129,9 +128,8 @@ export default function ValidadesScreen({ navigation }) {
               <View style={s.empty}>
                 <Text style={[TXT3.slimTitle, { color: C.ink }]} maxFontSizeMultiplier={MAX}>{l('Ainda sem documentos', 'No documents yet')}</Text>
                 <Text style={[TXT3.cardSub, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{isPilot
-                  ? l('O médico, a licença, as qualificações e os controlos do operador. Só as datas e, se quiseres, o número: nenhuma foto, nenhum ficheiro.', 'Your medical, licence, ratings and operator checks. Only the dates and, if you like, the number: no photos, no files.')
-                  : l('O médico, o passaporte e os refrescamentos anuais. Só as datas e, se quiseres, o número: nenhuma foto, nenhum ficheiro.', 'Your medical, passport and annual recurrents. Only the dates and, if you like, the number: no photos, no files.')}</Text>
-                <WideButton label={l('Juntar o primeiro', 'Add the first one')} onPress={add} style={s.emptyBtn} />
+                  ? l('Toca em Juntar, em baixo, e põe a primeira data: o médico, a licença, as qualificações ou os controlos do operador. Nenhuma foto, nenhum ficheiro.', 'Tap Add, below, and enter the first date: your medical, licence, ratings or operator checks. No photos, no files.')
+                  : l('Toca em Juntar, em baixo, e põe a primeira data: o médico, o passaporte ou os refrescamentos anuais. Nenhuma foto, nenhum ficheiro.', 'Tap Add, below, and enter the first date: your medical, passport or annual recurrents. No photos, no files.')}</Text>
               </View>
               <Text style={[TXT3.cardSub, s.foot]} maxFontSizeMultiplier={MAX}>{remindersOn
                 ? l('A app avisa 30 dias antes, 7 dias antes e no próprio dia.', 'The app warns you 30 days before, 7 days before and on the day.')
@@ -189,6 +187,5 @@ const s = StyleSheet.create({
   dashed: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.tabSub },
   heading: { color: C.tabSub, paddingHorizontal: SPACE.lg, paddingTop: SPACE.sm },
   empty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.tabSub, borderRadius: RADIUS.xxl, padding: SPACE.lg, gap: SPACE.sm, marginTop: SPACE.xs },
-  emptyBtn: { marginTop: SPACE.sm },
   foot: { color: C.tabSub, paddingHorizontal: SPACE.lg },
 });

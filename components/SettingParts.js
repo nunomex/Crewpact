@@ -16,7 +16,7 @@ const C = CARD.auto;
 const MAX = 1.3;
 
 // ── As opções num só cartão: título (o código, quando há), a explicação, o chip "ATUAL" e o ✓ a tinta ──
-// items: [{ id, code, label, sub, disabled, tag }] (disabled = à vista, sem escolha; tag = "em breve") · isSel(id) · isCur(id) · onPick(id)
+// items: [{ id, code, label, sub, disabled, tag }] (disabled = à vista, sem escolha: a linha é mais baixa, a letra mais leve e não há argola) · isSel(id) · isCur(id) · onPick(id)
 export function ChoiceCard({ items = [], isSel, isCur, onPick, l, title }) {
   return (
     <View style={s.card} accessibilityRole="radiogroup">
@@ -27,17 +27,17 @@ export function ChoiceCard({ items = [], isSel, isCur, onPick, l, title }) {
         const head = it.code || it.label;
         const sub = [it.code && it.label && it.label !== it.code ? it.label : null, it.sub].filter(Boolean).join(' · ');
         return (
-          <TouchableOpacity key={String(it.id)} style={[s.row, i === 0 && !title ? s.rowFirst : null]} onPress={() => onPick && onPick(it.id)} activeOpacity={0.7} disabled={!!it.disabled}
+          <TouchableOpacity key={String(it.id)} style={[s.row, it.disabled ? s.rowOff : null, i === 0 && !title ? s.rowFirst : null]} onPress={() => onPick && onPick(it.id)} activeOpacity={0.7} disabled={!!it.disabled}
             accessibilityRole="radio" accessibilityState={{ checked: sel, disabled: !!it.disabled }} accessibilityLabel={[head, sub, it.tag, cur ? l('atual', 'current') : null].filter(Boolean).join(', ')}>
             <View style={s.flex}>
               <View style={s.headRow}>
-                <Text style={[TXT3.slimTitle, s.flexShrink, { color: C.ink }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{head}</Text>
+                <Text style={[it.disabled ? TXT3.line : TXT3.slimTitle, s.flexShrink, { color: it.disabled ? C.tabSub : C.ink }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{head}</Text>
                 {cur ? <View style={s.chip}><Text style={[TXT3.badge, { color: C.ink }]} allowFontScaling={false}>{l('ATUAL', 'CURRENT')}</Text></View> : null}
                 {it.tag ? <View style={s.chip}><Text style={[TXT3.badge, { color: C.ink }]} allowFontScaling={false}>{it.tag}</Text></View> : null}
               </View>
               {sub ? <Text style={[TXT3.cardSub, { color: C.tabSub }]} numberOfLines={2} maxFontSizeMultiplier={MAX}>{sub}</Text> : null}
             </View>
-            {it.disabled ? null : sel ? <View style={s.tick}><Icon name="check" size={14} color={C.sheet} /></View> : <View style={s.ring} />}
+            {sel ? <View style={s.tick}><Icon name="check" size={14} color={C.sheet} /></View> : it.disabled ? null : <View style={s.ring} />}
           </TouchableOpacity>
         );
       })}
@@ -158,6 +158,7 @@ const s = StyleSheet.create({
   cardKind: { paddingTop: SPACE.md, paddingBottom: SPACE.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: 56, paddingVertical: SPACE.sm, borderTopWidth: 1, borderTopColor: C.round },
   rowFirst: { borderTopWidth: 0 },
+  rowOff: { minHeight: 40, paddingVertical: SPACE.xs },   // não se toca: não precisa da altura do dedo
   headRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   chip: { height: 20, paddingHorizontal: SPACE.sm, borderRadius: RADIUS.pill, backgroundColor: C.sheet, alignItems: 'center', justifyContent: 'center' },
   tick: { width: 26, height: 26, borderRadius: RADIUS.pill, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },

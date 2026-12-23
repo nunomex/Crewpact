@@ -13,7 +13,7 @@ import usePerfilActions from '../hooks/usePerfilActions';
 import useTabBarSpace from '../hooks/useTabBarSpace';
 import useMenuPage from '../hooks/useMenuPage';
 import { AppContext } from '../data/appContext';
-import { cleanLabel } from '../components/OptCard';
+import { cleanLabel } from '../data/optLabels';
 import { baseCityName } from '../data/countries';
 import { soonAirlinesText } from '../data/profileCards';
 import { select } from '../data/haptics';
@@ -37,7 +37,7 @@ function Row({ label, value, dot, onPress, first }) {
 
 export default function TrabalhoScreen({ navigation }) {
   const { lang, company, ae, crewCategory, crewContract, crewFleet, base, baseObj, bases, serviceStart, largada, postFlightMin, postFlightSource,
-    vacationDaysYear, lifestyle, instructorRated, employment, aeCovered, airlines, setOnboarded } = useContext(AppContext);
+    vacationDaysYear, lifestyle, instructorRated, employment, aeCovered, airlines } = useContext(AppContext);
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const A = usePerfilActions();
   const tabSpace = useTabBarSpace();
@@ -87,7 +87,7 @@ export default function TrabalhoScreen({ navigation }) {
           </LineCard>
           <LineCard kind={l('Companhia', 'Airline')}>
             <View>
-              <Row first label={l('Mudar de companhia', 'Change airline')} value={company?.name || ''} onPress={() => { select(); setOnboarded(false); }} />
+              <Row first label={l('Mudar ou corrigir', 'Change or correct')} value={company?.name || ''} onPress={() => { select(); navigation.navigate('Companhia'); }} />
               {soon ? <Text style={[TXT3.cardSub, s.soon, { color: C.tabSub }]}>{soon}</Text> : null}
             </View>
           </LineCard>

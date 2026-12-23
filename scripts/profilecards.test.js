@@ -125,9 +125,10 @@ eq('em inglês', (() => { const b = profileBoard({ nv: nearestValidity([med('202
 
 // ═══ AS COMPANHIAS "EM BREVE" — as que a app ainda não sabe ler (como na entrada) ═══
 const AIR = [{ id: 'e', name: 'easyJet', slug: 'easyjet' }, { id: 't', name: 'TAP Air Portugal', slug: 'tap' }, { id: 'r', name: 'Ryanair', slug: 'ryanair' }];
-eq('companhias · a TAP ainda não se lê', soonAirlinesText(AIR, 'e', 'pt'), 'TAP Air Portugal em breve');
-eq('companhias · em inglês', soonAirlinesText(AIR, 'e', 'en'), 'TAP Air Portugal coming soon');
-eq('companhias · a atual nunca entra', soonAirlinesText(AIR, 't', 'pt'), null);
+eq('companhias · todas menos a easyJet', soonAirlinesText(AIR, 'e', 'pt'), 'Em breve: TAP Air Portugal e Ryanair');
+eq('companhias · em inglês', soonAirlinesText(AIR, 'e', 'en'), 'Coming soon: TAP Air Portugal and Ryanair');
+eq('companhias · a atual nunca entra', soonAirlinesText(AIR, 't', 'pt'), 'Em breve: Ryanair');
+eq('companhias · só a easyJet: nada a dizer', soonAirlinesText([AIR[0]], null, 'pt'), null);
 eq('companhias · sem catálogo', soonAirlinesText([], 'e', 'pt'), null);
 
 console.log(`profilecards: ${ok} ok, ${fail} falhou`);

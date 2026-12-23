@@ -131,10 +131,16 @@ export const companySpanAt = (history, ym) => {
 // 1.º mês já fora — os subsídios desses anos e os proporcionais do ano da saída. Na atual (ou sem a linha), a data de entrada do
 // perfil. (Antes usava-se sempre a da atual: os anos passados na antiga ficavam sem subsídios.) A entrada numa companhia anterior
 // conta desde o dia 1 do mês da linha (`startExact: true`): o dia não se pode dar no Perfil, e "incerto" ficava para sempre.
+// DE CABINE A PILOTO NA MESMA COMPANHIA (2026-12-23): a data de entrada do perfil vale para os meses todos; só quando ela é a da função
+// nova (assinou-se outro contrato — nos pilotos da easyJet conta "a data do contrato de trabalho em Portugal", Art. 21.º, BTE 29/2026)
+// é que os meses de antes contam com a entrada de então e acabam nesse mês. Antes, perdiam a antiguidade e os subsídios.
 export const tenureAt = (companyHistory, ym, serviceStart, startExact) => {
   const sp = companyHistory ? companySpanAt(companyHistory, ym) : null;
-  if (!sp || !sp.until) return { serviceStart, startExact, serviceEnd: null };
-  return { serviceStart: sp.from > '2000-01' ? `${sp.from}-01` : null, startExact: true, serviceEnd: sp.until };
+  const own = (until) => ({ serviceStart: sp.from > '2000-01' ? `${sp.from}-01` : null, startExact: true, serviceEnd: until });
+  if (sp && sp.until) return own(sp.until);
+  const start = ymOf(serviceStart);
+  if (sp && start > sp.from && ymOf(ym) < start && jobsOf({ companyHistory }).some((j) => j.from === start)) return own(start);
+  return { serviceStart, startExact, serviceEnd: null };
 };
 // Cobertura do PAGAMENTO pelo AE (art. 496.º CT): por conta de outrem → abrangido, salvo o "não" do
 // perfil; agência/independente → nunca. (A mesma regra que o App usava, agora num só sítio.)
@@ -159,13 +165,18 @@ export const startsAfter = (history, ym) => {
   const h = normCompany(history);
   return h.length ? ymOf(ym) < h[0].from : false;
 };
-// Mês de entrada na companhia ATUAL (o início do último período). Linha vazia → '2000-01'.
+// O mês em que começou o que fazes AGORA: a companhia e a função (o último período de jobsOf). Uma mudança de vínculo não conta como
+// começo (2026-12-23: contava, e "sempre foi assim" só corrigia desde o último vínculo). Linha vazia → '2000-01'.
 export const companyStartYm = (history) => {
-  const h = normCompany(history);
-  return h.length ? h[h.length - 1].from : '2000-01';
+  const j = jobsOf({ companyHistory: history });
+  return j.length ? j[j.length - 1].from : '2000-01';
 };
 export const migrateCompany = ({ companyHistory, company, crewType, employment, serviceStart } = {}) => {
   const existing = normCompany(companyHistory);
+  // Corrigir a entrada para antes não mexia na linha (até 2026-12-23): esses meses ficavam "antes da admissão", sem salário. Com uma só
+  // companhia, a linha começa na data do perfil.
+  const start = ymOf(serviceStart);
+  if (existing.length && isYm(start) && start < existing[0].from && existing.every((p) => p.company === existing[0].company)) return [{ ...existing[0], from: start }, ...existing.slice(1)];
   if (existing.length) return existing;
   if (!company) return [];
   return [{ company, crewType: typeOf(crewType), ...withEmp(employment), from: serviceStart ? ymOf(serviceStart) : '2000-01' }];
@@ -198,40 +209,101 @@ export const addBaseChange = (history, { base, from, correct = false } = {}) => 
   return putAt(line, { base: code, from: m }, (a, b) => a.base === b.base);
 };
 
-// MUDEI DE COMPANHIA (não é correção): as três linhas ganham um período novo no mês de entrada. O que
-// estava marcado DEPOIS dessa data (ex.: uma promoção da companhia antiga) deixa de valer. Sem
-// categoria (companhia sem AE modelado) a linha da categoria fica como estava — esses meses não têm
-// AE, por isso a categoria antiga não entra em nenhum cálculo.
-export const startEmployment = (lines = {}, { company, crewType, category = null, contract = '12/12', fleet = null, employment = null, base = null, from } = {}) => {
+// ── OS PERÍODOS: a companhia E a função (2026-12-23, a B de design/mudar-companhia-3.html; golden scripts/company.test.js) ──
+// As mudanças de vínculo ficam dentro do período. [{ company, crewType, from, until }] — `until` = o 1.º mês do seguinte (null = agora).
+const sameJob = (a, b) => a.company === b.company && a.crewType === b.crewType;
+export const jobsOf = (lines = {}) => {
+  const out = [];
+  for (const p of normCompany(lines.companyHistory)) {
+    const prev = out[out.length - 1];
+    if (prev && sameJob(prev, p)) continue;
+    if (prev) prev.until = p.from;
+    out.push({ company: p.company, crewType: p.crewType, from: p.from, until: null });
+  }
+  return out;
+};
+const isYm = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
+const sameBase = (a, b) => a.base === b.base;
+// Antes de mexer: cada período fica com a SUA entrada em cada linha. Dois períodos com o mesmo código (FO na TAP, FO na easyJet)
+// partilhavam uma só, e mudar o primeiro mudava o segundo.
+const openLines = (lines) => {
+  const jobs = jobsOf(lines);
+  const seed = (line) => (line.length ? jobs.reduce((acc, j) => (acc.some((p) => p.from === j.from) ? acc : [...acc, { ...pickAt(line, j.from), from: j.from }].sort(byFrom)), line) : line);
+  return { jobs, crew: seed(norm(lines.crewHistory)), comp: normCompany(lines.companyHistory), base: seed(normBase(lines.baseHistory)) };
+};
+const tidyLine = (line, same) => line.slice().sort(byFrom).filter((p, i, a) => !(i > 0 && same(a[i - 1], p)));
+const closeLines = ({ crew, comp, base }) => ({ crewHistory: tidyLine(crew, sameCrew), companyHistory: tidyLine(comp, sameCo), baseHistory: tidyLine(base, sameBase) });
+const baseCode = (b) => (b ? String(b).trim().toUpperCase() : null);
+
+// JUNTAR um período. Fica com os meses desde `from` até ao começo do seguinte; os outros períodos não mudam. Sem categoria (companhia
+// sem acordo modelado) a linha da categoria fica como estava: esses meses não têm acordo, e ela não entra em nenhuma conta.
+export const addJob = (lines = {}, { company, crewType, category = null, contract = '12/12', fleet = null, employment = null, base = null, from } = {}) => {
   const m = ymOf(from);
-  const before = (line) => line.filter((p) => p.from < m);
-  let crew = before(norm(lines.crewHistory));
-  if (category) crew = putAt(crew, { category, contract: contract || '12/12', ...withFleet(fleet), from: m }, sameCrew);
-  const comp = putAt(before(normCompany(lines.companyHistory)), { company, crewType: typeOf(crewType), ...withEmp(employment), from: m }, sameCo);
-  const bl = putAt(before(normBase(lines.baseHistory)), { base: base ? String(base).trim().toUpperCase() : null, from: m }, (a, b) => a.base === b.base);
-  return { crewHistory: crew, companyHistory: comp, baseHistory: bl };
+  if (!isYm(m)) return { error: 'no-month' };
+  const o = openLines(lines), me = { company, crewType: typeOf(crewType) };
+  if (o.jobs.some((j) => j.from === m)) return { error: 'same-month' };
+  const index = o.jobs.filter((j) => j.from < m).length, prev = o.jobs[index - 1], next = o.jobs[index];
+  if ((prev && sameJob(prev, me)) || (next && sameJob(next, me))) return { error: 'same-job' };
+  const put = (line, entry) => [...line.filter((p) => p.from < m || (next && p.from >= next.from)), ...(entry ? [{ ...entry, from: m }] : [])];
+  return { index, lines: closeLines({
+    crew: put(o.crew, category ? { category, contract: contract || '12/12', ...withFleet(fleet) } : null),
+    comp: put(o.comp, { ...me, ...withEmp(employment) }),
+    base: put(o.base, { base: baseCode(base) }),
+  }) };
 };
 
-// CORRIGIR A DATA DE ENTRADA na companhia atual (o "Na TAP desde" do Perfil) depois de uma mudança: a
-// fronteira das três linhas passa para `newFrom`. Antecipar apaga o que a companhia antiga tinha
-// marcado a partir daí; adiar estende a antiga até lá. Com UMA só companhia não muda nada — a
-// antiguidade não reescreve a categoria nem a base (antes do 1.º período já vale o 1.º).
+// CORRIGIR um só período: a companhia, a função e o mês em que começou. `category`/`base` só vêm quando a companhia ou a função mudam
+// (valem para o período todo); sem elas, as promoções e as transferências ficam onde estavam.
+export const fixJob = (lines = {}, index, patch = {}) => {
+  const o = openLines(lines), job = o.jobs[index], prev = o.jobs[index - 1], next = o.jobs[index + 1];
+  if (!job) return { error: 'no-job' };
+  const m = patch.from === undefined ? job.from : ymOf(patch.from);
+  if (!isYm(m)) return { error: 'no-month' };
+  if (prev && m <= prev.from) return { error: 'before-prev' };
+  if (next && m >= next.from) return { error: 'after-next' };
+  const me = { company: patch.company || job.company, crewType: patch.crewType ? typeOf(patch.crewType) : job.crewType };
+  if ((prev && sameJob(prev, me)) || (next && sameJob(next, me))) return { error: 'same-job' };
+  const redo = (line, mine) => {
+    const cur = line.filter((p) => p.from >= job.from && !(next && p.from >= next.from));
+    const at = cur.filter((p) => p.from <= (m > job.from ? m : job.from)).pop();   // o que valia no mês novo
+    const seg = mine ? mine() : at ? [{ ...at, from: m }, ...cur.filter((p) => p.from > at.from && p.from > m)] : [];
+    return [...line.filter((p) => p.from < job.from && p.from < m), ...seg, ...line.filter((p) => next && p.from >= next.from)];
+  };
+  return { index, lines: closeLines({
+    crew: redo(o.crew, patch.category === undefined ? null : () => (patch.category ? [{ category: patch.category, contract: patch.contract || '12/12', ...withFleet(patch.fleet), from: m }] : [])),
+    comp: redo(o.comp).map((p) => (p.from >= m && !(next && p.from >= next.from) ? { ...p, ...me } : p)),
+    base: redo(o.base, patch.base === undefined ? null : () => [{ base: baseCode(patch.base), from: m }]),
+  }) };
+};
+
+// TIRAR um período: os meses dele passam para o anterior (o primeiro não tem anterior: ficam antes da entrada). O único não se tira.
+export const removeJob = (lines = {}, index) => {
+  const o = openLines(lines), job = o.jobs[index], next = o.jobs[index + 1];
+  if (!job) return { error: 'no-job' };
+  if (o.jobs.length < 2) return { error: 'only-one' };
+  const cut = (line) => line.filter((p) => p.from < job.from || (next && p.from >= next.from));
+  return { lines: closeLines({ crew: cut(o.crew), comp: cut(o.comp), base: cut(o.base) }) };
+};
+
+// O começo da companhia ANTERIOR (null sem ela): a data de entrada na de agora tem de ser depois.
+export const entryFloor = (companyHistory) => {
+  const jobs = jobsOf({ companyHistory }), cur = jobs[jobs.length - 1];
+  const prev = cur ? jobs.filter((j) => j.company !== cur.company).pop() : null;
+  return prev ? prev.from : null;
+};
+
+// CORRIGIR A DATA DE ENTRADA NA COMPANHIA (o "Na easyJet desde" de "O teu trabalho"): mexe no começo do 1.º período nesta companhia.
+// Com a mesma companhia desde sempre, só muda a linha dela (antes do 1.º período da categoria e da base já vale o 1.º). Não apaga
+// nada: uma data que passe por cima da companhia anterior, ou do começo da função de agora (um contrato novo), deixa as linhas como
+// estão. (Até 2026-12-23: com uma só companhia os meses recuperados ficavam sem salário, e com um vínculo mudado mexia no período errado.)
 export const moveEmploymentStart = (lines = {}, newFrom) => {
-  const crew0 = norm(lines.crewHistory), comp0 = normCompany(lines.companyHistory), base0 = normBase(lines.baseHistory);
-  const m = ymOf(newFrom);
-  if (comp0.length < 2 || !/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return { crewHistory: crew0, companyHistory: comp0, baseHistory: base0 };
-  const old = comp0[comp0.length - 1].from;
-  const shift = (line, same) => {
-    const prev = line.filter((p) => p.from < old && p.from < m);   // companhias anteriores, até à nova data
-    const cur = line.filter((p) => p.from >= old);                  // a companhia atual
-    // O que vale na nova data de entrada: o último período da atual com início <= max(nova, antiga).
-    const edge = Math.max(0, cur.filter((p) => p.from <= (m > old ? m : old)).length - 1);
-    const out = cur.length ? [...prev, { ...cur[edge], from: m }, ...cur.slice(edge + 1).filter((p) => p.from > m)] : prev.concat(line.filter((p) => p.from >= old));
-    return out.sort(byFrom).filter((p, i, a) => !(i > 0 && same(a[i - 1], p)));
-  };
-  return {
-    crewHistory: shift(crew0, sameCrew),
-    companyHistory: shift(comp0, sameCo),
-    baseHistory: shift(base0, (a, b) => a.base === b.base),
-  };
+  const m = ymOf(newFrom), jobs = jobsOf(lines);
+  const asIs = { crewHistory: norm(lines.crewHistory), companyHistory: normCompany(lines.companyHistory), baseHistory: normBase(lines.baseHistory) };
+  if (!jobs.length || !isYm(m)) return asIs;
+  let k = jobs.length - 1;
+  while (k > 0 && jobs[k - 1].company === jobs[k].company) k--;
+  if (k < jobs.length - 1 && m >= jobs[k + 1].from) return asIs;
+  const r = fixJob(lines, k, { from: m });
+  if (r.error) return asIs;
+  return k > 0 ? r.lines : { ...asIs, companyHistory: r.lines.companyHistory };
 };

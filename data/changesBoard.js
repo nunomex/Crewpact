@@ -8,10 +8,10 @@
 import { POST_BLOCK_MIN, pilotSncArt } from './disruption';
 import { durHM } from './duration';
 import { dm } from './hotelBoard';
-import { wdLong } from './escalaDay';
+import { wdCase } from './escalaDay';
 
 const L = (lang) => (pt, en) => (lang === 'en' ? en : pt);
-const MONS = {
+export const MONS = {
   pt: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
   en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
 };
@@ -66,7 +66,7 @@ export function readClaims(raw) {
 
 // ── As palavras ──
 const yearOf = (iso, now) => (now && iso.slice(0, 4) !== String(now.getFullYear()) ? ` ${iso.slice(0, 4)}` : '');
-const nameOf = (c, lang, now) => `${c.type.toUpperCase()} ${lang === 'en' ? 'on' : 'de'} ${wdLong(c.dutyDate, lang)}, ${dm(c.dutyDate, lang)}${yearOf(c.dutyDate, now)}`;
+const nameOf = (c, lang, now) => `${c.type.toUpperCase()} ${lang === 'en' ? 'on' : 'de'} ${wdCase(c.dutyDate, lang)}, ${dm(c.dutyDate, lang)}${yearOf(c.dutyDate, now)}`;
 const upTo = (n, lang) => (n ? L(lang)(`até ${euros(n, 'pt')}`, `up to ${euros(n, 'en')}`) : null);
 const plus30 = (h) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(h || ''));
@@ -178,7 +178,9 @@ export function changesBoard({ cands, claims, events, eurOf, pays = () => true, 
 
   const val = (x) => (x.c.uncertain ? l('incerto', 'uncertain') : upTo(x.eur, lang));
   const line = (x, sub) => ({ key: claimKey(x.c), title: nameOf(x.c, lang, now), sub: sub || changeOf(x.c, lang).by, val: val(x) });
-  const open = todo[0] ? { ...line(todo[0], todo[0].c.route || ' '), change: changeOf(todo[0].c, lang), bar: todo[0].st === 'ready' ? l('Fazer a prova', 'Make the proof') : l('Confirmar', 'Confirm') } : null;
+  // O caso aberto diz a rota e o passo que falta; o botão é o círculo do menu ("Prova"), que o abre.
+  const step = (x) => (x.st === 'ready' ? l('prova por fazer', 'proof to make') : l('falta confirmares', 'to be confirmed'));
+  const open = todo[0] ? { ...line(todo[0], [todo[0].c.route, step(todo[0])].filter(Boolean).join(' · ')), change: changeOf(todo[0].c, lang) } : null;
   const when = (iso) => (String(iso).slice(0, 10) === isoOf(now) ? l('hoje', 'today') : l(`a ${dm(String(iso).slice(0, 10), 'pt')}`, `on ${dm(String(iso).slice(0, 10), 'en')}`));
 
   const sure = now2.filter((x) => x.eur), unsure = now2.filter((x) => x.c.uncertain), sum = sure.reduce((t, x) => t + x.eur, 0);

@@ -19,6 +19,26 @@ combinações de letra e 924 espaçamentos fora da escala (medido a 2026-11-02).
   `perfil-acesso`/`perfil-topo`/`perfil-sino` (a canónica é `perfil-final.html`, e o sino mudou-se para o
   header do Perfil), `icons-test`.
 
+## Os esboços de 2026-12-23 (cada um com o ecrã de hoje e três maneiras; a escolhida manda no ecrã)
+
+| Esboço | O que decide | Escolha do Nuno |
+| --- | --- | --- |
+| `calendario-perdido.html` | o aviso de que a app deixou de ler a escala | A2, no código |
+| `primeira-vez.html` | a entrada e a primeira vez | B, no código |
+| `rever-mudanca.html` | rever uma mudança da escala sem sair do Início | 1, no código |
+| `opiniao-cartoes.html` | a opinião sobre os cartões do Início (não é uma escolha) | — |
+| `atraso-e-letra.html` | o dia de atraso e a letra pequena | A e 1, no código |
+| `validades-3.html` | Validades | A, no código |
+| `hoteis-3.html` | Hotéis | A, no código |
+| `familia-3.html` | Família | A, no código |
+| `chegada-3.html` | a imagem da chegada e a página ao vivo | par 1, no código e publicada |
+| `menu-dobra-3.html` → `menu-dobra-4.html` | o menu que se dobra (o 4 é o desenho do vídeo do Nuno) | B do 4, no código |
+| `relatorios-3.html` | Relatórios | A, no código |
+| `mudancas-3.html` | Mudanças da escala (era a Disrupção) | A, no código |
+| `perfil-7.html` → `perfil-8.html` | o Perfil em lista (o 8 é o tamanho dos cartões) | A do 7 com a 1 do 8, no código |
+| `mudar-companhia-3.html` | a página "Companhia" | B, no código |
+| `botao-menu-3.html` | o que faz o botão do menu em cada página | 1, no código |
+
 ## Direção 3.0 · cartões de cor (aprovada pelo Nuno a 2026-11-11, por construir)
 
 - **`inicio-cartoes.html`** é o mockup que manda no Início novo (16 estados medidos, a fila do iPhone pequeno, a barra de
@@ -39,7 +59,7 @@ combinações de letra e 924 espaçamentos fora da escala (medido a 2026-11-02).
 - **`topo-igual.html`** (2026-11-14, H1 construída e depois **substituída pela L1** de `topo-lado.html`) — o topo igual no Início, na Escala e nos Números (hoje: 86/279 · 62/236 · 86/332): H1 os factos por baixo nas três, 82 e topo 325 (recomendada) · H2 o número igual e os factos ao lado onde cabem (272 no Início, 325 nas outras) · H3 os factos descem para a folha (272 nas três). Imagens 3416/3424/3440/3412/3434; Mobbin Tonal, Neo Financial, Copilot.
 - **`topo-factos.html`** (2026-11-14, F3 escolhida; **saiu com a L1** de `topo-lado.html`) — a forma dos factos por baixo do número (nas três abas): F3 um quadradinho com a cor do tipo por facto (recomendada) · F1 dois mosaicos brancos com o ícone num círculo · F2 a régua dividida, rótulo em cima; e a referência (a fila com o fio). Imagens 3440/3424/3412/3442/3409/3431; Mobbin Orb Social, Satispay, Shopee, GoHenry, Kit.
 - **`perfil-cor.html`** (2026-11-14, **K1 escolhida e construída**) — a cor no Perfil sem partir o mapa B: K1 a carreira a azul (o voo) e o cartão de tripulante a tinta (o crachá), o resto neutro (recomendada) · K2 só acentos (a linha e o avião a azul, o "+") · K3 mais cor (também a família a azul e a validade num cartão laranja quando está perto). Em dois estados: tudo em dia · o médico a 12 dias. Imagens 3407/3444/3432/3440/3408/3424; Mobbin Orb Social, Satispay.
-- **`perfil-paginas.html`** (2026-11-14, **G1 escolhida e construída**) — as páginas de cada definição do Perfil (a moldura `Pagina` e os `OptCard` ainda 2.0; as gravações não mudam): G1 a mesa e a folha, as opções num só cartão (✓ a tinta, chip "ATUAL"), "A partir de" num campo, o histórico em linha do tempo, "Guardar" no fundo; o pós-voo com o seletor de pílula e o número grande (recomendada) · G2 os cartões de opção a tinta da entrada · G3 a lista simples. O chip "§" só onde a página já cita a lei. Imagens 3454/3442/3412/3434/3419/3431/3461/3424; Mobbin Future Pro, Claude, Waymo, Substack, Hypelist.
+- **`perfil-paginas.html`** (2026-11-14, **G1 escolhida e construída**) — as páginas de cada definição do Perfil (a moldura `Pagina` e os `OptCard`, apagados a 2026-12-23, ainda 2.0; as gravações não mudam): G1 a mesa e a folha, as opções num só cartão (✓ a tinta, chip "ATUAL"), "A partir de" num campo, o histórico em linha do tempo, "Guardar" no fundo; o pós-voo com o seletor de pílula e o número grande (recomendada) · G2 os cartões de opção a tinta da entrada · G3 a lista simples. O chip "§" só onde a página já cita a lei. Imagens 3454/3442/3412/3434/3419/3431/3461/3424; Mobbin Future Pro, Claude, Waymo, Substack, Hypelist.
 - **`perfil-6.html`** (2026-11-14, **W1 escolhida e construída**) — a V1 mais criativa, com ideias das imagens do Nuno parte a parte: W1 "como um voo" — a carreira como uma perna de voo (3422/3417/3444, o avião a andar), o trabalho como um cartão de embarque picotado (3418), a validade como cartão de progresso com um ponto por documento (3428/3462/3436), o acordo em três números (3419) com o chip "ABRANGIDO" (3424), a família em círculos com o anel azul a pulsar, o Face ID, os lembretes e o idioma em mini-cartões (a imagem "Settings" do Nuno · 3442 · 3426) (recomendada; 1 564 pt) · W2 os números grandes (1 509) · W3 o mosaico de meios cartões (3408/3415; 1 261).
 - **`perfil-5.html`** (2026-11-14, **V1 escolhida**, a melhorar em `perfil-6.html`) — o Perfil curto: em cima a R1 (a validade mais perto + a carreira); o resto deixa de ser cartões iguais: V1 a ficha do trabalho (rótulo pequeno, valor grande, 2 colunas, "Mudar") + o acordo em pílulas + a família em círculos (iniciais, o "+", o ponto azul de quem segue o voo) + três atalhos + a conta numa linha escura (recomendada; 1 458 pt) · V2 os separadores Trabalho | Acordo | Conta (1 355) · V3 tudo em atalhos (1 225); a lista era 2 330. Imagens 3417/3449/3424/3412/3434/3442/3432/3454/3447 + as duas imagens da família que o Nuno mandou no chat; Mobbin X, Satispay, Fuse, Copilot, Careem.
 - **`perfil-4.html`** (2026-11-14, **R1 escolhida**, o resto refeito em `perfil-5.html`) — a P1 com mais ar (linhas de uma linha a 56 pt, valor à direita; 12 entre cartões, 16 por dentro) e o que faltava, com movimento: R1 a validade mais perto (limite com barra, "faltam") + a carreira numa linha do tempo que se desenha (recomendada) · R2 um mosaico 2×2 (Validades, Família, Hotéis, Biblioteca) · R3 pílulas de estado. Em todas: Nome e Nº de tripulante no topo de "A tua conta" (a folha do `RecordIdentitySheet`), as outras companhias "EM BREVE" por baixo da Companhia. Movimento: entrada 820 ms escalonada 60 ms, barras e contagens 800 ms, a linha a desenhar-se, o interruptor 220 ms; reduzido = estado final (verificado). Imagens 3408/3415/3428/3431/3441/3462, 3412/3442, 3424/3449, 3454, GIF 7EEA, 3447/3432/3448/3426; Mobbin Orb Social, Satispay, Fuse, Copilot, Kit.

@@ -1,5 +1,5 @@
 // O que uma página diz ao menu (components/TabBar.js · data/menuDock.js): a linha por baixo do nome e o que o círculo preto faz lá.
-//   useMenuPage({ sub: '9 documentos', press: add });   // press null = o círculo fica o Simular
+//   useMenuPage({ sub: '9 documentos', press: add });   // press null = nada para fazer aqui: o botão sai
 // O nome, o ícone e a palavra da ação vêm da tabela (MENU_PAGES, MENU_ACTIONS); a página só diz o que é dela. Guarda-se por chave de
 // rota, porque a mesma página pode estar aberta em duas abas (as Validades no Início e no Perfil), e sai quando a página fecha.
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';

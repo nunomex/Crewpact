@@ -3,7 +3,9 @@
 // ação); no Mobbin, a cápsula com um círculo ao lado da Wabi e da Ladder. Substitui a barra N2 (2026-11-15; no git até 551e3c2).
 //   • NAS ABAS: a cápsula com as quatro (a aberta numa pastilha da cor da secretária) e, à direita, o círculo de tinta do Simular;
 //   • NUMA PÁGINA: a cápsula das abas encolhe até ser um círculo com o ícone da aba (tocar volta a ela) e, ao mesmo tempo, abre-se a da
-//     página, com o ícone, o nome e uma linha; o círculo de tinta passa a ser a AÇÃO DESSE SÍTIO, com o nome escrito.
+//     página, com o ícone, o nome e uma linha; o círculo de tinta passa a ser a AÇÃO DESSE SÍTIO, com o nome escrito;
+//   • NUMA PÁGINA SEM NADA PARA FAZER (as definições, a Família sem voos): o círculo sai e a cápsula do nome toma-lhe o lugar, até à
+//     margem. Uma coisa por página: a ideia 1 de design/botao-menu-3.html, escolhida pelo Nuno a 2026-12-23.
 // O que vai para onde, as medidas e os tempos: data/menuDock.js (golden test:menu). O que cada página diz de si: hooks/useMenuPage.js.
 // Porque falharam as duas cápsulas de novembro (uma lia-se como mais um cartão, a outra estava apertada) e o que muda aqui: as peças são
 // brancas com sombra, levantadas de um esbatimento da folha, e cada aba tem 72 pontos (o Simular saiu para um círculo à parte).
@@ -14,7 +16,7 @@
 // Sem o desfoque do vídeo: na Expo Go não é garantido.
 import React, { useContext, useEffect, useRef } from 'react';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, interpolate, Extrapolation, Easing, ReduceMotion } from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, withDelay, interpolate, Extrapolation, Easing, ReduceMotion } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from './Icon';
@@ -101,30 +103,51 @@ export default function TabBar({ state, navigation }) {
   const m = menuOf({ state, pages: useMenuPages(), lang });
   const folded = !!m.page;
   const g = dock(winW);
-  // Ao fechar, a cápsula e o círculo saem com o que tinham dentro.
-  const last = useRef({ page: null, action: null });
+  // Ao fechar, a cápsula e o círculo saem com o que tinham dentro. `told`: a página aberta já disse se tem botão (antes disso, um
+  // instante, o círculo fica como estava). Sem botão, o círculo sai com a palavra que tinha.
+  const last = useRef({ page: null, action: null, solo: m.solo, broad: m.solo, own: 0 });
+  const told = !folded || m.solo || !!m.action;
   if (m.page) last.current.page = m.page;
   if (m.action) last.current.action = m.action;
-  const page = m.page || last.current.page;
-  const action = m.action || last.current.action;
+  if (told) last.current.solo = m.solo;
+  if (told && folded) last.current.broad = m.solo;
+  if (told && !m.solo) last.current.own = m.action ? 1 : 0;
+  const { page, action, solo, broad, own: word } = last.current;
 
   const f = useSharedValue(folded ? 1 : 0);        // a forma (com a curva)
   const q = useSharedValue(folded ? 1 : 0);        // o tempo (por igual)
-  const own = useSharedValue(m.action ? 1 : 0);    // o círculo: 0 = Simular, 1 = a ação da página
-  const has = !!m.action;
+  const own = useSharedValue(word);                // a palavra do círculo: 0 = Simular, 1 = a ação da página
+  const gone = useSharedValue(solo ? 1 : 0);       // o círculo: 0 = está lá, 1 = saiu
+  const wide = useSharedValue(broad ? 1 : 0);      // a cápsula da página: 0 = até ao círculo, 1 = até à margem
   useEffect(() => {
     const to = folded ? 1 : 0, ms = folded ? MOVE.open : MOVE.close;
     go(f, to, reduce ? 0 : ms, SHEET);
     go(q, to, reduce ? MOVE.calm : ms, Easing.linear);
   }, [folded, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { go(own, has ? 1 : 0, reduce ? MOVE.calm : has ? MOVE.open : MOVE.close, Easing.linear); }, [has, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  const away = useRef(solo), open = useRef(folded);
+  useEffect(() => {
+    if (away.current) own.value = word;            // estava fora: volta já com a palavra nova
+    else go(own, word, reduce ? MOVE.calm : word ? MOVE.open : MOVE.close, Easing.linear);
+  }, [word, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const ms = solo ? MOVE.open : MOVE.close, [a, b] = solo ? FADE.gone : FADE.back;
+    away.current = solo;
+    gone.value = withDelay(reduce ? 0 : a * ms, withTiming(solo ? 1 : 0, { duration: reduce ? MOVE.calm : (b - a) * ms, easing: Easing.linear, reduceMotion: ReduceMotion.Never }), ReduceMotion.Never);
+  }, [solo, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!folded || !told) { open.current = folded && open.current; return; }
+    if (!open.current || reduce) wide.value = broad ? 1 : 0;   // a abrir, a cápsula ainda é um círculo: a largura final não se nota
+    else go(wide, broad ? 1 : 0, broad ? MOVE.open : MOVE.close, SHEET);
+    open.current = true;
+  }, [folded, told, broad, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { tabs, act, page: pg } = g;
+  const { tabs, act, page: pg, solo: so } = g;
   const tabsMove = useAnimatedStyle(() => ({ left: tabs.left, width: tabs.width + (H - tabs.width) * f.value }), [tabs.left, tabs.width]);
   const pageMove = useAnimatedStyle(() => ({
-    left: act.left + (pg.left - act.left) * f.value, width: H + (pg.width - H) * f.value,
+    left: act.left + (pg.left - act.left) * f.value, width: H + (pg.width + (so.width - pg.width) * wide.value - H) * f.value,
     opacity: interpolate(q.value, FADE.shell, [0, 1], CLAMP),
-  }), [act.left, pg.left, pg.width]);
+  }), [act.left, pg.left, pg.width, so.width]);
+  const actMove = useAnimatedStyle(() => ({ opacity: 1 - gone.value }));
   const pageIn = useAnimatedStyle(() => ({ opacity: interpolate(q.value, FADE.page, [0, 1], CLAMP) }));
   const face1 = useAnimatedStyle(() => ({ opacity: interpolate(own.value, FADE.out, [1, 0], CLAMP) }));
   const face2 = useAnimatedStyle(() => ({ opacity: interpolate(own.value, FADE.into, [0, 1], CLAMP) }));
@@ -150,7 +173,7 @@ export default function TabBar({ state, navigation }) {
     const st = route.state;
     if (!st || !st.index) navigation.navigate(route.name, { screen: TAB_ROOT[route.name] });
   };
-  const run = () => { tap(); if (m.action) m.action.press(); else if (openSimulation) openSimulation(); };
+  const run = () => { if (m.action) { tap(); m.action.press(); } else if (!folded && openSimulation) { tap(); openSimulation(); } };
 
   const bottom = menuBottom(insets.bottom);
   const actLbl = m.action ? m.action.hint : l('Simular', 'Simulate');
@@ -168,7 +191,7 @@ export default function TabBar({ state, navigation }) {
       </Piece>
       <Piece bg={C.raised} edge={edge} move={[{ bottom }, pageMove]} pointerEvents={folded ? 'auto' : 'none'} accessibilityElementsHidden={!folded} importantForAccessibility={folded ? 'auto' : 'no-hide-descendants'}>
         {page ? (
-          <Animated.View style={[s.page, { width: pg.width }, pageIn]} accessible accessibilityRole="header" accessibilityLanguage={AL} accessibilityLabel={[page.title, page.sub].filter(Boolean).join(', ')}>
+          <Animated.View style={[s.page, { width: broad ? so.width : pg.width }, pageIn]} accessible accessibilityRole="header" accessibilityLanguage={AL} accessibilityLabel={[page.title, page.sub].filter(Boolean).join(', ')}>
             <View style={[s.disc, { backgroundColor: night ? C.tabOn : C.neutral }]}><Icon name={page.icon} size={21} color={C.ink} /></View>
             <View style={s.words}>
               <Text numberOfLines={1} maxFontSizeMultiplier={MAX} adjustsFontSizeToFit minimumFontScale={0.8} style={[TXT3.menu, { color: C.ink }]}>{page.title}</Text>
@@ -177,7 +200,7 @@ export default function TabBar({ state, navigation }) {
           </Animated.View>
         ) : null}
       </Piece>
-      <Piece bg={C.ink} move={{ bottom, left: act.left, width: H }} press={pressR}>
+      <Piece bg={C.ink} move={[{ bottom, left: act.left, width: H }, actMove]} press={pressR} pointerEvents={solo ? 'none' : 'auto'} accessibilityElementsHidden={solo} importantForAccessibility={solo ? 'no-hide-descendants' : 'auto'}>
         <Pressable style={s.round} onPress={run} onPressIn={() => down(pressR)} onPressOut={() => up(pressR)}
           accessibilityRole="button" accessibilityLanguage={AL} accessibilityLabel={actLbl} accessibilityHint={m.action ? undefined : l('Abre a simulação', 'Opens the simulation')}>
           <Face icon="gauge" label={l('Simular', 'Simulate')} ink={C.sheet} anim={face1} />

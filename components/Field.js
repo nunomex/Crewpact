@@ -47,6 +47,21 @@ export function FieldAction({ label, value, empty, glyph, onPress, hint, small =
   );
 }
 
+// Escolher: o campo inteiro abre a lista (ou a roda, com `open`). `empty` = o que se lê enquanto não há valor; `a11y` = o valor por extenso
+// quando à vista está só o código ("FA").
+export function FieldPick({ label, value, empty, a11y, onPress, hint, open, error, disabled = false, style }) {
+  return (
+    <TouchableOpacity style={[s.field, s.actRow, open ? s.focus : null, error ? s.err : null, style]} onPress={onPress} disabled={disabled} activeOpacity={0.7}
+      accessibilityRole="button" accessibilityState={{ disabled, ...(open == null ? {} : { expanded: !!open }) }} accessibilityLabel={`${label}: ${a11y || value || empty}`} accessibilityHint={hint}>
+      <View style={s.dateMain}>
+        <Text style={[TXT3.kind, s.label]} maxFontSizeMultiplier={1.3}>{label}</Text>
+        <Text style={[s.value, { color: value ? W.ink : W.tabSub }]} numberOfLines={2} maxFontSizeMultiplier={1.3}>{value || empty}</Text>
+      </View>
+      <View style={open == null ? null : open ? s.up : s.down}><Icon name="chevron" size={14} color={W.tabSub} /></View>
+    </TouchableOpacity>
+  );
+}
+
 // Escrever. O fio fica a tinta enquanto se escreve; com `error`, vermelho e a frase por baixo. `right` = uma peça à direita do valor
 // (o olho da palavra-passe).
 export const FieldInput = forwardRef(function FieldInput({ label, error, style, right = null, ...input }, ref) {
@@ -107,5 +122,7 @@ const s = StyleSheet.create({
   dateMain: { flex: 1, gap: SPACE.xxs },
   dateErr: { paddingTop: SPACE.xs },
   actRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
+  down: { transform: [{ rotate: '90deg' }] },
+  up: { transform: [{ rotate: '-90deg' }] },
   actIc: { width: 44, height: 44, borderRadius: 999, backgroundColor: W.round, alignItems: 'center', justifyContent: 'center' },
 });

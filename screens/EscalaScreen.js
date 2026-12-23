@@ -20,7 +20,6 @@ import { topGiant } from '../data/homeCards';
 import { t } from '../data/i18n';
 import { select, success } from '../data/haptics';
 import { AppContext, isoDay } from '../data/appContext';
-import { requestCalendarAccess } from '../data/calendar';
 import { monthlyAe, serviceMoney, aeIndex, awayNights } from '../data/perdiem';
 import { disruptionsByDuty } from '../data/disruption';
 import { nightStopStation, hotelMapsUrl } from '../data/hotels';
@@ -29,6 +28,7 @@ import { monthCells, orderServices, dayCards, yearMonths, legendTour, daySigns, 
 import HotelSheet from '../components/HotelSheet';
 import RosterReview from '../components/RosterReview';
 import CalendarPickerSheet from '../components/CalendarPickerSheet';
+import askCalendar from '../components/askCalendar';
 import useTabBarSpace from '../hooks/useTabBarSpace';
 import useReduceMotion from '../hooks/useReduceMotion';
 
@@ -168,16 +168,7 @@ export default function EscalaScreen({ navigation, route }) {
   }, [route.params?.flashDuty, route.params?.flashTs]);
 
   // Ligar ao calendário: o prompt do sistema dispara SÓ aqui. Concedido → picker. Negado p/ sempre → Definições.
-  const connectCalendar = async () => {
-    select();
-    const res = await requestCalendarAccess();
-    if (res?.granted) setCalPickerOpen(true);
-    // No iPhone, a 1.ª recusa já traz canAskAgain = false: abrir logo as Definições atirava para fora da app quem acabou de dizer que não
-    // (a auditoria do percurso, 2026-12-23). Diz-se porquê e a pessoa escolhe.
-    else if (res && res.canAskAgain === false) Alert.alert(l('Sem acesso ao calendário', 'No calendar access'),
-      l('Sem ele, a app não consegue ler a tua escala. Podes ligá-lo nas Definições do iPhone.', 'Without it, the app cannot read your roster. You can turn it on in iPhone Settings.'),
-      [{ text: l('Agora não', 'Not now'), style: 'cancel' }, { text: l('Abrir as Definições', 'Open Settings'), onPress: () => Linking.openSettings() }]);
-  };
+  const connectCalendar = async () => { select(); if (await askCalendar(l)) setCalPickerOpen(true); };
 
   // Sincronizar: relê AGORA o calendário ligado. NÃO grava nada — mudanças vão para revisão.
   const onSync = async () => {

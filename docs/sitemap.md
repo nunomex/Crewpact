@@ -15,9 +15,8 @@ Bloqueio (LockScreen)           com o bloqueio ligado e mais de 5 min fora da ap
 Reativar a conta (Reactivate)   com o apagamento da conta pedido (7 dias para voltar atrás)
 A primeira vez (FirstRunScreen)  conta sem companhia (2026-12-23, a B de design/primeira-vez.html) — 3 passos: liga a tua escala →
                                 qual é o calendário → confirma quem és (a escala diz a companhia e a base) → Guardar e entrar
-  ├ folhas de resposta: companhia · base · categoria · contrato · frota · o mês e o ano (MonthYearWheel)
+  ├ folhas de resposta: companhia (só a easyJet se escolhe; as outras num cartão "Em breve") · base · categoria · contrato · frota · o mês e o ano (MonthYearWheel)
   └ importar o PDF (RosterImportSheet), depois de gravar o perfil
-Mudar de companhia (OnboardingScreen)   pelo Perfil — ainda no desenho antigo (Porta)
 Oferta do Face ID (BiometricOffer)   uma vez, na 2.ª abertura da app
 → a app
 ```
@@ -26,18 +25,20 @@ Oferta do Face ID (BiometricOffer)   uma vez, na 2.ª abertura da app
 
 `Início · Escala · Números · Perfil` numa cápsula e, ao lado, o círculo do **Simular** (`components/TabBar.js`; abre a Simulação por cima de tudo). No
 código, a aba Números chama-se `Estatísticas`. Dentro de uma página, a cápsula encolhe para um círculo que volta à aba, abre-se a da página com o nome,
-e o círculo de tinta passa a ser a ação do sítio (`data/menuDock.js`):
+e o círculo de tinta passa a ser a ação do sítio (`data/menuDock.js`). **Uma coisa por página:** a página não repete a ação do círculo, e sem nada para
+fazer o círculo sai e o nome da página vai até à margem (a 1 de `design/botao-menu-3.html`):
 
 | Onde | O círculo |
 |---|---|
 | Início · Escala · Números · Perfil | Simular |
 | Validades · Hotéis | Juntar (abre a folha) |
-| Família | Enviar (a folha do 1.º voo; sem voo, Simular) |
-| Mudanças da escala (DisrupcaoScreen) | Prova (abre a folha do caso à espera; sem nenhum, Simular) |
-| Estabilidade | Prova (a folha do nome e número; sem nada no mês, Simular) |
+| Família | Enviar (a folha do 1.º voo). Sem voo para enviar, sem botão |
+| Mudanças da escala (DisrupcaoScreen) | Prova (abre a folha do caso à espera). Sem nenhum, sem botão |
+| Estabilidade | Prova (a folha do nome e número). Sem nada no mês, sem botão |
 | Biblioteca | Procurar (sobe e põe o cursor) |
-| Relatórios | PDF (a folha do nome e número; sem serviços feitos, Simular) |
-| O teu trabalho · definições | Simular |
+| Relatórios | PDF (a folha do nome e número). Sem serviços feitos, sem botão |
+| Companhia | Juntar (abre a folha de juntar uma companhia ou uma função) |
+| O teu trabalho · definições | sem botão |
 
 ## 3. Cada aba
 
@@ -80,6 +81,7 @@ PERFIL (SettingsScreen)
   está por reclamar → Mudanças da escala, no mês) e grupos de linhas; Face ID, lembretes e idioma mudam na própria linha
   ├ O teu trabalho (TrabalhoScreen) → Página do perfil (PerfilPaginaScreen: categoria, contrato, base, início, frota, largada, vínculo, abrangido,
   │   férias, pós-voo, instrutor, PPY). Do Perfil já não se vai direto a cada uma
+  │   → Companhia (CompanhiaScreen, 2026-12-23) · folhas: juntar ou corrigir um período (CompanySheet) · o calendário da escala (CalendarPickerSheet)
   ├ Família (FamiliaScreen) · folha: Enviar a chegada (FlightShareCard, 2026-12-23; também na linha do Perfil e no Início) · a imagem: ArrivalImage · o link abre web/chegada (voo.crewpact.app)
   ├ Validades (ValidadesScreen) · folha: ValiditySheet (2026-12-23)
   ├ Hotéis (HoteisScreen) · folha: HotelSheet, a ver ou a escrever (2026-12-23; eram três ecrãs)

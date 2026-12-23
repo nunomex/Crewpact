@@ -4,7 +4,7 @@ import { requestCalendarAccess, ensureCalendarPermission, listCalendars } from '
 import { countUpcomingDuties } from '../data/rosterRead';
 
 // LIGAR O CALENDÁRIO ANTES DE ESTAR NA APP (2026-12-23): o pedido ao iPhone, a lista dos calendários com o "sugerido" e a volta das
-// Definições ou do eCrew. Um só sítio para a primeira vez (screens/FirstRunScreen.js) e "Mudar de companhia" (OnboardingScreen).
+// Definições ou do eCrew. É da primeira vez (screens/FirstRunScreen.js); já dentro da app, quem pede o acesso é components/askCalendar.js.
 //   stage: 'link' (ainda por ligar) · 'pick' (a escolher o calendário) · null (fora destes passos)
 //   slug:  a companhia, quando já se sabe (null lê com os códigos da easyJet, ver data/rosterCodes.js · codesFor)
 //   onLinked(): há permissão e a lista está lida

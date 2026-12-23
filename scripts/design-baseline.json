@@ -1,8 +1,8 @@
 {
  "gerado": "2026-12-23",
  "total": {
-  "tipoFora": 63,
-  "tipoMenor11": 31,
+  "tipoFora": 60,
+  "tipoMenor11": 30,
   "espacoFora": 179,
   "raioFora": 24,
   "corSolta": 18,
@@ -224,8 +224,8 @@
    "amareloTexto": 0
   },
   "components/Toast.js": {
-   "tipoFora": 3,
-   "tipoMenor11": 1,
+   "tipoFora": 0,
+   "tipoMenor11": 0,
    "espacoFora": 3,
    "raioFora": 0,
    "corSolta": 2,

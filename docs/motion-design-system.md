@@ -81,7 +81,7 @@ Regra: o háptico acompanha a **AÇÃO do utilizador ou o desfecho** — nunca o
 
 Onde o movimento existe hoje — atualizar quando se adiciona/remove:
 
-- `components/TabBar.js` — navegação: ícone da ativa dá POP (spring f6/t280, só em mudança — não no arranque) + ponto amarelo fade+scale 180ms · ＋ central com press-scale 0.92 e sombra leve · speed-dial (spring f8/t90, cascata escalonada, fecho 150ms, clone × roda 0→45° em sincronia) · háptico tap/select · reduce-aware em TUDO
+- `components/TabBar.js` — o menu em peças soltas (2026-12-23, com o Reanimated; medidas e tempos em `data/menuDock.js`): ao entrar numa página, a cápsula das abas encolhe até ser um círculo enquanto se abre a da página, 300 a abrir e 240 a voltar, `bezier(.32,.72,0,1)`; tocar a meio inverte a partir de onde está · a palavra do círculo de tinta troca por esbatimento · numa página sem nada para fazer, o círculo sai no primeiro terço (`FADE.gone`) e a cápsula do nome vai até à margem; volta entre 45 % e 85 % do tempo (`FADE.back`), já com a palavra certa · háptico tap/select · reduce = as peças mudam logo de sítio e só a letra se esbate (150)
 - `hooks/useEnter.js` — entrada de ecrã (opacity+translate, 820, reduce-aware)
 - `hooks/useCountUp.js` + `components/CountUp.js` — números a contar (reduce-aware)
 - `components/PeleSheet.js` — folha: fade 180 + spring; saída 200/240; teclado 220/200; arrasto PanResponder (reduce = fade sem deslocação)
@@ -90,7 +90,7 @@ Onde o movimento existe hoje — atualizar quando se adiciona/remove:
 - `components/AccountCreated.js` — celebração pele (anel ink spring + tick amarelo back(2) + texto 320 + pulse 650; reduce = estado final)
 - `components/DutyFormSheet.js` — cascata de secções 820 (constantes do useEnter; reduce-aware)
 - `screens/LoginScreen.js` — shake de erro + troca de painel 130 in(cubic) / 200 out(cubic) (reduce = corte)
-- `screens/OnboardingScreen.js` — slide direcional entre perguntas (o gesto do Login: 130/200, topo e botão fixos; reduce = corte)
+- `screens/CompanhiaScreen.js` — sem movimento próprio (2026-12-23); a folha é a `PeleSheet`
 - `screens/LockScreen.js` — entrada 240 + fade 150 no DESBLOQUEIO (sem corte seco p/ a app) + shake no falhanço (reduce-aware)
 - `screens/EscalaScreen.js` — swipe de mês: kick 110 + spring-back (gesto — persiste em reduce)
 - `screens/ValidadesScreen.js` — sem movimento próprio desde 2026-12-23 (a carteira saiu); a folha é a `PeleSheet`

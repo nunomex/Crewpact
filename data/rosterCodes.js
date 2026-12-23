@@ -71,13 +71,18 @@ export const flightNoForeign = (fno, company) => {
   return !codes.flightNo.test(String(fno || ''));
 };
 
-// Companhias cuja escala a app ainda NÃO sabe ler: sem os códigos do calendário dela, as assistências,
-// as reservas e as folgas não são reconhecidas (só os voos, pela rota). A configuração não as deixa
-// escolher até termos esses códigos (Nuno, 2026-11-03: "bloquear ... a opção de escolher a TAP até
-// termos isso"). Para desbloquear: acrescentar o bloco da companhia ao ROSTER_CODES e tirá-la daqui.
-export const ROSTER_PENDING = ['tap'];
-export const isRosterPending = (airline) => {
+// As companhias cuja escala a app já sabe ler: só estas se escolhem. As outras ficam à vista, "em breve", e uma nova no catálogo nasce
+// bloqueada. Sem os códigos do calendário de uma companhia, as assistências, as reservas e as folgas não se reconhecem (só os voos, pela
+// rota). Nuno, 2026-11-03: "bloquear ... a opção de escolher a TAP até termos isso"; 2026-12-23: a Ryanair, a Hi Fly, a Jet2, a Volotea
+// e a Wizz, "bloqueia também". Para abrir uma: o bloco dela no ROSTER_CODES e o slug aqui. É no código, e não no catálogo da base de
+// dados, porque abrir uma companhia pede sempre uma versão da app que saiba ler a escala dela.
+export const ROSTER_READY = ['easyjet'];
+// Só em desenvolvimento (Expo Go), com a etiqueta TESTE: o ensaio do longo curso da TAP (scripts/kit-longo-curso.js).
+export const ROSTER_TRIAL = ['tap'];
+const isOneOf = (airline, list) => {
   const s = [airline && airline.id, airline && airline.slug, airline && airline.engine_code, airline && airline.name]
     .filter(Boolean).join(' ').toLowerCase();
-  return ROSTER_PENDING.some((k) => new RegExp(`\\b${k}\\b`).test(s));
+  return list.some((k) => new RegExp(`\\b${k}\\b`).test(s));
 };
+export const isRosterPending = (airline) => !!airline && !isOneOf(airline, ROSTER_READY);
+export const isRosterTrial = (airline) => isOneOf(airline, ROSTER_TRIAL);

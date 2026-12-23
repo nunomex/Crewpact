@@ -11,7 +11,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Icon from '../components/Icon';
 import IconButton from '../components/IconButton';
-import { WideButton } from '../components/PillButton';
 import HotelSheet from '../components/HotelSheet';
 import { HomeTop } from '../components/HomeCards';
 import { topGiant } from '../data/homeCards';
@@ -113,8 +112,7 @@ export default function HoteisScreen({ navigation }) {
           {bare ? (
             <View style={s.empty}>
               <Text style={[TXT3.slimTitle, { color: C.ink }]} maxFontSizeMultiplier={MAX}>{l('Ainda sem hotéis', 'No hotels yet')}</Text>
-              <Text style={[TXT3.cardSub, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{l('A escala não tem pernoitas marcadas. Se já sabes um hotel onde costumas ficar, podes guardá-lo agora.', 'Your roster has no night stops coming up. If you already know a hotel you usually stay at, you can save it now.')}</Text>
-              <WideButton label={l('Guardar um hotel', 'Save a hotel')} onPress={() => show(null)} style={s.emptyBtn} />
+              <Text style={[TXT3.cardSub, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{l('A escala não tem pernoitas marcadas. Se já sabes um hotel onde costumas ficar, toca em Juntar, em baixo.', 'Your roster has no night stops coming up. If you already know a hotel you usually stay at, tap Add, below.')}</Text>
             </View>
           ) : null}
           {b.up.map((x) => (x.hotel ? nightCard(x) : missingCard(x)))}
@@ -159,6 +157,5 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: 60, paddingVertical: SPACE.sm },
   code: { width: 36, textAlign: 'center' },
   empty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.tabSub, borderRadius: RADIUS.xxl, padding: SPACE.lg, gap: SPACE.sm, marginTop: SPACE.xs },
-  emptyBtn: { marginTop: SPACE.sm },
   foot: { color: C.tabSub, paddingHorizontal: SPACE.lg },
 });

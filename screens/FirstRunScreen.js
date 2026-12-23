@@ -9,8 +9,7 @@
 // confirmados (os cálculos dependem deles); só então se entra. Se essa leitura falhar entra-se na mesma, e o Início avisa.
 // Referências do Nuno (referencias/Para a app): 3412/3434 o seletor com a pílula · 3417 os campos · 3454 a opção escolhida a tinta.
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Linking, useWindowDimensions } from 'react-native';
-import { getLocales } from 'expo-localization';
+import { View, Text, TouchableOpacity, StyleSheet, Linking, useWindowDimensions } from 'react-native';
 import AsyncStorage from '../data/secureStorage';
 import Icon from '../components/Icon';
 import Entrada, { StepNote, entradaTxt as E, useSlide } from '../components/Entrada';
@@ -20,18 +19,16 @@ import PeleSheet from '../components/PeleSheet';
 import PillButton, { WideButton } from '../components/PillButton';
 import RosterImportSheet from '../components/RosterImportSheet';
 import SheetHeader from '../components/SheetHeader';
-import { ChoiceCard, PillSelect } from '../components/SettingParts';
-import { itemsOf } from '../components/OptCard';
+import { PillSelect } from '../components/SettingParts';
+import { AnswerList, choicesOf, cityOf } from '../components/ProfileAnswers';
 import useCalendarLink from '../hooks/useCalendarLink';
 import { AppContext, isoDay } from '../data/appContext';
 import { updateProfile } from '../data/auth';
-import { countryName as countryNameOf, baseCityName } from '../data/countries';
 import { upsertProfile } from '../data/db';
-import { basesByCountry, isRealMonth, hasDay, missingFields, profilePayload, profileShape, readSummary, readyCands, whoFromRoster } from '../data/firstRun';
+import { isRealMonth, hasDay, missingFields, profilePayload, profileShape, readSummary, readyCands, whoFromRoster } from '../data/firstRun';
 import { select, success, warning } from '../data/haptics';
 import { tx } from '../data/i18n';
 import { candidateKind, importSaveFields } from '../data/rosterImport';
-import { isRosterPending } from '../data/rosterCodes';
 import { importWindow, readCalendarRoster } from '../data/rosterRead';
 import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
 
@@ -132,18 +129,11 @@ export default function FirstRunScreen() {
     const [y, m, d] = v.split('-').map(Number);
     return new Date(y, m - 1, d || 1).toLocaleDateString(lang === 'en' ? 'en-GB' : 'pt-PT', { ...(hasDay(v) ? { day: 'numeric' } : {}), month: 'long', year: 'numeric' });
   };
-  const deviceCC = getLocales?.()[0]?.regionCode || null;
-  const cityOf = (code) => { const b = shape.companyBases.find((x) => x.code === code); return baseCityName(code, b?.city, lang); };
-  const { ae } = shape;
-  const choices = {
-    crewCategory: ae ? itemsOf(ae.CATEGORIES, ae.categoryLabel, lang) : [],
-    crewContract: ae ? itemsOf(ae.CONTRACTS, ae.contractLabel, lang) : [],
-    crewFleet: shape.hasFleet ? itemsOf(ae.FLEETS, ae.fleetLabel, lang) : [],
-  };
+  const choices = choicesOf(shape, lang);
   const nameOf = (k) => { const it = choices[k] && choices[k].find((x) => x.id === draft[k]); return it ? tx(it.label, lang) || it.code : null; };
   const FIELDS = {
     company: { label: l('Companhia', 'Airline'), value: shape.airline?.name || null },
-    base: { label: l('Base', 'Base'), value: draft.base ? `${cityOf(draft.base)} · ${draft.base}` : null },
+    base: { label: l('Base', 'Base'), value: draft.base ? `${cityOf(shape, draft.base, lang)} · ${draft.base}` : null },
     crewCategory: { label: l('Categoria', 'Rank'), value: nameOf('crewCategory') },
     crewContract: { label: l('Contrato', 'Contract'), value: nameOf('crewContract') },
     crewFleet: { label: l('Frota', 'Fleet'), value: nameOf('crewFleet') },
@@ -282,14 +272,7 @@ export default function FirstRunScreen() {
         {S.body()}
       </Entrada>
       <AnswerSheet which={sheet} onClose={() => setSheet(null)} l={l} lang={lang} maxH={height * 0.62} label={sheet ? FIELDS[sheet].label : ''}
-        draft={draft} choices={choices}
-        companies={airlines.map((a) => {
-          // A escala que a app ainda não sabe ler fica à vista, sem escolha; só em desenvolvimento (Expo Go) se deixa escolher, para testes.
-          const pending = isRosterPending(a), dev = typeof __DEV__ !== 'undefined' && __DEV__;
-          return { id: a.id, label: a.name, disabled: pending && !dev, tag: pending ? (dev ? l('TESTE', 'TEST') : l('EM BREVE', 'SOON')) : null, sub: pending && !dev ? l('a app ainda não lê esta escala', 'the app can’t read this roster yet') : null };
-        })}
-        groupsFor={(query) => basesByCountry(shape.companyBases, { query, deviceCC, nameOf: (b) => baseCityName(b.code, b.city, lang), countryOf: (cc) => countryNameOf(cc, lang, countries) })
-          .map((g) => ({ ...g, title: countryNameOf(g.cc, lang, countries) }))}
+        draft={draft} shape={shape} airlines={airlines} countries={countries}
         onPick={(k, v) => { if (k === 'company') pickCompany(v); else pick({ [k]: v }); setSheet(null); }} />
       {/* O PDF abre a folha de sempre, já com o perfil gravado: a mesma leitura e as mesmas regras. */}
       <RosterImportSheet visible={pdfOpen} initialSource="paste" onConnect={() => { setPdfOpen(false); enter(); }} onClose={() => { setPdfOpen(false); enter(); }} onDone={() => { setPdfOpen(false); enter(); }} />
@@ -298,14 +281,13 @@ export default function FirstRunScreen() {
 }
 
 // A folha de cada resposta: tocar numa opção escolhe e fecha; só a data tem botão (a roda não diz quando acabaste).
-function AnswerSheet({ which, onClose, l, lang, maxH, label, draft, choices, companies, groupsFor, onPick }) {
+function AnswerSheet({ which, onClose, l, lang, maxH, label, draft, shape, airlines, countries, onPick }) {
   const [shown, setShown] = useState(which);        // o conteúdo fica enquanto a folha desce
-  const [query, setQuery] = useState('');
+  const [opened, setOpened] = useState(0);          // cada abertura começa com a procura vazia
   const [date, setDate] = useState('');
-  useEffect(() => { if (which) { setShown(which); setQuery(''); setDate(draft.serviceStart || ''); } }, [which]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (which) { setShown(which); setOpened((n) => n + 1); setDate(draft.serviceStart || ''); } }, [which]); // eslint-disable-line react-hooks/exhaustive-deps
   const titleRef = useRef(label); if (label) titleRef.current = label;
   const k = which || shown;
-  const groups = k === 'base' ? groupsFor(query) : [];
   return (
     <PeleSheet visible={!!which} onClose={onClose} bg={C.sheet}>
       <SheetHeader card title={titleRef.current} onClose={onClose} closeLabel={l('Fechar', 'Close')} style={s.sheetHead} />
@@ -315,27 +297,8 @@ function AnswerSheet({ which, onClose, l, lang, maxH, label, draft, choices, com
           <MonthYearWheel withDay value={date} lang={lang} onChange={setDate} />
           <WideButton label={l('Escolher', 'Choose')} onPress={() => onPick('serviceStart', date)} disabled={!isRealMonth(date)} hint={isRealMonth(date) ? undefined : l('Escolhe primeiro o mês na roda', 'Pick the month on the wheel first')} style={s.sheetBtn} />
         </>
-      ) : k === 'base' ? (
-        <>
-          <View style={s.search}>
-            <Icon name="search" size={16} color={C.tabSub} />
-            <TextInput value={query} onChangeText={setQuery} style={[TXT3.line, s.searchIn]} placeholder={l('Procurar cidade ou código', 'Search city or code')} placeholderTextColor={C.tabSub}
-              autoCorrect={false} autoCapitalize="none" returnKeyType="search" clearButtonMode="while-editing" accessibilityLabel={l('Procurar base', 'Search base')} />
-          </View>
-          <ScrollView style={{ maxHeight: maxH - 60 }} contentContainerStyle={s.list} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {groups.map((g) => (
-              <ChoiceCard key={g.cc} l={l} title={g.title} items={g.items.map((b) => ({ id: b.code, code: b.code, label: b.name, sub: b.seasonal ? l('base sazonal', 'seasonal base') : null }))}
-                isSel={(id) => draft.base === id} onPick={(id) => onPick('base', id)} />
-            ))}
-            {groups.length ? null : <Text style={E.note}>{query.trim() ? l(`Nenhuma base com "${query.trim()}".`, `No base matches "${query.trim()}".`) : l('Não tenho as bases desta companhia. Vê a ligação à internet.', 'I don’t have this airline’s bases. Check your connection.')}</Text>}
-          </ScrollView>
-        </>
-      ) : k === 'company' && !companies.length ? (
-        <Text style={[E.note, s.list]}>{l('Não tenho a lista das companhias. Vê a ligação à internet e volta a abrir a app.', 'I don’t have the airline list. Check your connection and reopen the app.')}</Text>
       ) : k ? (
-        <ScrollView style={{ maxHeight: maxH }} contentContainerStyle={s.list} showsVerticalScrollIndicator={false}>
-          <ChoiceCard l={l} items={k === 'company' ? companies : (choices[k] || []).map((it) => ({ ...it, label: tx(it.label, lang) }))} isSel={(id) => draft[k] === id} onPick={(id) => onPick(k, id)} />
-        </ScrollView>
+        <AnswerList key={opened} k={k} draft={draft} shape={shape} airlines={airlines} countries={countries} lang={lang} maxH={maxH} onPick={onPick} />
       ) : null}
     </PeleSheet>
   );
@@ -355,7 +318,4 @@ const s = StyleSheet.create({
   textBtn: { alignSelf: 'center', paddingVertical: SPACE.xs },
   sheetHead: { paddingHorizontal: 0, paddingTop: 0 },
   sheetBtn: { marginTop: SPACE.lg },
-  list: { gap: SPACE.md, paddingBottom: SPACE.lg },
-  search: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, height: 44, borderRadius: RADIUS.pill, backgroundColor: C.neutral, paddingHorizontal: SPACE.lg, marginBottom: SPACE.md },
-  searchIn: { flex: 1, color: C.ink },
 });

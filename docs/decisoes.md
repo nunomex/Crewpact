@@ -17,8 +17,8 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
 3. ~~A B~~ — **CONSTRUÍDA** (`screens/FirstRunScreen.js`, `components/Entrada.js`, `hooks/useCalendarLink.js`, `data/firstRun.js` com golden
    `test:firstrun`, 41): entrada com um dia de exemplo → código → liga a tua escala → qual é o calendário → confirma quem és. A escala diz
    a companhia e a base; a app não adivinha (poucos voos ou dois candidatos próximos = pergunta-se). Nada se grava antes do último botão. O
-   nome escreve-se no Perfil; saíram "Conta criada" e as boas-vindas; o Face ID pergunta-se na 2.ª abertura. O `OnboardingScreen` ficou só
-   para "Mudar de companhia".
+   nome escreve-se no Perfil; saíram "Conta criada" e as boas-vindas; o Face ID pergunta-se na 2.ª abertura. "Mudar de companhia" é uma
+   página do Perfil desde 2026-12-23 (ponto 5).
 4. ~~O dia de Atraso e a letra maior~~ — **o Nuno escolheu a A e a 1 (`design/atraso-e-letra.html`); CONSTRUÍDAS** (golden primeiro,
    `test:homecards` 766; regras em `docs/design-system.md` §14, "O atraso, agora e depois"):
    - **A, agora e depois:** o limite vive dentro do cartão do voo. À espera do avião, a pernoita e o "Possível RDP" ficam sem cor em "Depois
@@ -92,10 +92,10 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
    - **O MENU DO VÍDEO: a B, "o círculo é a ação do sítio" (escolha do Nuno, 2026-12-23; `design/menu-dobra-4.html`), no código. POR VER NO IPHONE.**
      Não há barra: há peças soltas por cima da página. Nas quatro abas, a cápsula com as abas e o círculo de tinta do Simular. Ao entrar numa página, a cápsula
      encolhe até ser um círculo (tocar volta à aba) e abre-se a da página, com o ícone, o nome e uma linha; o círculo passa a ser a ação dali, com o nome escrito.
-     - **A ação em cada sítio** (a pergunta dele: "vão estar pela app toda, certo?" — sim): Início, Escala, Números e Perfil = **Simular** · Validades e
-       Hotéis = **Juntar** · Família = **Enviar** (sem voo para enviar, Simular) · Mudanças da escala = **Prova** (abre o caso à espera; sem nenhum, Simular) · Estabilidade = **Prova** · Biblioteca =
-       **Procurar** · Relatórios = **PDF** (sem serviços feitos, Simular) · "O teu trabalho" e as definições = **Simular**. O "Guardar" das
-       definições fica escrito na página, porque grava logo.
+     - **A ação em cada sítio** (a pergunta dele: "vão estar pela app toda, certo?" — sim): Início, Escala, Números e Perfil = **Simular** ·
+       Validades, Hotéis e Companhia = **Juntar** · Família = **Enviar** · Mudanças da escala (abre o caso à espera) e Estabilidade = **Prova** ·
+       Biblioteca = **Procurar** · Relatórios = **PDF**. Sem nada para fazer não há botão ("O botão do menu", mais abaixo); por isso "O teu
+       trabalho" e as definições não têm nenhum. O "Guardar" das definições fica escrito na página, porque grava logo.
      - **A regra para este utilizador** (a minha opinião, dita ao Nuno): o círculo nunca faz nada de definitivo ao primeiro toque; abre uma folha ou põe o
        cursor. E o menu só se dobra dentro das páginas: nas quatro abas está sempre tudo à vista.
      - **Onde está:** `components/TabBar.js` (o desenho, com o Reanimated: é a 1.ª vez que a app o usa) · `data/menuDock.js` (medidas, tempos, nomes das páginas,
@@ -169,14 +169,59 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
      estar na Prova). Os dois últimos por decidir.
      - **Dois erros corrigidos:** "1 paragem noturna" e "1 dia de folga" no singular (`screens/StatsScreen.js`); e o Perfil passou a contar todos os documentos
        guardados, como as Validades (`data/profileCards.js` · `saved`, golden `test:profilecards`).
-   - **"Mudar de companhia": o Nuno escolheu a B (2026-12-23), `design/mudar-companhia-3.html`** — A, uma página por campos · **B, a tua linha
-     do tempo (a escolhida):** um cartão por companhia, "Juntar" a nova, tocar num cartão corrige só esse período · C, passo a passo com o antes
-     e o depois. Nas três: antes de gravar, uma frase diz que meses mudam, e o calendário da escala fica à vista (hoje, com calendário ligado, a
-     app continua a ler o da companhia antiga). **O que se perde hoje, confirmado com dados inventados:** "Estou a corrigir" refaz as três linhas
-     com um só período (`profilePayload`), e quem só quer acertar a base perde a companhia anterior e as promoções. Corrigir um só período pede
-     motor novo em `data/crewHistory.js`, com o golden primeiro. As linhas contam por mês: um mês é todo de uma companhia.
-   - **Regra do Nuno (2026-12-23): o botão do menu tem utilidade, e a página não repete a mesma ação.** Na B, o cartão tracejado "Mudaste de
-     companhia?" sai: juntar é o círculo do menu. No fim, analisar o mesmo na app toda (as ações que estão no círculo e também na página).
+   - **"Mudar de companhia": a B, "a tua linha do tempo" (escolha do Nuno, 2026-12-23; `design/mudar-companhia-3.html`). CONSTRUÍDA, falta o
+     iPhone.** As outras: A, uma página por campos · C, passo a passo com o antes e o depois.
+     - **A página chama-se "Companhia"** (`screens/CompanhiaScreen.js`; Perfil → "O teu trabalho" → "Mudar ou corrigir"): um cartão por companhia e
+       função, a de agora em cima, com as datas, e o calendário da escala à vista. Juntar é o círculo do menu e a página não o repete. Tocar num
+       cartão corrige só esse período, ou tira-o da lista, com "Desfazer". Mudar a companhia de agora pergunta também pelo calendário.
+     - **Onde se decide:** o que a folha pergunta e as frases dos meses, `data/companyBoard.js`; as contas dos períodos, `data/crewHistory.js`
+       (`jobsOf` · `addJob` · `fixJob` · `removeJob`); golden `test:company` (113, a 50.ª suite). A folha: `components/CompanySheet.js`. As
+       respostas são as mesmas peças da primeira vez (`components/ProfileAnswers.js`, `components/CalendarList.js`).
+     - **Saíram** `OnboardingScreen` e `OptCard`. A `Porta` fica só para o bloqueio, o Face ID, o reativar e a faixa de `Pagina`.
+     - **Erros antigos, corrigidos (golden primeiro).** Três eram de dinheiro: (1) com uma só companhia, corrigir a entrada para mais cedo deixava
+       esses meses "antes da admissão", sem salário; (2) com um vínculo mudado, a entrada na companhia era a do último vínculo, e corrigi-la
+       apagava o antigo; (3) passar de cabine a piloto na mesma companhia reescrevia a entrada, e o subsídio de férias dos meses
+       de cabine desaparecia (1 205 € no exemplo). E mais três: "Estou a corrigir" apagava a companhia anterior e as promoções; juntar uma companhia
+       antiga apagava a de agora; e a app continuava a ler o calendário da companhia antiga.
+     - **Um golden antigo mudou** (`test:stats`, "uma só companhia"): dizia que a linha ficava igual ao corrigir a entrada. Era o erro (1).
+     - **A antiguidade é da companhia:** passar de cabine a piloto na mesma não a recomeça, e a folha diz onde se muda se houve contrato novo. Nos
+       pilotos da easyJet conta "a data do contrato de trabalho em Portugal" (Art. 21.º, BTE 29/2026).
+     - **Limites, de propósito:** um mês é todo de uma companhia; não se junta uma companhia com data futura; a categoria, o contrato e a base de um
+       período antigo só se acertam tirando-o e juntando-o outra vez (as de agora mudam-se em "O teu trabalho").
+     - **O aviso da app toda** (`components/Toast.js`): letras a 14 e 13 (eram 12,5 e 11) e até três linhas de apoio, porque ao tirar um período
+       diz com que companhia ficam os meses.
+     - **Verificado:** 50 suites, guardião e exportação iOS verdes. No computador, com dados inventados: juntar outra companhia, a outra função e uma
+       antiga; corrigir; tirar e desfazer; sem rede; 390 e 375, português e inglês, dia e noite: nada cortado, contraste ≥ 4,5.
+       **Não testado:** o iPhone, o VoiceOver e a letra do sistema no máximo.
+   - **O BOTÃO DO MENU: a 1, "uma coisa por página" (escolha do Nuno, 2026-12-23; `design/botao-menu-3.html`), no código. POR VER NO IPHONE.** A
+     regra dele: o botão tem utilidade, e a página não repete a mesma ação. É bom para navegar: está sempre no mesmo sítio, ao pé do polegar, com
+     o nome escrito. As outras: 2, uma lista quando há várias opções · 3, sempre a mesma lista.
+     - **O círculo faz logo o principal e a página já não o repete.** Saíram: o "Juntar" das Validades e dos Hotéis vazios (a frase diz "toca em
+       Juntar, em baixo"), o botão redondo do voo principal na Família, o cartão "Registo de tempos" dos Relatórios (o topo passou a dizer
+       "Registo de tempos de novembro") e a barra "Confirmar" das Mudanças (o cartão abre-se ao tocar e diz o que falta: "falta confirmares" ou
+       "prova por fazer").
+     - **Sem nada para fazer, o botão sai** e o nome da página vai até à margem: Família sem voo para enviar, Relatórios sem serviços feitos,
+       Mudanças sem casos, Estabilidade sem nada no mês, "O teu trabalho" e as definições. O "Simular" fica só nas quatro abas. O botão volta
+       sozinho quando há outra vez o que fazer (por exemplo, com o "Desfazer").
+     - **Onde está:** `data/menuDock.js` (`solo`; golden `test:menu`, 317) · `components/TabBar.js` · a página diz `press: null` quando não há nada
+       (`hooks/useMenuPage.js`).
+     - **Verificado:** 50 suites, guardião e exportação iOS verdes. No computador, com dados inventados: 15 páginas com e sem botão; o movimento nos
+       dois sentidos, fotograma a fotograma (dentro das páginas nunca aparece "Simular"); tirar o único caso e desfazer; o PDF do registo do
+       princípio ao fim; 12 páginas a 390 e a 375, em português e inglês, de dia e de noite: nada cortado, contraste ≥ 4,5. **Não testado:** o
+       iPhone, o VoiceOver e a letra do sistema no máximo.
+     - **De fora:** a **Biblioteca** ainda tem o desenho antigo e repete a procura (o campo e o círculo); resolve-se quando passar para o novo. A
+       Estabilidade também é antiga, mas só aparece com a TAP.
+   - **Companhias "em breve": FEITO (pedido do Nuno, 2026-12-23: "bloqueia também"). POR VER NO IPHONE.** Só a easyJet se escolhe, na primeira vez e na
+     página "Companhia". A TAP, a Hi Fly, a Ryanair, a Jet2, a Volotea e a Wizz ficam à vista num cartão "Em breve", com "A app ainda não lê a
+     escala destas companhias."; tocar nelas não faz nada.
+     - **Onde se abre uma companhia:** `ROSTER_READY`, em `data/rosterCodes.js` (golden `test:pdf-roster`). É a lista das que se podem escolher: uma
+       companhia nova no catálogo nasce fechada, e o teste não deixa abrir uma sem os códigos da escala dela. O bloqueio é no código e não no
+       catálogo da base de dados (a ideia de novembro), porque ler uma escala nova pede sempre uma versão nova da app.
+     - **Na Expo Go, a TAP continua a poder escolher-se**, com a etiqueta TESTE (`ROSTER_TRIAL`), para os ensaios do longo curso.
+     - **Quem já está numa companhia fechada** continua nela, com o visto, e pode mudar para a easyJet. **Quem veio de outra** não a pode juntar ao
+       histórico: os meses antes da easyJet ficam sem salário, como antes da admissão. Se a escala lida for de outra companhia, a app não a propõe.
+     - **Verificado no computador:** a lista na primeira vez (390×844 e 375×667, cabe inteira) e na página "Companhia", em português e inglês, de dia
+       e de noite; tocar numa fechada não a escolhe; uma conta que já é da Ryanair vê o visto na sua, com a easyJet por escolher.
    - **A seguir:** bloqueio, Face ID e reativar (3 esboços cada).
 
 **Verificado no ponto 4:** os 32 estados do Início, a Escala, os Números, o Perfil, o Detalhe e a Simulação desenhados com os componentes
@@ -191,8 +236,8 @@ escala não aparecia a quem entrava pela primeira vez. Agora só conta como entr
 **Verificado:** 44 suites, guardião e exportação iOS verdes. A B foi percorrida numa versão web de teste, com o calendário do guião: do
 e-mail ao Início, recusar o calendário, calendário sem serviços, falha ao gravar, voltar atrás, "Agora não", modo noite, inglês e 375×667. O
 contraste calculado passa em todos os textos, menos nas linhas não escolhidas da roda da data (esbatidas de propósito). **Por ver:** tudo no
-iPhone (guião, partes 3 e 10), a letra do sistema no máximo e o PDF (só no dev build). Continua por fazer a tarefa das companhias "em breve": a
-Ryanair ainda se pode escolher.
+iPhone (guião, partes 3 e 10), a letra do sistema no máximo e o PDF (só no dev build). As companhias "em breve" ficaram feitas
+no mesmo dia (ponto 5).
 
 **Os três avisos do Início que mandavam agir e não se tocavam — FEITOS (achado 6; sem esboço; golden primeiro, `test:homecards` 747; 43
 suites + guardião + exportação iOS verdes; por gravar; por ver no iPhone, 4.9, 9.4 e 9.5 do guião).** `data/homeWarns.js` (novo) escreve-os:
@@ -1424,7 +1469,7 @@ simulação é que podemos inserir para simular"). Parei a migração do "Extra 
   de escrever): (1) a BARRA da validade só quando a lei dá o prazo e se sabe a data feita (OPC, line check, SEP…); no médico, no
   passaporte e na licença a app só tem o "válido até" → sem barra; o "a expirar" é o da app (30 dias, `validityStatus`), não 85 % ·
   (2) a família guarda só o nome e o link (`family_links`: id, label, url) — a app não sabe quem segue o voo → o anel "a seguir" SAI ·
-  (3) as companhias "em breve" = `isRosterPending` (hoje só a TAP), como na entrada. Golden primeiro — `scripts/profilecards.test.js`
+  (3) as companhias "em breve" = `isRosterPending` (então só a TAP; desde 2026-12-23 todas menos a easyJet), como na entrada. Golden primeiro — `scripts/profilecards.test.js`
   (`npm run test:profilecards`, 47; na cadeia do `npm test`, agora 39 suites): o topo (o galão e a base; "na <companhia> desde" e o
   CÓDIGO do contrato — o nome por extenso, "14 dias de trabalho, 14 de folga", não cabia ao lado na cabine; cabe no tamanho comum),
   a validade mais perto (bandas, barra só com prazo da lei, um ponto por documento, o caducado primeiro), a carreira (a entrada na
@@ -1993,13 +2038,10 @@ motor está na versão **21**. **O que falta, por ordem:**
   Visto e certo: o alerta de SNC com o texto longo cabe; a folha de importação diz "⚠ repouso antes 9:30 de 12:00 — curto
   se o voo já estava na e…" no caso das 16 h (os números certos, o texto cortado); o Detalhe do voo depois de uma assistência mostra "Incerto",
   máximo 07:30–11:30 e "Calços até às (garantido) 23:30", como o motor calcula.
-- **Companhias "em breve" (2026-11-12, por fazer; tarefa própria, depois de fechar o ramo do repouso):** no onboarding e
-  no Perfil só a easyJet se pode escolher; as outras aparecem como "em breve" (não escondidas: quem não vê a sua companhia
-  escolhe outra e recebe números errados). O bloqueio fica no catálogo `airlines` da base de dados (abrir uma companhia é
-  mudar um valor, sem versão nova da app) — por confirmar como o onboarding lê o catálogo. O código da TAP não se apaga e
-  os testes continuam a correr. Mexe em ecrãs: referências do Mobbin primeiro. Por decidir nessa altura: quem veio de
-  outra companhia (proposta: deixa pôr a companhia anterior, sem contas de dinheiro nesses meses) e o que acontece às
-  contas de teste que já têm TAP.
+- ~~**Companhias "em breve"** (2026-11-12)~~ — **FEITO a 2026-12-23** (em cima, ponto 5): na primeira vez e na página "Companhia" só a easyJet
+  se escolhe; as outras aparecem como "em breve" (não escondidas: quem não vê a sua companhia escolhe outra e recebe números errados). O
+  bloqueio ficou no código (`ROSTER_READY`) e não no catálogo. Quem veio de outra não a junta ao histórico, e esses meses ficam sem
+  salário; as contas de teste que já têm TAP ficam como estão.
 - **Repouso — o que as correções da 5.ª revisão deixaram (2026-11-12; ramo `calculos-repouso-2`, por gravar e por passar
   ao `main`):** as leituras que a lei não fecha — a assistência em casa, as horas a mais de um voo depois de uma
   assistência ou de um serviço em terra, as noites locais, a chamada durante a assistência — vão para a ANAC e para a
@@ -2551,7 +2593,7 @@ códigos da easyJet e usa-os por omissão para qualquer companhia.
 **Decidido:** "vamos fazer só para a easyJet… uma de cada vez… mete em breve, porque vou fazer mais tarde… quando tiver
 tudo pronto, as companhias todas é que lanço para o mercado."
 - A easyJet primeiro, até ficar pronta; depois a seguinte, uma a uma.
-- Na app as outras ficam "em breve": visíveis, sem acesso. Por fazer (grupo 2).
+- Na app as outras ficam "em breve": visíveis, sem acesso. Feito a 2026-12-23 (`ROSTER_READY`).
 - O lançamento só com todas prontas. Enquanto isso, o "em breve" serve os testes (a versão de teste com 2 ou 3
   tripulantes): quem não é da easyJet percebe que ainda não é para ele.
 - Nada do que está feito para a TAP se apaga.
@@ -4862,7 +4904,7 @@ oficiais. tem que ser tudo oficial, nada inventado"**.
 1. **"não tenho ainda da TAP. podemos é bloquear enquanto a opção de escolher a TAP até termos isso."**
    FEITO: `ROSTER_PENDING = ['tap']` e `isRosterPending` em `data/rosterCodes.js`. Na configuração, a TAP aparece
    esbatida, com "brevemente" e "A app ainda não lê a escala desta companhia.", e não se escolhe. O `OptCard`
-   ganhou o estilo inativo. Golden +3.
+   ganhou o estilo inativo. Golden +3. (Desde 2026-12-23 a lista é a das que se PODEM escolher, `ROSTER_READY`.)
 2. **"temos que seguir sempre os acordos. o que está na lei."** "Excede" só quando o caso viola o texto em
    qualquer leitura; o resto fica "incerto".
    - **C10 saiu:** o prazo de 120 h entre folgas era nosso; fica o n.º 4 da Cl. 20.ª (C11) e as 13 folgas por
@@ -4921,7 +4963,7 @@ oficiais. tem que ser tudo oficial, nada inventado"**.
 - Golden 224 → 230.
 
 **Para testar no iPhone:** é preciso uma conta de teste na TAP. Como a TAP está bloqueada na configuração, usar
-uma conta de teste que já esteja na TAP, ou tirar `'tap'` de `ROSTER_PENDING` só no PC, para o teste.
+uma conta de teste que já esteja na TAP ou, na Expo Go, escolhê-la com a etiqueta TESTE (`ROSTER_TRIAL`).
 Guião §0h.
 
 **Verificado no PC:** 26 suites verdes · guardião · pacote iOS. O motor ainda não está ligado a nenhum ecrã.

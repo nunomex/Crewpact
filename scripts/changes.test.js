@@ -89,7 +89,7 @@ eq('… com dois "não"', (({ cta, unlog }) => [cta.act, unlog])(QL(rec(rdp, N))
 eq('… e se afinal não se aplica, o botão tira-o do mês', (({ cta, verdict, unlog }) => [cta, verdict, unlog])(QL(rec(rdp, { a: 'y' }))), [{ act: 'unlog', label: 'Tirar do mês' }, 'Chamado de assistência, a Cl. 67.ª não paga. Tira-o do mês ou muda a resposta.', null]);
 const pil = cs([oldL], { isPilot: true })[0], pil23 = cs([L('2026-05-10', '2026-05-09T10:00', 'LIS-ORY-LIS', '09:00', '13:00', '09:00', '16:00')], { isPilot: true })[0];
 eq('os pilotos: o artigo do acordo em vigor nesse dia', [Q(pil, rec(pil, N)).verdict, Q(pil23, rec(pil23, { a: 'y' })).verdict], ['Dois "não": podes reclamar (Art. 65.º). Vão na prova como declaração tua.', 'Chamado de assistência, o Art. 63.º não paga. Se te enganaste, muda a resposta.']);
-eq('em inglês', (({ title, sub, cta, verdict }) => [title, sub, cta.label, verdict])(Q(rdp, rec(rdp, N), 'en')), ['RDP on Friday, 18 Dec', 'LIS-LGW-LIS · up to €21.00', 'Make the proof', 'Two “no”s: you can claim (Cl. 67). They go in the proof as your statement.']);
+eq('em inglês', (({ title, sub, cta, verdict }) => [title, sub, cta.label, verdict])(Q(rdp, rec(rdp, N), 'en')), ['RDP on Fri, 18 Dec', 'LIS-LGW-LIS · up to €21.00', 'Make the proof', 'Two “no”s: you can claim (Cl. 67). They go in the proof as your statement.']);
 
 // ── Parte 3 — o antes e o depois ──
 const C = (c, lang = 'pt') => B.changeOf(c, lang);
@@ -108,12 +108,13 @@ const inMonth = [{ id: 'e1', type: 'snc', date: '2026-11-23' }];
 const b1 = board([sncL, rdpL, oldL], { events: inMonth });
 eq('o mais recente aberto, os outros numa linha, e o que já está no mês', keys(b1), { done: [], open: 'rdp|2026-12-18', rest: ['snc|2026-12-09'], older: [], logged: ['snc|2026-11-23'], out: [] });
 eq('o topo: o que falta reclamar, sem o que já está no mês', b1.top, { what: 'Por reclamar, até', giant: { l1: '41', unit: ',00 €' }, facts: [{ v: '21,00 €', l: 'RDP, 18 dez' }, { v: '20,00 €', l: 'SNC, 9 dez' }] });
-eq('o caso aberto', (({ title, sub, val, bar, change }) => ({ title, sub, val, bar, by: change.by }))(b1.open), { title: 'RDP de sexta, 18 dez', sub: 'LIS-LGW-LIS', val: 'até 21,00 €', bar: 'Confirmar', by: '2 h 15 mais tarde' });
+eq('o caso aberto: a rota e o que falta (o botão é o do menu)', (({ title, sub, val, change }) => ({ title, sub, val, by: change.by }))(b1.open), { title: 'RDP de sexta, 18 dez', sub: 'LIS-LGW-LIS · falta confirmares', val: 'até 21,00 €', by: '2 h 15 mais tarde' });
+eq('sem rota guardada, só o que falta', board([{ ...rdpL, route: null }]).open.sub, 'falta confirmares');
 eq('a linha dos outros', (({ title, sub, val }) => [title, sub, val])(b1.rest[0]), ['SNC de quarta, 9 dez', '4 h mais tarde', 'até 20,00 €']);
 eq('já no mês', (({ title, sub, id }) => [title, sub, id])(b1.logged[0]), ['SNC de segunda, 23 nov', '20,00 € em novembro', 'e1']);
 eq('o menu: quantos faltam', b1.sub, '2 por confirmar');
 const b2 = board([sncL, rdpL], { claims: rec(rdp, N) });
-eq('confirmado mas sem prova: o botão diz o passo', [b2.open.bar, b2.sub], ['Fazer a prova', '1 por confirmar']);
+eq('confirmado mas sem prova: diz o passo', [b2.open.sub, b2.sub], ['LIS-LGW-LIS · prova por fazer', '1 por confirmar']);
 const b3 = board([sncL, rdpL], { claims: rec(rdp, { ...N, doneAt: '2026-12-23T09:00' }) });
 eq('com a prova feita, o seguinte abre', keys(b3), { done: ['rdp|2026-12-18'], open: 'snc|2026-12-09', rest: [], older: [], logged: [], out: [] });
 eq('o passo a seguir à prova', (({ title, sub, val, text, log }) => ({ title, sub, val, text, log }))(b3.done[0]), { title: 'RDP de sexta, 18 dez', sub: 'prova feita hoje', val: '21,00 €', text: 'Preenche o RDF no portal de tripulações, em Links, e junta o PDF. A base é que aprova.', log: 'Pôr 21,00 € no mês' });
@@ -148,7 +149,7 @@ const bp = board([], { isPilot: true });
 eq('o que conta: os pilotos só têm SNC, pelo artigo deles', [bp.rules.map((r) => r.t), /Art\.\s65\.º/.test(bp.rules[0].s), /20,00 €/.test(b0.rules[0].s)], [['SNC'], true, true]);
 yes('o RDP diz os 119 min e os setores', /119 min/.test(b0.rules[1].s) && /setores/.test(b0.rules[1].s) && /Cl\.\s67\.ª/.test(b0.rules[1].s));
 const en = board([sncL, rdpL, oldL], { events: inMonth, lang: 'en' });
-eq('em inglês', [en.top.what, en.top.giant, en.top.facts[0], en.open.title, en.open.val, en.open.bar, en.logged[0].sub, en.sub], ['To claim, up to', { l1: '€41', unit: '.00' }, { v: '€21.00', l: 'RDP, 18 Dec' }, 'RDP on Friday, 18 Dec', 'up to €21.00', 'Confirm', '€20.00 in November', '2 to confirm']);
+eq('em inglês', [en.top.what, en.top.giant, en.top.facts[0], en.open.title, en.open.val, en.open.sub, en.logged[0].sub, en.sub], ['To claim, up to', { l1: '€41', unit: '.00' }, { v: '€21.00', l: 'RDP, 18 Dec' }, 'RDP on Fri, 18 Dec', 'up to €21.00', 'LIS-LGW-LIS · to be confirmed', '€20.00 in November', '2 to confirm']);
 
 // ── Parte 5 — onde se entrega ──
 eq('RDP: o RDF (Cl. 67.ª, n.º 7)', /RDF/.test(B.deliver(rdp, 'pt', 'easyJet')), true);

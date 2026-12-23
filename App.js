@@ -69,7 +69,6 @@ try {
 } catch { /* ambiente sem ErrorUtils */ }
 
 import LoginScreen        from './screens/LoginScreen';
-import OnboardingScreen   from './screens/OnboardingScreen';
 import FirstRunScreen     from './screens/FirstRunScreen';
 import { sameAccount }    from './data/firstRun';
 import { readClaims }     from './data/changesBoard';
@@ -84,6 +83,7 @@ import SettingsScreen     from './screens/SettingsScreen';
 import PerfilPaginaScreen from './screens/PerfilPaginaScreen';
 import TrabalhoScreen from './screens/TrabalhoScreen';
 import FamiliaScreen      from './screens/FamiliaScreen';
+import CompanhiaScreen    from './screens/CompanhiaScreen';
 import ValidadesScreen    from './screens/ValidadesScreen';
 import HoteisScreen       from './screens/HoteisScreen';
 import RelatoriosScreen   from './screens/RelatoriosScreen';
@@ -168,6 +168,7 @@ function PerfilStack() {
       <Stack.Screen name="PerfilMain" component={SettingsScreen} />
       <Stack.Screen name="PerfilPagina" component={PerfilPaginaScreen} />
       <Stack.Screen name="PerfilTrabalho" component={TrabalhoScreen} />
+      <Stack.Screen name="Companhia" component={CompanhiaScreen} />
       <Stack.Screen name="Familia" component={FamiliaScreen} />
       <Stack.Screen name="Validades"  component={ValidadesScreen} />
       <Stack.Screen name="Hoteis"     component={HoteisScreen} />
@@ -285,7 +286,6 @@ export default function App() {
   const [lockOffered, setLockOffered]   = useState(null);   // já ofereci o Face ID a este user? (por-uid)
   // A PRIMEIRA VEZ (2026-12-23): fica no seu ecrã até acabar, mesmo com o perfil já gravado; e o Face ID só se pergunta na abertura
   // seguinte (design/primeira-vez.html). Vive em memória: fechar a app acaba com ela.
-  const firstRun = useRef(false);
   const firstRunToday = useRef(false);
   const [obscured, setObscured]         = useState(false);  // app em 2.º plano → tapa o conteúdo (app switcher)
   const lockHydrated = useRef(false);
@@ -540,7 +540,7 @@ export default function App() {
     setUser(null);
     setOnboarded(false);
     setProfile({ company: null });
-    firstRun.current = false; firstRunToday.current = false;
+    firstRunToday.current = false;
     setLocked(false); // sai do estado trancado — o próximo login começa destrancado
     clearWakeUp();    // o lembrete para acordar (Início, véspera) é da pessoa que sai — vai com ela
     // Termina a sessão no servidor em segundo plano (não bloqueia a navegação).
@@ -1205,12 +1205,11 @@ export default function App() {
         <ActivityIndicator color={PELE.ink} />
       </View>
     );
-    // Sem companhia no perfil = a primeira vez (a escala responde primeiro). Com ela = "Mudar de companhia", aberta do Perfil.
+    // Sem companhia no perfil = a primeira vez (a escala responde primeiro). Mudar de companhia é uma página do Perfil ("Companhia").
     if (!onboarded) {
-      if (!profile?.company) { firstRun.current = true; firstRunToday.current = true; }
-      return firstRun.current ? <FirstRunScreen /> : <OnboardingScreen />;
+      firstRunToday.current = true;
+      return <FirstRunScreen />;
     }
-    firstRun.current = false;
     // Oferta de Face ID/PIN — uma vez, após o 1.º login, se o device tem biometria e ainda não decidiu.
     // Quem acabou de entrar pela primeira vez vê primeiro a app: a pergunta fica para a próxima abertura.
     if (!lockEnabled && lockOffered === false && bioAvailable === true && !firstRunToday.current) {

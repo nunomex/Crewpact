@@ -1,9 +1,10 @@
 // CrewPact · O MENU EM PEÇAS SOLTAS (a B de design/menu-dobra-4.html, escolhida pelo Nuno a 2026-12-23) — PURO (golden: test:menu).
 // Não há barra: há peças por cima da página. Nas abas, a cápsula das quatro e o círculo preto do Simular. Dentro de uma página, a
 // cápsula das abas encolhe até ser um círculo (volta à aba), abre-se a da página (ícone, nome e uma linha) e o círculo preto passa a
-// ser a AÇÃO DESSE SÍTIO, com o nome escrito. Duas regras:
-//   • o círculo nunca faz nada definitivo ao primeiro toque: abre uma folha (ou põe o cursor na procura);
-//   • onde não há ação, é o Simular — o mesmo das abas.
+// ser a AÇÃO DESSE SÍTIO, com o nome escrito. Uma coisa por página (a ideia 1 de design/botao-menu-3.html, 2026-12-23):
+//   • o círculo faz logo o principal, e a página não o repete; o resto fica nas linhas dela;
+//   • nunca faz nada definitivo ao primeiro toque: abre uma folha (ou põe o cursor na procura);
+//   • sem nada para fazer lá, o botão sai e o nome da página ocupa a largura. O Simular é só das quatro abas.
 // O desenho é components/TabBar.js; a página diz a sua linha e o seu toque com hooks/useMenuPage.js.
 
 export const DOCK = { h: 62, side: 12, gap: 8, pad: 4 };
@@ -15,7 +16,8 @@ export function dock(w) {
   const act = { left: w - side - h, width: h };
   const tabs = { left: side, width: act.left - gap - side };
   const page = { left: side + h + gap, width: act.left - gap - (side + h + gap) };
-  return { tabs, act, page, tab: (tabs.width - 2 * pad) / 4 };
+  const solo = { left: page.left, width: w - side - page.left };   // sem botão: o nome vai até à margem
+  return { tabs, act, page, solo, tab: (tabs.width - 2 * pad) / 4 };
 }
 // A distância ao fundo: 22 com a linha do iPhone (34), 12 nos que têm botão.
 export const menuBottom = (inset) => Math.max((inset || 0) - 12, 12);
@@ -23,7 +25,8 @@ export const menuBottom = (inset) => Math.max((inset || 0) - 12, 12);
 // Que parte da dobra (0 = abas, 1 = página) leva cada letra a aparecer ou a sair. O que é das abas segue a FORMA (que anda depressa no
 // princípio): os nomes, a pastilha e o nome da aberta. O que é da página e do círculo segue o TEMPO. A pastilha da aba aberta fica
 // inteira enquanto as outras se veem: passa por cima delas e tapa-as, em vez de as letras se cruzarem. Nunca há uma cápsula vazia.
-export const FADE = { tabs: [0.1, 0.6], label: [0, 0.4], mark: [0.65, 1], shell: [0.02, 0.16], page: [0, 0.38], out: [0, 0.4], into: [0.4, 0.8] };
+// `gone` e `back`: o círculo, quando a página não tem botão (sai no princípio de abrir; volta quando a cápsula já encolheu até ao lugar dele).
+export const FADE = { tabs: [0.1, 0.6], label: [0, 0.4], mark: [0.65, 1], shell: [0.02, 0.16], page: [0, 0.38], out: [0, 0.4], into: [0.4, 0.8], gone: [0, 0.35], back: [0.45, 0.85] };
 
 export const TAB_ROOT = { 'Início': 'Home', Escala: 'EscalaMain', Perfil: 'PerfilMain' };
 
@@ -36,6 +39,7 @@ export const MENU_PAGES = {
   Relatorios: p('doc', 'Relatórios', 'Reports', { pt: 'PDF e CSV', en: 'PDF and CSV' }),
   Disrupcao: p('sync', 'Mudanças', 'Changes'),   // o nome inteiro, "Mudanças da escala", não cabe no menu a 375
   Estabilidade: p('sync', 'Estabilidade', 'Stability'),
+  Companhia: p('plane', 'Companhia', 'Airline'),
   Biblioteca: p('book', 'Biblioteca', 'Library', { pt: 'lei e acordos', en: 'law, agreements' }),
   PerfilTrabalho: p('rank', JOB.pt, JOB.en),
   PerfilPagina: p('rank', JOB.pt, JOB.en),
@@ -52,6 +56,7 @@ const a = (icon, pt, en, hintPt, hintEn) => ({ icon, pt, en, hint: { pt: hintPt,
 export const MENU_ACTIONS = {
   Validades: a('plus', 'Juntar', 'Add', 'Juntar um documento', 'Add a document'),
   Hoteis: a('plus', 'Juntar', 'Add', 'Juntar um hotel', 'Add a hotel'),
+  Companhia: a('plus', 'Juntar', 'Add', 'Juntar uma companhia ou uma função', 'Add an airline or a role'),
   Familia: a('share', 'Enviar', 'Send', 'Enviar a chegada', 'Send the arrival'),
   Relatorios: a('doc', 'PDF', 'PDF', 'Fazer o registo de tempos', 'Make the times record'),
   Disrupcao: a('doc', 'Prova', 'Proof', 'Abrir o caso por confirmar', 'Open the case to confirm'),
@@ -72,20 +77,22 @@ export function focusedPage(state) {
   return n && MENU_PAGES[n] ? { key: null, name: n, params: tab.params.params || null } : null;
 }
 
-// O que o menu mostra: a página (ou null: as quatro abas) e a ação do círculo (ou null: o Simular).
-// `pages`: o que cada página aberta disse de si, por chave de rota: { sub, press }.
+// O que o menu mostra: a página (null: as quatro abas, com o Simular), a ação do círculo e se a página não tem botão (`solo`).
+// `pages`: o que cada página aberta disse de si, por chave de rota: { sub, press }. Enquanto uma página com ação não se regista (um
+// instante), nem há ação nem falta de botão: o menu fica como estava.
 export function menuOf({ state, pages, lang }) {
   const f = focusedPage(state);
-  if (!f) return { page: null, action: null };
+  if (!f) return { page: null, action: null, solo: false };
   const lg = lang === 'en' ? 'en' : 'pt';
   const kind = f.name === 'PerfilPagina' ? MENU_KINDS[f.params && f.params.kind] : null;
   const def = kind || MENU_PAGES[f.name];
-  const reg = (f.key && pages && pages.get(f.key)) || {};
+  const said = f.key && pages && pages.get(f.key), reg = said || {};
   const sub = reg.sub || (def.sub && def.sub[lg]) || (kind ? JOB[lg] : null);
   const act = MENU_ACTIONS[f.name];
   return {
     page: { id: f.key || f.name, icon: def.icon, title: def[lg], sub },
     action: act && reg.press ? { icon: act.icon, label: act[lg], hint: act.hint[lg], press: reg.press } : null,
+    solo: !act || (!!said && !reg.press),
   };
 }
 

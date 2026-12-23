@@ -1,7 +1,8 @@
 // CrewPact · OS RELATÓRIOS (a opção A "o mês em cima" de design/relatorios-3.html, escolhida pelo Nuno a 2026-12-23; antes, quatro cartões
-// iguais com o seletor Mês/Ano por cima). O topo é o das abas (components/HomeCards.js · HomeTop): o que vai no papel, com o período numa
-// pílula. Na folha branca: o que está por reclamar (laranja, só quando há), os dois documentos do período e, à parte, os que não dependem
-// dele. O círculo do menu é o "PDF" do Registo. O que se diz decide-o data/reportBoard.js (puro, com teste), com a mesma lista de serviços
+// iguais com o seletor Mês/Ano por cima). O topo é o das abas (components/HomeCards.js · HomeTop): o registo de tempos do período, que se
+// escolhe numa pílula; faz-se com o círculo do menu, "PDF", e a página não o repete (a ideia 1 de design/botao-menu-3.html). Na folha
+// branca: o que está por reclamar (laranja, só quando há), a tabela do mesmo período e, à parte, os que não dependem
+// dele. O que se diz decide-o data/reportBoard.js (puro, com teste), com a mesma lista de serviços
 // do Registo e da tabela (data/ftlRecord.js · doneServices): só os que já se fizeram. Imagens do Nuno: 3441 (o período numa pílula) ·
 // 3407 e 3439 (o ano em meses) · 3417 (a folha com campos). Mobbin: Venmo e Lightyear (o extrato: tipo, período, PDF) · Canva (a folha).
 import React, { useContext, useEffect, useMemo, useState } from 'react';
@@ -81,7 +82,9 @@ export default function RelatoriosScreen({ navigation }) {
   // Enquanto `busy` (e ~600 ms depois de fechar), os cartões ficam surdos.
   const [busy, setBusy] = useState(false);
   const open = (what) => { if (busy) return; select(); setNow(new Date()); setRecFor(what); setRecOpen(true); };
-  useMenuPage({ press: b.can ? () => open('245') : null });   // o círculo do menu: "PDF"; sem serviços feitos, o Simular
+  const making = l('a fazer…', 'making it…');
+  // O círculo do menu: "PDF", o registo do período em cima; sem serviços feitos, o botão sai. Enquanto se faz, diz-se no nome da página.
+  useMenuPage({ sub: busy && recFor === '245' ? making : b.can ? null : l('sem serviços feitos', 'no duties done yet'), press: b.can ? () => open('245') : null });
 
   const makeRecord = async () => {
     const model = buildRecordModel({
@@ -143,7 +146,6 @@ export default function RelatoriosScreen({ navigation }) {
   const go = (screen, params) => { if (busy) return; select(); navigation.navigate(screen, params); };
 
   const RECORD = l('Registo de tempos', 'Times record'), CAREER = l('Processo de carreira', 'Career record');
-  const making = l('a fazer…', 'making it…');
   // Um cartão: o nome, uma linha, e o tipo do ficheiro (ou a seta, quando leva a outro ecrã).
   const card = ({ key, title, sub, tag, onPress, hint, hot }) => (
     <TouchableOpacity key={key || title} style={[s.card, { backgroundColor: hot ? C.alert : C.neutral }]} onPress={onPress} activeOpacity={0.7}
@@ -179,7 +181,6 @@ export default function RelatoriosScreen({ navigation }) {
             sub: l('estabilidade do planeamento', 'roster stability'), hot: true, onPress: () => go('Estabilidade') }) : null}
           {b.can ? (
             <>
-              {card({ title: RECORD, sub: busy && recFor === '245' ? making : l('voo, serviço e repouso, para assinares', 'flight, duty and rest, for you to sign'), tag: 'PDF', onPress: () => open('245') })}
               {card({ title: l('Escala em tabela', 'Roster as a table'), sub: busy && recFor === 'csv' ? making : l('uma linha por serviço, para o Excel', 'one row per duty, for Excel'), tag: 'CSV', onPress: onCsv })}
               {b.note ? <Text style={[TXT3.cardSub, s.note]} maxFontSizeMultiplier={MAX}>{b.note}</Text> : null}
             </>

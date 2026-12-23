@@ -16,7 +16,7 @@ const isoOf = (d) => { const x = d instanceof Date ? d : new Date(d); return `${
 const dayNum = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : null; };
 
 // "Tripulante de Cabine" → "Tripulante de cabine"; as siglas e o que está entre parêntesis ficam como estão.
-const tidy = (label) => String(label).split(' ').map((w, i) => (i && /^[A-ZÀ-Ý][a-zà-ÿ-]+$/.test(w) ? w.toLowerCase() : w)).join(' ');
+export const tidyLabel = (label) => String(label).split(' ').map((w, i) => (i && /^[A-ZÀ-Ý][a-zà-ÿ-]+$/.test(w) ? w.toLowerCase() : w)).join(' ');
 
 // ── o topo ── `width` = o espaço da frase (uma linha, TXT3.what): se não couber inteira, sai o "desde".
 const WHAT_SIZE = 15;
@@ -30,7 +30,7 @@ const fitName = (name, max) => {
 export function profileTop({ lang = 'pt', crewType, name, category, categoryLabel, base, baseCity, companyName, startISO, contract, width = null, nameWidth = null } = {}) {
   const l = L(lang);
   const year = /^\d{4}/.test(String(startISO || '')) ? String(startISO).slice(0, 4) : null;
-  const role = categoryLabel ? (lang === 'en' ? categoryLabel : tidy(categoryLabel)) : crewType === 'cabin' ? l('Tripulante de cabine', 'Cabin crew') : l('Piloto', 'Pilot');
+  const role = categoryLabel ? (lang === 'en' ? categoryLabel : tidyLabel(categoryLabel)) : crewType === 'cabin' ? l('Tripulante de cabine', 'Cabin crew') : l('Piloto', 'Pilot');
   const who = [role, companyName ? l(`na ${companyName}`, `at ${companyName}`) : null].filter(Boolean).join(' ');
   const since = companyName && year ? l(`desde ${year}`, `since ${year}`) : null;
   return {
@@ -135,5 +135,5 @@ export function soonAirlinesText(airlines, currentId, lang = 'pt') {
   const names = (Array.isArray(airlines) ? airlines : []).filter((a) => a && a.id !== currentId && isRosterPending(a)).map((a) => a.name).filter(Boolean);
   if (!names.length) return null;
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} ${lang === 'en' ? 'and' : 'e'} ${names[names.length - 1]}`;
-  return lang === 'en' ? `${list} coming soon` : `${list} em breve`;
+  return lang === 'en' ? `Coming soon: ${list}` : `Em breve: ${list}`;   // o "em breve" à frente: no fim de seis nomes caía sozinho na 2.ª linha
 }

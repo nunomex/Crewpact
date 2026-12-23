@@ -238,7 +238,7 @@ balões (o título do estado, o número, a cor dos cartões) está proposta.
 - **A Escala** (só o mês, com o dia num círculo; tocar num dia mostra os serviços por baixo; a folha do serviço com o Detalhe inteiro),
   **os Números** e **o Perfil** são referência estável — a mesma linguagem dos cartões, sem estados.
 - **O menu:** a cápsula com Início · Escala · Números · Perfil e o círculo **"Simular"** (abre a Simulação) — a B de `design/menu-dobra-4.html` (2026-12-23,
-  por ver no iPhone). Dentro de uma página dobra-se, e o círculo passa a ser a ação dali. O único sinal vivo é o ponto âmbar da Escala (alterações por rever).
+  por ver no iPhone). Dentro de uma página dobra-se, e o círculo passa a ser a ação dali (sem nada para fazer, sai). O único sinal vivo é o ponto âmbar da Escala (alterações por rever).
 - **Superfícies irmãs:** a página da família (voo.crewpact.app) e, no dev build, a Live Activity.
 
 ---

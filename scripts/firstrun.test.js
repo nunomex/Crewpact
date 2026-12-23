@@ -66,11 +66,6 @@ eq('a 1.ª vez: um só período em cada linha do tempo', profilePayload(FULL, pr
 { const d = { ...FULL, serviceStart: '2019-03-18' }; const p = profilePayload(d, profileShape(d, cat)); eq('com o dia: a data inteira e a marca', [p.serviceStart, p.serviceStartExact], ['2019-03-18', true]); }
 { const d = { ...D0, company: 'a2', crewType: 'pilot', base: 'OPO', crewCategory: 'CPT' }; const p = profilePayload(d, profileShape(d, cat));
   eq('sem acordo: a categoria não se grava e o período começa em 2000-01', [p.crewCategory, p.crewHistory, p.companyHistory[0].from, p.serviceStart], [null, [], '2000-01', null]); }
-{ const before = { company: 'a2', crewType: 'cabin', employment: 'agency', crewHistory: [], companyHistory: [{ company: 'a2', crewType: 'cabin', from: '2015-01' }], baseHistory: [{ base: 'OPO', from: '2015-01' }] };
-  const fix = profilePayload({ ...FULL, changeKind: 'fix' }, profileShape(FULL, cat), before);
-  eq('mudar de companhia · "estou a corrigir": substitui tudo e guarda o vínculo', fix.companyHistory, [{ company: 'a1', crewType: 'cabin', employment: 'agency', from: '2019-03' }]);
-  const mv = profilePayload({ ...FULL, changeKind: 'moved' }, profileShape(FULL, cat), before);
-  eq('mudar de companhia · "mudei": o período antigo fica', [mv.companyHistory.map((x) => [x.company, x.from]), mv.baseHistory.map((x) => [x.base, x.from])], [[['a2', '2015-01'], ['a1', '2019-03']], [['OPO', '2015-01'], ['LIS', '2019-03']]]); }
 
 // ═══ 4 · O que entra e o que se diz ═══
 const cand = (o) => ({ kind: 'flight', status: 'ok', action: 'save', duty: { duty_date: TODAY, report_time: '05:15', block_off: '06:15', block_on: '09:00', route: 'LIS-FNC', sectors: 1 }, ...o });

@@ -82,12 +82,12 @@ export default function usePerfilActions() {
       : { base: val, from: companyStartYm(companyHistory), correct: true });
     set({ baseHistory: hist, base: resolveBase(hist, currentYmNow()) || val });
   };
-  // Antiguidade — 'AAAA-MM-DD' (ou null para remover). Depois de uma mudança de companhia, é também a
-  // data de entrada na atual: a fronteira das três linhas do tempo acompanha (moveEmploymentStart).
+  // Antiguidade — 'AAAA-MM-DD' (ou null para remover). É também a data de entrada na companhia: a linha do tempo acompanha
+  // (moveEmploymentStart). Até 2026-12-23 só com duas companhias: com uma, os meses recuperados ficavam sem salário.
   // `exact`: o tripulante deu o DIA (serviceStartExact) — o mês da entrada e os subsídios desse ano contam pelos dias.
   const saveServiceStart = (val, exact = false) => {
     const ex = { serviceStartExact: !!(val && exact) };
-    if (val && (companyHistory || []).length > 1) {
+    if (val && (companyHistory || []).length) {
       const lines = moveEmploymentStart({ crewHistory, companyHistory, baseHistory }, String(val).slice(0, 7));
       // A categoria espelhada só muda se a atual tiver categoria (companhia sem AE: fica como estava).
       const lastCrew = lines.crewHistory[lines.crewHistory.length - 1];

@@ -92,7 +92,7 @@ percentagem (`../limites/`) · o zoom do cartão para o detalhe ficou para o dev
 | `IMG_3451.JPG` | O mesmo, em degraus de cinzento | (ver 3450) | Degraus que escurecem sem significado |
 | `IMG_3452.JPG` | Miniatura (236 × 184) do mesmo | (ver 3450) | — |
 | `IMG_3453.JPG` | Harbor: "18 / 42" em duas linhas, fio de progresso | Confirma o número em duas linhas e o par dia/noite; fio por baixo → o repouso a decorrer na pernoita | Letra mono; botões quadrados |
-| `IMG_3454.JPG` | Entrada por passos: tracinhos, cartões de opção, roda | Tracinhos na folha da Porta; opção escolhida a tinta (`OptCard`); roda (já existe); "EM BREVE" | "Previous step" em texto (voltar é ‹ em cima à esquerda) |
+| `IMG_3454.JPG` | Entrada por passos: tracinhos, cartões de opção, roda | Tracinhos na folha da Porta; opção escolhida a tinta (hoje `SettingParts` e `ProfileAnswers`); roda (já existe); "EM BREVE" | "Previous step" em texto (voltar é ‹ em cima à esquerda) |
 | `IMG_3455.JPG` | Registo: entrar, criar conta, código, sucesso | — (o funil, a conta criada e o bloqueio já existem) | Campos de linha; teclado próprio |
 | `IMG_3456.JPG` | Pagamentos: mês num cartão escuro, "Upcoming payments" | Lista "o que vem a seguir" por baixo da grelha → Escala | Ponto por baixo do dia (a etiqueta diz mais); cartão escuro com brilho |
 | `IMG_3457.JPG` | "Your Tasks (24)": círculos em diagonal | Só o tracejado nos dias sem dados | Escuro; letra fina; diagonal; amarelo para hoje |

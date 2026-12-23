@@ -1,8 +1,9 @@
 // CrewPact · A FAMÍLIA (a opção A de design/familia-3.html, escolhida pelo Nuno a 2026-12-23: um envio, sem lista de pessoas; antes, uma
 // lista de nomes e quatro toques até enviar). O topo é o das abas (components/HomeCards.js · HomeTop): onde aterras e a que horas. Na folha
-// branca, o último voo do serviço num cartão azul com "Enviar a chegada", os outros voos de hoje, e os links que ainda funcionam. Num dia
-// sem voo, o próximo num tracejado. Para quem vai escolhe-se no iPhone; a app não guarda nomes. Imagens do Nuno: 3418 (o voo num cartão)
-// · 3417 (o botão redondo dentro do cartão). O que vai para onde decide-o data/arrivalBoard.js (puro, golden test:arrival).
+// branca, o último voo do serviço num cartão azul (envia-se com o círculo do menu, "Enviar"; o cartão não repete o botão — a ideia 1 de
+// design/botao-menu-3.html), os outros voos de hoje, cada um com o seu, e os links que ainda funcionam. Num dia sem voo, o próximo num
+// tracejado, e sem botão. Para quem vai escolhe-se no iPhone; a app não guarda nomes. Imagens do Nuno: 3418 (o voo num cartão) · 3417 (o
+// botão redondo dentro do cartão). O que vai para onde decide-o data/arrivalBoard.js (puro, golden test:arrival).
 import React, { useContext } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -29,7 +30,7 @@ export default function FamiliaScreen({ navigation }) {
   const tabSpace = useTabBarSpace();
   const { board: b, send, resend, sheet } = useArrival();
   const sendLbl = l('Enviar a chegada', 'Send the arrival');
-  // O círculo do menu é "Enviar", para o voo do primeiro cartão; sem nada para enviar hoje, fica o Simular.
+  // O círculo do menu é "Enviar", para o voo do primeiro cartão; sem nada para enviar hoje, o botão sai.
   useMenuPage({ sub: subs.links(b.links.length, lang), press: b.main ? () => send(b.main) : null });
 
   const hour = (hh) => (
@@ -66,10 +67,9 @@ export default function FamiliaScreen({ navigation }) {
       <View style={[s.sheet, { backgroundColor: C.sheet }]}>
         <ScrollView style={s.flex} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
           {b.main ? (
-            // um só voo envia-se pelo círculo do menu; com mais voos, cada um tem o seu botão
-            <View style={[s.card, s.row, { backgroundColor: C.flightFill }]}>
+            // este envia-se com o círculo do menu; os outros têm cada um o seu botão
+            <View style={[s.card, s.row, s.flight, { backgroundColor: C.flightFill }]}>
               <View style={[s.row, s.flex]} accessible accessibilityLabel={said(b.main)}>{hour(b.main.hh)}{names(b.main)}</View>
-              {b.others.length ? round(`${sendLbl}, ${b.main.city}`, C.onFillGo, C.onFill, () => send(b.main)) : null}
             </View>
           ) : null}
           {b.others.map((f) => (
@@ -118,6 +118,7 @@ const s = StyleSheet.create({
   sheetIn: { paddingHorizontal: SPACE.md, paddingTop: SPACE.md, gap: SPACE.sm },
   card: { borderRadius: RADIUS.xl, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.md, gap: SPACE.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
+  flight: { minHeight: 68 },   // com e sem botão, a mesma altura
   hour: { width: 60, alignItems: 'flex-start' },
   date: { width: 36, alignItems: 'center' },
   round: { width: 44, height: 44, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center' },
