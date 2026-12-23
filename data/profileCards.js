@@ -113,20 +113,6 @@ export function agreementFacts({ lang = 'pt', postFlightMin = 0, postFlightAssum
   };
 }
 
-// ── a família em círculos ──
-// As iniciais de um nome: "Mãe" → M, "João Carlos Silva" → JS (a 1.ª e a última palavra). A regra que a página da Família já
-// usava — agora uma só, aqui (screens/FamiliaScreen.js importa-a).
-export const familyInitials = (name) => {
-  const parts = (name || '').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '?';
-  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
-};
-// Até 3 círculos e "+N" (cabem, com o "+", numa fila a 375). links: null a carregar · false sem rede · [] ninguém.
-export function familyCircles(links, max = 3) {
-  const list = Array.isArray(links) ? links : [];
-  return { people: list.slice(0, max).map((lk) => ({ id: lk.id, label: lk.label, initials: familyInitials(lk.label) })), more: Math.max(0, list.length - max) };
-}
-
 // ── as companhias "em breve" ──
 export function soonAirlinesText(airlines, currentId, lang = 'pt') {
   const names = (Array.isArray(airlines) ? airlines : []).filter((a) => a && a.id !== currentId && isRosterPending(a)).map((a) => a.name).filter(Boolean);

@@ -110,7 +110,7 @@
    já no Expo Go (dados pobres, sem telefone, e deitava-se fora quando isto chegasse).
 
 10. **A família com a app — de iPhone para iPhone** (Nuno, 2026-11-14, no Perfil: "há maneira de partilhar com o iPhone,
-   de iPhone para iPhone?"). **Hoje:** cada pessoa tem o seu link (`family_links`: só o nome e o link), que abre no
+   de iPhone para iPhone?"). **Hoje (2026-12-23):** cada voo tem o seu link de 24 horas, sem nomes de ninguém (a lista de pessoas de julho saiu), que abre no
    navegador e vai por AirDrop ou Mensagens pela folha de partilha — e a app não sabe quem o abre (por isso o anel "a seguir"
    saiu dos círculos da família no Perfil novo). **Com o dev build:** a pessoa instala a CrewPact num "modo família" e recebe
    um aviso quando o tripulante aterra (push APNs) e a chegada no ecrã bloqueado (Live Activity atualizada por push) — como

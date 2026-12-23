@@ -22,11 +22,12 @@ export const nowParts = (d = new Date()) => {
   const p = (n) => String(n).padStart(2, '0');
   return { iso: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, hhmm: `${p(d.getHours())}:${p(d.getMinutes())}` };
 };
-const dayNo = (iso) => Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000);
-const dayOf = (iso) => String(+iso.slice(8, 10));
-const monOf = (iso, lang) => MON[lang === 'en' ? 'en' : 'pt'][+iso.slice(5, 7) - 1];
-const dm = (iso, lang) => `${dayOf(iso)} ${monOf(iso, lang)}`;
-const wd = (iso, lang) => WDS[lang === 'en' ? 'en' : 'pt'][(dayNo(iso) + 4) % 7];   // 1970-01-01 foi quinta
+// As datas curtas da app, com os meses fixos (o Intl varia de motor para motor). A Família (data/arrivalBoard.js) usa as mesmas.
+export const dayNo = (iso) => Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000);
+export const dayOf = (iso) => String(+iso.slice(8, 10));
+export const monOf = (iso, lang) => MON[lang === 'en' ? 'en' : 'pt'][+iso.slice(5, 7) - 1];
+export const dm = (iso, lang) => `${dayOf(iso)} ${monOf(iso, lang)}`;
+export const wd = (iso, lang) => WDS[lang === 'en' ? 'en' : 'pt'][(dayNo(iso) + 4) % 7];   // 1970-01-01 foi quinta
 
 // "26 dez" · "26–27 dez" · "31 dez – 1 jan"; com `today`, o ano quando não é o corrente.
 const runDates = (r, lang, today = null) => {

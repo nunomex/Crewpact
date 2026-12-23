@@ -67,7 +67,7 @@ PERFIL (SettingsScreen)
   mini-cartões no próprio ecrã: Face ID · lembretes · idioma
   ├ Página do perfil (PerfilPaginaScreen) — base · contrato · frota · largada · abrangido pelo AE (e as do Trabalho)
   ├ Trabalho (TrabalhoScreen) → Página do perfil (categoria, início, vínculo, férias, pós-voo, instrutor, PPY…)
-  ├ Família (FamiliaScreen) — janela de confirmação · partilhar o voo
+  ├ Família (FamiliaScreen) · folha: Enviar a chegada (FlightShareCard, 2026-12-23; também no cartão do Perfil e no Início)
   ├ Validades (ValidadesScreen) · folha: ValiditySheet (2026-12-23)
   ├ Hotéis (HoteisScreen) · folha: HotelSheet, a ver ou a escrever (2026-12-23; eram três ecrãs)
   ├ Relatórios (RelatoriosScreen) → Disrupção (DisrupcaoScreen) · Estabilidade (EstabilidadeScreen) — Nome e nº em cada um

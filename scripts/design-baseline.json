@@ -3,7 +3,7 @@
  "total": {
   "tipoFora": 83,
   "tipoMenor11": 44,
-  "espacoFora": 210,
+  "espacoFora": 208,
   "raioFora": 26,
   "corSolta": 29,
   "ionicons": 6,
@@ -136,7 +136,7 @@
   "components/FlightShareCard.js": {
    "tipoFora": 4,
    "tipoMenor11": 4,
-   "espacoFora": 7,
+   "espacoFora": 5,
    "raioFora": 1,
    "corSolta": 11,
    "ionicons": 0,

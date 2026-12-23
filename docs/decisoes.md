@@ -59,7 +59,31 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
      tornar o atual, editar, juntar outro, apagar e desfazer, procurar, erros, guardar o que falta, apagar o único) e medidas a 390 e 375, em
      português e inglês, e de noite a 390 em português: nada cortado, contraste ≥ 4,5. **Não testado:** o iPhone, o teclado, a letra do sistema no
      máximo, e a folha aberta a partir do Início.
-   - **Depois dos Hotéis:** Família, Relatórios, Disrupção, "Mudar de companhia", bloqueio, Face ID e reativar (3 esboços cada).
+   - **A Família: a A, um envio, sem lista de pessoas (escolha do Nuno, 2026-12-23; `design/familia-3.html`), no código, POR GRAVAR e por ver no
+     iPhone.** Em grande, onde e a que horas aterras; o último voo do serviço num cartão azul com "Enviar a chegada", os outros voos de hoje, e os
+     links que ainda funcionam. Dois toques em vez de quatro; para quem vai escolhe-se no iPhone. O que vai para onde: `data/arrivalBoard.js` (golden
+     `test:arrival`, 69, a 46.ª suite); o ecrã: `screens/FamiliaScreen.js`; a folha, igual no Início, na Família e no Perfil: `components/FlightShareCard.js`.
+   - **Muda o modelo de julho (partilhar por pessoa), com o sim dele, e os nomes saem do servidor:** a app apaga-os uma vez por conta, na primeira
+     abertura com rede (`data/arrivalShares.js` · `clearFamilyNames`; se um falhar, tenta na abertura seguinte). **Os links permanentes de julho que
+     alguém ainda tenha deixam de funcionar.** Por fazer depois, no servidor: tirar a tabela `family_links` e as ações de família da `share-day`.
+   - **O mesmo voo leva o mesmo link**, se ainda funcionar 1 h depois de aterrar; senão cria-se outro. Um voo sai da lista 1 h depois da chegada
+     prevista (convenção da app). Com um atraso que o Início já conhece, a hora é a nova, e a imagem diz a que estava.
+   - **Os cinco erros, corrigidos:** "Lisbon" e "Ferno" na imagem e no link; cancelar no iPhone contava como enviado; "os nomes ficam só contigo"
+     não era verdade; remover uma pessoa dizia que o link parava logo; "Enviar à João". **E mais três:** enviar na véspera dizia "O meu voo de hoje";
+     um voo que passa a meia-noite dizia "Aterrou" ainda no ar; e uma falha a preparar a imagem fechava a folha sem dizer nada.
+   - **Verificado:** 46 suites, guardião e exportação iOS verdes. Numa página de ensaio com o ecrã verdadeiro: enviar, cancelar, reenviar, sem rede,
+     um registo antigo com nome, e a limpeza dos nomes (sem rede, com uma falha, e outra vez); medidas a 390 e 375, em português e inglês, e de noite a
+     390 em português: nada cortado, contraste ≥ 4,5. **Não testado:** o iPhone, a folha aberta a partir do Início, a letra do sistema no máximo, e o servidor
+     verdadeiro (a função `share-day` não foi lida; o apagar definitivo é o que está anotado desde julho).
+   - **A imagem que se envia e a página ao vivo: 3 pares POR ESCOLHER (`design/chegada-3.html`, 2026-12-23).** O Nuno: "talvez mudar e adaptar como a
+     nossa app" e "também o site, para ver ao vivo". 1 = o cartão do voo (a recomendada) · 2 = o bilhete (a 3418) · 3 = a linha da viagem. **O que falha
+     na página de hoje:** a hora de chegada em letra pequena no fundo; antes de partir diz "Ao vivo" e "285 min"; etiquetas de 8 e 9; verde ao aterrar
+     (na app é só dinheiro); a letra vem da Google. Publicar em voo.crewpact.app só com o sim dele. Vai junto a imagem do link (`og.png`).
+   - **Para "vamos às leis":** rever o que a política de privacidade diz da família (já não há nomes no servidor).
+   - **Ideia do Nuno, só analisada (2026-12-23): o menu que se dobra** (um vídeo: ao entrar numa página, as abas encolhem para um círculo e a página abre
+     numa cápsula). Dá com o Reanimated; a recomendação é usar a dobra só nas páginas (Perfil, Validades, Disrupção) e deixar a barra N2 nas quatro
+     abas: em cápsula com um círculo ao lado cada aba ficava com cerca de 58 pt, o aperto que falhou no iPhone em novembro. À espera dele para 3 esboços animados.
+   - **Depois da Família:** Relatórios, Disrupção, "Mudar de companhia", bloqueio, Face ID e reativar (3 esboços cada).
 
 **Verificado no ponto 4:** os 32 estados do Início, a Escala, os Números, o Perfil, o Detalhe e a Simulação desenhados com os componentes
 verdadeiros numa página de ensaio, a 375 e 390, em português e inglês, comparados com a versão anterior. Texto cortado: nenhum novo (quatro

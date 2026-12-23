@@ -8,6 +8,7 @@ import NotificationsBell from '../components/NotificationsBell';
 import RosterReview from '../components/RosterReview';
 import FlightShareCard from '../components/FlightShareCard';
 import { shareCardFor } from '../data/shareLeg';
+import { lateOf } from '../data/arrivalBoard';
 import { HomeTop, HomeCards, ShiftView, pillWidth } from '../components/HomeCards';
 import useReduceMotion from '../hooks/useReduceMotion';
 import useStateShift, { useColorPass } from '../hooks/useStateShift';
@@ -30,7 +31,7 @@ import { useFocusEffect, useScrollToTop, useIsFocused } from '@react-navigation/
 import { t } from '../data/i18n';
 import { select } from '../data/haptics';
 import { AppContext, toZulu } from '../data/appContext';
-import { airportZulu, airportUtcMs, legZulu, legsZulu } from '../data/zulu';
+import { airportZulu, airportUtcMs, legZulu, legsZulu, legsChainMs } from '../data/zulu';
 import QuestionDetailSheet from '../components/QuestionDetailSheet';
 import { buildTodayItems } from '../data/hojeItems';
 import { fdpForDuty, dayNum } from '../ae/tapLimits';
@@ -757,8 +758,9 @@ export default function HomeScreen({ navigation }) {
   const openShareLeg = (lg, date, landed = false) => {
     if (!lg || !date) return;
     select();
-    // O cartão e a pílula de estado: data/shareLeg.js (a mesma conta do "Ver tudo" da Escala).
-    setSendCard(shareCardFor(lg, date, { todayISO, locale, landed }));
+    // O cartão e a pílula de estado: data/shareLeg.js (a mesma conta da Família).
+    const lateMin = landed ? 0 : lateOf({ date, onMs: legsChainMs(date, [lg])[0]?.onMs }, hold);   // a hora com o atraso, como no cartão
+    setSendCard(shareCardFor(lg, date, { todayISO, landed, lateMin }));
   };
   const shareLegs = sectorLegs.filter((lg) => lg && (lg.flightNo || lg.flight));
   const shareNext = () => {
@@ -1262,14 +1264,8 @@ export default function HomeScreen({ navigation }) {
           else if (dest && dest.root) navigation.navigate(dest.root, dest.screen ? { screen: dest.screen } : undefined);
         }} />
 
-      {/* Partilhar um voo — o MESMO cartão editorial da família (sem pessoa). */}
-      <FlightShareCard visible={!!sendCard} onClose={() => setSendCard(null)}
-        dep={sendCard ? sendCard.dep : undefined} arr={sendCard ? sendCard.arr : undefined}
-        depTime={sendCard ? sendCard.depTime : undefined} arrTime={sendCard ? sendCard.arrTime : undefined}
-        flightNo={sendCard ? sendCard.flightNo : undefined} dateLabel={sendCard ? sendCard.dateLabel : undefined}
-        sectors={sendCard ? sendCard.sectors : undefined} duration={sendCard ? sendCard.duration : undefined}
-        date={sendCard ? sendCard.date : undefined} legs={sendCard ? sendCard.legs : undefined}
-        status={sendCard ? sendCard.status : undefined} />
+      {/* Enviar a chegada — a mesma folha da Família e do Perfil. */}
+      <FlightShareCard card={sendCard} onClose={() => setSendCard(null)} />
 
       {/* Dica do ＋ (1.ª visita pós-folha) — flutua acima da tab bar, seta ao ＋. */}
       <Tip visible={plusTip} arrow="down" lang={lang} style={{ bottom: SPACE.md }}

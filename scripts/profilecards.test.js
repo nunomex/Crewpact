@@ -24,7 +24,7 @@ Module._extensions['.js'] = function (m, filename) {
   if (filename.includes('node_modules')) return origJs(m, filename);
   m._compile(babel.transformSync(fs.readFileSync(filename, 'utf8'), { filename, babelrc: false, configFile: false, plugins: [cjsPlugin] }).code, filename);
 };
-const { profileTop, nearestValidity, careerLeg, agreementFacts, familyCircles, familyInitials, soonAirlinesText } = require(path.resolve('data/profileCards.js'));
+const { profileTop, nearestValidity, careerLeg, agreementFacts, soonAirlinesText } = require(path.resolve('data/profileCards.js'));
 const { topGiant, commonGiant } = require(path.resolve('data/homeCards.js'));
 
 let ok = 0, fail = 0;
@@ -98,17 +98,6 @@ eq('acordo · pós-voo (com o ponto: é assumido), férias, vínculo', ag.items.
 eq('acordo · o chip', ag.chip, 'ABRANGIDO');
 eq('acordo · sem AE: só o pós-voo, sem chip', (() => { const a = agreementFacts({ lang: 'pt', postFlightMin: 0 }); return [a.items.map((x) => x.k), a.chip]; })(), [['posvoo'], null]);
 eq('acordo · não abrangido', agreementFacts({ lang: 'pt', showEmployment: true, employment: 'agency', covered: false }).chip, 'NÃO ABRANGIDO');
-
-// ═══ A FAMÍLIA — círculos com as iniciais; nunca "quem está a seguir" ═══
-// a regra que a página da Família já usava (uma palavra → a inicial; várias → a 1.ª e a última) — agora uma só, aqui
-eq('família · as iniciais', ['Ana Ribeiro', 'João', 'Mãe', '  ', 'maria de sousa'].map(familyInitials), ['AR', 'J', 'M', '?', 'MS']);
-const fam = familyCircles([{ id: 1, label: 'Ana Ribeiro' }, { id: 2, label: 'João' }, { id: 3, label: 'Pai' }]);
-eq('família · três pessoas: três círculos', fam.people.map((p) => [p.initials, p.label]), [['AR', 'Ana Ribeiro'], ['J', 'João'], ['P', 'Pai']]);
-eq('família · sem "a seguir" (o link não regista quem o abre)', fam.people.some((p) => 'live' in p || 'following' in p), false);
-const fam5 = familyCircles([1, 2, 3, 4, 5].map((i) => ({ id: i, label: `P ${i}` })));
-eq('família · cinco pessoas: três círculos e "+2"', [fam5.people.length, fam5.more], [3, 2]);
-eq('família · sem ninguém', familyCircles([]), { people: [], more: 0 });
-eq('família · ainda a carregar (null) ou sem rede (false)', [familyCircles(null), familyCircles(false)], [{ people: [], more: 0 }, { people: [], more: 0 }]);
 
 // ═══ AS COMPANHIAS "EM BREVE" — as que a app ainda não sabe ler (como na entrada) ═══
 const AIR = [{ id: 'e', name: 'easyJet', slug: 'easyjet' }, { id: 't', name: 'TAP Air Portugal', slug: 'tap' }, { id: 'r', name: 'Ryanair', slug: 'ryanair' }];

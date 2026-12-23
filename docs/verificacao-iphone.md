@@ -148,6 +148,11 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.1j** Na folha, "Juntar outro": o novo passa a ser o atual e o antigo fica em "Outro hotel". "Apagar" → "Desfazer" repõe-o.
 - [ ] **7.1k** "Juntar" (em cima, à direita) e escreve "Londres": aparecem os cinco aeroportos. Arrasta a folha para baixo a meio: pergunta se descartas.
 - [ ] **7.1l** No Início, toca na pernoita a 26/12 (ou na véspera): a folha abre a mostrar o hotel, e não o formulário.
+- [ ] **7.1m** Num dia com voo na escala, Perfil → cartão da Família → "Enviar a chegada": a folha abre com a imagem. "Enviar" abre a partilha do
+      iPhone. Fecha-a sem enviar: a folha continua aberta, e na página da Família não aparece nenhum link.
+- [ ] **7.1n** Envia para ti próprio: a imagem diz a cidade em português, o link abre a página ao vivo, e a Família mostra "Links a funcionar" com a hora.
+- [ ] **7.1o** Envia o mesmo voo outra vez: a folha diz "o mesmo link", e continua a haver uma só linha.
+- [ ] **7.1p** Num dia sem voo: "Hoje não tens voo" e o próximo voo num cartão tracejado. Em modo de avião, "Enviar" diz que não há ligação.
 - [ ] **7.2** "A tua conta": cada janela abre depois de a folha fechar, sem prender o ecrã.
 - [ ] **7.3** "Mudar" → Contrato, Base e "Na easyJet desde": as páginas novas abrem, e a roda do mês funciona.
 - [ ] **7.4** **Com a app aberta**, passa o iPhone a escuro (Definições → Ecrã e brilho). A troca é imediata.

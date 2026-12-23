@@ -21,7 +21,7 @@ import { WideButton } from '../components/PillButton';
 import RecordIdentitySheet from '../components/RecordIdentitySheet';
 import { ValidityCard, CareerCard, CrewPass, AgreementCard, FamilyCard, QuickSettings, QuickTiles, AccountRow } from '../components/ProfileCards';
 import { topGiant } from '../data/homeCards';
-import { profileTop, nearestValidity, careerLeg, agreementFacts, familyCircles, soonAirlinesText } from '../data/profileCards';
+import { profileTop, nearestValidity, careerLeg, agreementFacts, soonAirlinesText } from '../data/profileCards';
 import useEnter from '../hooks/useEnter';
 import { t } from '../data/i18n';
 import { select, success } from '../data/haptics';
@@ -35,7 +35,9 @@ import appJson from '../app.json';
 import { changePassword, validatePassword, updateProfile, deleteAccount, proveOwnership, requestEmailChange, verifyEmailChange } from '../data/auth';
 import { AppContext } from '../data/appContext';
 import { dataExportJson } from '../data/dataExport';
-import useFamilyLinks from '../hooks/useFamilyLinks';
+import useArrival from '../hooks/useArrival';
+import FlightShareCard from '../components/FlightShareCard';
+import { arrivalCard } from '../data/arrivalBoard';
 
 // A linha da folha "A tua conta" (a REGRA DAS FOLHAS, design-system §11): rótulo pequeno, valor grande, fio; toca → a ação.
 function AccField({ label, value, sub, onPress, danger, last }) {
@@ -64,10 +66,8 @@ export default function SettingsScreen({ navigation }) {
   const seg = useEnter(); // entrada escalonada das secções
   const [logoutOpen, setLogoutOpen] = useState(false);
   // (aeModal morreu no v2 2026-07-11 — as definições vivem inline no grupo "Serviço & Acordo")
-  // Família — vive na sua página (screens/FamiliaScreen, 2026-11-03); aqui só o número de pessoas.
-  const { links: famLinks, reload: reloadFamily } = useFamilyLinks();
-  const famCount = Array.isArray(famLinks) ? famLinks.length : 0;
-  useEffect(() => navigation.addListener('focus', reloadFamily), [navigation, reloadFamily]);
+  // Família — vive na sua página (screens/FamiliaScreen); aqui o voo de hoje e o envio (2026-12-23: sem lista de pessoas).
+  const arrival = useArrival();
 
   // (A estimativa AE do mês saiu do Perfil com o card "Companhia · AE" — 2026-07-11:
   //  o € do mês vive nos Números/fecho/sino; o Perfil não recalcula o motor a cada render.)
@@ -215,7 +215,6 @@ export default function SettingsScreen({ navigation }) {
   const leg = careerLeg({ crewHistory, companyHistory, serviceStart, today: new Date(), lang });
   const ag = agreementFacts({ lang, postFlightMin, postFlightAssumed: postFlightSource === 'assumed', vacationDaysYear, showVacation: !!A.hasVacExtra,
     employment, showEmployment: !!A.companyHasAe, covered: (employment || 'employee') === 'employee' ? aeCovered !== false : false });
-  const fam = familyCircles(famLinks);
   const soon = soonAirlinesText(airlines, company?.id, lang);
   const fmtDay = (iso) => new Date(`${String(iso).slice(0, 10)}T12:00:00`).toLocaleDateString(lang === 'en' ? 'en-GB' : 'pt-PT', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
   const contractLbl = ae && ae.contractLabel ? cleanLabel(ae.contractLabel(crewContract || '12/12', lang), crewContract || '12/12') : null;
@@ -278,7 +277,7 @@ export default function SettingsScreen({ navigation }) {
           </Animated.View>
           <Animated.View style={seg(3)}><AgreementCard ag={ag} l={l} onItem={(k) => page(k)} onChip={() => page('abrangido')} /></Animated.View>
           <Animated.View style={seg(4)}>
-            <FamilyCard fam={fam} total={famCount} l={l} onAdd={() => { select(); navigation.navigate('Familia'); }} onOpen={() => { select(); navigation.navigate('Familia'); }} />
+            <FamilyCard card={arrivalCard(arrival.board, lang)} l={l} onOpen={() => { select(); navigation.navigate('Familia'); }} onSend={() => arrival.send(arrival.board.main)} />
           </Animated.View>
           <Animated.View style={seg(5)}>
             <QuickSettings l={l} lang={lang} lockOn={lockEnabled} onLock={(v) => A.toggleLock(v)} remindersOn={remindersOn} onReminders={() => { select(); toggleReminders(); }}
@@ -423,6 +422,9 @@ export default function SettingsScreen({ navigation }) {
           <PrimaryButton onPress={handleChangePw} label={t('common.save', lang)} style={{ marginTop: 4 }} />
         </View>
       </CenterDialog>
+
+      {/* Enviar a chegada — a mesma folha do Início e da Família. */}
+      <FlightShareCard {...arrival.sheet} />
 
       {/* Mudar de companhia (2026-11-03): abre a configuração em modo mudança; a 1.ª pergunta ("O que
           aconteceu?") e o "Cancelar" do canto substituem a janela de confirmação (Nuno, linha do tempo). */}

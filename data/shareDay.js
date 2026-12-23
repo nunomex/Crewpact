@@ -35,9 +35,8 @@ export async function createDayShare({ date, legs }) {
   }
 }
 
-// ── FAMÍLIA — links PERMANENTES ("Flighty Friends" camada 1): um por pessoa,
-// mostra sempre a chegada de HOJE (a Edge resolve o dia na tabela duties).
-// Todos degradam para null/false em offline — a UI diz "precisa de internet".
+// ── Os links permanentes por pessoa (julho a dezembro de 2026) já não se criam: listar e apagar servem só para tirar do servidor os nomes
+// que lá ficaram (data/arrivalShares.js · clearFamilyNames). Sem rede: null/false.
 const invokeFamily = async (body) => {
   const { supabase } = require('./supabase');
   const { data, error } = await supabase.functions.invoke('share-day', { body });
@@ -46,13 +45,6 @@ const invokeFamily = async (body) => {
 
 export async function familyLinks() {
   try { const d = await invokeFamily({ familyAction: 'list' }); return d ? (d.links || []) : null; }
-  catch { return null; }
-}
-
-export async function createFamilyLink(label) {
-  const lbl = String(label || '').trim();
-  if (!lbl) return null;
-  try { const d = await invokeFamily({ familyAction: 'create', label: lbl }); return d && d.url ? { id: d.id, label: d.label, url: d.url } : null; }
   catch { return null; }
 }
 

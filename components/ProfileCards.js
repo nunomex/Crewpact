@@ -2,9 +2,9 @@
 // onde decide-o data/profileCards.js (golden test:profilecards); aqui só o desenho, na linguagem do Início 3.0 (os cartões
 // neutros de raio 24, a tinta, o laranja com "!" e o vermelho com "✕" do mapa B). Imagens do Nuno: 3428 (o cartão de progresso)
 // · 3436 (as contagens em pontos) · 3422/3417/3444 (a perna de voo) · 3418 (o bilhete picotado) · 3419 (três números com a
-// unidade pequena) · 3424 (o chip de estado) · as duas imagens da família (os círculos e o "+") · a imagem "Settings" e a 3442
+// unidade pequena) · 3424 (o chip de estado) · a imagem "Settings" e a 3442
 // (os mini-cartões com interruptor). Movimento (docs/motion-design-system.md §3): a barra cresce 800 ms; o avião percorre a
-// perna e o traço enche-se atrás (800 ms out(cubic)); os círculos aparecem um a um (260 ms, 60 ms); as contagens no CountUp.
+// perna e o traço enche-se atrás (800 ms out(cubic)); as contagens no CountUp.
 // Com movimentos reduzidos: tudo no estado final.
 // A COR (K1 de design/perfil-cor.html, escolhida pelo Nuno a 2026-11-14): a carreira no AZUL DO VOO (é a vida a voar — o azul do
 // voo em toda a app) e o cartão de tripulante a TINTA (um crachá); o resto neutro, e o laranja só quando uma validade pede atenção.
@@ -227,41 +227,27 @@ export function AgreementCard({ ag, l, onItem, onChip }) {
   );
 }
 
-// ── A FAMÍLIA EM CÍRCULOS (as duas imagens do Nuno): as iniciais, nunca fotos; o "+" para juntar ──
-function Pop({ i, children }) {
-  const reduce = useReduceMotion();
-  const v = useRef(new Animated.Value(reduce ? 1 : 0)).current;
-  useEffect(() => {
-    if (reduce) { v.setValue(1); return; }
-    v.setValue(0);
-    Animated.timing(v, { toValue: 1, duration: 260, delay: 500 + i * 60, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [reduce, v, i]);
-  return <Animated.View style={{ opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] }}>{children}</Animated.View>;
-}
-export function FamilyCard({ fam, total, l, onAdd, onOpen }) {
+// ── A FAMÍLIA (design/familia-3.html, a A, 2026-12-23): o voo de hoje e o envio; os círculos com os nomes saíram ──
+export function FamilyCard({ card, l, onOpen, onSend }) {
   return (
     <Card>
-      <Head kind={l('Família · chegada ao vivo', 'Family · live arrival')}
-        right={total ? <Text style={[TXT3.cardSub, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{total === 1 ? l('1 pessoa', '1 person') : l(`${total} pessoas`, `${total} people`)}</Text> : null} />
-      <View style={s.people}>
-        <TouchableOpacity style={s.pc} onPress={onAdd} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={l('Juntar uma pessoa', 'Add a person')}>
-          <Pop i={0}><View style={[s.av, s.avAdd]}><Icon name="plus" size={20} color={C.ink} /></View></Pop>
-          <Text style={[TXT3.dur, { color: C.ink }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('Juntar', 'Add')}</Text>
+      <TouchableOpacity style={s.famTop} onPress={onOpen} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={[l('Família', 'Family'), card.title, card.sub, card.links].filter(Boolean).join('. ')} accessibilityHint={l('Abre a família', 'Opens family')}>
+        <Head kind={l('Família · chegada ao vivo', 'Family · live arrival')}
+          right={card.links ? <Text style={[TXT3.cardSub, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{card.links}</Text> : null} />
+        <View style={s.famRow}>
+          <View style={s.flex}>
+            <Text style={[TXT3.slimTitle, { color: C.ink }]} maxFontSizeMultiplier={MAX}>{card.title}</Text>
+            <Text style={[TXT3.slimSub, { color: C.neutralSub }]} maxFontSizeMultiplier={MAX}>{card.sub}</Text>
+          </View>
+          <Icon name="chevron" size={13} color={C.tabSub} />
+        </View>
+      </TouchableOpacity>
+      {card.send ? (
+        <TouchableOpacity style={s.famSend} onPress={onSend} activeOpacity={0.8} accessibilityRole="button">
+          <Icon name="share" size={16} color={C.onFill} />
+          <Text style={[TXT3.act, { color: C.onFill }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('Enviar a chegada', 'Send the arrival')}</Text>
         </TouchableOpacity>
-        {fam.people.map((p, i) => (
-          <TouchableOpacity key={p.id} style={s.pc} onPress={onOpen} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`${p.label}. ${l('Abre a família', 'Opens family')}`}>
-            <Pop i={i + 1}><View style={s.av}><Text style={[TXT3.slimTitle, { color: C.sheet }]} allowFontScaling={false}>{p.initials}</Text></View></Pop>
-            <Text style={[TXT3.dur, { color: C.ink }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{p.label.split(/\s+/)[0]}</Text>
-          </TouchableOpacity>
-        ))}
-        {fam.more ? (
-          <TouchableOpacity style={s.pc} onPress={onOpen} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={l(`Mais ${fam.more}. Abre a família`, `${fam.more} more. Opens family`)}>
-            <Pop i={4}><View style={[s.av, s.avMore]}><Text style={[TXT3.slimTitle, { color: C.ink }]} allowFontScaling={false}>{`+${fam.more}`}</Text></View></Pop>
-            <Text style={[TXT3.dur, { color: C.ink }]} maxFontSizeMultiplier={MAX}>{l('mais', 'more')}</Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
-      <Text style={[TXT3.cardSub, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{l('Cada pessoa tem o seu link: vê só a tua chegada do dia.', 'Each person has their own link: they only see your arrival that day.')}</Text>
+      ) : null}
     </Card>
   );
 }
@@ -379,11 +365,9 @@ const s = StyleSheet.create({
   threeCell: { flex: 1, minWidth: 0, gap: 2 },
   threeRule: { borderLeftWidth: 1, borderLeftColor: C.round, paddingLeft: SPACE.md - 2 },
   // a família
-  people: { flexDirection: 'row', gap: SPACE.md },
-  pc: { width: 64, alignItems: 'center', gap: SPACE.s },
-  av: { width: 56, height: 56, borderRadius: RADIUS.pill, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
-  avAdd: { backgroundColor: 'transparent', borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.tabSub },
-  avMore: { backgroundColor: C.sheet },
+  famTop: { gap: SPACE.sm },
+  famRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
+  famSend: { minHeight: 44, borderRadius: RADIUS.lg, backgroundColor: C.flightFill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.sm, paddingHorizontal: SPACE.md },
   // os mini-cartões
   minis: { flexDirection: 'row', gap: SPACE.sm },
   mini: { flex: 1, minWidth: 0, backgroundColor: C.neutral, borderRadius: RADIUS.xl, padding: SPACE.md, gap: SPACE.sm, justifyContent: 'space-between' },
