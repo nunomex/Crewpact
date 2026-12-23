@@ -62,7 +62,7 @@ const PREV = { '2026-11-18': { report_time: '08:00', block_on: '16:30', sectors:
 const okSim = run(PREV, D1);
 const okC = simCards(okSim, D1, { lang: 'pt', missing: [], postFlightMin: 30, money: { total: 154.51, label: 'Per diem da rota · piloto' }, validity: null, replacing: null });
 eq('dentro: em cima só o cartão do dia', okC.lead.map((c) => [c.t, c.id]), [['card', 'day']]);
-eq('dentro: a linha do limite (o PSV de 5 h 20 em 13 h — ORO.FTL.205(b), tabela 2)', [okC.lead[0].quiet.l, okC.lead[0].quiet.sub, okC.lead[0].quiet.r], ['Dentro do limite', 'PSV 5 h 20 de 13 h', { k: 'margem', v: '7 h 40' }]);
+eq('dentro: a linha do limite (o PSV de 5 h 20 em 13 h — ORO.FTL.205(b), tabela 2)', [okC.lead[0].quiet.l, okC.lead[0].quiet.sub, okC.lead[0].quiet.r], ['Dentro do limite', 'PSV 5 h 20 de 13 h', { k: 'margem', v: '7 h 40', l: 'de margem' }]);
 eq('dentro: sem partilhar nem abrir (é simulado); o dinheiro não se repete no cartão', [okC.lead[0].corner, okC.lead[0].open, okC.lead[0].gain], [null, null, null]);
 eq('o resultado: o título e as peças, por esta ordem', okC.result.map((c) => c.id), ['resHdr', 'money', 'rest', 'lim', 'fatigue']);
 eq('quanto recebes (com os cêntimos)', [okC.result[1].title, okC.result[1].value, okC.result[1].gain], ['Quanto recebes', '+154,51 €', true]);

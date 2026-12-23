@@ -351,7 +351,7 @@ export const CARD = {
     raised: '#363A45',
   },
   // Sobre os cartões de COR (voo · terra · repouso · atenção · passa), de dia e de noite:
-  onCard: '#141414', onCardSub: 'rgba(20,20,20,0.82)', onCardKind: 'rgba(20,20,20,0.8)', onCardTrack: 'rgba(20,20,20,0.18)',
+  onCard: '#141414', onCardSub: 'rgba(20,20,20,0.82)', onCardKind: 'rgba(20,20,20,0.82)', onCardTrack: 'rgba(20,20,20,0.18)',
   chip: '#FFFFFF', gain: '#0B6E43',                     // o que um serviço RENDE: verde numa pílula branca, em qualquer cartão
   go: 'rgba(255,255,255,0.55)', act: 'rgba(255,255,255,0.62)', dur: 'rgba(255,255,255,0.85)',
   rule: 'rgba(127,127,127,0.3)',                        // o fio por cima do pé das parcelas
@@ -373,21 +373,25 @@ export const TXT3 = {
   what:      { fontFamily: PELE_FONT.bodyMed,   fontSize: 15, lineHeight: 20 },                      // a legenda por cima do número
   pill:      { fontFamily: PELE_FONT.bodyBold,  fontSize: 13 },                                      // pílulas do topo
   fact:      { fontFamily: PELE_FONT.bodyBold,  fontSize: 20, lineHeight: 22 },                      // os dois factos ao lado do número
-  factLbl:   { fontFamily: PELE_FONT.bodyMed,   fontSize: 11, lineHeight: 15 },
+  // AS LEGENDAS A 13 (a letra 1 de design/atraso-e-letra.html, escolhida pelo Nuno a 2026-12-23: 11 e 12 liam-se mal às 3 da manhã). Só
+  // ficam abaixo os rótulos em maiúsculas (12), a barra de abas e os selos (11, como no iOS).
+  factLbl:   { fontFamily: PELE_FONT.bodyMed,   fontSize: 13, lineHeight: 17 },
   unit:      { fontFamily: PELE_FONT.bodyBold,  fontSize: 34, letterSpacing: -1 },                   // "dias" · ",50 €" ao lado do gigante
-  kind:      { fontFamily: PELE_FONT.bodyHeavy, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' },   // tipo do cartão
+  kind:      { fontFamily: PELE_FONT.bodyHeavy, fontSize: 12, letterSpacing: 0.2, textTransform: 'uppercase' },   // tipo do cartão (o maior, "PRÓXIMO SERVIÇO · SEGUNDA 16 · 4 SETORES", cabe a 375)
   cardTitle: { fontFamily: PELE_FONT.bodyHeavy, fontSize: 22, lineHeight: 26, letterSpacing: -0.4 },
-  cardSub:   { fontFamily: PELE_FONT.bodyMed,   fontSize: 12, lineHeight: 16 },
+  dayTitle:  { fontFamily: PELE_FONT.bodyHeavy, fontSize: 20, lineHeight: 24, letterSpacing: -0.3 },  // o dia todo no título do cartão do voo
+  margin:    { fontFamily: PELE_FONT.bodyHeavy, fontSize: 26, lineHeight: 28, letterSpacing: -0.5 },  // a margem do limite, em grande
+  cardSub:   { fontFamily: PELE_FONT.bodyMed,   fontSize: 13, lineHeight: 17 },
   cardNum:   { fontFamily: PELE_FONT.bodyBold,  fontSize: 22, lineHeight: 24 },                      // as duas horas do cartão
-  cardNumLbl:{ fontFamily: PELE_FONT.bodyMed,   fontSize: 11, lineHeight: 15 },
+  cardNumLbl:{ fontFamily: PELE_FONT.bodyMed,   fontSize: 13, lineHeight: 17 },
   chip:      { fontFamily: PELE_FONT.bodyHeavy, fontSize: 14 },                                      // "+45,40 €"
-  dur:       { fontFamily: PELE_FONT.bodyBold,  fontSize: 12 },                                      // o selo entre as duas horas
+  dur:       { fontFamily: PELE_FONT.bodyBold,  fontSize: 13 },                                      // o selo entre as duas horas
   act:       { fontFamily: PELE_FONT.bodyBold,  fontSize: 14 },                                      // a barra de ação do cartão
   checkK:    { fontFamily: PELE_FONT.bodyBold,  fontSize: 14, lineHeight: 18 },                      // o nome de cada sinal da verificação (W1: Voo · Avião · Aeroporto)
   voiceB:    { fontFamily: PELE_FONT.bodyHeavy, fontSize: 20, lineHeight: 25, letterSpacing: -0.2 },  // a voz (V2): a 1.ª frase, a cheio
   voiceT:    { fontFamily: PELE_FONT.bodyMed,   fontSize: 17, lineHeight: 23 },                      // a voz (V2): a cauda, mais leve
   slimTitle: { fontFamily: PELE_FONT.bodyHeavy, fontSize: 16, lineHeight: 20 },
-  slimSub:   { fontFamily: PELE_FONT.bodyMed,   fontSize: 12, lineHeight: 16 },
+  slimSub:   { fontFamily: PELE_FONT.bodyMed,   fontSize: 13, lineHeight: 17 },
   slimVal:   { fontFamily: PELE_FONT.bodyHeavy, fontSize: 20 },
   line:      { fontFamily: PELE_FONT.bodyMed,   fontSize: 15, lineHeight: 20 },                      // parcelas e passos
   lineVal:   { fontFamily: PELE_FONT.bodyBold,  fontSize: 15, lineHeight: 20 },

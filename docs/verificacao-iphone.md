@@ -106,6 +106,9 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **4.7** A meteorologia aparece no topo, com "Meteorologia: MET Norway" por baixo dos cartões.
 - [ ] **4.8** O topo tem a mesma altura no Início, na Escala e nos Números.
 - [ ] **4.9** Muda uma hora de um voo no calendário de teste e puxa o Início para baixo: aparece "A escala mudou" sem fechar a app.
+- [ ] **4.10** O cartão do voo: a rota inteira no título, a margem em grande à esquerda e "Dentro do limite" à direita. Não há cidades
+      por extenso nem códigos por cima da linha. As legendas leem-se bem à distância do braço, e nada corta.
+- [ ] **4.11** Letra do sistema no máximo: a margem e o "Dentro do limite" não ficam um por cima do outro.
 
 ## 5 · Simular
 
@@ -214,7 +217,8 @@ Com a escala do guião já importada. Na Expo Go, a permissão é a da própria 
 
 - **Só na versão de teste instalada (dev build):** tocar numa notificação, ler um PDF e o Face ID.
 - **O voo ao vivo** (atrasos, os três anéis a fechar): os números de voo são inventados. Para o ver, põe no calendário um voo
-  público de amanhã, tirado do quadro de partidas do aeroporto.
+  público de amanhã, tirado do quadro de partidas do aeroporto. Com um voo atrasado, fecha a app e
+  volta a abri-la depois da hora planeada de chegada: tem de continuar em "Atraso", não em "Dia fechado".
 - **A SNC de 60 € a 240 €:** só existe de abril a outubro.
 - **iPhone pequeno (375 pt)** e Android.
 

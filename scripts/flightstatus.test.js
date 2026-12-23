@@ -169,5 +169,28 @@ eq('todos aterrados → fica no último', activeLegIndex(LEGS, { now: T('15:00')
 eq('setor sem hora de chegada → é o ativo', activeLegIndex([{ flightNo: 'A1', on: null }, { flightNo: 'A2', on: '13:00' }], { now: T('12:00'), onMs }), 0);
 eq('floor maior que o nº de setores → o último', activeLegIndex(LEGS, { now: T('09:00'), onMs, floor: 5 }), 1);
 
+// ═══ UM VOO ATRASADO NÃO ACABA À HORA PLANEADA (2026-12-23) ═══
+// Antes: passada a chegada PLANEADA, ao reabrir a app o Início largava o voo e dizia "Dia fechado"/"Pernoita" com o avião ainda no ar;
+// com 2 h de atraso nunca se via o "já aterrou" (nem o possível RDP). Agora o atraso conhecido segura o voo até à chegada real + 1 h.
+const { delayHold, heldEndMs } = require(path.resolve('data/flightDelay.js'));
+{
+  const END = T('13:50'), MIN = 60000, D = '2026-11-03';
+  const st = (dep, arr, x = {}) => ({ status: 'active', dep: { delayMin: dep }, arr: { delayMin: arr }, ...x });
+  const h = delayHold(null, { iso: D, endMs: END, status: st(130, 130) });
+  eq('atraso de 2 h 10 → guarda o serviço, o fim planeado e o atraso', h, { iso: D, endMs: END, lateMin: 130 });
+  eq('… o fim passa a ser a chegada atrasada + 1 h', (heldEndMs(END, D, h) - END) / MIN, 190);
+  eq('… sem a hora a mais quando há outro serviço nesse dia', (heldEndMs(END, D, h, 0) - END) / MIN, 130);
+  eq('a horas, ou abaixo do limiar dos 15 min → nada se segura', [delayHold(null, { iso: D, endMs: END, status: st(0, 5) }), heldEndMs(END, D, null)], [null, END]);
+  eq('o guardado é de outro dia → não mexe neste', heldEndMs(END, '2026-11-04', h), END);
+  eq('o calendário já trouxe as horas reais (outro fim) → não mexe', heldEndMs(T('16:00'), D, h), T('16:00'));
+  eq('sem resposta do ao vivo (sem rede) → fica o que se sabia', delayHold(h, { iso: D, endMs: END, status: null }) === h, true);
+  eq('igual ao que estava → o mesmo objeto (não redesenha)', delayHold(h, { iso: D, endMs: END, status: st(130, 130) }) === h, true);
+  eq('recuperou o atraso → larga', delayHold(h, { iso: D, endMs: END, status: st(0, 0) }), null);
+  eq('saiu 2 h 10 tarde e aterrou 1 h 40 tarde → vale a chegada real', delayHold(h, { iso: D, endMs: END, status: { status: 'landed', dep: { delayMin: 130 }, arr: { delayMin: 100, actualUtc: '2026-11-03 15:30' } } }).lateMin, 100);
+  eq('ainda sem atraso no nosso voo, mas o avião vem tarde → a projeção', delayHold(null, { iso: D, endMs: END, status: st(0, 0), projMin: 45 }).lateMin, 45);
+  eq('cancelado → não se segura', delayHold(h, { iso: D, endMs: END, status: { status: 'cancelled', dep: { delayMin: 130 }, arr: {} } }), null);
+  eq('sem fim conhecido → nada a guardar', delayHold(null, { iso: D, endMs: null, status: st(130, 130) }), null);
+}
+
 console.log(`\nflightStatus (desvio) — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);
 if (fail) process.exit(1);

@@ -372,6 +372,22 @@ O que muda em relação à §2 ("branco · preto · amarelo, plana, hairline"):
   (3,24 para 3 pedidos em texto muito grande). Medidos na construção: o rótulo do cartão a 80 % ≥ 4,8 em todas as cores, de
   dia e de noite; as abas inativas 5,68 (à noite 5,70); o ganho à noite fora da pílula (#7BE3B0) 11,6.
 
+### O atraso, agora e depois · a letra maior (A e 1, 2026-12-23 — `design/atraso-e-letra.html`, escolhidas pelo Nuno; no código)
+
+Substitui, no cartão do voo E3, as cidades em pequeno, os aeroportos por cima da linha e a linha discreta do limite.
+- **O limite dentro do cartão do voo**, em todos os dias de voo: a **margem em grande** (`TXT3.margin`, 26) com "de margem" à
+  esquerda; "Dentro do limite" e "PSV 8 h 35 de 11 h 45" à direita, sem cor. Fora disso é uma **faixa dentro do cartão**: laranja com "!"
+  (só com o comandante, 205(f)), vermelha com "✕" (acima do limite) ou a tracejado, neutra (incerto). No atraso a faixa diz "projeção"
+  e tocar nela abre a lei; "ainda sem o atraso" nunca leva veredicto.
+- **O atraso por tempo:** à espera do avião, o voo primeiro e **"Depois do voo"** (cabeçalho e um grupo neutro com a pernoita e o
+  "Possível RDP", sem cor: ainda não há nada a tratar). **Ao aterrar**, "Aterraste às" e, com duas coisas ou mais, o cartão laranja
+  **"Para tratares"** no topo, uma linha por coisa; com uma só, a linha laranja de sempre.
+- **As legendas a 13** (`factLbl`, `cardSub`, `cardNumLbl`, `slimSub`, `dur`), na app toda. Abaixo disso só os rótulos em maiúsculas (`kind`,
+  12) e a barra de abas, os selos e os sinais (11). **O título do dia** (`TXT3.dayTitle`, 20) diz a rota inteira; as cidades ficam só para o
+  VoiceOver. O número do topo passou de 62/58 para **60 a 390 e 56 a 375**, igual no Início, na Escala e nos Números.
+- **Medido:** contraste ≥ 4,5 em todos os textos do Início, de dia e de noite (`onCardKind` subiu para 82 %: a 80 % dava 4,49 no
+  vermelho da noite); zonas de toque ≥ 44 com a folga.
+
 ### O mapa das cores (escolhido pelo Nuno a 2026-11-13: B, "frio e quente" — esboço `design/cores.html`)
 
 **Porquê.** Contado no código: o verde dizia "ganhaste", "está dentro" e "toca aqui"; o laranja dizia "perto", "falta um dado",

@@ -471,7 +471,7 @@ export default function EscalaScreen({ navigation, route }) {
     giant: { l1: String(serviceCount), l2: plural(serviceCount, l('serviço', 'duty'), l('serviços', 'duties')), l2Grey: true },
     facts: [
       { v: String(nightCount), l: plural(nightCount, l('pernoita', 'night stop'), l('pernoitas', 'night stops')) },
-      perDiemTotal != null ? { v: fmtEur(perDiemTotal), l: l('per diem · estimado', 'per diem · estimated'), tone: 'gain' } : null,   // o dinheiro a verde
+      perDiemTotal != null ? { v: fmtEur(perDiemTotal), l: l('per diem previsto', 'est. per diem'), tone: 'gain' } : null,   // o dinheiro a verde
     ].filter(Boolean),
   };
   const giant = topGiant(top, winW - SPACE.lgPlus * 2);   // o tamanho comum das três abas, lado a lado (L1, design/topo-lado.html)

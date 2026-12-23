@@ -19,12 +19,22 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
    a companhia e a base; a app não adivinha (poucos voos ou dois candidatos próximos = pergunta-se). Nada se grava antes do último botão. O
    nome escreve-se no Perfil; saíram "Conta criada" e as boas-vindas; o Face ID pergunta-se na 2.ª abertura. O `OnboardingScreen` ficou só
    para "Mudar de companhia".
-4. **Os esboços do dia de Atraso e da letra maior — FEITOS (`design/atraso-e-letra.html`), à espera da escolha do Nuno.** Atraso: **A, agora e
-   depois (recomendada)**, o RDP sem cor em "Depois do voo" e a laranja no topo só ao aterrar · B, um cartão "Para tratares" sempre no mesmo sítio ·
-   C, tudo em linhas no cartão do voo. Letra (de 11 e 12 para 13): **1, a margem em grande (recomendada)** · 2, quase igual · 3, duas horas e a
-   barra. Visto no código: o "Possível RDP" só nasce no último voo do dia e "Faltam as horas reais" só depois de aterrar, por isso os três
-   avisos juntos de `estados-todos.html` são o pior caso. Construir: golden primeiro (`test:homecards`).
+4. ~~O dia de Atraso e a letra maior~~ — **o Nuno escolheu a A e a 1 (`design/atraso-e-letra.html`); CONSTRUÍDAS** (golden primeiro,
+   `test:homecards` 766; regras em `docs/design-system.md` §14, "O atraso, agora e depois"):
+   - **A, agora e depois:** o limite vive dentro do cartão do voo. À espera do avião, a pernoita e o "Possível RDP" ficam sem cor em "Depois
+     do voo"; só ao aterrar sobe o cartão laranja "Para tratares" (com uma só coisa a tratar, a linha laranja de sempre).
+   - **1, a margem em grande:** as legendas passam de 11 e 12 para 13 **na app toda** (`TXT3`); no cartão do dia saem as cidades por
+     extenso e os códigos por cima da linha (o título diz a rota inteira; o VoiceOver continua a dizer as cidades).
+   - **Um erro antigo, encontrado e corrigido** (golden em `test:flightstatus`, 87): com o voo atrasado, reabrir a app depois da hora
+     **planeada** de chegada dava o dia por fechado com o avião no ar. O atraso conhecido fica guardado (`cp_livehold_<uid>`) e segura o voo
+     até 1 h depois da chegada prevista (`delayHold`/`heldEndMs`, `data/flightDelay.js`).
 5. Depois, passar para o desenho novo, um a um: Validades, Hotéis, Família, Relatórios, Disrupção, "Mudar de companhia", bloqueio, Face ID e reativar.
+
+**Verificado no ponto 4:** os 32 estados do Início, a Escala, os Números, o Perfil, o Detalhe e a Simulação desenhados com os componentes
+verdadeiros numa página de ensaio, a 375 e 390, em português e inglês, comparados com a versão anterior. Texto cortado: nenhum novo (quatro
+corrigidos). A 390 só desliza "Atraso, já aterrou" (7 pontos, a pernoita) e, em inglês, "tudo a horas" (4). A 375 ficou melhor do que
+estava no dia de voo e na véspera, e pior em "Folga, a escala mudou" (as férias ficam a meio; vê-se ao deslizar). Contraste: todos os
+textos do Início ≥ 4,5 de dia e de noite. **Não testado:** o iPhone e a letra do sistema no máximo.
 
 **Um erro antigo, encontrado e corrigido (golden em `test:firstrun`):** gravar dados da própria conta era tratado como uma entrada nova
 (`App.js`, `handleSetUser`). Mudar o nome no Perfil apagava o perfil da memória (um piloto passava a cabine até reabrir a app), e o passo da

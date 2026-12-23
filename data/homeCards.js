@@ -33,7 +33,7 @@
 //   week  — { done, limit, from, to } (serviço em 7 dias, ORO.FTL.210; from/to: as datas do período que o motor escolheu) · wxTmw — { v, label } (tempo de amanhã)
 //   month — { name, total, base, unc:{ min, max, why, fix }, rows:[{ k, eur, max, open }], rest } · fechoDays
 //   dis   — { mode:'delay'|'projection'|'cancelled'|'diverted', side, newHm, oldHm, delayMin, why, divertedTo,
-//             verdict:{ verdict, realStr, maxStr, projected }, commander, lastArr, end }
+//             verdict:{ verdict, realStr, maxStr, projected }, commander, lastArr, end, landed (o último voo do dia já aterrou) }
 //   vac   — { left, quota, retIso, fromIso, toIso } · sick — { day, first3, payText } · doc — { name, days, expiryIso, after }
 //   empty — { rosterOk, lastRead } · demo · wake — { hm } · longHaul · restOk (véspera: true|false|null)
 //   changes — as alterações da escala (E2): { seen:'hh:mm', items:[{ iso, type, kind, kindLabel, route, report, end, fields }] }
@@ -41,7 +41,8 @@
 //           (W1): { roster:{ seen }|null, docs:true|null, month:true|null }
 //   calm  — antes do report (W1): { from:'hh:mm' } antes da janela do ao vivo · ou { seen:'hh:mm', flight:true|false|null,
 //           plane:{ here:true, st }|{ eta:'hh:mm' }|null, airport:true|null } (airportCalm de data/flightDelay.js)
-//   warns — [{ id, title, sub, value, first, open, tone }] (já escritos pelo ecrã, por ordem de prioridade; no máx. 2;
+//   warns — [{ id, title, sub, value, first, open, tone, rowSub }] (já escritos pelo ecrã, por ordem de prioridade; no máx. 2;
+//           rowSub = a frase curta quando o aviso é uma linha de um grupo;
 //           tone 'stop' = fora do limite → vermelho com ✕, pelo mapa B; sem tone = olhar → laranja)
 //
 // SAÍDA: { state, top: { pill:{ text, live }, pill2:{ text, iso }|null, what, giant:{ l1, unit, l2, l2Grey, zulu? }, facts[] },
@@ -53,7 +54,10 @@
 //   changes = { t:'changes', id:'roster', color:'alert', mark:'!', kind, title, seen, rows:[{ day, wd, k, old, v, sub, struck }], more,
 //              action:{ label, note }, open } (E2; no lugar do aviso da escala)
 //   card  = { t:'card', id, color, kind, title, sub, gain, a:{v,l}, dur, b:{v,l,gain}, pct, corner:'share'|'chev', action, open }
+//           + no cartão do voo: line:{ pts, stops } (o dia) · cities (só se ouve) · quiet:{ l, sub, rest?, r:{ k, v, l }|null, tone?, mark?,
+//             dashed?, open? } (o limite dentro do cartão: a margem em grande; com tone/dashed é uma faixa; com open toca-se)
 //   slim  = { t:'slim', id, color, title, sub, value, gain, dark, open }
+//   group = { t:'group', id:'todo'|'after', color, mark?, title?, n?, rows:[{ id, swatch?, title, sub, value, gain, open }] } (o Atraso, A)
 //   lines = { t:'lines', id, color, kind, rows:[{k,v,open}], foot, note, link, open }
 //   text  = { t:'text', id, color, kind, text, open }
 //   open/action.open = { to: 'day'|'stats'|'review'|'audit'|'extra'|'item'|'hotel'|'validades'|'sync'|'pdf'|'connect'|
@@ -147,7 +151,7 @@ export function homeCards(H = {}) {
   let wxUsed = false;
   const wxOk = (w) => !!(w && w.c != null && Number.isFinite(+w.c));
   const deg = (w) => `${Math.round(+w.c)} °C`;
-  const wxNightTail = () => { const w = WX.night; if (!wxOk(w)) return null; wxUsed = true; return `${deg(w)}${w.label ? `, ${w.label}` : ''} ${l('à chegada', 'on arrival')}`; };
+  const wxNightTail = () => { const w = WX.night; if (!wxOk(w)) return null; wxUsed = true; return `${deg(w).replace(' ', '\u00A0')}${w.label ? `, ${w.label}` : ''} ${l('à chegada', 'on arrival')}`; };
   const wxReportFact = () => { const w = WX.report; if (!wxOk(w) || !w.at) return null; wxUsed = true;
     return fact(deg(w), `${w.label ? `${w.label} ` : ''}${l('às', 'at')} ${w.at}`, null, w.ic || null); };
   const wxArrivalFact = () => { const w = WX.arrival; if (!wxOk(w) || !w.st) return null; wxUsed = true;
@@ -263,7 +267,14 @@ export function homeCards(H = {}) {
   };
   // os avisos que pedem ação primeiro, e só depois a informação (as férias) — guardam-se 2 (a regra 1 principal + 2)
   const warns0 = (H.warns || []).filter((w) => w && w.title);
-  const warns = [...warns0.filter((w) => warnTone(w) !== 'info'), ...warns0.filter((w) => warnTone(w) === 'info')].slice(0, 2);
+  // No ATRASO, o possível RDP e as horas reais não são avisos soltos: ficam num grupo, "Para tratares" depois de aterrar e "Depois do voo"
+  // antes disso (A de design/atraso-e-letra.html, 2026-12-23) — e o grupo a laranja conta como um dos dois avisos.
+  const TODO_IDS = ['rdp', 'sync'];
+  const todoW = H.state === 'disrupcao' && hero ? warns0.filter((w) => TODO_IDS.includes(w.id)) : [];
+  const landedD = !!(H.dis && H.dis.landed);
+  const todoTop = todoW.filter((w) => landedD || w.id === 'sync');
+  const warns1 = warns0.filter((w) => !todoW.includes(w));
+  const warns = [...warns1.filter((w) => warnTone(w) !== 'info'), ...warns1.filter((w) => warnTone(w) === 'info')].slice(0, todoTop.length ? 1 : 2);
   const wFirst = warns.filter((w) => w.first).map(slimWarn);
   const wLast = warns.filter((w) => !w.first).map(slimWarn);
   const alertWarns = warns.filter((w) => warnTone(w) !== 'info');   // os avisos que pedem ação (âmbar · vermelho); as férias são informação
@@ -318,9 +329,10 @@ export function homeCards(H = {}) {
   };
 
   // ── O CARTÃO DO VOO E3 (design/cartoes-c2.html E3 + cartoes-e3.html V2 + cartoes-limite.html L2, escolhidos pelo Nuno a 2026-11-14) ──
-  // Pela ordem do dia: report → parte → chega → fim numa linha (sem o selo do meio); com 3 sítios ou mais, as escalas por cima (V2);
-  // as cidades numa linha pequena por baixo do título; o nº do voo (1 setor) e o per diem com o nome; o limite numa linha discreta
-  // quando está dentro — o incerto vai num cartão à parte (por cima) e o acima é o aviso vermelho do ecrã.
+  // Pela ordem do dia: report → parte → chega → fim numa linha (sem o selo do meio), um traço por voo; o nº do voo (1 setor) e o per diem
+  // com o nome; o limite dentro do cartão quando está dentro — o incerto vai num cartão à parte (por cima) e o acima é o aviso vermelho.
+  // 2026-12-23 (a letra 1 de design/atraso-e-letra.html): o título diz o dia todo, a margem vai em grande e as legendas a 13. As cidades por
+  // extenso deixaram de se ver (só se ouvem no VoiceOver) e os códigos já não se repetem por cima da linha.
   // As cidades: em português só quando a app tem o nome (data/countries.js) ou o aeroporto é português (o catálogo já o diz em
   // português: Porto, Funchal, Ponta Delgada); senão, nenhuma linha (nunca uma cidade em inglês num ecrã em português).
   const cityName = (code) => {
@@ -336,7 +348,6 @@ export function homeCards(H = {}) {
     const names = pick2.map(cityName);
     return names.every(Boolean) ? names.join(' → ') : null;
   };
-  const titleE3 = (d) => (Array.isArray(d.stations) && d.stations.length >= 4 ? chain([d.stations[0], d.stations[d.stations.length - 1]]) : titleOf(d));
   const lineOf = (d) => {
     const pts = [];
     if (d.report) pts.push({ v: d.report, l: 'report', end: true });
@@ -346,6 +357,7 @@ export function homeCards(H = {}) {
     const st = Array.isArray(d.stations) ? d.stations : [];
     return pts.length >= 2 ? { pts, stops: st.length >= 3 ? st : null } : null;
   };
+  const marginR = (min) => ({ k: l('margem', 'margin'), v: F.dur(min), l: l('de margem', 'margin') });   // k: numa frase; l: por baixo do número
   // O limite discreto (L2): só com o PSV certo e dentro. "Dentro do limite" só quando o ecrã já verificou tudo (o PSV e os
   // acumulados, legal 'ok'); com só o PSV conhecido (véspera, próximo serviço), "PSV dentro do limite".
   const quietOf = (d, { rest = false } = {}) => {
@@ -360,9 +372,9 @@ export function homeCards(H = {}) {
     // que a escala dá passa o mínimo da lei, ORO.FTL.235) e é verdade a qualquer hora; "cumprido" dizia que já tinha acontecido,
     // às 21:40 da véspera. Sem cor (dentro sem cor — o curto é que sobe como aviso). Duas filas fixas no cartão (nunca se parte onde
     // calha): em cima o veredicto e, à direita, a margem; em baixo o PSV e o repouso (na de cima não cabia — medido a 375 e a 390).
-    const restT = rest ? ` · ${l('repouso acima do mínimo', 'rest above the minimum')}` : '';
+    // 2026-12-23: com a margem em grande à esquerda, o repouso tem a sua linha (`rest`) por baixo do PSV.
     return { l: sure ? l('Dentro do limite', 'Within limits') : l('PSV dentro do limite', 'FDP within the limit'),
-      sub: `${sure ? `${l('PSV', 'FDP')} ${span}` : span}${restT}`, r: { k: l('margem', 'margin'), v: F.dur(mx - pm) } };
+      sub: sure ? `${l('PSV', 'FDP')} ${span}` : span, ...(rest ? { rest: l('repouso acima do mínimo', 'rest above the minimum') } : {}), r: marginR(mx - pm) };
   };
   // O limite incerto num cartão à parte (L2): neutro e tracejado, a margem nas duas pontas quando as há, e o que falta.
   const limUncOf = (d, kindLbl) => {
@@ -379,7 +391,7 @@ export function homeCards(H = {}) {
   // As peças E3 de um serviço de voo (o resto do cartão — tipo, cor, canto, abrir — fica com quem o monta).
   const e3Of = (d, { rest = false } = {}) => {
     const gain = d.perDiem != null ? F.eur(d.perDiem, '+') : null;
-    return { title: titleE3(d), cities: citiesOf(d), flightNo: d.sectors === 1 && d.flightNo ? String(d.flightNo) : null,
+    return { title: titleOf(d), cities: citiesOf(d), flightNo: d.sectors === 1 && d.flightNo ? String(d.flightNo) : null,
       gain, gainLbl: gain ? l('per diem', 'per diem') : null, line: lineOf(d), quiet: quietOf(d, { rest }), sub: null, a: null, dur: null, b: null, pct: null };
   };
 
@@ -442,7 +454,7 @@ export function homeCards(H = {}) {
       sub: [ns.hotel || l('sem hotel guardado', 'no hotel saved'), d.restAfterMin ? ((d.restAfterLoMin != null && d.restAfterLoMin < d.restAfterMin) ? minRange(d.restAfterLoMin, d.restAfterMin) : d.restAfterOpen ? minRange(d.restAfterMin, null) : `${l('mínimo', 'minimum')} ${F.dur(d.restAfterMin)}`) : null].filter(Boolean).join(' · '),
       gain, a: d.end ? { v: d.end, l: l('fim de serviço', 'duty ends') } : null, dur: gap != null ? F.dur(gap) : null,
       b: n && n.report ? { v: n.report, l: `report · ${F.wds(n.iso)}` } : null, pct: null, corner: 'chev', action: null, open: { to: 'hotel' } };
-    card.slim = { t: 'slim', id: 'night', color: 'rest', title, sub: [d.end ? `${l('fim de serviço', 'duty ends')} ${d.end}` : null, ns.hotel || l('sem hotel guardado', 'no hotel saved')].filter(Boolean).join(' · '),
+    card.slim = { t: 'slim', id: 'night', color: 'rest', title, sub: [d.end ? `${l('fim', 'ends')} ${d.end}` : null, ns.hotel || l('sem hotel guardado', 'no hotel saved')].filter(Boolean).join(' · '),
       value: gain, gain: !!gain, open: { to: 'hotel' } };
     const wxT = wxNightTail();   // o tempo da cidade onde se vai dormir, à chegada
     if (wxT) { card.sub = [card.sub, wxT].filter(Boolean).join(' · '); card.slim.sub = [card.slim.sub, wxT].filter(Boolean).join(' · '); }
@@ -730,34 +742,48 @@ export function homeCards(H = {}) {
       fx = facts(ds.oldHm && ds.oldHm !== ds.newHm ? fact(ds.oldHm, l('hora da escala', 'rostered time'), 'was') : null, fact(`~+${ds.delayMin || 0} min`, l('atraso previsto', 'expected delay')));
     } else {
       const arr = ds.side === 'arr';
-      what = arr ? l('Nova chegada às', 'New arrival at') : l('Nova partida às', 'New departure at');
+      what = ds.landed ? l('Aterraste às', 'Landed at') : arr ? l('Nova chegada às', 'New arrival at') : l('Nova partida às', 'New departure at');
       g = giantOf(ds.newHm || '—', null, (arr ? legArr : legDep) || null);
       fx = facts(ds.oldHm && ds.oldHm !== ds.newHm ? fact(ds.oldHm, l('hora da escala', 'rostered time'), 'was') : null,
-        ds.delayMin > 0 ? fact(`+${ds.delayMin} min`, l('de atraso', 'delay')) : fact(l('Atrasado', 'Delayed'), l('sem hora nova', 'no new time yet')));
+        ds.delayMin > 0 ? fact(`+${ds.delayMin} min`, l('de atraso', 'delay')) : ds.landed ? null : fact(l('Atrasado', 'Delayed'), l('sem hora nova', 'no new time yet')));
     }
     T = top({ text: pill, live: true }, { text: hero.flightNo || F.wd(hero.iso), iso: hero.iso }, what, g, fx);
-    // Os limites com o atraso: SOBRE ESTE SERVIÇO → o primeiro cartão (a mesma conta do liveFdpVerdict, ORO.FTL.205).
-    const v = ds.verdict;
-    const ps = hero.psv || {};
-    const mx = v ? toMin(v.maxStr) : null, rl = v ? toMin(v.realStr) : null;
-    const proj = !!(v && v.projected);
-    const vTxt0 = !v ? null
-      : v.verdict === 'over' ? l(`acima do limite · PSV ${v.projected ? 'projetado ' : ''}${durOf(v.realStr)} de ${durOf(v.maxStr)}`, `over the limit · ${v.projected ? 'projected ' : ''}FDP ${durOf(v.realStr)} of ${durOf(v.maxStr)}`)
-      : v.verdict === 'uncertain' ? l('incerto — falta um dado no serviço', 'uncertain — a fact is missing in the duty')
-      : v.verdict === 'discretion' ? (ds.commander ? l('discrição tua (205 f): até +2 h', 'your discretion (205 f): up to +2 h') : l('só com a discrição do comandante (205 f)', 'only with the commander’s discretion (205 f)'))
-      : `${l('ainda dentro', 'still within')}${mx != null && rl != null ? ` · ${l('margem', 'margin')} ${F.dur(mx - rl)}` : ''}${psvOf(ps) ? ` ${l('até às', 'until')} ${psvOf(ps)}` : ''}`;
-    const vTxt = vTxt0 && proj && v.verdict !== 'over' ? `${l('projeção', 'projection')}: ${vTxt0}` : vTxt0;
-    // A cor diz o veredicto (mapa B): dentro sem cor · com a discrição laranja "!" · incerto neutro tracejado · acima vermelho "✕".
-    const vTone = !v ? null : v.verdict === 'over' ? { color: 'stop', mark: '✕' } : v.verdict === 'discretion' ? { color: 'alert', mark: '!' } : v.verdict === 'uncertain' ? { color: 'neutral', dashed: true } : { color: 'neutral' };
-    const vSlim = vTxt ? { t: 'slim', id: 'psvLive', ...vTone, title: l('Limites com o atraso', 'Limits with the delay'), sub: vTxt, value: null, gain: false, open: { to: 'item', id: 'legal' } } : null;
-    const one = planDayCard(hero, { sub: ds.why || null, a: hero.report ? { v: hero.report, l: 'report' } : null,
-      dur: v ? `PSV ${proj ? l('projetado ', 'projected ') : ''}${durOf(v.realStr)} ${l('de', 'of')} ${durOf(v.maxStr)}` : psvPlanTxt(ps), b: (ds.lastArr || hero.lastArr) ? { v: ds.lastArr || hero.lastArr, l: l('última chegada', 'last arrival') } : null });
-    const night = nightCard({ ...hero, end: ds.end || hero.end }, next);
-    const sameDay = !night && next && next.iso === today ? nextCard(next, l('A seguir', 'Next'), { withDay: true }) : null;
-    // Com o aviso dos limites (é sobre ESTE serviço, vai em primeiro), o 2.º passa a linha fina — a regra dos dois cartões.
-    cards = vSlim
-      ? [vSlim, ...wFirst, one, ...(night || sameDay ? [(night || sameDay).slim || (night || sameDay)] : laterOf(next)), ...wLast].filter(Boolean).map((c) => { if (c.slim) { const { slim, ...r } = c; return r; } return c; })
-      : assembleDay(one, night, next);
+    // A · AGORA E DEPOIS (design/atraso-e-letra.html, escolhida pelo Nuno a 2026-12-23): o voo primeiro, com as horas novas e o limite lá
+    // dentro (a mesma conta do liveFdpVerdict, ORO.FTL.205); "Depois do voo" sem cor; o que há a tratar só sobe depois de aterrar.
+    const gone = ds.mode === 'cancelled' || ds.mode === 'diverted';
+    const quiet = (() => {
+      const v = ds.verdict, ps = hero.psv || {}, open = { to: 'item', id: 'legal' };
+      if (!v) {   // sem veredicto com o atraso: o PSV da escala, sem dizer "dentro"
+        if (!ps.plan || !ps.max) return null;
+        return { l: l('PSV da escala', 'Rostered FDP'), sub: `${durOf(ps.plan)} ${l('de', 'of')} ${durOf(ps.max)}${ps.hi ? `–${durOf(ps.hi)}` : ''}${gone || ds.landed ? '' : ` · ${l('ainda sem o atraso', 'without the delay yet')}`}`, r: null, open };
+      }
+      const mx = toMin(v.maxStr), rl = toMin(v.realStr);
+      const pre = (x) => (v.projected ? `${l('projeção', 'projection')} · ${x}` : x);
+      const psv = `${l('PSV', 'FDP')} ${durOf(v.realStr)} ${l('de', 'of')} ${durOf(v.maxStr)}`;
+      const by = mx != null && rl != null ? Math.abs(mx - rl) : null;
+      // A cor diz o veredicto (mapa B): dentro sem cor · com a discrição laranja "!" · incerto tracejado · acima vermelho "✕".
+      if (v.verdict === 'over') return { tone: 'stop', mark: '✕', l: l('Acima do limite', 'Over the limit'), sub: pre(psv), r: by != null ? { k: l('a mais', 'over'), v: F.dur(by), l: l('a mais', 'over') } : null, open };
+      if (v.verdict === 'discretion') return { tone: 'alert', mark: '!', l: ds.commander ? l('Discrição tua', 'Your discretion') : l('Só com o comandante', 'Commander only'), sub: pre(l('até +2 h (205 f)', 'up to +2 h (205 f)')),
+        r: by != null ? { k: l('acima do limite', 'over the limit'), v: F.dur(by), l: l('acima do limite', 'over the limit') } : null, open };
+      if (v.verdict === 'uncertain') return { dashed: true, l: l('Limite incerto', 'Uncertain limit'), sub: pre(l('falta um dado no serviço', 'a fact is missing in the duty')), r: null, open };
+      return { l: l('Dentro do limite', 'Within limits'), sub: pre(psv), r: by != null ? marginR(by) : null, open };
+    })();
+    // As horas do dia com o atraso: a chegada e o fim projetados; a partida só muda quando é o 1.º voo do dia que se atrasa.
+    const late1 = !gone && ds.side !== 'arr' && !ds.landed && !(live.legIdx > 0) && ds.newHm;
+    const day = { ...hero, dep: late1 || hero.dep, lastArr: ds.lastArr || hero.lastArr, end: ds.end || hero.end, perDiem: null };
+    const flightDay = planDayCard(day, { e3: true });
+    const card = { ...flightDay, sub: ds.why && !ds.landed ? F.cap(ds.why) : null, ...(isFlightKind(hero.kind) ? { flightNo: null, quiet } : {}) };
+    const rowOf = (w) => ({ id: w.id, title: w.title, sub: w.rowSub || w.sub || null, value: w.value || null, gain: false, open: w.open || null });
+    const night = nightCard(day, next);
+    const nightRow = night ? (({ title, sub, value, gain, open }) => ({ id: 'night', swatch: 'rest', title, sub, value, gain, open }))(night.slim) : null;
+    const sameDay = !night && next && next.iso === today ? nextCard(next, l('A seguir', 'Next'), { withDay: true }).slim : null;
+    const todo = todoTop.length > 1 ? [{ t: 'group', id: 'todo', color: 'alert', mark: '!', title: l('Para tratares', 'For you to do'), n: todoTop.length, rows: todoTop.map(rowOf) }] : todoTop.map(slimWarn);
+    const later = todoW.filter((w) => !todoTop.includes(w)).map(rowOf);
+    // Depois de aterrar já não há "depois do voo": a pernoita volta à sua linha fina.
+    const rows = ds.landed ? [] : [nightRow, ...later].filter(Boolean);
+    const after = rows.length ? [{ t: 'hdr', id: 'afterHdr', text: gone ? l('A seguir', 'Next') : l('Depois do voo', 'After the flight') }, { t: 'group', id: 'after', color: 'neutral', rows }]
+      : night ? [night.slim] : [];
+    cards = [...todo, ...wFirst, card, ...after, ...(night ? [] : sameDay ? [sameDay] : laterOf(next)), ...wLast].filter(Boolean);
   } else if (state === 'hoje' && hero) {
     // Aqui só o VOO tem fases (antes do report · em terra · no ar · aterrado); o posicionamento segue o ramo dos serviços
     // sem fase ("Começa às" · "Termina às"), com a cor de voo — como no motor do Início (isNonFlight).
@@ -872,14 +898,14 @@ function oneFull(cards) {
 // O Início, a Escala e os Números usam o mesmo topo (components/HomeCards.js · HomeTop): o número em duas linhas à esquerda e os
 // factos à direita, com o fio. UM tamanho para as três abas e as duas línguas: o maior (86 → 40, de 2 em 2) em que tudo cabe lado
 // a lado — a Escala é a mais apertada ("serviços" e o per diem de quatro algarismos); os Números ficam só com o total (o € do ano
-// não deixa factos ao lado). 62 a 390, 58 a 375. Antes: H1 (os factos por baixo, a 82 — o Nuno não gostou) e, antes disso, cada
+// não deixa factos ao lado). 60 a 390, 56 a 375. Antes: H1 (os factos por baixo, a 82 — o Nuno não gostou) e, antes disso, cada
 // aba no seu tamanho (86 · 62 · 86 — a queixa: "o header tem tamanhos diferentes"). Medido com as larguras da Hanken lidas do
 // .ttf (data/fontMetrics.js). Golden: test:homecards ("o topo lado a lado e igual nas três abas").
-export const GIANT = { max: 86, min: 40, step: 2, ls: -0.046, unitSize: 34, unitLs: -1, unitGap: 6, gap: 16, sidePad: 16, sideRule: 1.5, factSize: 20, factLblSize: 11, factIc: 18, factIcGap: 4, zuluGap: 8 };
+export const GIANT = { max: 86, min: 40, step: 2, ls: -0.046, unitSize: 34, unitLs: -1, unitGap: 6, gap: 16, sidePad: 16, sideRule: 1.5, factSize: 20, factLblSize: 13, factIc: 18, factIcGap: 4, zuluGap: 8 };
 // Os topos mais compridos de cada aba (as referências do tamanho comum).
 export const GIANT_REFS = [
-  { giant: { l1: '31', l2: 'serviços' }, facts: [{ v: '15', l: 'pernoitas' }, { v: '4 999,99 €', l: 'per diem · estimado' }] },
-  { giant: { l1: '31', l2: 'duties' }, facts: [{ v: '15', l: 'night stops' }, { v: '€4,999.99', l: 'per diem · estimated' }] },
+  { giant: { l1: '31', l2: 'serviços' }, facts: [{ v: '15', l: 'pernoitas' }, { v: '4 999,99 €', l: 'per diem previsto' }] },
+  { giant: { l1: '31', l2: 'duties' }, facts: [{ v: '15', l: 'night stops' }, { v: '€4,999.99', l: 'est. per diem' }] },
   { giant: { l1: '199 999', unit: ',99 €', l2: 'estimado' }, facts: null },
   { giant: { l1: '€199,999', unit: '.99', l2: 'uncertain' }, facts: null },
 ];
@@ -907,7 +933,7 @@ export function fitGiant(t, availW) {
   while (z > GIANT.min && giantWidth(t.giant, z) + side > availW) z -= GIANT.step;
   return { size: z, fits: giantWidth(t.giant, z) + side <= availW };
 }
-// O tamanho comum das três abas nesta largura (62 a 390, 58 a 375).
+// O tamanho comum das três abas nesta largura (60 a 390, 56 a 375).
 export function commonGiant(availW) {
   return Math.min(...GIANT_REFS.map((t) => fitGiant(t, availW).size));
 }

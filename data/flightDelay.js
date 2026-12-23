@@ -156,3 +156,22 @@ export function activeLegIndex(legs, { now, onMs, live = null, floor = 0 } = {})
   if (idx < 0) idx = legs.length - 1;
   return Math.min(legs.length - 1, Math.max(idx, floor || 0));
 }
+
+// ── UM VOO ATRASADO NÃO ACABA À HORA PLANEADA (2026-12-23) ──
+// O Início larga um serviço quando passa o fim GUARDADO (o planeado). Num atraso isso dava o dia por fechado com o avião no ar. O atraso
+// conhecido (`hold` = { iso, endMs, lateMin }, guardado no telemóvel) segura o voo até à chegada atrasada e mais 1 h, para se ver o que há
+// a tratar depois de aterrar. Só vale para o mesmo dia E o mesmo fim guardado: quando o calendário traz as horas reais, deixa de contar.
+export function delayHold(prev, { iso, endMs, status, projMin = 0, minMinutes = 15 } = {}) {
+  if (!iso || endMs == null) return prev || null;
+  if (!status) return prev || null;   // sem resposta (ou sem rede): fica o que se sabia
+  const st = String(status.status || '').toLowerCase();
+  if (st === 'cancelled' || st === 'canceled') return null;
+  const lateMin = settledArrZ(status) ? arrDelayMin(status) : Math.max(worstDelay(status).min, projMin || 0);
+  if (lateMin < minMinutes) return null;
+  if (prev && prev.iso === iso && prev.endMs === endMs && prev.lateMin === lateMin) return prev;
+  return { iso, endMs, lateMin };
+}
+export function heldEndMs(endMs, iso, hold, graceMin = 60) {
+  if (endMs == null || !hold || hold.iso !== iso || hold.endMs !== endMs) return endMs;
+  return endMs + (hold.lateMin + graceMin) * 60000;
+}

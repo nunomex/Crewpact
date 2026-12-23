@@ -14,20 +14,22 @@ export function calErrWarn(lang = 'pt') {
 export function recordWarn({ changes = null, iso = null } = {}, lang = 'pt') {
   if (iso && changes && [...(changes.changed || []), ...(changes.conflict || [])].some((x) => x && x.date === iso)) return null;
   const { l } = fmt(lang);
-  return { id: 'sync', first: true, title: l('Faltam as horas reais', 'Actual times missing'), sub: l('O registo tem o planeado. Sincroniza no eCrew e toca aqui.', 'Your record shows the plan. Sync in eCrew, then tap here.'), open: { to: 'sync', id: 'record' } };
+  return { id: 'sync', first: true, title: l('Faltam as horas reais', 'Actual times missing'), sub: l('O registo tem o planeado. Sincroniza no eCrew e toca aqui.', 'Your record shows the plan. Sync in eCrew, then tap here.'), open: { to: 'sync', id: 'record' }, rowSub: l('Sincroniza no eCrew e toca aqui', 'Sync in eCrew, then tap here') };
 }
 
 // ── POSSÍVEL RDP (só cabine easyJet; `rdp` = liveRdp de data/disruption.js) — candidato, nunca "vais receber" ──
 // `short`: na linha do aviso (o valor fica à direita e o texto só tem duas linhas; a folha diz "do programado").
-const rdpWhy = (rdp, F, short = false) => (rdp.reason === 'sectors' ? F.l('Setores perdidos ou ganhos no dia', 'Sectors lost or gained on the day')
+const rdpWhy = (rdp, F, short = false) => (rdp.reason === 'sectors' ? F.l('Setores perdidos ou ganhos no dia', short ? 'Sectors lost or gained' : 'Sectors lost or gained on the day')
   : short ? F.l(`Fim ${F.dur(Math.abs(rdp.dEndMin))} mais ${rdp.dEndMin > 0 ? 'tarde' : 'cedo'}`, `Ends ${F.dur(Math.abs(rdp.dEndMin))} ${rdp.dEndMin > 0 ? 'later' : 'earlier'}`)
     : F.l(`Fim do serviço ${F.dur(Math.abs(rdp.dEndMin))} ${rdp.dEndMin > 0 ? 'depois' : 'antes'} do programado`, `Duty ends ${F.dur(Math.abs(rdp.dEndMin))} ${rdp.dEndMin > 0 ? 'later' : 'earlier'} than planned`));
 const upTo = (value, F) => (value ? `${F.l('até', 'up to')} ${F.eur(value)}` : null);
 
-export function rdpWarn(rdp, value = null, lang = 'pt') {
+// `rowSub` = a frase quando o aviso é uma linha do grupo do Atraso (A de design/atraso-e-letra.html); `landed` = o dia já acabou.
+export function rdpWarn(rdp, value = null, lang = 'pt', landed = false) {
   if (!rdp) return null;
   const F = fmt(lang);
-  return { id: 'rdp', first: true, title: F.l('Possível RDP', 'Possible RDP'), sub: `${rdpWhy(rdp, F, true)}. ${F.l('Vê como reclamar.', 'See how to claim it.')}`, value: upTo(value, F), open: { to: 'rdp' } };
+  return { id: 'rdp', first: true, title: F.l('Possível RDP', 'Possible RDP'), sub: `${rdpWhy(rdp, F, true)}. ${F.l('Vê como reclamar.', 'See how to claim it.')}`, value: upTo(value, F), open: { to: 'rdp' },
+    rowSub: rdp.reason === 'sectors' ? rdpWhy(rdp, F) : F.l(`O dia ${landed ? 'acabou' : 'acaba'} ${F.dur(Math.abs(rdp.dEndMin))} mais ${rdp.dEndMin > 0 ? 'tarde' : 'cedo'}`, `The day ${landed ? 'ended' : 'ends'} ${F.dur(Math.abs(rdp.dEndMin))} ${rdp.dEndMin > 0 ? 'later' : 'earlier'}`) };
 }
 
 // A folha que o aviso abre (QuestionDetailSheet). Cl. 67.ª do acordo easyJet × SNPVAC (BTE 8/2024, p. 304–305): n.º 1 (119 min; perda ou

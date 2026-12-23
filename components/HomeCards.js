@@ -204,7 +204,7 @@ export function HomeTop({ top, C, size, onPill2, right, rightW = 44, l, compact 
   const giantA11y = `${g.l1 || ''}${g.unit ? ` ${g.unit}` : ''}${g.unit && g.l1b ? ` ${g.l1b}` : ''}`;   // D1: "8 h 35"
   const heroA11y = [top.what, giantA11y, g.l2 ? `${g.l2}${g.zulu ? `, ${g.zulu.replace(/Z$/, '')} ${l('em UTC', 'UTC')}` : ''}` : null, ...(top.facts || []).map((f) => `${f.tone === 'was' ? l('estava', 'was') + ' ' : ''}${f.v} ${f.l}`)].filter(Boolean).join('. ');
   const P2 = top.pill2 && top.pill2.iso ? TouchableOpacity : View;
-  const p2Props = top.pill2 ? (top.pill2.iso ? { onPress: () => onPill2(top.pill2.iso), activeOpacity: 0.7, hitSlop: { top: 6, bottom: 6, left: 4, right: 4 },
+  const p2Props = top.pill2 ? (top.pill2.iso ? { onPress: () => onPill2(top.pill2.iso), activeOpacity: 0.7, hitSlop: { top: 7, bottom: 7, left: 4, right: 4 },
     accessibilityRole: 'button', accessibilityLanguage: AL, accessibilityLabel: top.pill2.text, accessibilityHint: top.pill2.hint || l('Abre este dia na Escala', 'Opens this day in the Roster') } : { accessible: true, accessibilityLanguage: AL, accessibilityLabel: top.pill2.text }) : {};
   // T2 (design/estados-s2.html, 2026-11-14): no Início o estado é o TÍTULO, na fila de cima ao lado das Notificações; a pílula do dia
   // (ou do voo) passa para a linha da frase, à direita, mais pequena — continua a abrir o dia na Escala.
@@ -281,7 +281,7 @@ export function HomeTop({ top, C, size, onPill2, right, rightW = 44, l, compact 
           <View style={[s.side, { borderLeftColor: C.ink }]} onLayout={setL('side')}>
             <ShiftView go={factsGo} style={s.sideIn} onLayout={setL('sideIn')}>
             {top.facts.map((f, i) => (
-              <TouchableOpacity key={`${f.v}-${f.l}`} disabled={!whyOf(i)} activeOpacity={0.7} onPress={() => openWhy(whyOf(i))} onLayout={i === firstFact ? setL('fact') : undefined}
+              <TouchableOpacity key={`${f.v}-${f.l}`} disabled={!whyOf(i)} activeOpacity={0.7} hitSlop={{ top: 3, bottom: 3 }} onPress={() => openWhy(whyOf(i))} onLayout={i === firstFact ? setL('fact') : undefined}
                 accessible={hasWhy} accessibilityRole={whyOf(i) ? 'button' : undefined} accessibilityLanguage={AL}
                 accessibilityLabel={`${f.tone === 'was' ? `${l('estava', 'was')} ` : ''}${f.v} ${f.l}`} accessibilityHint={whyOf(i) ? l('Mostra de onde vem', 'Shows where it comes from') : undefined}>
                 {f.ic ? (
@@ -332,7 +332,7 @@ function BigCard({ c, C, onOpen, l }) {
   const T = toneOf(C, c.color);
   const legsA11y = Array.isArray(c.legs) ? c.legs.map((g) => [g.fno, `${g.a.l} ${g.a.v}`, g.dur, `${g.b.l} ${g.b.v}`, g.z, g.gap].filter(Boolean).join(', ')) : [];
   const lineA11y = c.line ? [c.line.stops ? c.line.stops.join(', ') : null, ...c.line.pts.map((x) => `${x.l} ${x.v}`)].filter(Boolean).join(', ') : null;
-  const a11y = [c.kind, c.title, c.cities, c.flightNo, c.sub, c.gain && `${c.gainLbl || ''} ${c.gain}`.trim(), lineA11y, c.quiet && `${c.quiet.l}, ${c.quiet.sub}, ${c.quiet.r.k} ${c.quiet.r.v}`, ...legsA11y, c.a && `${c.a.l} ${c.a.v}`, c.dur, c.b && `${c.b.l} ${c.b.v}`].filter(Boolean).join('. ');
+  const a11y = [c.kind, c.title, c.cities, c.flightNo, c.sub, c.gain && `${c.gainLbl || ''} ${c.gain}`.trim(), lineA11y, c.quiet && !c.quiet.open && limitA11y(c.quiet), ...legsA11y, c.a && `${c.a.l} ${c.a.v}`, c.dur, c.b && `${c.b.l} ${c.b.v}`].filter(Boolean).join('. ');
   const Main = c.open ? TouchableOpacity : View;
   const mainProps = c.open
     ? { activeOpacity: 0.85, onPress: () => onOpen(c.open), accessibilityRole: 'button', accessibilityLanguage: AL, accessibilityLabel: a11y, accessibilityHint: l('Abre o detalhe', 'Opens the detail') }
@@ -350,14 +350,14 @@ function BigCard({ c, C, onOpen, l }) {
                 <Text style={[TXT3.kind, s.kindTxt, { color: T.kind }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.kind}</Text>
               </View>
             ) : <Text style={[TXT3.kind, { color: T.kind }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.kind}</Text>}
-            <Text style={[TXT3.cardTitle, s.cdTitle, { color: T.fg }]} numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE}>{c.title}</Text>
-            {c.cities ? <Text style={[TXT3.cardSub, { color: T.sub }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.cities}</Text> : null}
+            {/* o dia todo no título (20): três ou quatro sítios cabem numa linha a 375. As cidades por extenso só se ouvem (o `a11y`) */}
+            <Text style={[c.line || c.id === 'day' ? TXT3.dayTitle : TXT3.cardTitle, s.cdTitle, { color: T.fg }]} numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE}>{c.title}</Text>
           </View>
           <View style={s.goSpace} />
         </View>
         {c.line ? (
-          // O CARTÃO DO VOO E3 (design/cartoes-c2.html E3 + cartoes-e3.html V2 + cartoes-limite.html L2): o nº do voo e o per diem com o
-          // nome · o dia pela ordem em que acontece · o limite numa linha discreta (quando está dentro).
+          // O CARTÃO DO VOO (E3 de design/cartoes-c2.html + a letra 1 de design/atraso-e-letra.html): o nº do voo e o per diem com o nome ·
+          // o dia pela ordem em que acontece · o limite, com a margem em grande.
           <>
             {c.sub ? <Text style={[TXT3.cardSub, { color: T.sub }]} numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE}>{c.sub}</Text> : null}
             {(c.flightNo || c.gain) ? (
@@ -365,7 +365,7 @@ function BigCard({ c, C, onOpen, l }) {
                 {c.flightNo ? (
                   <View style={[s.fnoBadge, { backgroundColor: T.go }]}>
                     <Icon name="plane" size={12} color={T.fg} />
-                    <Text style={[TXT3.badge, { color: T.fg }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.flightNo}</Text>
+                    <Text style={[TXT3.dur, { color: T.fg }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.flightNo}</Text>
                   </View>
                 ) : <View />}
                 {c.gain ? (
@@ -377,18 +377,7 @@ function BigCard({ c, C, onOpen, l }) {
               </View>
             ) : null}
             <DayLine line={c.line} T={T} />
-            {c.quiet ? (
-              // duas filas fixas: em cima o veredicto (e o repouso na véspera) e a margem; em baixo o PSV, em pequeno
-              <View style={[s.quiet, { borderTopColor: CARD.rule }]}>
-                <View style={s.quietRow}>
-                  <Text style={[TXT3.dur, s.quietL, { color: T.fg }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.quiet.l}</Text>
-                  <Text style={[TXT3.cardSub, { color: T.sub }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>
-                    {`${c.quiet.r.k} `}<Text style={[TXT3.lineVal, { color: T.fg }]}>{c.quiet.r.v}</Text>
-                  </Text>
-                </View>
-                <Text style={[TXT3.cardSub, { color: T.sub }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.quiet.sub}</Text>
-              </View>
-            ) : null}
+            {c.quiet && !c.quiet.open ? <Limit q={c.quiet} T={T} C={C} /> : null}
           </>
         ) : (c.sub || c.gain) ? (
           <View style={s.subRow}>
@@ -419,6 +408,13 @@ function BigCard({ c, C, onOpen, l }) {
           </View>
         ) : null}
       </Main>
+      {/* O limite que se toca (o Atraso: abre o porquê) fica fora do botão do cartão: um botão dentro de outro esconde-se ao VoiceOver */}
+      {c.quiet && c.quiet.open ? (
+        <TouchableOpacity activeOpacity={0.7} onPress={() => onOpen(c.quiet.open)} accessibilityRole="button" accessibilityLanguage={AL}
+          accessibilityLabel={limitA11y(c.quiet)} accessibilityHint={l('Abre o porquê', 'Opens the reason')}>
+          <Limit q={c.quiet} T={T} C={C} />
+        </TouchableOpacity>
+      ) : null}
       {/* O canto: partilhar é um botão próprio (36 à vista, 44 de toque); a seta é só sinal — o cartão inteiro abre o detalhe. */}
       {share ? (
         <TouchableOpacity style={[s.go, { backgroundColor: T.go }]} onPress={() => onOpen({ to: c.id === 'rest' ? 'shareClose' : 'share' })} hitSlop={4} activeOpacity={0.7}
@@ -440,10 +436,44 @@ function BigCard({ c, C, onOpen, l }) {
   );
 }
 
+// ── O LIMITE DENTRO DO CARTÃO DO VOO (a letra 1 e a A de design/atraso-e-letra.html, escolhidas pelo Nuno a 2026-12-23) ──
+// Dentro: por baixo de um fio, a margem em grande à esquerda e o veredicto com o PSV à direita, sem cor. Quando pede olhar (só com a
+// discrição do comandante) ou parar (acima), uma faixa com a cor e o sinal do mapa B; incerto, a faixa tracejada. Sem margem conhecida, só
+// o texto. Os textos vêm prontos de data/homeCards.js.
+const limitA11y = (q) => [q.l, q.sub, q.rest, q.r && `${q.r.v} ${q.r.l}`].filter(Boolean).join(', ');
+function Limit({ q, T, C }) {
+  const strip = !!(q.tone || q.dashed);
+  const S = q.tone ? toneOf(C, q.tone) : T;
+  const txt = (al) => (
+    <View style={[s.limTxt, al]}>
+      <Text style={[TXT3.lineVal, al && s.txtR, { color: S.fg }]} numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE}>{q.l}</Text>
+      {[q.sub, q.rest].filter(Boolean).map((x) => <Text key={x} style={[TXT3.cardSub, al && s.txtR, { color: S.sub }]} numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE}>{x}</Text>)}
+    </View>
+  );
+  const num = (al) => (q.r ? (
+    <View style={[s.limNum, al]}>
+      <Text style={[strip ? TXT3.fact : TXT3.margin, { color: S.fg }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{q.r.v}</Text>
+      <Text style={[TXT3.cardSub, { color: S.sub }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{q.r.l}</Text>
+    </View>
+  ) : null);
+  return strip ? (
+    <View style={[s.limStrip, q.tone ? { backgroundColor: S.bg } : [s.slimDashed, { borderColor: T.sub }]]}>
+      {q.mark ? <View style={s.ringLead}><Text style={[TXT3.badge, { color: CARD.onCard }]} allowFontScaling={false}>{q.mark}</Text></View> : null}
+      {txt(null)}
+      {num(s.endR)}
+    </View>
+  ) : (
+    <View style={[s.lim, { borderTopColor: CARD.rule }]}>
+      {num(null)}
+      {txt(q.r ? s.endR : null)}
+    </View>
+  );
+}
+
 // ── A LINHA DO DIA (o cartão do voo E3) ──
 // Os pontos em posições fixas — 4: 0 · 30 · 70 · 100 % (report · parte · chega · fim; o meio é dos voos); 3: 0 · 50 · 100;
-// 2: as pontas. A parte preta é o voo (da partida à última chegada). Com 3 sítios ou mais (V2), um traço por voo, com uma folga em
-// cada escala, e os aeroportos por cima. Os números não crescem com a letra (como os do topo): a linha tem de caber.
+// 2: as pontas. A parte preta é o voo (da partida à última chegada). Com 3 sítios ou mais, um traço por voo, com uma folga em
+// cada escala (os códigos já estão no título — 2026-12-23). Os números não crescem com a letra (como os do topo): a linha tem de caber.
 // 4 pontos: 0 · 30 · 70 · 100 % — a 25 % o report e a partida ficavam a ~5 pt um do outro a 390 e ~2 pt a 375 (medido, 2026-11-14).
 const LINE_POS = { 2: [0, 100], 3: [0, 50, 100], 4: [0, 30, 70, 100] };
 const LINE_BOX = 76;   // a caixa centrada de cada ponto do meio (largura; o texto centra-se nela)
@@ -459,15 +489,6 @@ function DayLine({ line, T }) {
   const segs = a == null || b == null || b <= a ? [] : (stops ? Array.from({ length: k }, (_, i) => [at(i), at(i + 1), i > 0, i < k - 1]) : [[a, b, false, false]]);
   return (
     <View style={s.dl} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      {stops ? (
-        <View style={s.dlCodes}>
-          {stops.map((c, i) => (
-            <View key={`${c}-${i}`} style={[s.dlBox, { left: `${at(i)}%`, transform: [{ translateX: -LINE_BOX / 2 }] }]}>
-              <Text style={[TXT3.kind, { color: T.kind }]} numberOfLines={1} allowFontScaling={false}>{c}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
       <View style={s.dlPts}>
         {/* a linha e os voos atrás dos pontos (centrados no ponto de 14: a linha a 6, os voos a 5) */}
         <View style={[s.dlTrack, { backgroundColor: T.track }]} />
@@ -574,6 +595,45 @@ function Slim({ c, C, onOpen, l }) {
   );
 }
 
+// ── O GRUPO DO ATRASO (A de design/atraso-e-letra.html, escolhida pelo Nuno a 2026-12-23) ──
+// "Depois do voo": um cartão sem cor com a pernoita e o possível RDP. "Para tratares": depois de aterrar, o cartão laranja com o "!", quantas
+// coisas há e uma linha para cada uma. Cada linha é um botão próprio.
+function Group({ c, C, onOpen, l }) {
+  const AL = a11yLang(l);
+  const T = toneOf(C, c.color);
+  const alert = c.color === 'alert';
+  const lead = (c.rows || []).some((r) => r.swatch);   // com um quadradinho numa linha, as outras alinham o texto por ele
+  return (
+    <View style={[s.grp, c.title ? s.grpHd : null, { backgroundColor: T.bg }]}>
+      {c.title ? (
+        <View style={s.grpHead} accessible accessibilityRole="header" accessibilityLanguage={AL} accessibilityLabel={`${c.title}, ${c.n}`}>
+          {c.mark ? <View style={s.ringLead}><Text style={[TXT3.badge, { color: CARD.onCard }]} allowFontScaling={false}>{c.mark}</Text></View> : null}
+          <Text style={[TXT3.slimTitle, s.grow, { color: T.fg }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.title}</Text>
+          <Text style={[TXT3.lineVal, { color: T.sub }]} maxFontSizeMultiplier={MAX_SCALE}>{c.n}</Text>
+        </View>
+      ) : null}
+      <View style={alert ? [s.grpList, { backgroundColor: CARD.go }] : null}>
+        {(c.rows || []).map((r, i) => {
+          const Row = r.open ? TouchableOpacity : View;
+          const a11y = [r.title, r.sub, r.value].filter(Boolean).join('. ');
+          const props = r.open ? { activeOpacity: 0.7, onPress: () => onOpen(r.open), accessibilityRole: 'button' } : { accessible: true };
+          return (
+            <Row key={r.id} style={[s.grpRow, i > 0 ? [s.grpRule, { borderTopColor: alert ? CARD.onCardTrack : T.track }] : null]} {...props} accessibilityLanguage={AL} accessibilityLabel={a11y}>
+              {lead ? <View style={[s.swatchLead, r.swatch && C[r.swatch] ? { backgroundColor: C[r.swatch] } : null]} /> : null}
+              <View style={s.slimT}>
+                <Text style={[TXT3.lineVal, { color: T.fg }]} numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE}>{r.title}</Text>
+                {r.sub ? <Text style={[TXT3.slimSub, { color: T.sub }]} numberOfLines={3} maxFontSizeMultiplier={MAX_SCALE}>{r.sub}</Text> : null}
+              </View>
+              {r.value ? (r.gain ? <GainChip text={r.value} /> : <Text style={[TXT3.lineVal, s.grpVal, { color: T.fg }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{r.value}</Text>) : null}
+              {r.open && !r.gain ? <Icon name="chevron" size={16} color={T.fg} /> : null}
+            </Row>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 // ── LINHAS (as parcelas do mês · os três passos) ──
 function Lines({ c, C, onOpen, l }) {
   const AL = a11yLang(l);
@@ -587,7 +647,7 @@ function Lines({ c, C, onOpen, l }) {
   const row = (r) => {
     const R = r.open ? TouchableOpacity : View;
     return (
-      <R key={r.k} style={s.lineRow} {...(r.open ? { onPress: () => onOpen(r.open), hitSlop: { top: 12, bottom: 12 }, accessibilityRole: 'button', accessibilityLanguage: AL, accessibilityLabel: `${r.k}: ${r.v}` } : {})}>
+      <R key={r.k} style={s.lineRow} {...(r.open ? { onPress: () => onOpen(r.open), hitSlop: { top: 14, bottom: 14 }, accessibilityRole: 'button', accessibilityLanguage: AL, accessibilityLabel: `${r.k}: ${r.v}` } : {})}>
         <Text style={[TXT3.line, s.lineK, { color: T.fg }]} numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE}>{r.k}</Text>
         {r.v ? <Text style={[TXT3.lineVal, { color: T.fg }, r.open ? s.underline : null]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{r.v}</Text> : null}
       </R>
@@ -602,7 +662,7 @@ function Lines({ c, C, onOpen, l }) {
         <View style={s.noteRow}>
           {c.note ? <Text style={[TXT3.cardSub, { color: T.sub }]} maxFontSizeMultiplier={MAX_SCALE}>{c.note}</Text> : null}
           {c.link ? (
-            <TouchableOpacity onPress={() => onOpen(c.link.open)} hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} accessibilityRole="link" accessibilityLanguage={AL} accessibilityLabel={c.link.label}>
+            <TouchableOpacity onPress={() => onOpen(c.link.open)} hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }} accessibilityRole="link" accessibilityLanguage={AL} accessibilityLabel={c.link.label}>
               <Text style={[TXT3.cardSub, s.underline, { color: T.fg }]} maxFontSizeMultiplier={MAX_SCALE}>{c.link.label}</Text>
             </TouchableOpacity>
           ) : null}
@@ -774,6 +834,7 @@ export function HomeCards({ cards, C, onOpen, l, still = false }) {
     if (c.t === 'card') return <BigCard key={k} c={c} C={C} onOpen={onOpen} l={l} />;
     if (c.t === 'slim') return <Slim key={k} c={c} C={C} onOpen={onOpen} l={l} />;
     if (c.t === 'lines') return <Lines key={k} c={c} C={C} onOpen={onOpen} l={l} />;
+    if (c.t === 'group') return <Group key={k} c={c} C={C} onOpen={onOpen} l={l} />;
     if (c.t === 'text') return <TextCard key={k} c={c} C={C} onOpen={onOpen} l={l} />;
     if (c.t === 'checks') return <Checks key={k} c={c} C={C} l={l} still={still} />;
     if (c.t === 'changes') return <Changes key={k} c={c} C={C} onOpen={onOpen} l={l} />;
@@ -861,18 +922,28 @@ const s = StyleSheet.create({
   e3Badges: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.md, marginTop: -SPACE.xs },
   fnoBadge: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, paddingHorizontal: SPACE.sm, paddingVertical: SPACE.xxs, borderRadius: RADIUS.sm },
   e3Gain: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s },
-  quiet: { borderTopWidth: 1, paddingTop: SPACE.sm, gap: SPACE.xxs },
-  quietRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: SPACE.sm },
-  quietL: { flex: 1, minWidth: 0 },
+  // o limite: a margem à esquerda e o veredicto à direita, assentes na mesma linha de baixo; ou a faixa, que sai 8 para os lados do cartão
+  lim: { borderTopWidth: 1, paddingTop: SPACE.sm, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: SPACE.md },
+  limStrip: { borderRadius: RADIUS.lg, paddingVertical: SPACE.sm, paddingHorizontal: SPACE.md, marginHorizontal: -SPACE.sm, marginBottom: -SPACE.sm, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
+  limTxt: { flex: 1, minWidth: 0 },
+  limNum: { flexShrink: 0 },
+  endR: { alignItems: 'flex-end' },
+  txtR: { textAlign: 'right' },
+  grp: { borderRadius: RADIUS.xxl, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.xs },
+  grpHd: { paddingVertical: SPACE.md, gap: SPACE.sm },
+  grpHead: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
+  grpList: { borderRadius: RADIUS.lg, paddingHorizontal: SPACE.md },
+  grpRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: 52, paddingVertical: SPACE.sm },
+  grpRule: { borderTopWidth: StyleSheet.hairlineWidth },
+  grpVal: { flexShrink: 0 },
   dl: { marginTop: SPACE.xxs },
-  dlCodes: { height: 16, marginBottom: SPACE.xxs },
   dlBox: { position: 'absolute', top: 0, width: LINE_BOX, alignItems: 'center' },
   dlTrack: { position: 'absolute', left: 7, right: 7, top: 6, height: 2 },
   dlSegBox: { position: 'absolute', top: 5, height: 4 },
   dlSeg: { flex: 1, borderRadius: 2 },
   dlGapL: { marginLeft: SPACE.xs },
   dlGapR: { marginRight: SPACE.xs },
-  dlPts: { height: 54 },
+  dlPts: { height: 56 },
   dlPt: { position: 'absolute', top: 0, gap: SPACE.xxs },
   dlFirst: { left: 0, alignItems: 'flex-start' },
   dlLast: { right: 0, alignItems: 'flex-end' },

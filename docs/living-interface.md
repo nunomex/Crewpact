@@ -187,8 +187,11 @@ serviço com a barra do PSV, a pernoita, os avisos.
 · quanto falta, "PSV até, se chamarem já" (estimado a 1 setor — confirma na Simulação) ou a hora do fim · o cartão de terra (no standby,
 a barra da janela e o que rende se não chamarem), o próximo serviço com o cabeçalho do dia.
 
-**Atraso** (`disrupcao`) — "Nova partida às · 07:25 LIS" · a hora da escala riscada, os minutos de atraso · **"Limites com o atraso"**
-(âmbar, a projeção do PSV com o atraso, ORO.FTL.205), o dia de serviço com a causa ("o avião ainda vem a caminho"), a pernoita numa linha.
+**Atraso** (`disrupcao`) — "Nova partida às · 07:25 LIS" · a hora da escala riscada, os minutos de atraso · o dia de
+serviço com a causa ("o avião ainda vem a caminho") e **o limite lá dentro** (a projeção do PSV com o atraso, ORO.FTL.205: sem cor dentro, laranja
+só com o comandante, vermelho acima, tracejado incerto) · "Depois do voo": a pernoita e o possível RDP, sem cor. **Ao aterrar** (o último voo):
+"Aterraste às · 16:00 LGW" e, no topo, "Para tratares" (o possível RDP, as horas reais). O atraso conhecido segura o voo para lá da hora
+planeada: reabrir a app com o avião ainda no ar não dá o dia por fechado.
 
 **Pernoita** (`pernoita`) — "Report amanhã às · 14:05 LGW" · quanto falta, o tempo à hora do report · o repouso fora da base
 (o hotel, o mínimo, a barra do repouso), o voo de amanhã numa linha.

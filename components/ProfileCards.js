@@ -160,7 +160,7 @@ export function CareerCard({ leg, l, companyName, base, catLabel }) {
           </View>
           <View style={s.legEnd}>
             <Text style={[TXT3.cardTitle, { color: C.ink }]} maxFontSizeMultiplier={MAX}>{leg.label}</Text>
-            <Text style={[TXT3.cardNumLbl, { color: C.onFillSub }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{catLabel || leg.to.category || '—'}</Text>
+            <Text style={[TXT3.cardNumLbl, s.legCat, { color: C.onFillSub }]} numberOfLines={2} maxFontSizeMultiplier={MAX}>{catLabel || leg.to.category || '—'}</Text>
           </View>
         </View>
         <View style={s.selo}><Text style={[TXT3.dur, s.seloTxt]} maxFontSizeMultiplier={MAX}>{leg.text}</Text></View>
@@ -280,7 +280,7 @@ export function QuickSettings({ l, lang, lockOn, onLock, remindersOn, onReminder
       </View>
       <View style={s.mini}>
         <View style={s.ci}><Icon name="bell" size={16} color={C.ink} /></View>
-        <View><Text style={[TXT3.slimTitle, { color: C.ink }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('Lembretes', 'Reminders')}</Text><Text style={[TXT3.cardSub, { color: C.tabSub }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('antes do report', 'before report')}</Text></View>
+        <View><Text style={[TXT3.slimTitle, { color: C.ink }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('Lembretes', 'Reminders')}</Text><Text style={[TXT3.cardSub, { color: C.tabSub }]} numberOfLines={2} maxFontSizeMultiplier={MAX}>{l('antes do report', 'before report')}</Text></View>
         {sw(remindersOn, onReminders, l('Lembretes antes do report', 'Reminders before report'))}
       </View>
       <View style={s.mini}>
@@ -323,7 +323,7 @@ export function AccountRow({ l, sub, onPress }) {
       <View style={[s.ci, { backgroundColor: C.darkGo }]}><Icon name="user" size={16} color={C.sheet} /></View>
       <View style={s.flex}>
         <Text style={[TXT3.slimTitle, { color: C.sheet }]} maxFontSizeMultiplier={MAX}>{l('A tua conta', 'Your account')}</Text>
-        <Text style={[TXT3.cardSub, { color: C.darkSub }]} numberOfLines={1} maxFontSizeMultiplier={MAX}>{sub}</Text>
+        <Text style={[TXT3.cardSub, { color: C.darkSub }]} numberOfLines={2} maxFontSizeMultiplier={MAX}>{sub}</Text>
       </View>
       <Icon name="chevron" size={14} color={C.darkSub} />
     </TouchableOpacity>
@@ -352,6 +352,7 @@ const s = StyleSheet.create({
   // a perna
   leg: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
   legEnd: { alignItems: 'flex-end', maxWidth: 112 },
+  legCat: { textAlign: 'right' },
   trackLeg: { flex: 1, height: 44, justifyContent: 'center' },
   legBase: { position: 'absolute', left: 0, right: 0, top: 23, borderTopWidth: 2, borderStyle: 'dashed', borderColor: C.onFillSub },
   legFill: { position: 'absolute', left: 0, right: 0, top: 22, height: 4, borderRadius: RADIUS.pill, backgroundColor: C.ink, transformOrigin: 'left' },

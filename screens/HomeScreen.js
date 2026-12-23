@@ -46,7 +46,7 @@ import ServiceSheet, { SHEET_AFTER_MS } from '../components/ServiceSheet';
 import { provaFor } from '../data/prova';
 import { yearCount, eventCounts } from '../data/aeEvents';
 import { liveRdp, disruptionsByDuty } from '../data/disruption';
-import { fetchFlightStatus, fetchAircraftStatus, fetchAirportStats, hasDeviation, worstDelay, arrDelayMin, recordBehindLive, settledArrZ, schedArrZ, inboundGap, airportDisruption, airportCalm, activeLegIndex, legNo } from '../data/flightStatus';
+import { fetchFlightStatus, fetchAircraftStatus, fetchAirportStats, hasDeviation, worstDelay, arrDelayMin, recordBehindLive, settledArrZ, schedArrZ, inboundGap, airportDisruption, airportCalm, activeLegIndex, legNo, delayHold, heldEndMs } from '../data/flightStatus';
 import { nightStopStation } from '../data/hotels';
 import { scheduleWakeUp } from '../data/reminders';
 import HotelSheet from '../components/HotelSheet';
@@ -137,14 +137,18 @@ function dayFlights(iso, d) {
   if (!d || d.deleted) return [];
   return [d, ...(Array.isArray(d.extra) ? d.extra : [])].map((svc) => dutyToFlight(iso, svc)).filter(Boolean);
 }
-function mergeNextFlight(calFlight, duties, now) {
+// `hold` = o atraso conhecido do voo de hoje (data/flightDelay.js delayHold): um voo atrasado só acaba 1 h depois de aterrar — a menos que haja
+// outro serviço a seguir nesse dia, e aí larga-o ao aterrar.
+function mergeNextFlight(calFlight, duties, now, hold = null) {
   let best = null;
   // TODOS os serviços de cada dia: num dia com 2, o 2.º é o próximo quando o 1.º já acabou (ou não tem
   // report). Antes só se lia o primário → o dia inteiro era saltado e o Início caía no voo do calendário
   // (sem rota, pernoita nem ganhos) — achado no iPhone, 2026-11-03.
   for (const iso in duties) {
-    for (const mf of dayFlights(iso, duties[iso])) {
-      if (mf.endDate.getTime() < now) continue;   // JÁ TERMINADO
+    const fs = dayFlights(iso, duties[iso]);
+    for (const mf of fs) {
+      const more = fs.some((o) => o !== mf && o.startDate > mf.startDate);
+      if (heldEndMs(mf.endDate.getTime(), iso, hold, more ? 0 : 60) < now) continue;   // JÁ TERMINADO
       if (!best || mf.dateISO < best.dateISO || (mf.dateISO === best.dateISO && mf.startDate < best.startDate)) best = mf;
     }
   }
@@ -285,7 +289,18 @@ export default function HomeScreen({ navigation }) {
     return () => sub.remove();
   }, []);
 
-  const flight = useMemo(() => mergeNextFlight(calFlight, duties, Date.now()), [calFlight, duties]);
+  // O atraso do voo de hoje, guardado no telemóvel: sem isto, reabrir a app depois da chegada PLANEADA dava o dia por fechado com o avião
+  // ainda no ar (2026-12-23; golden test:flightstatus). Atualiza-se em baixo, com o voo ao vivo.
+  const [hold, setHold] = useState(null);
+  const holdKey = user?.id ? `cp_livehold_${user.id}` : null;
+  useEffect(() => {
+    let on = true;
+    setHold(null);   // outra conta: não herda o atraso da anterior
+    if (!holdKey) return () => { on = false; };
+    AsyncStorage.getItem(holdKey).then((raw) => { const h = raw ? JSON.parse(raw) : null; if (on && h && h.iso) setHold((cur) => cur || h); }).catch(() => {});
+    return () => { on = false; };
+  }, [holdKey]);
+  const flight = useMemo(() => mergeNextFlight(calFlight, duties, Date.now(), hold), [calFlight, duties, hold]);
 
   // Relógio VIVO: re-renderiza a cada 30 s enquanto o ecrã está focado (a contagem não congela).
   const [, setNowTick] = useState(0);
@@ -358,7 +373,8 @@ export default function HomeScreen({ navigation }) {
   const trackingDhTail = !!(activeSector && activeSector.leg && activeSector.leg.dh && activeSector.idx > lastOpIdx);
   const trackingLast = !activeSector || activeSector.idx === (lastOpIdx >= 0 ? lastOpIdx : activeSector.total - 1);
   const depTs = (flight && flight.startDate) ? +new Date(flight.startDate) : null;
-  const endTs = (flight && flight.endDate) ? +new Date(flight.endDate) : (depTs ? depTs + 3 * 3600e3 : null);
+  const endPlanTs = (flight && flight.endDate) ? +new Date(flight.endDate) : null;
+  const endTs = endPlanTs != null ? heldEndMs(endPlanTs, flight.dateISO, hold, 0) : (depTs ? depTs + 3 * 3600e3 : null);   // com o atraso conhecido
   const inFlightWindow = !!depTs && Date.now() >= depTs - 4 * 3600e3 && Date.now() <= (endTs || depTs) + 3600e3;
   const [detailItem, setDetailItem] = useState(null);   // pergunta aberta na folha "porquê"
   const [fsTick, setFsTick] = useState(0);
@@ -394,6 +410,14 @@ export default function HomeScreen({ navigation }) {
     ourDepIata: flightStatus.dep && flightStatus.dep.iata,
   }) : null;
   const inboundLate = !!(inboundInfo && inboundInfo.projDelayMin >= 15);
+  const projMin = (inboundInfo && inboundInfo.projDelayMin) || 0;
+  useEffect(() => {
+    if (!flight || flight.demo || !flightStatus || endPlanTs == null) return;
+    const h = delayHold(hold, { iso: flight.dateISO, endMs: endPlanTs, status: flightStatus, projMin });
+    if (h === hold) return;
+    setHold(h);
+    if (holdKey) (h ? AsyncStorage.setItem(holdKey, JSON.stringify(h)) : AsyncStorage.removeItem(holdKey)).catch(() => {});
+  }, [flightStatus, projMin, endPlanTs, hold, holdKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // O aeroporto de PARTIDA está "doente"? (só antes da partida; a Edge cacheia 12 min).
   const [depAirport, setDepAirport] = useState(null);
@@ -879,17 +903,20 @@ export default function HomeScreen({ navigation }) {
     nextDep: activeSector && activeSector.idx < sectorLegs.length - 1 ? (sectorLegs[activeSector.idx + 1].off || null) : null,
   };
   // A disrupção: a hora nova, a antiga, o atraso, os limites com o atraso (liveFdpVerdict, ORO.FTL.205).
+  // `landed`: o ÚLTIMO voo do dia já tem chegada real — só então há o que tratar (A de design/atraso-e-letra.html).
+  const disLanded = homeState === 'disrupcao' && trackingLast && !fsCancelled && !!settledArrZ(flightStatus);
   const disF = (homeState === 'disrupcao' && flight) ? (() => {
     let x;
     if (fsCancelled) x = { mode: 'cancelled', oldHm: hm(fsDep && fsDep.scheduled) || depPlan };
     else if (fsDiverted) x = { mode: 'diverted', newHm: hm(fsArr && (fsArr.estimated || fsArr.actual)) };
+    else if (disLanded) x = { mode: 'delay', side: 'arr', newHm: hm(fsArr && (fsArr.actual || fsArr.estimated)), oldHm: hm(fsArr && fsArr.scheduled), delayMin: ndArrDelay };
     else if (fsDev) { const arrSide = !!(wDelay && wDelay.which === 'arr'); const leg = arrSide ? fsArr : fsDep; x = { mode: 'delay', side: arrSide ? 'arr' : 'dep', newHm: hm(leg && (leg.estimated || leg.actual)) || hm(leg && leg.scheduled), oldHm: hm(leg && leg.scheduled), delayMin }; }
     else { const sched = hm(fsDep && fsDep.scheduled) || depPlan; x = { mode: 'projection', newHm: hmAdd(sched, delayMin) || sched, oldHm: sched, delayMin }; }
     const why = inboundLate && inboundInfo
       ? l(`o avião ainda vem a caminho${inbound && inbound.flightIata ? ` (${inbound.flightIata})` : ''} · chega ~${inboundInfo.etaZ}Z`, `your aircraft is still inbound${inbound && inbound.flightIata ? ` (${inbound.flightIata})` : ''} · arrives ~${inboundInfo.etaZ}Z`)
       : [flightStatus && flightStatus.flightIata, flightStatus && flightStatus.aircraft && flightStatus.aircraft.reg].filter(Boolean).join(' · ') || null;
     const lastArr = (liveVerdict && flight.report) ? hmAdd(flight.report, hmToMin(liveVerdict.realStr)) : (heroF && heroF.lastArr && delayMin ? hmAdd(heroF.lastArr, delayMin) : null);
-    return { ...x, why, commander: isCommander, lastArr, end: lastArr ? hmAdd(lastArr, postFlightMin || 0) : null,
+    return { ...x, why, landed: disLanded, commander: isCommander, lastArr, end: lastArr ? hmAdd(lastArr, postFlightMin || 0) : null,
       verdict: liveVerdict && isToday ? { verdict: liveVerdict.verdict, realStr: liveVerdict.realStr, maxStr: liveVerdict.maxStr, projected: liveVerdict.projected } : null };
   })() : null;
   // O repouso depois do dia de hoje (a MESMA regra da pílula do repouso: restUntilAfter, ORO.FTL.235).
@@ -968,7 +995,7 @@ export default function HomeScreen({ navigation }) {
       const dutyISO = (flight && flight.dateISO) || todayISO;
       const archived = disruptionsByDuty(rosterLog || [], { isPilot, duties }).some((c) => c.type === 'rdp' && c.dutyDate === dutyISO);
       rdpItem = rdpDetail({ rdp: rdpC, value: v, archived, ym: dutyISO.slice(0, 7) }, lang);
-      pushW(rdpWarn(rdpC, v, lang));
+      pushW(rdpWarn(rdpC, v, lang, disLanded));
     }
   }
   if (syncBehind) pushW(recordWarn({ changes: lostW ? null : rosterChanges, iso: flight && flight.dateISO }, lang));
@@ -1219,7 +1246,7 @@ export default function HomeScreen({ navigation }) {
           )}
           {!loadingFlight && out.caption ? <Text style={[TXT.caption, s.caption, { color: C.caption }]}>{out.caption}</Text> : null}
           {/* o crédito do tempo (MET Norway, CC BY 4.0) — sempre que há tempo no ecrã */}
-          {!loadingFlight && out.credit ? <Text style={[TXT.caption, s.caption, { color: C.caption }]} accessibilityRole="text">{out.credit}</Text> : null}
+          {!loadingFlight && out.credit ? <Text style={[TXT3.cardSub, s.caption, { color: C.caption }]} accessibilityRole="text">{out.credit}</Text> : null}
         </ScrollView>
       </Animated.View>
 

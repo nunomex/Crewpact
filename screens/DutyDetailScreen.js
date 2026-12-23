@@ -481,8 +481,8 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
           accessibilityHint={l('Toque abre os mapas · toque longo edita', 'Tap opens maps · long press edits')}>
           <View style={[s.hotelIc, { backgroundColor: C3.neutral }]}><Icon name="bed" size={18} color={C3.ink} /></View>
           <View style={s.flex1}>
-            <Text style={[TXT3.lineVal, { color: C3.ink }]} numberOfLines={1}>{nsHotel.name}</Text>
-            {nsHotel.note ? <Text style={[TXT3.cardSub, { color: C3.tabSub }]} numberOfLines={1}>{nsHotel.note}</Text> : null}
+            <Text style={[TXT3.lineVal, { color: C3.ink }]} numberOfLines={2}>{nsHotel.name}</Text>
+            {nsHotel.note ? <Text style={[TXT3.cardSub, { color: C3.tabSub }]} numberOfLines={2}>{nsHotel.note}</Text> : null}
           </View>
           <View style={s.hotelActs}>
             <View style={[s.hpill, { backgroundColor: C3.neutral }]}><Text style={[TXT3.dur, { color: C3.ink }]}>{l('Mapas ↗', 'Maps ↗')}</Text></View>

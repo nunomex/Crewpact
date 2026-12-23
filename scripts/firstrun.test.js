@@ -85,7 +85,7 @@ eq('resumo · em inglês', sum({ n: 1, unc: 1, end: '31 January' }, 'en'), 'I re
 
 // ═══ 5 · O cartão de exemplo da entrada: desenhado pelo motor do Início, sem toques ═══
 const ex = exampleCard('pt');
-eq('o exemplo é o cartão do dia de voo, dentro do limite', [ex.color, ex.title, ex.quiet.l, ex.quiet.sub, ex.quiet.r.v], ['flight', 'LIS → LGW', 'Dentro do limite', 'PSV 8 h 35 de 11 h 45', '3 h 10']);
+eq('o exemplo é o cartão do dia de voo, dentro do limite', [ex.color, ex.title, ex.quiet.l, ex.quiet.sub, ex.quiet.r.v], ['flight', 'LIS → FNC → LIS → LGW', 'Dentro do limite', 'PSV 8 h 35 de 11 h 45', '3 h 10']);
 eq('o exemplo não se toca (nem partilha, nem abre o dia)', [ex.open || null, ex.corner || null, ex.action || null], [null, null, null]);
 { // os números do exemplo são os do motor: 05:15 com 3 setores (CS FTL.1.205(b), quadro 2)
   const F = require(path.resolve('ftl/index.js'));

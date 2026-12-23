@@ -5,7 +5,7 @@
  *   nada se repete entre o topo e os cartões · nunca mais de dois cartões grandes · com um aviso o 2.º passa a linha fina ·
  *   o selo entre duas horas é o intervalo entre elas · todo o € com cêntimos · o total do mês "estimado · bruto" ·
  *   "Incerto" com o que falta (sem "Completar" no cartão de serviço — 2026-11-14) · O TOPO LADO A LADO E IGUAL NAS TRÊS ABAS (L1 de
- *   design/topo-lado.html, 2026-11-14): o número no tamanho comum do Início, da Escala e dos Números (62 a 390, 58 a 375) e os
+ *   design/topo-lado.html, 2026-11-14): o número no tamanho comum do Início, da Escala e dos Números (60 a 390, 56 a 375) e os
  *   factos à direita, com o fio; os Números só com o total.
  * Diferenças ao esboço, de propósito (escritas em docs/decisoes.md): a folga a menos de 48 h conta em HORAS (regra da
  * auditoria do tripulante, 2026-11-04) · "Certificado médico caduca em" sem artigo (o artigo muda com o documento) ·
@@ -56,7 +56,7 @@ S.emVoo = { state: 'hoje', phase: 'air', todayISO: D11,
 // ── 2 · Antes do report ──
 S.antes = { state: 'hoje', phase: 'pre', todayISO: D11, hero: HERO, live: { cdMin: 100 }, next: { iso: D12, kind: 'flight', stations: ['LGW', 'LIS'], sectors: 1, report: '14:05', end: '18:15' } };
 // ── 3 · Disrupção ──
-S.disrupcao = { state: 'disrupcao', todayISO: D11, hero: HERO, live: { legDep: 'LIS', legArr: 'FNC' },
+S.disrupcao = { state: 'disrupcao', todayISO: D11, hero: HERO, live: { legIdx: 0, legDep: 'LIS', legArr: 'FNC' },
   dis: { mode: 'delay', side: 'dep', newHm: '07:25', oldHm: '06:15', delayMin: 70, why: 'o avião ainda vem a caminho (EJU7450)',
     verdict: { verdict: 'ok', realStr: '09:45', maxStr: '11:45', projected: true }, lastArr: '15:00', end: '15:30' },
   next: { iso: D12, kind: 'flight', stations: ['LGW', 'LIS'], sectors: 1, report: '14:05', end: '18:15' } };
@@ -103,18 +103,19 @@ eq('em voo · topo', R.emVoo.top, { pill: { text: 'Em voo', live: true }, pill2:
   giant: { l1: '13:50', unit: null, l2: 'LGW', l2Grey: false }, facts: [{ v: '1 h 05', l: 'falta para aterrar', tone: null }, { v: '3 h 10', l: 'de margem no PSV', tone: null }] });
 eq('em voo · cartões', R.emVoo.cards.map(C), [
   { t: 'card', color: 'flight', kind: 'Dia de serviço · setor 3 de 3', title: 'LIS → FNC → LIS → LGW', sub: 'a horas', gain: null, a: { v: '05:15', l: 'report' }, dur: 'PSV 7 h 30 de 11 h 45', b: { v: '17:00', l: 'limite' }, pct: 64, corner: 'share', action: null },
-  { t: 'slim', color: 'neutral', swatch: 'rest', title: 'Pernoita em LGW', sub: 'fim de serviço 14:20 · Hotel do aeroporto', gain: true, value: '+45,40 €' },
+  { t: 'slim', color: 'neutral', swatch: 'rest', title: 'Pernoita em LGW', sub: 'fim 14:20 · Hotel do aeroporto', gain: true, value: '+45,40 €' },
   { t: 'slim', color: 'alert', title: 'A escala mudou', sub: '2 alterações por rever · nada entra sem ti', gain: false, value: null }]);
 
 // ═══ 2 · Antes do report — o cartão começa na partida (não repete o report); a seguir, a pernoita com o intervalo REAL ═══
 eq('antes · topo', R.antes.top, { pill: { text: 'Dia de voo', live: true }, pill2: { text: 'EJU7601', iso: D11 }, what: 'Report às',
   giant: { l1: '05:15', unit: null, l2: 'LIS', l2Grey: false }, facts: [{ v: '1 h 40', l: 'falta', tone: null }, { v: '17:00', l: 'PSV até', tone: null }] });
-// O cartão do voo E3: o título de onde sais a onde acabas (4 sítios ou mais), as cidades em português por baixo, o dia pela ordem em
-// que acontece (report → parte → chega → fim) com as escalas por cima (V2) e o limite numa linha discreta (L2) — sem o selo do meio.
-eq('antes · o cartão do voo (E3)', E(R.antes.cards[0]), { t: 'card', color: 'flight', kind: 'Dia de serviço · 3 setores', title: 'LIS → LGW', cities: 'Lisboa → Londres Gatwick',
-  flightNo: null, gain: null, gainLbl: null, line: { pts: [pt('05:15', 'report', true), pt('06:15', 'parte'), pt('13:50', 'chega'), pt('14:20', 'fim', true)], stops: ['LIS', 'FNC', 'LIS', 'LGW'] }, quiet: { l: 'Dentro do limite', sub: 'PSV 8 h 35 de 11 h 45', r: { k: 'margem', v: '3 h 10' } }, sub: null, a: null, dur: null, b: null, corner: 'share', action: null });
+// O cartão do voo (E3 + a letra 1 de design/atraso-e-letra.html, escolhida pelo Nuno a 2026-12-23): o título diz o dia todo, o dia pela
+// ordem em que acontece (report → parte → chega → fim), um traço por voo, e a margem em grande. As cidades por extenso só se OUVEM
+// (VoiceOver) e os códigos já não se repetem por cima da linha.
+eq('antes · o cartão do voo (E3)', E(R.antes.cards[0]), { t: 'card', color: 'flight', kind: 'Dia de serviço · 3 setores', title: 'LIS → FNC → LIS → LGW', cities: 'Lisboa → Londres Gatwick',
+  flightNo: null, gain: null, gainLbl: null, line: { pts: [pt('05:15', 'report', true), pt('06:15', 'parte'), pt('13:50', 'chega'), pt('14:20', 'fim', true)], stops: ['LIS', 'FNC', 'LIS', 'LGW'] }, quiet: { l: 'Dentro do limite', sub: 'PSV 8 h 35 de 11 h 45', r: { k: 'margem', v: '3 h 10', l: 'de margem' } }, sub: null, a: null, dur: null, b: null, corner: 'share', action: null });
 // em inglês o limite diz FDP (era "PSV" — achado ao fazer a voz da Simulação, 2026-11-16)
-eq('antes · a linha do limite em inglês', homeCards({ ...S.antes, lang: 'en' }).cards[0].quiet, { l: 'Within limits', sub: 'FDP 8 h 35 of 11 h 45', r: { k: 'margin', v: '3 h 10' } });
+eq('antes · a linha do limite em inglês', homeCards({ ...S.antes, lang: 'en' }).cards[0].quiet, { l: 'Within limits', sub: 'FDP 8 h 35 of 11 h 45', r: { k: 'margin', v: '3 h 10', l: 'margin' } });
 // um código que a app não conhece no dia (o mapa da app, 2026-11-16): o limite deixa de dizer "dentro" — incerto, com o que falta
 { const { unknownLegal } = require(path.resolve('data/homeCards.js'));
   eq('código novo · o que falta', unknownLegal([{ code: 'SBYX' }], 'pt'), { status: 'uncertain', missing: 'saber o que é o código SBYX (a app não o conhece)' });
@@ -127,21 +128,64 @@ eq('antes · a linha do limite em inglês', homeCards({ ...S.antes, lang: 'en' }
 eq('antes · cartões', R.antes.cards.slice(1).map(C), [
   { t: 'card', color: 'neutral', swatch: 'rest', kind: 'A seguir', title: 'Pernoita em LGW', sub: 'Hotel do aeroporto · mínimo 10 h', gain: '+45,40 €', a: { v: '14:20', l: 'fim de serviço' }, dur: '23 h 45', b: { v: '14:05', l: 'report · qui 12' }, pct: null, corner: 'chev', action: null }]);
 
-// ═══ 3 · Disrupção — a hora nova em grande, a antiga riscada; os limites com o atraso em PRIMEIRO ═══
-eq('disrupção · topo', R.disrupcao.top, { pill: { text: 'Atraso', live: true }, pill2: { text: 'EJU7601', iso: D11 }, what: 'Nova partida às',
+// ═══ 3 · Atraso — "agora e depois" (A de design/atraso-e-letra.html, escolhida pelo Nuno a 2026-12-23) ═══
+// O voo primeiro, com a hora nova e o limite DENTRO do cartão; o que fica para depois, em "Depois do voo", sem cor. Só depois de aterrar é
+// que o que há a tratar sobe para o topo, a laranja. Antes: três avisos seguidos antes do voo.
+const LEGAL = { to: 'item', id: 'legal' };
+eq('atraso · topo', R.disrupcao.top, { pill: { text: 'Atraso', live: true }, pill2: { text: 'EJU7601', iso: D11 }, what: 'Nova partida às',
   giant: { l1: '07:25', unit: null, l2: 'LIS', l2Grey: false }, facts: [{ v: '06:15', l: 'hora da escala', tone: 'was' }, { v: '+70 min', l: 'de atraso', tone: null }] });
-eq('disrupção · cartões', R.disrupcao.cards.map(C), [
-  { t: 'slim', color: 'neutral', title: 'Limites com o atraso', sub: 'projeção: ainda dentro · margem 2 h até às 17:00', gain: false, value: null },
-  { t: 'card', color: 'flight', kind: 'Dia de serviço · 3 setores', title: 'LIS → FNC → LIS → LGW', sub: 'o avião ainda vem a caminho (EJU7450)', gain: null, a: { v: '05:15', l: 'report' }, dur: 'PSV projetado 9 h 45 de 11 h 45', b: { v: '15:00', l: 'última chegada' }, pct: null, corner: 'share', action: null },
-  { t: 'slim', color: 'neutral', swatch: 'rest', title: 'Pernoita em LGW', sub: 'fim de serviço 15:30 · Hotel do aeroporto', gain: true, value: '+45,40 €' }]);
+eq('atraso · à espera do avião: o voo, com as horas novas e o limite lá dentro', E(R.disrupcao.cards[0]), { t: 'card', color: 'flight', kind: 'Dia de serviço · 3 setores', title: 'LIS → FNC → LIS → LGW', cities: 'Lisboa → Londres Gatwick',
+  flightNo: null, gain: null, gainLbl: null, line: { pts: [pt('05:15', 'report', true), pt('07:25', 'parte'), pt('15:00', 'chega'), pt('15:30', 'fim', true)], stops: ['LIS', 'FNC', 'LIS', 'LGW'] },
+  quiet: { l: 'Dentro do limite', sub: 'projeção · PSV 9 h 45 de 11 h 45', r: { k: 'margem', v: '2 h', l: 'de margem' }, open: LEGAL }, sub: 'O avião ainda vem a caminho (EJU7450)', a: null, dur: null, b: null, corner: 'share', action: null });
+const NIGHT = { id: 'night', swatch: 'rest', title: 'Pernoita em LGW', sub: 'fim 15:30 · Hotel do aeroporto', value: '+45,40 €', gain: true, open: { to: 'hotel' } };
+eq('atraso · o que vem depois, sem cor', R.disrupcao.cards.slice(1), [{ t: 'hdr', id: 'afterHdr', text: 'Depois do voo' }, { t: 'group', id: 'after', color: 'neutral', rows: [NIGHT] }]);
+{
+  const { rdpWarn, recordWarn } = require(path.resolve('data/homeWarns.js'));
+  const END = { type: 'rdp', clause: 'Cl. 67.ª', reason: 'end', dEndMin: 130 };
+  const st = (dis, warns = [], x = {}) => homeCards({ ...S.disrupcao, ...x, dis: { ...S.disrupcao.dis, ...dis }, warns });
+  const ids = (r) => r.cards.map((c) => c.id);
+  const LAND = { landed: true, side: 'arr', newHm: '16:00', oldHm: '13:50', delayMin: 130, lastArr: '16:00', end: '16:30', verdict: { verdict: 'ok', realStr: '10:45', maxStr: '11:45', projected: false } };
+  // à espera: o RDP é só uma nota do que vem depois (não há nada a tratar antes de aterrar)
+  const w = st({}, [rdpWarn(END, 45.4)]);
+  eq('atraso · o possível RDP, à espera: em "Depois do voo", sem cor', [ids(w), w.cards[2].color, w.cards[2].rows[1]],
+    [['day', 'afterHdr', 'after'], 'neutral', { id: 'rdp', title: 'Possível RDP', sub: 'O dia acaba 2 h 10 mais tarde', value: 'até 45,40 €', gain: false, open: { to: 'rdp' } }]);
+  // aterrou: o que há a tratar sobe, junto e a laranja; o voo a seguir; a pernoita em linha fina
+  const a = st(LAND, [rdpWarn(END, 45.4, 'pt', true), recordWarn({})]);
+  eq('atraso · já aterrou: "Para tratares" no topo', a.cards[0], { t: 'group', id: 'todo', color: 'alert', mark: '!', title: 'Para tratares', n: 2, rows: [
+    { id: 'rdp', title: 'Possível RDP', sub: 'O dia acabou 2 h 10 mais tarde', value: 'até 45,40 €', gain: false, open: { to: 'rdp' } },
+    { id: 'sync', title: 'Faltam as horas reais', sub: 'Sincroniza no eCrew e toca aqui', value: null, gain: false, open: { to: 'sync', id: 'record' } }] });
+  eq('atraso · já aterrou: a ordem e a pernoita em linha fina', [ids(a), a.cards[2].t, a.cards[2].sub], [['todo', 'day', 'night'], 'slim', 'fim 16:30 · Hotel do aeroporto']);
+  eq('atraso · já aterrou: o topo e o limite já não são projeção; o "avião a caminho" sai', [a.top.what, a.top.giant.l1, a.cards[1].sub, a.cards[1].quiet.sub], ['Aterraste às', '16:00', null, 'PSV 10 h 45 de 11 h 45']);
+  eq('atraso · já aterrou: a partida do dia fica a da escala (o atraso foi no último voo)', a.cards[1].line.pts.map((x) => x.v), ['05:15', '06:15', '16:00', '16:30']);
+  // só uma coisa a tratar: o aviso de sempre, em primeiro; nada a tratar: só o voo e a pernoita
+  eq('atraso · já aterrou, só uma coisa', ids(st(LAND, [recordWarn({})])), ['sync', 'day', 'night']);
+  eq('atraso · já aterrou, nada a tratar', ids(st(LAND)), ['day', 'night']);
+  // saiu tarde mas recuperou no ar: nada de "+0 min" nem de "ainda sem o atraso"
+  const rec = st({ ...LAND, newHm: '13:50', delayMin: 0, lastArr: null, end: null, verdict: null });
+  eq('atraso · aterrou à hora da escala', [rec.top.facts, rec.cards[0].quiet.sub], [null, '8 h 35 de 11 h 45']);
+  // os outros avisos não desaparecem nem empurram os dois de tratar para fora
+  const more = st(LAND, [{ id: 'cal', title: 'Não consegui ler a escala', open: { to: 'sync' } }, rdpWarn(END, 45.4), recordWarn({}), { id: 'roster', title: 'A escala mudou', open: { to: 'review' } }]);
+  eq('atraso · com outros avisos: os de tratar ficam juntos e cabe mais um', ids(more), ['todo', 'day', 'night', 'cal']);
+  // o último voo do dia à espera: a partida do dia é a da escala (já saiste); só o 1.º voo muda a partida
+  eq('atraso · no 3.º setor, a partida do dia não muda', st({}, [], { live: { legIdx: 2, legDep: 'LIS', legArr: 'LGW' } }).cards[0].line.pts[1].v, '06:15');
+  // sem pernoita: o RDP fica sozinho em "Depois do voo" e o próximo serviço continua com o seu dia
+  const base = st({}, [rdpWarn(END, 45.4)], { hero: { ...HERO, nightStop: null, stations: IV, sectors: 2 } });
+  eq('atraso · a acabar na base: o RDP e o próximo serviço', [ids(base), base.cards[2].rows.map((r) => r.id)], [['day', 'afterHdr', 'after', 'nextHdr', 'next'], ['rdp']]);
+  eq('atraso · a acabar na base, sem RDP: sem cabeçalho vazio', ids(st({}, [], { hero: { ...HERO, nightStop: null, stations: IV, sectors: 2 } })), ['day', 'nextHdr', 'next']);
+  // cancelado: já não há "depois do voo"; as horas são as da escala
+  const can = st({ mode: 'cancelled', newHm: null, delayMin: 0, lastArr: null, end: null, verdict: null, why: null });
+  eq('cancelado · "A seguir", as horas e o PSV da escala', [can.cards[1].text, can.cards[0].line.pts.map((x) => x.v), can.cards[0].quiet], ['A seguir', ['05:15', '06:15', '13:50', '14:20'], { l: 'PSV da escala', sub: '8 h 35 de 11 h 45', r: null, open: LEGAL }]);
+  eq('em inglês', (() => { const e = homeCards({ ...S.disrupcao, lang: 'en', dis: { ...S.disrupcao.dis, ...LAND }, warns: [rdpWarn(END, 45.4, 'en', true), recordWarn({}, 'en')] }); return [e.cards[0].title, e.cards[0].rows.map((r) => r.sub), e.top.what, e.cards[1].quiet.r]; })(),
+    ['For you to do', ['The day ended 2 h 10 later', 'Sync in eCrew, then tap here'], 'Landed at', { k: 'margin', v: '1 h', l: 'margin' }]);
+}
 
 // ═══ 4 · Véspera — a barra ao fundo do cartão marca o lembrete; a pernoita em linha fina ═══
 eq('véspera · topo', R.vespera.top, { pill: { text: 'Voo amanhã', live: true }, pill2: { text: 'quinta 12', iso: D12 }, what: 'Report às',
   giant: { l1: '05:15', unit: null, l2: 'LIS', l2Grey: false }, facts: [{ v: '7 h 35', l: 'falta', tone: null }, { v: '17:00', l: 'PSV até', tone: null }] });
-eq('véspera · o cartão do voo (E3)', E(R.vespera.cards[0]), { t: 'card', color: 'flight', kind: 'Dia de serviço · 3 setores', title: 'LIS → LGW', cities: 'Lisboa → Londres Gatwick',
-  flightNo: null, gain: null, gainLbl: null, line: { pts: [pt('05:15', 'report', true), pt('06:15', 'parte'), pt('13:50', 'chega'), pt('14:20', 'fim', true)], stops: ['LIS', 'FNC', 'LIS', 'LGW'] }, quiet: { l: 'Dentro do limite', sub: 'PSV 8 h 35 de 11 h 45 · repouso acima do mínimo', r: { k: 'margem', v: '3 h 10' } }, sub: null, a: null, dur: null, b: null, corner: 'chev', action: { id: 'wake', icon: 'bell', label: 'Lembrete 04:00', open: { to: 'wake' } } });
+eq('véspera · o cartão do voo (E3)', E(R.vespera.cards[0]), { t: 'card', color: 'flight', kind: 'Dia de serviço · 3 setores', title: 'LIS → FNC → LIS → LGW', cities: 'Lisboa → Londres Gatwick',
+  flightNo: null, gain: null, gainLbl: null, line: { pts: [pt('05:15', 'report', true), pt('06:15', 'parte'), pt('13:50', 'chega'), pt('14:20', 'fim', true)], stops: ['LIS', 'FNC', 'LIS', 'LGW'] }, quiet: { l: 'Dentro do limite', sub: 'PSV 8 h 35 de 11 h 45', rest: 'repouso acima do mínimo', r: { k: 'margem', v: '3 h 10', l: 'de margem' } }, sub: null, a: null, dur: null, b: null, corner: 'chev', action: { id: 'wake', icon: 'bell', label: 'Lembrete 04:00', open: { to: 'wake' } } });
 eq('véspera · cartões', R.vespera.cards.slice(1).map(C), [
-  { t: 'slim', color: 'neutral', swatch: 'rest', title: 'Pernoita em LGW', sub: 'fim de serviço 14:20 · Hotel do aeroporto', gain: true, value: '+45,40 €' }]);
+  { t: 'slim', color: 'neutral', swatch: 'rest', title: 'Pernoita em LGW', sub: 'fim 14:20 · Hotel do aeroporto', gain: true, value: '+45,40 €' }]);
 
 // ═══ 5 · Pernoita — o repouso mínimo com o ponto no que já está cumprido; o voo de amanhã numa linha, sem repetir o report ═══
 eq('pernoita · topo', R.pernoita.top, { pill: { text: 'Pernoita', live: false }, pill2: { text: 'LGW', iso: D11 }, what: 'Report amanhã às',
@@ -276,19 +320,16 @@ eq('baixa sem acordo modelado · nenhuma frase sobre pagamento', homeCards({ ...
 const pos = homeCards({ state: 'hoje', todayISO: D11, hero: { iso: D11, kind: 'positioning', kindLabel: 'Posicionamento', stations: ['LIS', 'OPO'], report: '06:00', end: '08:30', station: 'LIS', hasReg: true }, live: { cdMin: -90, remainingMin: 60 } });
 eq('posicionamento a decorrer · topo', [pos.top.what, pos.top.giant.l1, pos.top.facts], ['Termina às', '08:30', [{ v: '1 h', l: 'falta', tone: null }, { v: '06:00', l: 'começou', tone: null }]]);
 eq('posicionamento · linha fina areia', pick(pos.cards[0], ['t', 'color', 'title', 'sub']), { t: 'slim', color: 'flight', title: 'Posicionamento · LIS → OPO', sub: '2 h 30 de posicionamento' });
-// (2) Disrupção: sem projeção (o último setor já aterrou) não diz "projeção"; com ela, di-lo também no selo.
-const disReal = homeCards({ ...S.disrupcao, dis: { ...S.disrupcao.dis, verdict: { ...S.disrupcao.dis.verdict, projected: false } } });
-eq('disrupção · facto (não projetado)', [disReal.cards[0].sub, disReal.cards[1].dur], ['ainda dentro · margem 2 h até às 17:00', 'PSV 9 h 45 de 11 h 45']);
-const disOver = homeCards({ ...S.disrupcao, dis: { ...S.disrupcao.dis, verdict: { verdict: 'over', realStr: '12:10', maxStr: '11:45', projected: true } } });
-eq('disrupção · acima do limite, projetado', disOver.cards[0].sub, 'acima do limite · PSV projetado 12 h 10 de 11 h 45');
-// O mapa das cores B nos limites com o atraso (2026-12-23): dentro = sem cor · só com a discrição = laranja com '!' · incerto = neutro
-// tracejado · passa o limite = vermelho com '✕'. Antes saía sempre laranja e sem sinal, até dentro do limite.
-{ const lim = (v, dis = {}) => { const c = homeCards({ ...S.disrupcao, dis: { ...S.disrupcao.dis, ...dis, verdict: { realStr: '09:45', maxStr: '11:45', projected: true, ...v } } }).cards[0]; return [c.id, c.color, c.mark || null, !!c.dashed]; };
-  eq('atraso · dentro do limite: sem cor e sem sinal', lim({ verdict: 'ok' }), ['psvLive', 'neutral', null, false]);
-  eq('atraso · só com a discrição do comandante: laranja com "!"', lim({ verdict: 'discretion', realStr: '12:10' }), ['psvLive', 'alert', '!', false]);
-  eq('atraso · a discrição, para o comandante: laranja com "!"', lim({ verdict: 'discretion', realStr: '12:10' }, { commander: true }), ['psvLive', 'alert', '!', false]);
-  eq('atraso · incerto: neutro tracejado, não é um aviso', lim({ verdict: 'uncertain' }), ['psvLive', 'neutral', null, true]);
-  eq('atraso · acima do limite: vermelho com "✕"', lim({ verdict: 'over', realStr: '14:10' }), ['psvLive', 'stop', '✕', false]); }
+// (2) O limite com o atraso, DENTRO do cartão do voo (A, 2026-12-23), pelo mapa das cores B: dentro = sem cor · só com a discrição = laranja
+// com '!' · passa o limite = vermelho com '✕' · incerto = tracejado, sem cor. Sem projeção (o último setor já aterrou) não diz "projeção".
+{ const lim = (v, dis = {}) => { const q = homeCards({ ...S.disrupcao, dis: { ...S.disrupcao.dis, ...dis, verdict: v && { realStr: '09:45', maxStr: '11:45', projected: true, ...v } } }).cards[0].quiet; return [q.tone || null, q.mark || null, !!q.dashed, q.l, q.sub, q.r && [q.r.v, q.r.l]]; };
+  eq('atraso · dentro do limite: sem cor e sem sinal', lim({ verdict: 'ok' }), [null, null, false, 'Dentro do limite', 'projeção · PSV 9 h 45 de 11 h 45', ['2 h', 'de margem']]);
+  eq('atraso · dentro, já aterrado: facto, não projeção', lim({ verdict: 'ok', projected: false }), [null, null, false, 'Dentro do limite', 'PSV 9 h 45 de 11 h 45', ['2 h', 'de margem']]);
+  eq('atraso · só com a discrição do comandante: laranja com "!"', lim({ verdict: 'discretion', realStr: '12:30' }), ['alert', '!', false, 'Só com o comandante', 'projeção · até +2 h (205 f)', ['45 min', 'acima do limite']]);
+  eq('atraso · a discrição, para o comandante', lim({ verdict: 'discretion', realStr: '12:30' }, { commander: true }), ['alert', '!', false, 'Discrição tua', 'projeção · até +2 h (205 f)', ['45 min', 'acima do limite']]);
+  eq('atraso · incerto: tracejado, não é um aviso', lim({ verdict: 'uncertain' }), [null, null, true, 'Limite incerto', 'projeção · falta um dado no serviço', null]);
+  eq('atraso · acima do limite: vermelho com "✕"', lim({ verdict: 'over', realStr: '14:10' }), ['stop', '✕', false, 'Acima do limite', 'projeção · PSV 14 h 10 de 11 h 45', ['2 h 25', 'a mais']]);
+  eq('atraso · ainda sem veredicto: o PSV da escala, sem dizer "dentro"', lim(null), [null, null, false, 'PSV da escala', '8 h 35 de 11 h 45 · ainda sem o atraso', null]); }
 // (3) Pernoita num dia com 2 serviços (sem a hora do fim do repouso): o hotel e o € da noite ficam.
 const per2 = homeCards({ state: 'pernoita', todayISO: D11, rest: { hotel: 'Hotel do aeroporto', pay: 45.4, station: 'LGW' }, next: null });
 eq('pernoita sem a hora do fim · topo', [per2.top.what, per2.top.giant.l1], ['Pernoita em', 'LGW']);
@@ -304,8 +345,8 @@ eq('aterrado · topo', [ater.top.what, ater.top.facts[0]], ['Aterraste às', { v
 eq('D1 · o dia fechado com o PSV em horas certas e com menos de 1 h', [homeCards({ ...S.posvoo, closed: { ...S.posvoo.closed, fdp: '09:00' } }).top.giant, homeCards({ ...S.posvoo, closed: { ...S.posvoo.closed, fdp: '00:45' } }).top.giant],
   [{ l1: '9', unit: 'h', l2: null, l2Grey: false }, { l1: '45', unit: 'min', l2: null, l2Grey: false }]);
 eq('D1 · a margem já passada, em voo', homeCards({ ...S.emVoo, live: { ...S.emVoo.live, marginMin: -20 } }).top.facts[1], { v: '20 min', l: 'depois do limite do PSV', tone: null });
-eq('D1 · o PSV previsto com duas pontas (atraso sem veredicto)', homeCards({ ...S.disrupcao, dis: { ...S.disrupcao.dis, verdict: null }, hero: { ...HERO, psv: { ...HERO.psv, hi: '12:15' } } }).cards.find((c) => c.t === 'card').dur,
-  'PSV 8 h 35 de 11 h 45–12 h 15');
+eq('D1 · o PSV da escala com duas pontas (atraso sem veredicto)', homeCards({ ...S.disrupcao, dis: { ...S.disrupcao.dis, verdict: null }, hero: { ...HERO, psv: { ...HERO.psv, hi: '12:15' } } }).cards[0].quiet.sub,
+  '8 h 35 de 11 h 45–12 h 15 · ainda sem o atraso');
 // (8) Sem hora de report, depois da partida: di-lo.
 const semRep = homeCards({ ...S.emVoo, warns: [], phase: 'duty', hero: { ...S.emVoo.hero, report: null, psv: {} }, live: { ...S.emVoo.live, nowPct: null, marginMin: null, depHm: '09:00', minsToDep: 20, status: null } });
 eq('sem report · facto e cartão', [semRep.top.facts[1], semRep.cards[0].sub], [{ v: 'Sem report', l: 'PSV não calculado', tone: null }, 'sem hora de report — PSV não calculado']);
@@ -361,10 +402,10 @@ eq('Zulu · pernoita fora, fuso diferente', homeCards({ ...S.pernoita, hero: { .
 eq('Zulu · em voo não aparece (o número é a aterragem)', homeCards({ ...S.emVoo, hero: { ...S.emVoo.hero, reportZ: '04:15' } }).top.giant.zulu || null, null);
 {
   const t = homeCards({ ...S.antes, hero: { ...HERO, reportZ: '04:15' }, wx: { report: { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:15', st: 'LIS' } } }).top;
-  yes('Zulu + 3 factos (com o tempo) · o número não encolhe e tudo cabe ao lado (390 e 375)', t.facts.length === 3 && topGiant(t, 350).size === 62 && topGiant(t, 335).size === 58 && topGiant(t, 350).fits && topGiant(t, 335).fits, JSON.stringify([topGiant(t, 350), topGiant(t, 335)]));
+  yes('Zulu + 3 factos (com o tempo) · o número não encolhe e tudo cabe ao lado (390 e 375)', t.facts.length === 3 && topGiant(t, 350).size === 60 && topGiant(t, 335).size === 56 && topGiant(t, 350).fits && topGiant(t, 335).fits, JSON.stringify([topGiant(t, 350), topGiant(t, 335)]));
 }
 const zPern = homeCards({ ...S.pernoita, hero: { ...S.pernoita.hero, reportZ: '13:05' } });
-yes('Zulu · pernoita em LGW: no tamanho comum e os três factos cabem ao lado (390 e 375)', topGiant(zPern.top, 350).size === 62 && topGiant(zPern.top, 335).size === 58 && topGiant(zPern.top, 350).fits && topGiant(zPern.top, 335).fits);
+yes('Zulu · pernoita em LGW: no tamanho comum e os três factos cabem ao lado (390 e 375)', topGiant(zPern.top, 350).size === 60 && topGiant(zPern.top, 335).size === 56 && topGiant(zPern.top, 350).fits && topGiant(zPern.top, 335).fits);
 
 // ═══ Estado que precisa de um serviço e não o tem (o iPhone com a véspera forçada e a escala vazia) → a folga honesta ═══
 for (const st of ['hoje', 'vespera', 'disrupcao', 'doenca', 'posvoo', 'pernoita']) {
@@ -423,7 +464,8 @@ yes('o que um serviço rende vai sempre numa pílula (gain), nunca no título', 
 // os Números ficam só com o total (o "acima da base" passa para o cartão "De onde vem"; as horas estão na linha "Voo").
 // Larguras da Hanken lidas do .ttf; 390 (350 úteis) e 375 (335). O € nunca se corta. O mesmo tamanho nas duas línguas.
 // (Antes: H1 — os factos por baixo, a 82 — de que o Nuno não gostou; e antes disso cada aba no seu tamanho: 86 · 62 · 86.)
-eq('o tamanho comum: 62 a 390 e 58 a 375', [commonGiant(350), commonGiant(335)], [62, 58]);
+// 2026-12-23: as legendas dos factos passaram de 11 para 13 (a letra pequena era pequena demais) — o número desceu 2 (era 62 · 58).
+eq('o tamanho comum: 60 a 390 e 56 a 375', [commonGiant(350), commonGiant(335)], [60, 56]);
 const sizes = [];
 const sameTop = (label, t) => {
   const a = topGiant(t, 350), b = topGiant(t, 335);
@@ -435,10 +477,10 @@ for (const [k, v] of Object.entries(S)) sameTop(`Início en · ${k}`, homeCards(
 eq('en · antes de ligar a escala: "Link" (o "Connect" não cabia ao lado)', homeCards({ ...S.setup, lang: 'en' }).top.giant.l1, 'Link');
 // A Escala (o topo é feito em screens/EscalaScreen.js): os casos mais compridos — "serviços", o per diem de quatro algarismos.
 const ESC = {
-  '11 serviços':  { giant: { l1: '11', l2: 'serviços' }, facts: [{ v: '6', l: 'pernoitas' }, { v: '1 732,80 €', l: 'per diem · estimado' }] },
-  '31 serviços':  { giant: { l1: '31', l2: 'serviços' }, facts: [{ v: '15', l: 'pernoitas' }, { v: '4 999,99 €', l: 'per diem · estimado' }] },
+  '11 serviços':  { giant: { l1: '11', l2: 'serviços' }, facts: [{ v: '6', l: 'pernoitas' }, { v: '1 732,80 €', l: 'per diem previsto' }] },
+  '31 serviços':  { giant: { l1: '31', l2: 'serviços' }, facts: [{ v: '15', l: 'pernoitas' }, { v: '4 999,99 €', l: 'per diem previsto' }] },
   '1 serviço':    { giant: { l1: '1', l2: 'serviço' }, facts: [{ v: '0', l: 'pernoitas' }] },
-  'en 31 duties': { giant: { l1: '31', l2: 'duties' }, facts: [{ v: '15', l: 'night stops' }, { v: '€4,999.99', l: 'per diem · estimated' }] },
+  'en 31 duties': { giant: { l1: '31', l2: 'duties' }, facts: [{ v: '15', l: 'night stops' }, { v: '€4,999.99', l: 'est. per diem' }] },
 };
 for (const [k, t] of Object.entries(ESC)) sameTop(`Escala · ${k}`, t);
 // Os Números (screens/StatsScreen.js): SÓ o total no topo, sem factos.
@@ -467,7 +509,7 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
   eq('véspera · o tempo é o 3.º facto (à hora do report)', v.top.facts[2], { v: '4 °C', l: 'nevoeiro às 05:15', tone: null, ic: 'fog' });
   eq('véspera · o cartão do dia já não repete o tempo', v.cards.find((c) => c.id === 'day').wx || null, null);
   const n = v.cards.find((c) => c.id === 'night');
-  yes('véspera · a cidade da pernoita à chegada fica no cartão da pernoita', /· 12 °C, chuva à chegada$/.test(n.sub), n.sub);
+  yes('véspera · a cidade da pernoita à chegada fica no cartão da pernoita', /· 12\u00A0°C, chuva à chegada$/.test(n.sub), n.sub);
   eq('véspera · o crédito do MET Norway', v.credit, 'Meteorologia: MET Norway');
   eq('véspera sem tempo · dois factos e sem crédito', [homeCards(S.vespera).top.facts.length, homeCards(S.vespera).credit || null], [2, null]);
   const a = homeCards({ ...S.antes, wx: { report: WXR } });
@@ -488,7 +530,7 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
     yes(`${k} · sem tempo nem crédito`, !r.credit && !r.cards.some((c) => c.wx) && !JSON.stringify(r.top).includes('°C'), JSON.stringify(r.credit));
   }
   for (const [k, t] of [['véspera', v.top], ['antes', a.top], ['em voo', f.top], ['pernoita', homeCards(S.pernoita).top], ['folga', fh.top], ['pós-voo', pv.top]]) {
-    yes(`${k} com o tempo · o número fica no tamanho comum (62 · 58) e tudo cabe`, topGiant(t, 350).size === 62 && topGiant(t, 335).size === 58 && topGiant(t, 335).fits, JSON.stringify([k, topGiant(t, 350), topGiant(t, 335)]));
+    yes(`${k} com o tempo · o número fica no tamanho comum (60 · 56) e tudo cabe`, topGiant(t, 350).size === 60 && topGiant(t, 335).size === 56 && topGiant(t, 335).fits, JSON.stringify([k, topGiant(t, 350), topGiant(t, 335)]));
   }
   const ve = homeCards({ ...S.vespera, lang: 'en', wx: { report: { ...WXR, label: 'fog' }, night: { ...WXN, label: 'rain' } } });
   eq('en · véspera', [ve.top.facts[2], ve.credit], [{ v: '4 °C', l: 'fog at 05:15', tone: null, ic: 'fog' }, 'Weather data: MET Norway']);
@@ -514,7 +556,7 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
     psv: { max: '12:00', plan: '01:35', latest: '03:15', latestNextDay: true }, nightStop: null } }).cards[0];
   eq('1 setor · o voo, as cidades, o per diem com o nome, a linha sem escalas, o limite discreto',
     [one.title, one.cities, one.flightNo, one.gain, one.gainLbl, one.line.stops, one.line.pts.map((x) => x.v), one.quiet],
-    ['OPO → LIS', 'Porto → Lisboa', 'EZY1010', '+154,51 €', 'per diem', null, ['15:15', '16:00', '16:50', '17:20'], { l: 'Dentro do limite', sub: 'PSV 1 h 35 de 12 h', r: { k: 'margem', v: '10 h 25' } }]);
+    ['OPO → LIS', 'Porto → Lisboa', 'EZY1010', '+154,51 €', 'per diem', null, ['15:15', '16:00', '16:50', '17:20'], { l: 'Dentro do limite', sub: 'PSV 1 h 35 de 12 h', r: { k: 'margem', v: '10 h 25', l: 'de margem' } }]);
   // as cidades só em português quando a app as tem (data/countries.js) ou o aeroporto é português; senão, nenhuma linha
   const tfs = homeCards({ ...S.antes, hero: { ...HERO, stations: ['LIS', 'TFS'], sectors: 1 } }).cards[0];
   eq('cidade sem nome em português (Tenerife) · sem a linha das cidades', tfs.cities, null);
@@ -527,7 +569,7 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
   // o próximo serviço com o PSV conhecido (vem do mesmo voo do topo): o limite discreto, sem dizer "Dentro do limite" sem os acumulados
   // (na folga o próximo serviço passou a linha — F2; o cartão grande do próximo serviço continua no pós-voo e no regresso das férias)
   const nx = homeCards({ ...S.posvoo, next: { ...NEXT_IV(D14), psv: { max: '12:15', plan: '05:10' }, perDiem: 120.4, flightNo: 'EZY7841' } }).cards.find((c) => c.id === 'next');
-  eq('próximo serviço com o PSV · "PSV dentro do limite" e o per diem', [nx.quiet, nx.gain, nx.flightNo], [{ l: 'PSV dentro do limite', sub: '5 h 10 de 12 h 15', r: { k: 'margem', v: '7 h 05' } }, '+120,40 €', null]);
+  eq('próximo serviço com o PSV · "PSV dentro do limite" e o per diem', [nx.quiet, nx.gain, nx.flightNo], [{ l: 'PSV dentro do limite', sub: '5 h 10 de 12 h 15', r: { k: 'margem', v: '7 h 05', l: 'de margem' } }, '+120,40 €', null]);
   // os avisos podem levar o tema por cima (o limite excedido: "O limite de hoje")
   const ov = homeCards({ ...S.folga, warns: [{ id: 'ftl', first: true, tone: 'stop', kind: 'O limite de hoje', title: 'Acima do limite · 45 min a mais', sub: 'PSV 12 h 45 de 12 h', open: { to: 'item', id: 'legal' } }] }).cards.find((c) => c.id === 'ftl');
   eq('aviso com o tema por cima', [ov.kind, ov.title, ov.color, ov.mark], ['O limite de hoje', 'Acima do limite · 45 min a mais', 'stop', '✕']);
@@ -544,10 +586,10 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
   eq('disrupção · cancelado e desviado ficam', [t(homeCards({ ...S.disrupcao, dis: { ...S.disrupcao.dis, mode: 'cancelled' } })), t(homeCards({ ...S.disrupcao, dis: { ...S.disrupcao.dis, mode: 'diverted' } }))], ['Cancelado', 'Desviado']);
   const vg = homeCards({ ...S.vespera, hero: { iso: D12, kind: 'training', kindLabel: 'Formação', report: '09:00', end: '17:00', station: 'LIS', hasReg: true } });
   eq('véspera de uma formação · "Formação amanhã"', t(vg), 'Formação amanhã');
-  eq('a véspera sem o repouso verificado · sem "repouso acima do mínimo"', homeCards({ ...S.vespera, restOk: null }).cards[0].quiet.sub, 'PSV 8 h 35 de 11 h 45');
-  eq('R1 · em inglês, o repouso na fila do PSV', homeCards({ ...S.vespera, lang: 'en' }).cards[0].quiet.sub.endsWith(' · rest above the minimum'), true);
-  eq('R1 · o PSV sem "Dentro do limite" (legal por confirmar): o repouso a seguir ao intervalo', homeCards({ ...S.vespera, hero: { ...S.vespera.hero, legal: { status: 'pending' } } }).cards[0].quiet.sub, '8 h 35 de 11 h 45 · repouso acima do mínimo');
-  eq('a véspera com o repouso curto · o aviso diz-o, a linha não repete', homeCards({ ...S.vespera, restOk: false }).cards[0].quiet.sub, 'PSV 8 h 35 de 11 h 45');
+  eq('a véspera sem o repouso verificado · sem "repouso acima do mínimo"', homeCards({ ...S.vespera, restOk: null }).cards[0].quiet.rest || null, null);
+  eq('R1 · em inglês, o repouso na sua linha', homeCards({ ...S.vespera, lang: 'en' }).cards[0].quiet.rest, 'rest above the minimum');
+  eq('R1 · o PSV sem "Dentro do limite" (legal por confirmar): o repouso por baixo do intervalo', pick(homeCards({ ...S.vespera, hero: { ...S.vespera.hero, legal: { status: 'pending' } } }).cards[0].quiet, ['sub', 'rest']), { sub: '8 h 35 de 11 h 45', rest: 'repouso acima do mínimo' });
+  eq('a véspera com o repouso curto · o aviso diz-o, a linha não repete', homeCards({ ...S.vespera, restOk: false }).cards[0].quiet.rest || null, null);
   const en = (h) => homeCards({ ...h, lang: 'en' }).top.pill.text;
   eq('em inglês', [en(S.antes), en(S.vespera), en({ ...S.emVoo, phase: 'duty' }), en({ ...S.emVoo, phase: 'landed' }), en(S.fecho), en(S.setup)],
     ['Flight day', 'Flight tomorrow', 'On duty', 'Landed', 'Month close', 'Welcome']);
@@ -808,7 +850,7 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
   eq('aviso · o registo: com a mudança deste dia já lida, cala-se; a de outro dia não o cala',
     [CHd('changed', D11), CHd('conflict', D11), CHd('changed', D13), CHd('added', D11), null].map((changes) => !!recordWarn({ changes, iso: D11 })), [false, false, true, true, true]);
   const END = { type: 'rdp', clause: 'Cl. 67.ª', reason: 'end', dEndMin: 130 }, SEC = { type: 'rdp', clause: 'Cl. 67.ª', reason: 'sectors' };
-  eq('aviso · possível RDP: abre a folha dele, com o valor "até"', slim(S.disrupcao, rdpWarn(END, 45.4)),
+  eq('aviso · possível RDP: abre a folha dele, com o valor "até"', slim({ ...S.disrupcao, dis: { ...S.disrupcao.dis, landed: true } }, rdpWarn(END, 45.4)),
     { t: 'slim', color: 'alert', mark: '!', title: 'Possível RDP', sub: 'Fim 2 h 10 mais tarde. Vê como reclamar.', value: 'até 45,40 €', open: { to: 'rdp' } });
   eq('aviso · RDP adiantado, por setores, e sem valor na tabela', [rdpWarn({ ...END, dEndMin: -125 }, 45.4).sub, rdpWarn(SEC, null).sub, rdpWarn(SEC, null).value],
     ['Fim 2 h 05 mais cedo. Vê como reclamar.', 'Setores perdidos ou ganhos no dia. Vê como reclamar.', null]);
@@ -817,7 +859,7 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
   // valor (20) ou a seta (36), + 12 — components/HomeCards.js Slim
   {
     const { textWidth } = require(path.resolve('data/fontMetrics.js'));
-    const linesOf = (txt, box) => { let n = 1, cur = ''; for (const wd of txt.split(' ')) { const nx = cur ? `${cur} ${wd}` : wd; if (textWidth(nx, 12, 'm') > box && cur) { n++; cur = wd; } else cur = nx; } return n; };
+    const linesOf = (txt, box) => { let n = 1, cur = ''; for (const wd of txt.split(' ')) { const nx = cur ? `${cur} ${wd}` : wd; if (textWidth(nx, 13, 'm') > box && cur) { n++; cur = wd; } else cur = nx; } return n; };
     for (const lang of ['pt', 'en']) for (const [k, w] of Object.entries({ cal: calErrWarn(lang), sync: recordWarn({}, lang), fim: rdpWarn({ ...END, dEndMin: -645 }, 45.4, lang), setores: rdpWarn(SEC, 45.4, lang) })) {
       const box = 375 - 24 - 32 - 38 - 12 - (w.value ? textWidth(w.value, 20, 'x') : 36);
       yes(`aviso · ${k} · ${lang}: cabe a 375`, textWidth(w.title, 16, 'x') <= box && linesOf(w.sub, box) <= 2, `${Math.round(textWidth(w.title, 16, 'x'))} de ${Math.round(box)} · ${linesOf(w.sub, box)} linhas`);
@@ -845,7 +887,7 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
   eq('ler · nada mudou', R1({ ok: true, total: 0 }), ['Escala em dia', null, 'ok']);
   eq('ler · nada mudou, mas um dia veio sem horas', R1({ ok: true, total: 0, kept: 1 }), ['Escala em dia', '1 dia veio sem horas: fica o que estava guardado', 'ok']);
   for (const lang of ['pt', 'en']) for (const [k, st] of Object.entries(S)) if (k !== 'setup') for (const w of [calErrWarn(lang), recordWarn({}, lang), rdpWarn(END, 45.4, lang)]) {
-    const c = homeCards({ ...st, lang, warns: [w] }).cards.find((x) => x.id === w.id);
+    const c = homeCards({ ...st, lang, warns: [w] }).cards.flatMap((x) => (x.t === 'group' ? x.rows : [x])).find((x) => x.id === w.id);
     yes(`aviso · ${k} · ${w.id} · ${lang}: vê-se e toca-se`, !!(c && c.open) && !/undefined|NaN|\[object/.test(JSON.stringify(c)));
   }
 }
