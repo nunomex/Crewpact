@@ -169,7 +169,15 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
      estar na Prova). Os dois últimos por decidir.
      - **Dois erros corrigidos:** "1 paragem noturna" e "1 dia de folga" no singular (`screens/StatsScreen.js`); e o Perfil passou a contar todos os documentos
        guardados, como as Validades (`data/profileCards.js` · `saved`, golden `test:profilecards`).
-   - **A seguir:** "Mudar de companhia", bloqueio, Face ID e reativar (3 esboços cada).
+   - **"Mudar de companhia": o Nuno escolheu a B (2026-12-23), `design/mudar-companhia-3.html`** — A, uma página por campos · **B, a tua linha
+     do tempo (a escolhida):** um cartão por companhia, "Juntar" a nova, tocar num cartão corrige só esse período · C, passo a passo com o antes
+     e o depois. Nas três: antes de gravar, uma frase diz que meses mudam, e o calendário da escala fica à vista (hoje, com calendário ligado, a
+     app continua a ler o da companhia antiga). **O que se perde hoje, confirmado com dados inventados:** "Estou a corrigir" refaz as três linhas
+     com um só período (`profilePayload`), e quem só quer acertar a base perde a companhia anterior e as promoções. Corrigir um só período pede
+     motor novo em `data/crewHistory.js`, com o golden primeiro. As linhas contam por mês: um mês é todo de uma companhia.
+   - **Regra do Nuno (2026-12-23): o botão do menu tem utilidade, e a página não repete a mesma ação.** Na B, o cartão tracejado "Mudaste de
+     companhia?" sai: juntar é o círculo do menu. No fim, analisar o mesmo na app toda (as ações que estão no círculo e também na página).
+   - **A seguir:** bloqueio, Face ID e reativar (3 esboços cada).
 
 **Verificado no ponto 4:** os 32 estados do Início, a Escala, os Números, o Perfil, o Detalhe e a Simulação desenhados com os componentes
 verdadeiros numa página de ensaio, a 375 e 390, em português e inglês, comparados com a versão anterior. Texto cortado: nenhum novo (quatro
