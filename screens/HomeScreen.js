@@ -14,6 +14,7 @@ import useDark from '../hooks/useDark';
 import { durHM } from '../data/duration';
 import { homeCards, topGiant, unknownLegal } from '../data/homeCards';
 import { calendarLostWhy, calendarLostWarn } from '../data/calendarLost';
+import { calErrWarn, recordWarn, rdpWarn, rdpDetail, readResult } from '../data/homeWarns';
 import { stateVoice } from '../data/stateVoice';
 import { getUpcomingFlight } from '../data/calendar';
 import { catLabel } from '../data/extras';
@@ -43,7 +44,7 @@ import ProvaSheet from '../components/ProvaSheet';
 import ServiceSheet, { SHEET_AFTER_MS } from '../components/ServiceSheet';
 import { provaFor } from '../data/prova';
 import { yearCount, eventCounts } from '../data/aeEvents';
-import { liveRdp } from '../data/disruption';
+import { liveRdp, disruptionsByDuty } from '../data/disruption';
 import { fetchFlightStatus, fetchAircraftStatus, fetchAirportStats, hasDeviation, worstDelay, arrDelayMin, recordBehindLive, settledArrZ, schedArrZ, inboundGap, airportDisruption, airportCalm, activeLegIndex, legNo } from '../data/flightStatus';
 import { nightStopStation } from '../data/hotels';
 import { scheduleWakeUp } from '../data/reminders';
@@ -187,7 +188,7 @@ function useStationWx(station) {
 export default function HomeScreen({ navigation }) {
   const isFocused = useIsFocused();
   const { width: winW } = useWindowDimensions();
-  const { user, lang, ftlSnap, dayLog, duties, rosterUnknown, company, calendarId, calendarName, ae, crewCategory, crewContract, crewFleet, crewHistory, isPilot, rosterChanges, rosterReadAt, aeEvents, validities, markLiveSync, base, homeBaseAt, cabinGapMin, splitAdminMin, hotels, postFlightMin, vacationDaysYear, openSimulation, serviceStart, serviceStartExact, largada, rosterLog, notify, lifestyle } = useContext(AppContext);
+  const { user, lang, ftlSnap, dayLog, duties, rosterUnknown, company, calendarId, calendarName, ae, crewCategory, crewContract, crewFleet, crewHistory, isPilot, rosterChanges, checkRosterChanges, rosterReadAt, aeEvents, validities, markLiveSync, base, homeBaseAt, cabinGapMin, splitAdminMin, hotels, postFlightMin, vacationDaysYear, openSimulation, serviceStart, serviceStartExact, largada, rosterLog, notify, lifestyle } = useContext(AppContext);
   // O COMANDANTE (easyJet CPT · TAP CTE): a discrição do 205(f) é dele — para o FO e a cabine é informação (auditoria
   // do tripulante, 2026-11-04).
   const isCommander = !!isPilot && ['CPT', 'CTE'].includes(String(crewCategory || '').toUpperCase());
@@ -719,7 +720,8 @@ export default function HomeScreen({ navigation }) {
     if (monthAe.cash) rows.push({ k: l('Abono para falhas', 'Cash-handling allowance'), v: eur(monthAe.cash) });
     const total = (monthAe.extras || 0) + (monthAe.events || 0) + (monthAe.cash || 0);
     return { id: 'extras', q: l(`Extras de ${monthName}`, `${monthCap} extras`), answer: eur(total), rows,
-      suggestion: l('Cada linha vem de um registo teu (Evento) ou da escala. Algum a mais? Corrige-o nos Números.', 'Each line comes from an event you logged or from the roster. One too many? Fix it in Numbers.'),
+      suggestion: l('Tudo vem do calendário e das alterações (SNC) que confirmaste. Um dia a mais tira-se no próprio dia, na Escala.', 'It all comes from the calendar and the changes (SNC) you confirmed. A day too many is removed on that day, in the Roster.'),
+      foot: l('Estimativa pelo acordo de empresa · confirma sempre com a companhia.', 'Company agreement estimate · always confirm with the company.'),
       navTo: { root: 'Estatísticas', label: l('Abrir os Números', 'Open Numbers') } };
   })() : null;
   const d7 = dutyLimits.find((w) => w.days === 7) || null;
@@ -949,7 +951,7 @@ export default function HomeScreen({ navigation }) {
   // do momento), senão vai no fim. O homeCards mostra no máximo 2 e, com um aviso, o 2.º cartão passa a linha fina.
   const W = [];
   const pushW = (w) => { if (w && w.title && !W.some((x) => x.id === w.id)) W.push(w); };
-  if (calErr) pushW({ id: 'cal', title: l('Calendário', 'Calendar'), sub: l('Não consegui ler. Puxa para atualizar ou vê a permissão nas Definições.', 'Couldn’t read it. Pull to refresh or check the permission in Settings.') });
+  if (calErr) pushW(calErrWarn(lang));   // tocar tenta outra vez (data/homeWarns.js); a permissão desligada tem o seu aviso (lostW)
   // Fora dos limites e documento expirado = parar (mapa B: vermelho com ✕); os outros avisos são de olhar (laranja).
   // O limite excedido (L2 de design/cartoes-limite.html): a resposta em grande, com o tema por cima ("O limite de hoje"); os outros
   // avisos (o repouso) ficam com a pergunta e a resposta.
@@ -971,17 +973,20 @@ export default function HomeScreen({ navigation }) {
   if (lostW) pushW(lostW);
   if (docAlert) pushW({ id: 'doc', tone: 'stop', title: l('Documentos', 'Documents'), sub: docAlert.answer, open: { to: 'item', id: 'validades' } });
   // POSSÍVEL RDP (só cabine, só com o acordo que o tem — easyJet × SNPVAC Cl. 67.ª): candidato, nunca "vais receber".
+  // Tocar abre a folha dele: os factos, onde se reclama e, com a mudança já guardada, o botão da prova (data/homeWarns.js, golden).
+  let rdpItem = null;
   if (homeState === 'disrupcao' && ae && typeof ae.rdp === 'function' && crewCategory) {
     const rdpC = liveRdp({ isPilot, kind: flight && flight.kind, fromStandby: !!(flight && flight.svc && flight.svc.special && flight.svc.special.preStandby),
       arrDelayMin: trackingLast && fsArr && (fsArr.estimated || fsArr.actual) ? ndArrDelay : null, sectorsChanged: fsDiverted || fsCancelled });
     if (rdpC) {
       const v = ae.rdp(crewCategory, todayISO.slice(0, 7));
-      const why = rdpC.reason === 'sectors' ? l('Setores perdidos ou ganhos no dia', 'Sectors lost or gained on the day')
-        : l(`Fim do serviço ${durTxt(Math.abs(rdpC.dEndMin))} ${rdpC.dEndMin > 0 ? 'depois' : 'antes'} do programado`, `Duty ends ${durTxt(Math.abs(rdpC.dEndMin))} ${rdpC.dEndMin > 0 ? 'later' : 'earlier'} than planned`);
-      pushW({ id: 'rdp', first: true, title: l('Possível RDP · Cl. 67.ª', 'Possible RDP · Cl. 67'), sub: `${why} — ${l('reclama no RDF; a base aprova', 'claim it on the RDF; the base approves')}`, value: v ? `${l('até', 'up to')} ${eur(v)}` : null });
+      const dutyISO = (flight && flight.dateISO) || todayISO;
+      const archived = disruptionsByDuty(rosterLog || [], { isPilot, duties }).some((c) => c.type === 'rdp' && c.dutyDate === dutyISO);
+      rdpItem = rdpDetail({ rdp: rdpC, value: v, archived, ym: dutyISO.slice(0, 7) }, lang);
+      pushW(rdpWarn(rdpC, v, lang));
     }
   }
-  if (syncBehind) pushW({ id: 'sync', first: true, title: l('O registo', 'Your record'), sub: l('Ainda tem o planeado. Sincroniza a escala eCrew pelo calendário.', 'Still shows the plan. Sync your eCrew roster via the calendar.') });
+  if (syncBehind) pushW(recordWarn({ changes: lostW ? null : rosterChanges, iso: flight && flight.dateISO }, lang));
   if (airportDis) pushW({ id: 'apt', first: true, title: `${l('Aeroporto', 'Airport')} ${(fsDep && fsDep.iata) || ''}`.trim(),
     sub: `${airportDis.delayedPct}% ${airportDis.side === 'dep' ? l('das partidas atrasadas', 'of departures delayed') : l('das chegadas atrasadas', 'of arrivals delayed')}${airportDis.avgDelayMin ? ` · ${l('média', 'avg')} ${airportDis.avgDelayMin} min` : ''}` });
   if (!lostW && rosterChanges && rosterChanges.counts && rosterChanges.counts.total) {   // sem calendário não há como rever: fica só o aviso dele
@@ -1142,6 +1147,19 @@ export default function HomeScreen({ navigation }) {
   const openPill2 = (iso) => { select(); navigation.navigate('Escala', { screen: 'EscalaMain', params: { flashDuty: iso, flashTs: Date.now() } }); };
   // a folha da Prova ("a lei deste número") — aberta pelos números sublinhados do topo, com a conta desenhada (Q3, design/topo-porque-2.html)
   const [provaOpen, setProvaOpen] = useState(null);
+  // LER A ESCALA AGORA: o próximo voo e as mudanças (antes só relia o voo: uma mudança só aparecia ao voltar à app), e diz sempre o que
+  // encontrou — um toque sem resposta parecia não ter feito nada.
+  const readingRef = useRef(false);
+  const readNow = async (record = false) => {
+    if (!calendarId) { requestAccess(); return; }
+    if (readingRef.current) return;
+    readingRef.current = true; select();
+    let res = null;
+    try { [, res] = await Promise.all([syncFlight(), checkRosterChanges ? checkRosterChanges() : null]); } catch { res = null; }
+    readingRef.current = false;
+    const r = readResult({ ok: !!res, total: (res && res.counts && res.counts.total) || 0, kept: ((res && res.kept) || []).length, record }, lang);
+    notify && notify(r.title, r.sub, r.kind);
+  };
   const onOpen = (o) => {
     if (!o) return;
     switch (o.to) {
@@ -1153,7 +1171,8 @@ export default function HomeScreen({ navigation }) {
       case 'item': { const it = o.id === 'extras' ? extrasItem : todayItems.find((x) => x.id === o.id); if (it) openItem(it); else goStats(); break; }
       case 'hotel': select(); setHotelOpen(true); break;
       case 'validades': select(); navigation.navigate('Validades'); break;   // empilha-se no Início (o ‹ volta cá)
-      case 'sync': select(); syncFlight(); break;
+      case 'sync': readNow(o.id === 'record'); break;
+      case 'rdp': if (rdpItem) openItem(rdpItem); break;
       case 'pdf': select(); navigation.navigate('Escala', { screen: 'EscalaMain', params: { pdf: Date.now() } }); break;
       case 'connect': requestAccess(); break;
       case 'settings': select(); Linking.openSettings(); break;
@@ -1194,7 +1213,7 @@ export default function HomeScreen({ navigation }) {
           refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.caption} colors={[C.caption]}
             onRefresh={async () => {
               setRefreshing(true); const t0 = Date.now();
-              try { await syncFlight(); } catch { /* ignora */ }
+              try { await Promise.all([syncFlight(), checkRosterChanges ? checkRosterChanges() : null]); } catch { /* ignora */ }   // e as mudanças, como na Escala
               setFsTick((n) => n + 1);   // re-busca o estado do voo ao vivo
               const dt = Date.now() - t0; if (dt < 600) await new Promise((r) => setTimeout(r, 600 - dt));
               setRefreshing(false);
@@ -1227,7 +1246,7 @@ export default function HomeScreen({ navigation }) {
         onClose={() => setDetailItem(null)}
         onNav={(dest) => {
           setDetailItem(null);
-          if (dest && dest.screen === 'Validades') navigation.navigate('Validades');   // empilha-se no Início (o ‹ volta cá)
+          if (dest && (dest.screen === 'Validades' || dest.screen === 'Disrupcao')) navigation.navigate(dest.screen, dest.params);   // empilha-se no Início (o ‹ volta cá)
           else if (dest && dest.root) navigation.navigate(dest.root, dest.screen ? { screen: dest.screen } : undefined);
         }} />
 

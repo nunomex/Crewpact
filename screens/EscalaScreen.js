@@ -1,4 +1,4 @@
-import React, { useContext, useState, useEffect, useRef, useCallback } from 'react';
+import React, { useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, RefreshControl, Linking, Platform, PanResponder, Dimensions, LayoutAnimation, PixelRatio, Animated, Easing, AccessibilityInfo } from 'react-native';
 import Svg, { Circle as SvgCircle } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,7 +22,7 @@ import { select, success } from '../data/haptics';
 import { AppContext, isoDay } from '../data/appContext';
 import { requestCalendarAccess } from '../data/calendar';
 import { monthlyAe, serviceMoney, aeIndex, awayNights } from '../data/perdiem';
-import { sncToRegister } from '../data/disruption';
+import { sncToRegister, disruptionsByDuty } from '../data/disruption';
 import { nightStopStation, hotelMapsUrl } from '../data/hotels';
 import { baseCityName } from '../data/countries';
 import { monthCells, orderServices, dayCards, yearMonths, legendTour, daySigns, monthPillLabel } from '../data/escalaDay';
@@ -270,6 +270,8 @@ export default function EscalaScreen({ navigation, route }) {
   const absCode = (tp) => (tp === 'vacDays' ? l('FÉR', 'LVE') : l('DOE', 'SCK'));
   const dayAbs = {};   // iso → 1.º evento de AUSÊNCIA desse dia
   const dayOv = {};    // iso → eventos de PAGAMENTO sobre um dia TRABALHADO (snc/rdp)
+  // os que têm a mudança guardada neste telemóvel: a prova faz-se na Disrupção (a mesma lista desse ecrã — sem ela, abriria vazio)
+  const withProof = useMemo(() => new Set(disruptionsByDuty(rosterLog || [], { isPilot, duties }).map((c) => `${c.type}|${c.dutyDate}`)), [rosterLog, isPilot, duties]);
   (aeEvents || []).forEach((e) => {
     if (!e || !e.date || String(e.date).length !== 10) return;
     if (isAbsence(e.type)) { if (!dayAbs[e.date]) dayAbs[e.date] = e; }
@@ -438,6 +440,7 @@ export default function EscalaScreen({ navigation, route }) {
     else if (o.to === 'importCal') openImport('calendar');
     else if (o.to === 'pdf') openImport('paste');
     else if (o.to === 'rmAbs') removeAeEvent(o.id);
+    else if (o.to === 'proof') navigation.navigate('Disrupcao', { ym: String(o.iso).slice(0, 7) });   // por cima da Escala; o ‹ volta ao dia
     // "Avisar a CrewPact": SÓ o código, a companhia e o mês (sem nome nem escala) — a app passa a conhecer o código (data/remoteCodes.js)
     else if (o.to === 'reportCode') {
       const coName = (company && (company.name || company.slug)) || '';
@@ -555,7 +558,8 @@ export default function EscalaScreen({ navigation, route }) {
           {/* Extras PAGOS neste dia trabalhado (SNC/RDP) — compensações por cima do serviço, no cartão das ausências: o valor do dia (as
               duas pontas onde as há) e "Remover deste dia" (uma confirmada por engano tira-se aqui — 2026-11-16). */}
           {dayOv[iso] ? cardsOf(dayOv[iso].map((e) => { const r = extraRange(e.type, catD, iso); return { t: 'lines', id: `ov${e.id}`, color: 'neutral', kind: extraLabel(e.type),
-            rows: r ? [{ k: l('Paga neste dia', 'Pays on this day'), v: r.max != null ? `${fmtEur(r.each)} ${l('a', 'to')} ${fmtEur(r.max)}` : `+${fmtEur(r.each)}` }] : [],
+            rows: [r ? { k: l('Paga neste dia', 'Pays on this day'), v: r.max != null ? `${fmtEur(r.each)} ${l('a', 'to')} ${fmtEur(r.max)}` : `+${fmtEur(r.each)}` } : null,
+              withProof.has(`${e.type}|${iso}`) ? { k: l('A prova da mudança', 'Evidence of the change'), v: l('Fazer o PDF', 'Make the PDF'), open: { to: 'proof', iso } } : null].filter(Boolean),
             note: l('Vem das mudanças da escala (a escala ainda não traz o código dos extras).', 'Comes from the roster changes (the roster doesn’t carry the extras code yet).'),
             link: { label: l('Remover deste dia', 'Remove from this day'), open: { to: 'rmOvAsk', id: e.id, type: e.type } } }; }), ctx) : null}
         </>

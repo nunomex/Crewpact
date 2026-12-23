@@ -1,8 +1,8 @@
 # Auditoria do percurso do tripulante (2026-12-23)
 
 Análise do fluxo da app, da primeira abertura ao uso diário, feita a partir do código (Opus 5.6).
-**Estado a 2026-12-23:** corrigidos os achados 1 (a A2 de `design/calendario-perdido.html`), 4, 5, 7 e 10 e os
-textos do 2 (tudo por ver no iPhone). Por fazer: 3, 6, 8, 9 e a leitura em segundo plano do 2.
+**Estado a 2026-12-23:** corrigidos os achados 1 (a A2 de `design/calendario-perdido.html`), 4, 5, 6, 7 e 10 e os
+textos do 2 (tudo por ver no iPhone). Por fazer: 3, 8, 9 e a leitura em segundo plano do 2.
 O mapa dos ecrãs e das ligações é o `docs/sitemap.md`; este ficheiro diz se o caminho serve quem o faz.
 
 **Como foi feita:** leitura do código e, nos achados 1 e 6, o motor do Início a correr com dados de teste.
@@ -64,7 +64,8 @@ escreve no fim. Quem volta com a app aberta também não vê o calendário novo:
 → Escrever a marca ao gravar o perfil; reler a lista ao voltar à app.
 `screens/OnboardingScreen.js` `complete` · `screens/HomeScreen.js` e `screens/EscalaScreen.js` (`cp_welcome_ === 'seen'`).
 
-**6. Há avisos que mandam agir e não se tocam.**
+**6. ✅ Corrigido. Há avisos que mandam agir e não se tocam.** (O destino do RDP não é a Disrupção: no dia do atraso ela está vazia,
+porque só lista mudanças confirmadas. O aviso abre uma folha que explica, e o botão da prova só aparece quando há prova.)
 "Calendário · vê a permissão nas Definições", "O registo · Sincroniza a escala" e "Possível RDP · reclama no RDF" não abrem nada. O do
 RDP devia levar à Disrupção, que é onde está o PDF e só tem uma entrada: Perfil → Relatórios.
 → Dar destino aos três, e ligar a SNC registada à prova dela.
@@ -85,12 +86,13 @@ RDP devia levar à Disrupção, que é onde está o PDF e só tem uma entrada: P
 E-mail, código, nome, conta criada, 6 perguntas, 3 da escala, Face ID e boas-vindas. O "Ver um exemplo" só aparece depois disto tudo, e
 só a quem não ligou o calendário.
 → Mostrar o valor antes de pedir (o exemplo ou as 4 linhas das boas-vindas logo na entrada) e adiar o Face ID para a 2.ª abertura.
-É desenho: 3 esboços.
+É desenho: 3 esboços. **Feitos a 2026-12-23** (`design/primeira-vez.html`), à espera da escolha do Nuno.
 
 ### Pequenos
 
 **9. Rever uma mudança a partir do Início deixa-te na Escala.** Foi o que se corrigiu para os dias em novembro (F1: abre por cima de onde
 se está). A revisão ficou de fora.
+→ 3 esboços feitos a 2026-12-23 (`design/rever-mudanca.html`), à espera da escolha do Nuno.
 
 **10. ✅ Corrigido. "A seguir: 6 perguntas", mas a barra diz "1 de 7".** E noutras companhias são menos.
 

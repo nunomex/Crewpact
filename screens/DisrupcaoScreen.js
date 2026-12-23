@@ -28,7 +28,7 @@ const MON3 = { pt: ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET
 const WD3 = { pt: ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'], en: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] };
 const fmtEur = (n, lang) => { const [i, d] = Number(n || 0).toFixed(2).split('.'); const g = i.replace(/\B(?=(\d{3})+(?!\d))/g, lang === 'en' ? ',' : ' '); return lang === 'en' ? `€${g}.${d}` : `${g},${d} €`; };
 
-export default function DisrupcaoScreen({ navigation }) {
+export default function DisrupcaoScreen({ navigation, route }) {
   const { lang, rosterLog, duties, isPilot, aeAt, crewAt, crewCategory, user, company, notify, aeEvents, addAeEvents } = useContext(AppContext);
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const lg = lang === 'en' ? 'en' : 'pt';
@@ -38,7 +38,9 @@ export default function DisrupcaoScreen({ navigation }) {
 
   // Período (mês, ‹ › até ao atual) — a disrupção reclama-se perto do mês em causa.
   const now = new Date();
-  const [pDate, setPDate] = useState(new Date(now.getFullYear(), now.getMonth(), 1));
+  // `ym` = o mês do serviço de onde se veio (o aviso do RDP no Início, a SNC no dia da Escala); sem ele, o mês corrente.
+  const fromYm = /^\d{4}-\d{2}$/.test(String(route?.params?.ym || '')) ? route.params.ym : null;
+  const [pDate, setPDate] = useState(fromYm ? new Date(+fromYm.slice(0, 4), +fromYm.slice(5, 7) - 1, 1) : new Date(now.getFullYear(), now.getMonth(), 1));
   const ymOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   const ym = ymOf(pDate);
   const atNow = ym >= ymOf(now);

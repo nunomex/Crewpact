@@ -786,6 +786,62 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
   }
 }
 
+// ── OS AVISOS QUE MANDAM AGIR TOCAM-SE (2026-12-23, achado 6 de docs/auditoria-percurso.md) ──
+// "Calendário", "O registo" e "Possível RDP" pediam uma ação e não abriam nada (data/homeWarns.js).
+{
+  const { calErrWarn, recordWarn, rdpWarn, rdpDetail, readResult } = require(path.resolve('data/homeWarns.js'));
+  const slim = (st, w) => pick(homeCards({ ...st, warns: [w] }).cards.find((c) => c.id === w.id), ['t', 'color', 'mark', 'title', 'sub', 'value', 'open']);
+  eq('aviso · a leitura falhou: tocar tenta outra vez (a permissão desligada tem o aviso dela)', slim(S.folga, calErrWarn()),
+    { t: 'slim', color: 'alert', mark: '!', title: 'Não consegui ler a escala', sub: 'Toca para tentar outra vez.', value: null, open: { to: 'sync' } });
+  eq('aviso · o registo ainda tem o planeado: tocar lê o calendário', slim(S.emVoo, recordWarn({})),
+    { t: 'slim', color: 'alert', mark: '!', title: 'Faltam as horas reais', sub: 'O registo tem o planeado. Sincroniza no eCrew e toca aqui.', value: null, open: { to: 'sync', id: 'record' } });
+  // o calendário já trouxe as horas deste serviço (por rever): "sincroniza" deixa de ser verdade, e tapava o cartão "A escala mudou"
+  const CHd = (k, date) => ({ changed: [], conflict: [], added: [], removed: [], [k]: [{ date }], counts: { total: 1 } });
+  eq('aviso · o registo: com a mudança deste dia já lida, cala-se; a de outro dia não o cala',
+    [CHd('changed', D11), CHd('conflict', D11), CHd('changed', D13), CHd('added', D11), null].map((changes) => !!recordWarn({ changes, iso: D11 })), [false, false, true, true, true]);
+  const END = { type: 'rdp', clause: 'Cl. 67.ª', reason: 'end', dEndMin: 130 }, SEC = { type: 'rdp', clause: 'Cl. 67.ª', reason: 'sectors' };
+  eq('aviso · possível RDP: abre a folha dele, com o valor "até"', slim(S.disrupcao, rdpWarn(END, 45.4)),
+    { t: 'slim', color: 'alert', mark: '!', title: 'Possível RDP', sub: 'Fim 2 h 10 mais tarde. Vê como reclamar.', value: 'até 45,40 €', open: { to: 'rdp' } });
+  eq('aviso · RDP adiantado, por setores, e sem valor na tabela', [rdpWarn({ ...END, dEndMin: -125 }, 45.4).sub, rdpWarn(SEC, null).sub, rdpWarn(SEC, null).value],
+    ['Fim 2 h 05 mais cedo. Vê como reclamar.', 'Setores perdidos ou ganhos no dia. Vê como reclamar.', null]);
+  eq('aviso · sem candidato não há aviso nem folha', [rdpWarn(null, 45.4), rdpDetail({ rdp: null })], [null, null]);
+  // cabem na linha do aviso, também a 375 (o título numa linha, o texto em duas): folha 12 + 12 · linha 16 + 16 · sinal 26 + 12 · à direita o
+  // valor (20) ou a seta (36), + 12 — components/HomeCards.js Slim
+  {
+    const { textWidth } = require(path.resolve('data/fontMetrics.js'));
+    const linesOf = (txt, box) => { let n = 1, cur = ''; for (const wd of txt.split(' ')) { const nx = cur ? `${cur} ${wd}` : wd; if (textWidth(nx, 12, 'm') > box && cur) { n++; cur = wd; } else cur = nx; } return n; };
+    for (const lang of ['pt', 'en']) for (const [k, w] of Object.entries({ cal: calErrWarn(lang), sync: recordWarn({}, lang), fim: rdpWarn({ ...END, dEndMin: -645 }, 45.4, lang), setores: rdpWarn(SEC, 45.4, lang) })) {
+      const box = 375 - 24 - 32 - 38 - 12 - (w.value ? textWidth(w.value, 20, 'x') : 36);
+      yes(`aviso · ${k} · ${lang}: cabe a 375`, textWidth(w.title, 16, 'x') <= box && linesOf(w.sub, box) <= 2, `${Math.round(textWidth(w.title, 16, 'x'))} de ${Math.round(box)} · ${linesOf(w.sub, box)} linhas`);
+    }
+  }
+  // a folha: os factos, onde se reclama e quem aprova (Cl. 67.ª, n.os 1, 2 e 7 — fontes/ae-easyjet/easyjet-snpvac-2024.txt)
+  const d0 = rdpDetail({ rdp: END, value: 45.4, archived: false, ym: '2026-11' });
+  eq('RDP · a folha: os factos', [d0.q, d0.status, d0.answer, d0.rows], ['Possível RDP', 'warn', 'Fim do serviço 2 h 10 depois do programado',
+    [{ k: 'Se a base aprovar', v: 'até 45,40 €' }, { k: 'A regra', v: 'Cl. 67.ª · 119 min ou mais' }, { k: 'Onde se reclama', v: 'Formulário RDF, no crew portal' }]]);
+  yes('RDP · a folha: o que tira o direito (n.º 2)', /chamado de assistência/.test(d0.suggestion) && /LATE, NSO, RCON, UNCT, DECL ou RFSD/.test(d0.suggestion));
+  // no dia do atraso a mudança ainda não está guardada: a Disrupção abriria vazia → diz-se quando entra lá, sem botão
+  eq('RDP · ainda sem prova guardada: sem botão para um ecrã vazio', d0.navTo, null);
+  yes('RDP · … e diz quando é que ela se faz', /quando o calendário trouxer as horas reais e confirmares a mudança/.test(d0.suggestion));
+  const d1 = rdpDetail({ rdp: END, value: 45.4, archived: true, ym: '2026-11' });
+  eq('RDP · com a mudança guardada: o botão abre a Disrupção nesse mês', d1.navTo, { screen: 'Disrupcao', params: { ym: '2026-11' }, label: 'Fazer a prova em PDF' });
+  yes('RDP · … e já não manda esperar', !/quando o calendário/.test(d1.suggestion));
+  eq('RDP · por setores e sem valor na tabela: a linha do valor sai', rdpDetail({ rdp: SEC, value: null, archived: false }).rows, [{ k: 'A regra', v: 'Cl. 67.ª · perda ou ganho de setores' }, { k: 'Onde se reclama', v: 'Formulário RDF, no crew portal' }]);
+  yes('RDP · o rodapé é o do acordo, não o dos limites de voo', /Cl\. 67\.ª.*SNPVAC/.test(d0.foot) && !/83\/2014/.test(d0.foot));
+  yes('RDP · nunca promete ("vais receber")', !/vais receber|you will receive/i.test(JSON.stringify([d0, d1, rdpDetail({ rdp: END, value: 45.4 }, 'en')])));
+  // tocar lê e diz sempre o que encontrou
+  const R1 = (o, lang) => { const r = readResult(o, lang); return [r.title, r.sub, r.kind]; };
+  eq('ler · não conseguiu', R1({ ok: false }), ['Não consegui ler o calendário', null, 'alert']);
+  eq('ler · mudanças por rever (uma, várias)', [R1({ ok: true, total: 1 }), R1({ ok: true, total: 3 })], [['1 alteração na escala', 'Por rever. Nada entra sem ti.', 'changes'], ['3 alterações na escala', 'Por rever. Nada entra sem ti.', 'changes']]);
+  eq('ler · o registo continua com o planeado: não se diz "em dia"', R1({ ok: true, total: 0, record: true }), ['O calendário ainda tem o planeado', 'Sincroniza no eCrew e toca outra vez.', 'alert']);
+  eq('ler · nada mudou', R1({ ok: true, total: 0 }), ['Escala em dia', null, 'ok']);
+  eq('ler · nada mudou, mas um dia veio sem horas', R1({ ok: true, total: 0, kept: 1 }), ['Escala em dia', '1 dia veio sem horas: fica o que estava guardado', 'ok']);
+  for (const lang of ['pt', 'en']) for (const [k, st] of Object.entries(S)) if (k !== 'setup') for (const w of [calErrWarn(lang), recordWarn({}, lang), rdpWarn(END, 45.4, lang)]) {
+    const c = homeCards({ ...st, lang, warns: [w] }).cards.find((x) => x.id === w.id);
+    yes(`aviso · ${k} · ${w.id} · ${lang}: vê-se e toca-se`, !!(c && c.open) && !/undefined|NaN|\[object/.test(JSON.stringify(c)));
+  }
+}
+
 for (const [k, v] of Object.entries(S)) {
   const r = homeCards({ ...v, lang: 'en' });
   yes(`en · ${k} · nada indefinido`, !/undefined|NaN|\[object/.test(JSON.stringify(r)));

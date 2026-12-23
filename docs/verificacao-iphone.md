@@ -105,6 +105,7 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **4.6** A linha do dia (report, parte, chega, fim) não tem textos por cima uns dos outros, com os 4 setores.
 - [ ] **4.7** A meteorologia aparece no topo, com "Meteorologia: MET Norway" por baixo dos cartões.
 - [ ] **4.8** O topo tem a mesma altura no Início, na Escala e nos Números.
+- [ ] **4.9** Muda uma hora de um voo no calendário de teste e puxa o Início para baixo: aparece "A escala mudou" sem fechar a app.
 
 ## 5 · Simular
 
@@ -167,6 +168,10 @@ Só valem se tiveres feito o 3.11.
       sincroniza e confirma.
 - [ ] **9.2** Perfil → Relatórios → Disrupção: o selo "RDP · incerto" e o valor com "até", fora do total.
 - [ ] **9.3** Auditoria do mês: "até X €", com a frase de a correção ter sido vista depois do dia do serviço.
+- [ ] **9.4** Escala: num dia com uma SNC registada, o cartão dela tem "A prova da mudança · Fazer o PDF". Tocar abre a Disrupção nesse mês,
+      e o ‹ volta ao dia. (Também existe para pilotos.)
+- [ ] **9.5** Só com um voo verdadeiro que se atrase 2 h ou mais: o aviso "Possível RDP" abre a folha dele, com o valor "até", a regra e o
+      formulário RDF. Sem a mudança guardada, não há botão.
 
 ## 10 · À parte, a primeira vez (conta nova)
 

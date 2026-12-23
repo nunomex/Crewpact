@@ -33,7 +33,9 @@ INÍCIO (HomeScreen)
   folhas: Porquê (QuestionDetailSheet) · Prova (ProvaSheet) · Auditoria do mês (AuditSheet) · Hotel da pernoita (HotelSheet)
           · Partilhar o voo (FlightShareCard) · Boas-vindas (WelcomeSheet, 1× na vida) · Notificações (NotificationsBell)
   folha: o serviço (ServiceSheet — a mesma da Escala)   tocar num dia; fecha e fica no Início (achado 3, feito)
-  └ Validades (ValidadesScreen)       empilha-se no Início (o ‹ volta cá)
+  folha: Possível RDP (QuestionDetailSheet)   pelo aviso, só cabine; com a mudança já guardada, o botão "Fazer a prova em PDF" (2026-12-23)
+  ├ Validades (ValidadesScreen)       empilha-se no Início (o ‹ volta cá)
+  └ Disrupção (DisrupcaoScreen)       empilha-se no Início, no mês do serviço
   a dica da 1.ª visita (Tip) aponta para o Simular
   → Escala › rever alterações · ligar o calendário · ler o PDF
   → Definições do iPhone               só pelo aviso "A app já não lê a tua escala", com a permissão desligada (2026-12-23)
@@ -46,6 +48,7 @@ ESCALA (EscalaScreen) — o mês em círculos; tocar num dia mostra os serviços
   folhas: o serviço (ServiceSheet — o Detalhe inteiro: a Prova, o hotel, os outros serviços do dia) · Importar escala (calendário |
           PDF) · ler a escala (RosterImportSheet) · escolher o calendário (CalendarPickerSheet) · Hotel (HotelSheet) · as guias da
           1.ª vez (GuideBubble)
+  └ Disrupção (DisrupcaoScreen)       pelo cartão da SNC/RDP de um dia ("A prova da mudança · Fazer o PDF"), se a mudança está guardada
 
 [SIMULAR] — a Simulação (SimulationSheet), por cima de tudo
   a linha do tempo: um cartão por dia, o repouso entre os dias, ＋ Juntar outro dia, o resultado, Limpar

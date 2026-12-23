@@ -17,6 +17,7 @@ Module._extensions['.js'] = function (m, filename) { if (filename.includes('node
 const { homeCards } = require(path.resolve('data/homeCards.js'));
 const { CARD } = require(path.resolve('data/constants.js'));
 const { calendarLostWarn } = require(path.resolve('data/calendarLost.js'));
+const { calErrWarn, recordWarn, rdpWarn } = require(path.resolve('data/homeWarns.js'));
 // os dados de teste do golden (correr o ficheiro imprime os testes — cala-se durante o require)
 const log = console.log; console.log = () => {};
 const { S } = require(path.resolve('scripts/homecards.test.js'));
@@ -48,6 +49,8 @@ const STATES = [
   ['Dia de voo, limite incerto', 'falta um dado para a lei decidir', S.incerto, '03:35'],
   ['Dia de voo, acima do limite', 'o aviso vermelho do ecrã', { ...S.antes, hero: { ...S.antes.hero, legal: { status: 'bad' } }, warns: [OVER_W] }, '03:35'],
   ['Atraso', 'disrupção: o avião ainda vem a caminho', S.disrupcao, '05:40'],
+  ['Atraso, com um possível RDP', 'só cabine: os dois avisos tocam-se (o RDP abre a folha dele, o registo lê o calendário)', { ...S.disrupcao, warns: [rdpWarn({ reason: 'end', dEndMin: 130 }, 45.4), recordWarn({})] }, '14:30'],
+  ['Folga, a leitura falhou', 'tocar tenta outra vez', { ...S.folga, warns: [calErrWarn()] }, '12:00'],
   ['Em serviço', 'depois do report, ainda em terra', { ...S.emVoo, phase: 'duty', wx: { arrival: { ...WXA, st: 'FNC', c: 19, label: 'sol', ic: 'sun' } }, live: { ...S.emVoo.live, legIdx: 0, legDep: 'LIS', legArr: 'FNC', depHm: '06:15', minsToDep: 25 } }, '05:50'],
   ['Em voo', 'no ar', { ...S.emVoo, wx: { arrival: WXA } }, '12:45'],
   ['Aterrado', 'o dia continua', { ...S.emVoo, phase: 'landed', hero: { ...S.emVoo.hero, psv: { ...S.emVoo.hero.psv, running: '08:35' } } }, '13:55'],

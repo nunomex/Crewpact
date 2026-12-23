@@ -8,13 +8,31 @@ ponto de situação consolidado a partir de 2 de novembro de 2026.
 
 ## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-23)
 
-**ONDE FICÁMOS (2026-12-23):** sessão em Opus 5.6; tudo gravado e enviado no ramo `calculos-repouso-2`. **Para a conversa nova:**
+**ONDE FICÁMOS (2026-12-23, 2.ª conversa):** o Mobbin vê-se. **O Nuno escolheu a B (a primeira vez) e a 1 (rever uma mudança); por construir.**
+Antes de construir pediu a opinião sobre o desenho: `design/opiniao-cartoes.html` (hoje e ideia, lado a lado). **À espera da resposta dele:**
+os cartões ficam; mudar o Atraso (o limite no cartão do voo, o resto num só cartão), a letra pequena (de 11 e 12 para 13) e fazer a B já
+na linguagem do Início. **Erro por corrigir:** "Limites com o atraso" sai a âmbar mesmo dentro do limite (`data/homeCards.js`, `vSlim`;
+contra "dentro = sem cor"; golden primeiro). Os dois esboços da escolha:
+(a) `design/primeira-vez.html` (achado 8): A, 8 ecrãs, o salário fica para depois · **B, 5 ecrãs, a escala diz a companhia e a base
+(recomendada)** · C, 3 ecrãs, a conta só no fim. Nas três: o exemplo à entrada; o nome passa para o Perfil; saem "Conta criada" e as
+boas-vindas; o Face ID pergunta-se na 2.ª abertura (as guias esperam hoje pela marca das boas-vindas: ao construir, dar-lhes outro sinal).
+(b) `design/rever-mudanca.html` (achado 9): **1, a mesma janela por cima do Início (recomendada)** · 2, uma folha curta · 3, no próprio
+cartão. Em qualquer uma, a pergunta da SNC depois de confirmar (hoje só na `EscalaScreen`) tem de vir também.
+**Os três avisos do Início que mandavam agir e não se tocavam — FEITOS (achado 6; sem esboço; golden primeiro, `test:homecards` 747; 43
+suites + guardião + exportação iOS verdes; por gravar; por ver no iPhone, 4.9, 9.4 e 9.5 do guião).** `data/homeWarns.js` (novo) escreve-os:
+- "Não consegui ler a escala" e "Faltam as horas reais" leem o calendário ao toque e dizem sempre o que deu. O segundo cala-se quando a
+  mudança desse dia já foi lida (fala o cartão "A escala mudou"). Puxar o Início para baixo também passou a procurar mudanças.
+- "Possível RDP" abre uma folha com o valor "até", a regra (Cl. 67.ª do acordo da cabine) e onde se reclama. Não vai direto à Disrupção
+  porque no dia do atraso ela está vazia: só lista mudanças confirmadas. O botão da prova aparece quando há prova.
+- A Disrupção abre também pela Escala, no cartão da SNC ou do RDP de um dia, e abre no mês certo.
+Fica igual: na Auditoria do mês, a SNC e o RDP continuam com "Ver o dia".
+
+**ANTES (2026-12-23, 1.ª conversa):** sessão em Opus 5.6; tudo gravado e enviado no ramo `calculos-repouso-2`. **Para a conversa nova:**
 (1) **o Nuno percorre o guião do iPhone** (`docs/verificacao-iphone.md`, partes 1 a 11; se não for a 23/12, gerar antes o calendário com
 `node scripts/kit-easyjet.js`) — nada desta sessão foi visto no iPhone; (2) **por decidir pelo Nuno:** o que se guarda na conta ao trocar de
 telemóvel (achado 3; a recomendação é a conta, depois de rever o RGPD), o 1.7 e o 3.10 do guião; (3) **por fazer da auditoria do
-percurso** (`docs/auditoria-percurso.md`): os avisos que não se tocam (6), a primeira vez com 15 ecrãs (8, com 3 esboços), rever uma mudança
-sem sair do Início (9), a leitura em segundo plano (2, no dev build); (4) **o Mobbin** está ligado à conta Claude do Nuno, mas esta conversa não o
-via: na nova, confirmar que aparece antes de fazer esboços; (5) continua a fila de 2026-11-18, abaixo, e os códigos da easyJet que o Nuno
+percurso** (`docs/auditoria-percurso.md`): ~~os avisos que não se tocam (6)~~ (feito), a primeira vez com 15 ecrãs (8, com 3 esboços), rever uma mudança
+sem sair do Início (9), a leitura em segundo plano (2, no dev build); (4) ~~o Mobbin~~ (vê-se); (5) continua a fila de 2026-11-18, abaixo, e os códigos da easyJet que o Nuno
 vai trazer (sessão Fable 5.2, pontos 1, 2, 5 e 6).
  **Feito: o guião do iPhone**
 (`docs/verificacao-iphone.md`) — junta por ordem de ecrã as listas "Ver no iPhone" de 13 a 18 de novembro, com as respostas tiradas do

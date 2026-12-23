@@ -57,7 +57,7 @@
 //   lines = { t:'lines', id, color, kind, rows:[{k,v,open}], foot, note, link, open }
 //   text  = { t:'text', id, color, kind, text, open }
 //   open/action.open = { to: 'day'|'stats'|'review'|'audit'|'extra'|'item'|'hotel'|'validades'|'sync'|'pdf'|'connect'|
-//                       'demo'|'share'|'shareClose'|'wake'|'privacy'|'profile', iso?, id? }
+//                       'demo'|'share'|'shareClose'|'wake'|'privacy'|'profile'|'rdp'|'settings'|'calLost', iso?, id? }
 // ════════════════════════════════════════════════════════════════════════════
 
 import { textWidth } from './fontMetrics';

@@ -31,7 +31,7 @@ const ratioTone = (ratio) => (ratio >= 1 ? 'red' : ratio >= 0.85 ? 'amber' : 'gr
 function detailFor(it, lang) {
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const raw = it.raw || {};
-  const out = { verdict: it.answer, bars: [], rows: [], changes: null, advise: it.suggestion || null, navTo: null };
+  const out = { verdict: it.answer, bars: [], rows: [], changes: null, advise: it.suggestion || null, navTo: null, foot: it.foot || null };   // `foot`: o que vem do acordo de empresa não é uma estimativa FTL
   // Genérico (2026-11-04, "o que está dentro dos Extras"): quem abre a folha pode trazer as suas linhas e o destino.
   if (Array.isArray(it.rows)) out.rows.push(...it.rows);
   if (it.navTo) out.navTo = it.navTo;
@@ -167,7 +167,7 @@ function DetailContent({ item, lang, winH }) {
         </View>
       ) : null}
 
-      <Text style={[TXT.caption, st.foot]}>{l('Estimativa FTL (Reg. UE 83/2014) · confirma sempre com a companhia.', 'FTL estimate (EU Reg. 83/2014) · always confirm with the company.')}</Text>
+      <Text style={[TXT.caption, st.foot]}>{d.foot || l('Estimativa FTL (Reg. UE 83/2014) · confirma sempre com a companhia.', 'FTL estimate (EU Reg. 83/2014) · always confirm with the company.')}</Text>
     </ScrollView>
   );
 }

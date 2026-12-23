@@ -134,6 +134,8 @@ function HomeStack() {
       <Stack.Screen name="Home"      component={HomeScreen} />
       {/* as Validades vindas do Início empilham-se aqui (o ‹ volta ao Início — F1 de design/abrir-dia.html, 2026-11-16) */}
       <Stack.Screen name="Validades" component={ValidadesScreen} />
+      {/* a prova do RDP e da SNC, a partir do aviso do Início e do dia na Escala (o ‹ volta a onde se estava — 2026-12-23) */}
+      <Stack.Screen name="Disrupcao" component={DisrupcaoScreen} />
     </Stack.Navigator>
   );
 }
@@ -144,6 +146,7 @@ function EscalaStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="EscalaMain" component={EscalaScreen} />
+      <Stack.Screen name="Disrupcao" component={DisrupcaoScreen} />
     </Stack.Navigator>
   );
 }
