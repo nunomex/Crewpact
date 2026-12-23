@@ -138,12 +138,11 @@ eq('já aterrou há muito: serve o que ainda funciona', !!A.linkFor([rec({ expir
 
 // ── Parte 4 — o Perfil e a frase ──
 const card = (x) => A.arrivalCard(x, 'pt');
-eq('o Perfil, com voo', card(a), { title: 'Lisboa, hoje às 14:15', sub: 'EZY9906 · FNC → LIS', links: null, send: true });
+eq('o Perfil, com voo', card(a), { title: 'Lisboa, hoje às 14:15', send: true });
 eq('o Perfil, de noite', card(B(D(late), '22:00', { iso: '2026-12-22' })).title, 'Lisboa, amanhã às 01:00');
 eq('o Perfil, com atraso', card(h).title, 'Lisboa, com o atraso às 15:20');
-eq('o Perfil, com links', [1, 2].map((n) => A.arrivalCard({ ...a, links: Array(n).fill({}) }, 'pt').links), ['1 link a funcionar', '2 links a funcionar']);
-eq('o Perfil, sem voo hoje', card(off), { title: 'Porto, sáb 26 dez às 09:00', sub: 'Envia-se no próprio dia', links: null, send: false });
-eq('o Perfil, sem voos', card(B({})), { title: 'Sem voos marcados', sub: 'Quando houver um, envias a chegada daqui', links: null, send: false });
+eq('o Perfil, sem voo hoje', card(off), { title: 'Porto, sáb 26 dez às 09:00', send: false });
+eq('o Perfil, sem voos, ou com voos sem número na escala: nunca "sem voos", que podia ser falso', card(B({})), { title: 'Envia-se no dia do voo', send: false });
 eq('a frase de hoje', A.shareCaption({ dep: 'FNC', arr: 'LIS', date: T }, { todayISO: T, lang: 'pt' }), 'O meu voo de hoje, FNC → LIS. A chegada ao vivo:');
 eq('a frase da véspera não diz hoje', A.shareCaption({ dep: 'LIS', arr: 'OPO', date: '2026-12-26' }, { todayISO: '2026-12-25', lang: 'pt' }), 'O meu voo de 26 dez, LIS → OPO. A chegada ao vivo:');
 eq('já aterrou', A.shareCaption({ dep: 'FNC', arr: 'LIS', date: T, status: { kind: 'landed' } }, { todayISO: T, lang: 'pt' }), 'O meu voo de hoje, FNC → LIS. A chegada:');

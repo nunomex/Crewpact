@@ -702,6 +702,10 @@ no código quando migra a primeira página que a usa.
 - **B11 · O seletor com pílula deslizante.** Cápsula com a escolhida numa pílula (a mesma da barra de abas); pode abrir um
   2.º nível dentro da escolhida. → Números (Mês | Ano; dentro de Ano: civil · 12 meses), Estatísticas. **No código desde
   2026-11-13:** `components/Segmented.js`, 1.º uso "Lista | Mês" na Escala (44 pt, cápsula neutra, pílula de tinta).
+- **B12, como ficou no código (2026-12-23, `components/ProfileCards.js`; `design/perfil-8.html` · 1):** `ProfileGroup` = um cartão neutro
+  (`CARD.neutral`, raio 22) com **duas ou três linhas**, 8 entre cartões; `ProfileRow` = ícone de 18 **sem círculo** numa coluna de 24, título, a
+  resposta por baixo, o valor à direita e ›. Linhas de 54 (com resposta) ou 48. Um cartão com seis linhas de 60 dava 368 pontos e lia-se
+  como um bloco cinzento. Um botão na linha ("Enviar") fica fora do toque dela. O que segue é a ideia antiga.
 - **B12 · As linhas do Perfil.** Agrupadas em cartões brancos (`RADIUS.xxl`) com fios; ícone num círculo neutro
   (`CARD.neutral`) · rótulo · valor à direita · › ou interruptor ou "Mudar"; secções com eyebrow. Leva a pergunta do SNC
   reforçado (sim / não / não sei, por ano) e a qualificação LTC / TRI / TRE, e o cartão apagado com "EM BREVE" das

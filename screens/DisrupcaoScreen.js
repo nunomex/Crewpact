@@ -24,7 +24,7 @@ import useTabBarSpace from '../hooks/useTabBarSpace';
 import useMenuPage from '../hooks/useMenuPage';
 import { topGiant } from '../data/homeCards';
 import { disruptionsByDuty, disruptionDelta, disruptionHtml } from '../data/disruption';
-import { changesBoard, claimSheet, claimKey, answer, mark, euros } from '../data/changesBoard';
+import { claimMoney, changesBoard, claimSheet, claimKey, answer, mark, euros } from '../data/changesBoard';
 import { printToPdfAndShare } from '../data/pdf';
 import { warmFontsCss, fontsCssNow } from '../data/pdfFonts';
 
@@ -48,13 +48,7 @@ export default function DisrupcaoScreen({ navigation, route }) {
   // Um SNC e um RDP por serviço: o plano contra o serviço final (auditoria A-024). Cada caso pelo acordo e pela categoria DO SEU mês; os
   // valores do Anexo I já estão modelados no AE: snc(ym) · rdp(cat, ym) = 1 setor nominal ou o mínimo, o maior (golden test:ae).
   const cands = useMemo(() => disruptionsByDuty(rosterLog, { isPilot, duties }), [rosterLog, isPilot, duties]);
-  const eurOf = (c) => {
-    const ym = String(c.dutyDate).slice(0, 7), ae = aeAt(ym);
-    if (!ae) return null;
-    if (c.type === 'snc') return (ae.snc ? ae.snc(ym) : ae.SNC_EUR) || null;
-    return ae.rdp ? ae.rdp(crewAt(ym).category || crewCategory, ym) : null;
-  };
-  const pays = (c) => { const ae = aeAt(String(c.dutyDate).slice(0, 7)); return !!(ae && (c.type === 'snc' ? ae.SNC_EUR != null : ae.rdp)); };
+  const { eurOf, pays } = claimMoney({ aeAt, crewAt, crewCategory });
   const b = useMemo(() => changesBoard({ cands, claims, events: aeEvents, eurOf, pays, isPilot, now, from, lang: lg, who }),
     [cands, claims, aeEvents, isPilot, now, from, lg, who, aeAt, crewAt, crewCategory]);   // eslint-disable-line react-hooks/exhaustive-deps
 

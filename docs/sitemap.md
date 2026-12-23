@@ -76,12 +76,14 @@ NÚMEROS (StatsScreen)
 
 PERFIL (SettingsScreen)
   folhas: A tua conta → mudar o e-mail · apagar a conta · terminar sessão · Nome e nº (RecordIdentitySheet) · Notificações
-  mini-cartões no próprio ecrã: Face ID · lembretes · idioma
-  ├ Página do perfil (PerfilPaginaScreen) — base · contrato · frota · largada · abrangido pelo AE (e as do Trabalho)
-  ├ Trabalho (TrabalhoScreen) → Página do perfil (categoria, início, vínculo, férias, pós-voo, instrutor, PPY…)
-  ├ Família (FamiliaScreen) · folha: Enviar a chegada (FlightShareCard, 2026-12-23; também no cartão do Perfil e no Início) · a imagem: ArrivalImage · o link abre web/chegada (voo.crewpact.app)
+  em lista desde 2026-12-23 (`data/profileCards.js` · profileBoard; `design/perfil-8.html` · 1): os avisos (um documento a caducar → Validades; o que
+  está por reclamar → Mudanças da escala, no mês) e grupos de linhas; Face ID, lembretes e idioma mudam na própria linha
+  ├ O teu trabalho (TrabalhoScreen) → Página do perfil (PerfilPaginaScreen: categoria, contrato, base, início, frota, largada, vínculo, abrangido,
+  │   férias, pós-voo, instrutor, PPY). Do Perfil já não se vai direto a cada uma
+  ├ Família (FamiliaScreen) · folha: Enviar a chegada (FlightShareCard, 2026-12-23; também na linha do Perfil e no Início) · a imagem: ArrivalImage · o link abre web/chegada (voo.crewpact.app)
   ├ Validades (ValidadesScreen) · folha: ValiditySheet (2026-12-23)
   ├ Hotéis (HoteisScreen) · folha: HotelSheet, a ver ou a escrever (2026-12-23; eram três ecrãs)
+  ├ Mudanças da escala (DisrupcaoScreen), quando o acordo as paga
   ├ Relatórios (RelatoriosScreen) · folhas: Que período? (PeriodSheet, 2026-12-23) · Nome e nº (RecordIdentitySheet) → Mudanças da escala (DisrupcaoScreen, no caso do mês do que está por reclamar; folhas: o caso, ClaimSheet, 2026-12-23 → Nome e nº) · Estabilidade (EstabilidadeScreen, só TAP) — Nome e nº em cada um
   └ Biblioteca (InfoScreen) — a procura, as fontes oficiais
 ```

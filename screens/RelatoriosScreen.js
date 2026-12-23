@@ -26,6 +26,7 @@ import { AppContext } from '../data/appContext';
 import { buildRecordModel, recordHtml, doneServices, dutiesCsv } from '../data/ftlRecord';
 import { buildCareerModel, careerHtml } from '../data/careerRecord';
 import { reportBoard, reportPeriods, claimCards, signalCount, periodRange, csvName } from '../data/reportBoard';
+import { claimMoney } from '../data/changesBoard';
 import { printToPdfAndShare } from '../data/pdf';
 import { disruptionsByDuty, stabilityCandidates } from '../data/disruption';
 // Fontes da pele embebidas nos PDFs — módulo partilhado (245 + disrupção).
@@ -59,12 +60,7 @@ export default function RelatoriosScreen({ navigation }) {
   const hasDisruption = !!(ae && ae.SNC_EUR != null);
   const claims = useMemo(() => (!hasDisruption ? [] : claimCards({
     cands: disruptionsByDuty(rosterLog, { isPilot, duties }), events: aeEvents, claims: said, now, period: b.period, lang: lg,
-    eurOf: (c) => {
-      const ym = String(c.dutyDate).slice(0, 7), a = aeAt(ym);
-      if (!a) return 0;
-      if (c.type === 'snc') return (a.snc ? a.snc(ym) : a.SNC_EUR) || 0;
-      return a.rdp ? a.rdp(crewAt(ym).category || crewCategory, ym) : 0;
-    },
+    eurOf: claimMoney({ aeAt, crewAt, crewCategory }).eurOf,
   })), [hasDisruption, rosterLog, isPilot, duties, aeEvents, said, now, b.period, lg, crewCategory]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Guardião da estabilidade (TAP): a mesma fundação, outra lei — conformidade, não €.
   const hasStability = !!(ae && /^tap/.test(String(ae.AE_ID || '')));

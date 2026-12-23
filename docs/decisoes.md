@@ -147,16 +147,29 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        **Não testado:** o iPhone, a partilha verdadeira, o VoiceOver e a letra do sistema no máximo.
      - A Estabilidade (só TAP) fica como está: é para a vez da TAP.
    - **O PERFIL: a A, "tudo em lista" (escolha do Nuno, 2026-12-23; `design/perfil-7.html`); com os cartões da 1, "grupos pequenos"
-     (`design/perfil-8.html`, escolha do Nuno no mesmo dia; as outras: 2 = dois números em cima; 3 = sem cartões). Por construir.** O Nuno achou os cartões da A grandes, e são: 368 pontos o maior. O problema: três estilos na mesma página, a mesma coisa dita várias
+     (`design/perfil-8.html`, escolha do Nuno no mesmo dia; as outras: 2 = dois números em cima; 3 = sem cartões). CONSTRUÍDA, falta o iPhone.** O Nuno achou os cartões da A grandes, e são: 368 pontos o maior. O problema: três estilos na mesma página, a mesma coisa dita várias
      vezes (a base três, a categoria três, a companhia quatro) e os sítios mais usados ao fundo. A = tudo em lista, os seis sítios à vista já com a
      resposta (recomendada); B = um cartão azul com quem és e os sítios em mosaicos; C = três separadores. Nas três: o topo numa linha, "Mudanças da
      escala" com entrada própria, e o laranja só com alguma coisa para tratar. Na A e na C a linha da carreira com o avião sai; na B fica, dentro do cartão.
-   - **A opinião sobre o desenho (pedida pelo Nuno, 2026-12-23):** está bonito e é uma só app; afinar, por esta ordem: o Perfil (em curso, acima), os
+     - **No código:** o que cada linha diz decide-o `data/profileCards.js` (`profileTop` + `profileBoard`, golden `test:profilecards`), com os quadros
+       das próprias páginas, para a linha e a página nunca dizerem coisas diferentes. O desenho é `components/ProfileCards.js`.
+     - **Saíram do Perfil:** a linha da carreira com o avião, o bilhete preto, o cartão do acordo e os mosaicos. O contrato, a base, a largada, o
+       vínculo, o pós-voo e as férias ficam em "O teu trabalho", que diz na linha quantos estão por confirmar.
+     - **O laranja** só com um documento a 30 dias (ou vermelho, já caducado) e com o que está por reclamar. Com o aviso em cima, a linha das
+       Validades não repete o prazo.
+     - **Dois acertos de verdade:** sem voos que se possam enviar, a Família diz "envia-se no dia do voo" (dizia "sem voos marcados" mesmo com voos
+       sem número na escala); e sem contrato preenchido o topo não mostra "12/12".
+     - **O nome no topo** nunca se corta: inteiro, ou o primeiro e o último. Inteiro continua em "A tua conta", que passou a ter duas linhas.
+     - **Verificado:** 49 suites, guardião e exportação iOS verdes. No computador, com dados inventados: cada linha abre o seu sítio, o "Enviar" abre a
+       folha, os avisos levam ao caso certo; cabine e piloto, com e sem nada para tratar, sem dados, nome comprido; 390 e 375, português e
+       inglês, dia e noite: nada cortado, contraste ≥ 4,5, o maior cartão com cerca de 172 pontos. **Não testado:** o iPhone, o VoiceOver e a
+       letra do sistema no máximo.
+   - **A opinião sobre o desenho (pedida pelo Nuno, 2026-12-23):** está bonito e é uma só app; afinar, por esta ordem: o Perfil (feito, acima), os
      dois topos grandes (duas linhas na Escala e nos Números, uma nas páginas) e a letra miúda dos Números (a explicação dos Extras devia
      estar na Prova). Os dois últimos por decidir.
      - **Dois erros corrigidos:** "1 paragem noturna" e "1 dia de folga" no singular (`screens/StatsScreen.js`); e o Perfil passou a contar todos os documentos
        guardados, como as Validades (`data/profileCards.js` · `saved`, golden `test:profilecards`).
-   - **A seguir:** o Perfil (construir a escolhida), "Mudar de companhia", bloqueio, Face ID e reativar (3 esboços cada).
+   - **A seguir:** "Mudar de companhia", bloqueio, Face ID e reativar (3 esboços cada).
 
 **Verificado no ponto 4:** os 32 estados do Início, a Escala, os Números, o Perfil, o Detalhe e a Simulação desenhados com os componentes
 verdadeiros numa página de ensaio, a 375 e 390, em português e inglês, comparados com a versão anterior. Texto cortado: nenhum novo (quatro

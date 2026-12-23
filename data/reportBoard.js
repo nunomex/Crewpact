@@ -86,7 +86,7 @@ export function reportBoard({ duties, now, lang = 'pt', period = null, postFligh
   const from = String(serviceStart || first || '').slice(0, 7);
   const h = Math.floor(years.reduce((t, k) => t + by[k].flight, 0) / 60);
   const career = years.length ? l(`desde ${monthOf(from, 'pt')} de ${from.slice(0, 4)} · ${group(h, ' ')} h registadas`, `since ${monthOf(from, 'en')} ${from.slice(0, 4)} · ${group(h, ',')} h logged`) : null;
-  if (!id) return { period: null, top: null, can: false, lead: l('Os papéis fazem-se com os serviços que já fizeste.', 'Documents are made from the duties you have done.'), pill: null, note: null, line: null, career };
+  if (!id) return { period: null, top: null, can: false, lead: l('Os papéis fazem-se com os serviços que já fizeste.', 'Documents are made from the duties you have done.'), pill: null, note: null, line: null, short: null, career };
   const t = by[id], say = sayPeriod(id, now, lang), thisYear = id.slice(0, 4) === String(now.getFullYear());
   return {
     period: id, can: true, lead: null, career,
@@ -99,6 +99,7 @@ export function reportBoard({ duties, now, lang = 'pt', period = null, postFligh
     note: !t.ahead ? null : t.ahead === 1 ? l('O serviço que ainda não fizeste entra quando o fizeres.', 'The duty you haven’t done yet joins once you do it.')
       : l(`Os ${t.ahead} serviços que ainda não fizeste entram quando os fizeres.`, `The ${t.ahead} duties you haven’t done yet join once you do them.`),
     line: `${say} · ${plural(t.n, l)} · ${hours(t.flight)} ${l('de voo', 'flying')}`,
+    short: id === ymOf(now) ? `${monthOf(id, lang)}, ${plural(t.n, l)} ${l('até hoje', 'so far')}` : `${say}, ${plural(t.n, l)}`,   // a linha do Perfil
   };
 }
 

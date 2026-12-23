@@ -133,7 +133,14 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 
 ## 7 · Perfil e modo noite
 
-- [ ] **7.1** Perfil: o avião percorre a carreira, o cartão de tripulante é escuro e a validade mais perto aparece.
+- [ ] **7.1** O Perfil novo, em lista: em cima o teu nome, a categoria com a companhia e a cidade da base; por baixo, cartões pequenos. Percebe-se
+      cada linha sem a abrir? Os cartões já não parecem grandes?
+- [ ] **7.1·a** Abre cada linha e volta: Validades, Hotéis, Família, Relatórios, Mudanças da escala, Biblioteca e "O teu trabalho". O que a linha diz é o
+      que a página mostra (os dias do documento, a data da pernoita, o mês dos relatórios)?
+- [ ] **7.1·b** Com um documento a 30 dias ou menos, há um cartão laranja em cima e a linha das Validades diz só quantos documentos tens. Sem nada para
+      tratar, não há laranja nenhum.
+- [ ] **7.1·c** Face ID, Lembretes e Idioma mudam na própria linha. Com o VoiceOver, cada interruptor diz o que faz e o "Enviar" da Família ouve-se à parte.
+- [ ] **7.1·d** Com a letra do iPhone no máximo, as linhas crescem e nada fica cortado.
 - [ ] **7.1a** Perfil → Validades. "Juntar" → Médico: a roda abre com o dia em "—", e "Guardar" sem dia diz o que falta. Escolhe um dia daqui a
       duas semanas e guarda: aparece em grande, num cartão laranja com "!".
 - [ ] **7.1b** "Já renovei" nesse cartão: a roda abre na data antiga. Roda o ano para a frente e guarda: o laranja desaparece.
@@ -148,7 +155,7 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.1j** Na folha, "Juntar outro": o novo passa a ser o atual e o antigo fica em "Outro hotel". "Apagar" → "Desfazer" repõe-o.
 - [ ] **7.1k** "Juntar" (em cima, à direita) e escreve "Londres": aparecem os cinco aeroportos. Arrasta a folha para baixo a meio: pergunta se descartas.
 - [ ] **7.1l** No Início, toca na pernoita a 26/12 (ou na véspera): a folha abre a mostrar o hotel, e não o formulário.
-- [ ] **7.1m** Num dia com voo na escala, Perfil → cartão da Família → "Enviar a chegada": a folha abre com a imagem. "Enviar" abre a partilha do
+- [ ] **7.1m** Num dia com voo na escala, Perfil → "Enviar", na linha da Família: a folha abre com a imagem. "Enviar" abre a partilha do
       iPhone. Fecha-a sem enviar: a folha continua aberta, e na página da Família não aparece nenhum link.
 - [ ] **7.1n** Envia para ti próprio: a imagem diz a cidade em português, o link abre a página ao vivo, e a Família mostra "Links a funcionar" com a hora.
 - [ ] **7.1o** Envia o mesmo voo outra vez: a folha diz "o mesmo link", e continua a haver uma só linha.
@@ -175,7 +182,7 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.1af** "Pôr X € no mês" e depois "Desfazer" no aviso: o caso vai e volta. Nos Números, os Extras desse mês sobem e voltam a descer.
 - [ ] **7.1ag** Noutro caso, responde "Sim" a uma pergunta e tira-o da lista: o valor do topo desce e ele fica em "Não se aplicam". Fecha a app e reabre: continua lá.
 - [ ] **7.2** "A tua conta": cada janela abre depois de a folha fechar, sem prender o ecrã.
-- [ ] **7.3** "Mudar" → Contrato, Base e "Na easyJet desde": as páginas novas abrem, e a roda do mês funciona.
+- [ ] **7.3** "O teu trabalho" → Contrato, Base e "Na easyJet desde": as páginas novas abrem, e a roda do mês funciona.
 - [ ] **7.4** **Com a app aberta**, passa o iPhone a escuro (Definições → Ecrã e brilho). A troca é imediata.
 - [ ] **7.5** Em escuro, percorre os quatro separadores, a Simulação, as Validades e a folha de um serviço.
       Procura letras que não se leem e peças que ficaram claras.
@@ -235,7 +242,7 @@ Refeita a 23/12 (a opção B): 5 ecrãs, no aspeto do Início.
 - [ ] **10.8** Não há boas-vindas nem Face ID nesta abertura. Fecha a app e volta a abri-la: a oferta do
       bloqueio aparece agora (na Expo Go, com o código do telemóvel em vez do Face ID).
 - [ ] **10.9** Noutra conta, "Agora não": respondes a tudo à mão e entras. O Início mostra "Liga a escala".
-- [ ] **10.10** Perfil: o nome diz "Por escrever". Escreve-o e confirma que a categoria e o contrato continuam certos (era um erro).
+- [ ] **10.10** Perfil: em cima diz "O teu perfil". Escreve o nome em "A tua conta" e confirma que a categoria e o contrato continuam certos (era um erro).
 - [ ] **10.11** Com o VoiceOver ligado, cada passo novo diz o título, e um erro é lido.
 
 ## 11 · A app deixou de ler a escala

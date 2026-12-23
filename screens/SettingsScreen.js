@@ -1,5 +1,5 @@
-import React, { useContext, useState, useRef, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, Alert, Animated, Share, Linking, Dimensions } from 'react-native';
+import React, { useContext, useState, useRef, useEffect, useMemo } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, Alert, Animated, Share, Linking, AppState, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Storage from '../data/secureStorage';
@@ -19,18 +19,21 @@ import PeleSheet from '../components/PeleSheet';
 import SheetHeader from '../components/SheetHeader';
 import { WideButton } from '../components/PillButton';
 import RecordIdentitySheet from '../components/RecordIdentitySheet';
-import { ValidityCard, CareerCard, CrewPass, AgreementCard, FamilyCard, QuickSettings, QuickTiles, AccountRow } from '../components/ProfileCards';
+import { ProfileHot, ProfileGroup, ProfileRow, AppSettings } from '../components/ProfileCards';
 import { topGiant } from '../data/homeCards';
-import { profileTop, nearestValidity, careerLeg, agreementFacts, soonAirlinesText } from '../data/profileCards';
+import { profileTop, nearestValidity, profileBoard } from '../data/profileCards';
+import { hotelBoard, nowParts } from '../data/hotelBoard';
+import { reportBoard, claimCards } from '../data/reportBoard';
+import { changesBoard, claimMoney } from '../data/changesBoard';
+import { disruptionsByDuty } from '../data/disruption';
 import useEnter from '../hooks/useEnter';
 import { t } from '../data/i18n';
 import { select, success } from '../data/haptics';
 import useReduceMotion from '../hooks/useReduceMotion';
 
-import { PELE, PELE_FONT, TXT, TXT3, SPACE, RADIUS, CARD } from '../data/constants';
+import { PELE, PELE_FONT, TXT3, SPACE, RADIUS, CARD } from '../data/constants';
 import { baseCityName } from '../data/countries';
 import usePerfilActions from '../hooks/usePerfilActions';
-import { cleanLabel } from '../components/OptCard';
 import appJson from '../app.json';
 import { changePassword, validatePassword, updateProfile, deleteAccount, proveOwnership, requestEmailChange, verifyEmailChange } from '../data/auth';
 import { AppContext } from '../data/appContext';
@@ -47,7 +50,7 @@ function AccField({ label, value, sub, onPress, danger, last }) {
       accessibilityRole="button" accessibilityLabel={[label, value, sub].filter(Boolean).join(', ')}>
       <View style={s.flex}>
         <Text style={[TXT3.kind, { color: W.neutralKind }]}>{label}</Text>
-        <Text style={[TXT3.slimTitle, s.accVal, { color: W.ink }]} numberOfLines={1}>{value}</Text>
+        <Text style={[TXT3.slimTitle, s.accVal, { color: W.ink }]} numberOfLines={2}>{value}</Text>
         {sub ? <Text style={[TXT3.cardSub, { color: W.tabSub }]} numberOfLines={1}>{sub}</Text> : null}
       </View>
       {danger ? <View style={s.accStop}><Icon name="trash" size={14} color={W.ink} /></View> : <Icon name="chevron" size={14} color={W.caption} />}
@@ -56,8 +59,9 @@ function AccField({ label, value, sub, onPress, danger, last }) {
 }
 
 export default function SettingsScreen({ navigation }) {
-  const { user, company, crewType, ae, caps, aeStatus, employment, aeCovered, duties, dayLog, crewCategory, crewContract, crewFleet, postFlightMin, postFlightSource, vacationDaysYear, vacationSource, crewHistory, companyHistory, baseHistory, serviceStart, largada, serviceYears, base, baseObj, bases, countries, lifestyle, instructorRated, aeExtras, aeEvents, setProfile, lang, setLang, lockEnabled, setLockEnabled, remindersOn, toggleReminders, logout, setUser, setOnboarded, validities, airlines, isPilot } = useContext(AppContext);
-  const C = CARD.auto;   // o Perfil no aspeto novo (W1 de design/perfil-6.html)
+  const { user, company, crewType, ae, employment, aeCovered, duties, dayLog, crewCategory, crewContract, crewFleet, postFlightMin, postFlightSource, vacationDaysYear, crewHistory, companyHistory, baseHistory, serviceStart, largada, base, baseObj, lifestyle, instructorRated, aeExtras, aeEvents, lang, setLang, lockEnabled, remindersOn, toggleReminders, logout, setUser, validities, isPilot, hotels, homeBaseAt, rosterLog, aeAt, crewAt, claims: said } = useContext(AppContext);
+  const C = CARD.auto;
+  const { width: winW, fontScale } = useWindowDimensions();
   const isFocused = useIsFocused();
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const tabSpace = useTabBarSpace();
@@ -181,17 +185,9 @@ export default function SettingsScreen({ navigation }) {
 
   // Gravações e condições das definições: hooks/usePerfilActions (partilhado com as páginas).
   const A = usePerfilActions();
-  const page = (kind) => { select(); navigation.navigate('PerfilPagina', { kind }); };
-  const companyBases = bases.filter((b) => b.airline_id === company?.id);
-  // TAP: a data da largada (anuidades e senioridade contam dela). Sem ela, a app conta da entrada e avisa.
-  const largadaTxt = largada
-    ? new Date(`${String(largada).slice(0, 10)}T00:00:00`).toLocaleDateString(lang === 'en' ? 'en-GB' : 'pt-PT', { month: 'long', year: 'numeric' })
-    : l('Por definir', 'Not set');
-
-  // ══ O PERFIL NO ASPETO NOVO — W1 "como um voo" de design/perfil-6.html (escolhida pelo Nuno a 2026-11-14). O que vai para onde:
-  // data/profileCards.js (golden test:profilecards). O topo é o das outras abas; por baixo, a validade mais perto, a carreira
-  // como uma perna de voo, o cartão de tripulante (picotado), o acordo em números, a família em círculos, os mini-cartões
-  // (Face ID, lembretes, idioma), os atalhos e a conta numa linha escura (que abre a folha da conta). ══
+  // ══ O PERFIL EM LISTA — a A de design/perfil-7.html com os cartões pequenos da 1 de design/perfil-8.html (escolhas do Nuno, 2026-12-23).
+  // O que cada linha diz: data/profileCards.js (golden test:profilecards), com os quadros das próprias páginas; o desenho:
+  // components/ProfileCards.js. O contrato, a base, o acordo e o pós-voo vivem em "O teu trabalho". ══
   // O nome e o nº de tripulante: os mesmos dos documentos (Registo 245, Disrupção, Estabilidade — `cp_record_<uid>`).
   const [rec, setRec] = useState({ name: '', crewId: '' });
   const [recOpen, setRecOpen] = useState(false);
@@ -208,23 +204,29 @@ export default function SettingsScreen({ navigation }) {
   };
   const catLbl = crewCategory && ae && ae.categoryLabel ? ae.categoryLabel(crewCategory, lang) : null;
   const displayName = String(rec.name || user?.name || '').trim() || null;
-  const top = profileTop({ lang, crewType, name: displayName, category: crewCategory, categoryLabel: catLbl, base, companyName: company?.name || null,
-    startISO: serviceStart, contract: ae ? (crewContract || '12/12') : null });
-  const giant = topGiant(top, Dimensions.get('window').width - SPACE.lgPlus * 2);
-  const nv = nearestValidity(validities, { isPilot, today: new Date(), lang });
-  const leg = careerLeg({ crewHistory, companyHistory, serviceStart, today: new Date(), lang });
-  const ag = agreementFacts({ lang, postFlightMin, postFlightAssumed: postFlightSource === 'assumed', vacationDaysYear, showVacation: !!A.hasVacExtra,
-    employment, showEmployment: !!A.companyHasAe, covered: (employment || 'employee') === 'employee' ? aeCovered !== false : false });
-  const soon = soonAirlinesText(airlines, company?.id, lang);
-  const fmtDay = (iso) => new Date(`${String(iso).slice(0, 10)}T12:00:00`).toLocaleDateString(lang === 'en' ? 'en-GB' : 'pt-PT', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
-  const contractLbl = ae && ae.contractLabel ? cleanLabel(ae.contractLabel(crewContract || '12/12', lang), crewContract || '12/12') : null;
-  const passCells = [
-    ae ? { k: 'contrato', label: l('Contrato', 'Contract'), v: crewContract || '12/12', sub: contractLbl && contractLbl !== (crewContract || '12/12') ? contractLbl : null, onPress: () => page('contrato') } : null,
-    A.showFleet ? { k: 'frota', label: l('Frota', 'Fleet'), v: crewFleet || 'NB', sub: null, onPress: () => page('frota') } : null,
-    companyBases.length ? { k: 'base', label: l('Base', 'Base'), v: base || l('Por definir', 'Not set'), sub: base ? baseCityName(base, baseObj?.city, lang) : null, onPress: () => page('base') } : null,
-    ae && typeof ae.seniority === 'function' ? { k: 'largada', label: l('Largada', 'Line release'), v: largada ? largadaTxt : l('por confirmar', 'to confirm'), sub: largada ? null : l('a antiguidade conta dela', 'seniority counts from it'), dot: !largada, onPress: () => page('largada') } : null,
-    { k: 'companhia', label: l('Companhia', 'Airline'), v: company?.name || '—', sub: soon, onPress: () => { select(); navigation.navigate('PerfilTrabalho'); } },
-  ].filter(Boolean);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const sub = AppState.addEventListener('change', (a) => { if (a === 'active') setNow(new Date()); }); return () => sub.remove(); }, []);
+  useEffect(() => { if (isFocused) setNow(new Date()); }, [isFocused]);
+  const lg = lang === 'en' ? 'en' : 'pt';
+  const topW = winW - SPACE.lgPlus * 2, big = Math.min(1.15, Math.max(1, fontScale || 1)), bellW = pillWidth(l('Notificações', 'Notifications'));   // a letra do topo cresce até 115 %
+  const top = profileTop({ lang, crewType, name: displayName, category: crewCategory, categoryLabel: catLbl, base, baseCity: base ? baseCityName(base, baseObj?.city, lang) : null,
+    companyName: company?.name || null, startISO: serviceStart, contract: ae ? crewContract : null, width: topW / big, nameWidth: (topW - bellW - SPACE.sm) / big });
+  const giant = topGiant(top, topW);
+  // As linhas: cada uma com a resposta do quadro da página que abre (os mesmos motores, para nunca dizerem coisas diferentes).
+  const report = useMemo(() => reportBoard({ duties, now, lang: lg, postFlightMin: postFlightMin || 0, isPilot, baseAt: homeBaseAt, serviceStart }).short, [duties, now, lg, postFlightMin, isPilot, homeBaseAt, serviceStart]);
+  const hotelsNow = useMemo(() => hotelBoard({ hotels, duties, base: homeBaseAt || base, now: nowParts(now), lang }), [hotels, duties, homeBaseAt, base, now, lang]);
+  const hasClaims = !!(ae && ae.SNC_EUR != null);
+  const owed = useMemo(() => {
+    if (!hasClaims) return { claims: [], sub: null };
+    const cands = disruptionsByDuty(rosterLog, { isPilot, duties }), money = claimMoney({ aeAt, crewAt, crewCategory }), data = { cands, claims: said, events: aeEvents, now, lang: lg };
+    return { claims: claimCards({ ...data, eurOf: money.eurOf }), sub: changesBoard({ ...data, ...money, isPilot, who: company?.name || 'easyJet' }).sub };
+  }, [hasClaims, rosterLog, isPilot, duties, aeAt, crewAt, crewCategory, said, aeEvents, now, lg, company?.name]);
+  // O que a app assume no trabalho e pede para confirmar (os mesmos pontos laranja de screens/TrabalhoScreen.js).
+  const toConfirm = (postFlightSource === 'assumed' ? 1 : 0) + (ae && typeof ae.seniority === 'function' && !largada ? 1 : 0);
+  const b = profileBoard({ nv: nearestValidity(validities, { isPilot, today: now, lang }), hotels: hotelsNow, arrival: arrivalCard(arrival.board, lang), report,
+    claims: owed.claims, changes: owed.sub, toConfirm, now: nowParts(now).iso, lang });
+  const PAGE = { validades: 'Validades', hoteis: 'Hoteis', familia: 'Familia', relatorios: 'Relatorios', mudancas: 'Disrupcao', biblioteca: 'Biblioteca', trabalho: 'PerfilTrabalho' };
+  const open = (k, params) => { select(); if (k === 'conta') setAccOpen(true); else navigation.navigate(PAGE[k], params); };
   // A folha da conta: cada ação abre a sua janela DEPOIS de a folha sair (PeleSheet · onClosed — nunca uma janela por cima de outra).
   const [accOpen, setAccOpen] = useState(false);
   const accNext = useRef(null);
@@ -267,31 +269,28 @@ export default function SettingsScreen({ navigation }) {
   return (
     <SafeAreaView style={[s.safe, { backgroundColor: C.desk }]} edges={['top']}>
       {isFocused ? <StatusBar style="auto" /> : null}
-      <HomeTop top={top} C={C} size={giant.size} l={l} rightW={pillWidth(l('Notificações', 'Notifications'))} right={<NotificationsBell variant="written" />} />
+      <HomeTop top={top} C={C} size={giant.size} l={l} rightW={bellW} right={<NotificationsBell variant="written" />}
+        left={<Text style={[TXT3.cardTitle, s.name, { color: C.ink }]} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.15}>{top.title}</Text>} />
       <View style={[s.sheet, { backgroundColor: C.sheet }]}>
         <ScrollView ref={perfilScrollRef} style={s.flex} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
-          <Animated.View style={seg(0)}><ValidityCard nv={nv} l={l} fmtDate={fmtDay} onPress={() => { select(); navigation.navigate('Validades'); }} /></Animated.View>
-          {leg ? <Animated.View style={seg(1)}><CareerCard leg={leg} l={l} companyName={company?.name || null} base={base} catLabel={catLbl} /></Animated.View> : null}
-          <Animated.View style={seg(2)}>
-            <CrewPass l={l} name={displayName} crewId={rec.crewId || null} roleLabel={catLbl || crewCategory} cells={passCells} onChange={() => { select(); navigation.navigate('PerfilTrabalho'); }} />
-          </Animated.View>
-          <Animated.View style={seg(3)}><AgreementCard ag={ag} l={l} onItem={(k) => page(k)} onChip={() => page('abrangido')} /></Animated.View>
-          <Animated.View style={seg(4)}>
-            <FamilyCard card={arrivalCard(arrival.board, lang)} l={l} onOpen={() => { select(); navigation.navigate('Familia'); }} onSend={() => arrival.send(arrival.board.main)} />
-          </Animated.View>
-          <Animated.View style={seg(5)}>
-            <QuickSettings l={l} lang={lang} lockOn={lockEnabled} onLock={(v) => A.toggleLock(v)} remindersOn={remindersOn} onReminders={() => { select(); toggleReminders(); }}
+          {b.hots.length ? (
+            <Animated.View style={[s.hots, seg(0)]}>
+              {b.hots.map((h) => <ProfileHot key={`${h.k}-${h.ym || ''}`} hot={h} onPress={() => open(h.k, h.ym ? { ym: h.ym } : undefined)} />)}
+            </Animated.View>
+          ) : null}
+          {b.groups.map((g, i) => (
+            <Animated.View key={g[0].k} style={seg(i + 1)}>
+              <ProfileGroup>
+                {g.map((r) => (
+                  <ProfileRow key={r.k} row={r} onPress={() => open(r.k)}
+                    action={r.send ? { label: l('Enviar', 'Send'), a11y: l('Enviar a chegada', 'Send your arrival'), onPress: () => arrival.send(arrival.board.main) } : null} />
+                ))}
+              </ProfileGroup>
+            </Animated.View>
+          ))}
+          <Animated.View style={seg(b.groups.length + 1)}>
+            <AppSettings l={l} lang={lang} lockOn={lockEnabled} onLock={(v) => A.toggleLock(v)} remindersOn={remindersOn} onReminders={() => { select(); toggleReminders(); }}
               onLang={(k) => { if (k !== lang) { select(); setLang(k); } }} />
-          </Animated.View>
-          <Animated.View style={seg(6)}>
-            <QuickTiles items={[
-              { k: 'hotel', icon: 'bed', label: l('Hotéis', 'Hotels'), sub: l('por estação', 'per station'), onPress: () => { select(); navigation.navigate('Hoteis'); } },
-              { k: 'bib', icon: 'book', label: l('Biblioteca', 'Library'), sub: l('lei e acordos', 'law, agreements'), onPress: () => { select(); navigation.navigate('Biblioteca'); } },
-              { k: 'rel', icon: 'doc', label: l('Relatórios', 'Reports'), sub: 'PDF · CSV', onPress: () => { select(); navigation.navigate('Relatorios'); } },
-            ]} />
-          </Animated.View>
-          <Animated.View style={seg(7)}>
-            <AccountRow l={l} sub={l('nome e nº · e-mail · palavra-passe · os teus dados · sair', 'name and no. · email · password · your data · log out')} onPress={() => { select(); setAccOpen(true); }} />
           </Animated.View>
           {/* Legal — acesso PERMANENTE aos termos e à privacidade (a aceitação vive na entrada) */}
           <View style={s.legalRow}>
@@ -438,7 +437,9 @@ const s = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   // a folha, como nos Números: raio 32, sobe 16 por cima do topo
   sheet: { flex: 1, marginTop: -SPACE.lg, borderTopLeftRadius: RADIUS.sheet, borderTopRightRadius: RADIUS.sheet, overflow: 'hidden' },
-  sheetIn: { paddingHorizontal: SPACE.md, paddingTop: SPACE.lg, gap: SPACE.md },
+  sheetIn: { paddingHorizontal: SPACE.md, paddingTop: SPACE.lg, gap: SPACE.sm },
+  hots: { gap: SPACE.sm },
+  name: { flexShrink: 1 },
   legalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.sm, paddingTop: SPACE.xs },
   legalLink: { color: CARD.auto.ink, textDecorationLine: 'underline', paddingVertical: SPACE.xs },
   // a folha da conta (campos)

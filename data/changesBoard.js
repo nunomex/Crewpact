@@ -21,6 +21,16 @@ const group = (n, sep) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 export const euros = (n, lang) => { const [i, d] = Number(n).toFixed(2).split('.'); return lang === 'en' ? `€${group(i, ',')}.${d}` : `${group(i, ' ')},${d} €`; };
 
 // ── O estado de cada caso ──
+// O valor de cada caso pelo acordo e pela categoria DO SEU mês, e se esse acordo o paga (Mudanças da escala, Relatórios e Perfil).
+export const claimMoney = ({ aeAt, crewAt, crewCategory }) => ({
+  eurOf: (c) => {
+    const ym = String(c.dutyDate).slice(0, 7), ae = aeAt(ym);
+    if (!ae) return null;
+    if (c.type === 'snc') return (ae.snc ? ae.snc(ym) : ae.SNC_EUR) || null;
+    return ae.rdp ? ae.rdp(crewAt(ym).category || crewCategory, ym) : null;
+  },
+  pays: (c) => { const ae = aeAt(String(c.dutyDate).slice(0, 7)); return !!(ae && (c.type === 'snc' ? ae.SNC_EUR != null : ae.rdp)); },
+});
 export const claimKey = (c) => `${c.type}|${c.dutyDate}`;
 export const claimSig = (c) => {
   const s = (x) => [x.report || '', x.end || '', x.sectors == null ? '' : x.sectors].join('-');

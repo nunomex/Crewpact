@@ -136,13 +136,12 @@ export function arrivalBoard({ duties, shares = [], hold = null, nowMs, todayISO
   return { top, lead, main, others, links, next };
 }
 
-// ── o cartão do Perfil ──
+// ── a linha do Perfil ── sem voo de hoje nem próximo que se possa enviar: a escala pode estar vazia, ou ter voos sem número. A frase serve
+// para os dois; dizer "sem voos marcados" era falso no segundo.
 export function arrivalCard(b, lang = 'pt') {
-  const l = L(lang), n = b.links.length;
-  const links = n ? (n === 1 ? l('1 link a funcionar', '1 link working') : l(`${n} links a funcionar`, `${n} links working`)) : null;
-  if (b.main) return { title: `${b.main.city}, ${b.main.when} ${b.main.hh}`, sub: b.main.line, links, send: true };
-  if (b.next) return { title: `${b.next.city}, ${b.next.when}`, sub: l('Envia-se no próprio dia', 'You send it on the day'), links, send: false };
-  return { title: l('Sem voos marcados', 'No flights scheduled'), sub: l('Quando houver um, envias a chegada daqui', 'When there is one, you send the arrival from here'), links, send: false };
+  const l = L(lang);
+  if (b.main) return { title: `${b.main.city}, ${b.main.when} ${b.main.hh}`, send: true };
+  return { title: b.next ? `${b.next.city}, ${b.next.when}` : l('Envia-se no dia do voo', 'You send it on the day of the flight'), send: false };
 }
 
 // ── o que se lê na imagem (o par 1 de design/chegada-3.html) ── a hora em grande; por baixo, a perna. Com atraso, a hora grande é a nova

@@ -1,35 +1,45 @@
-// CrewPact · O PERFIL — o que vai para onde na página da aba Perfil (W1 "como um voo" de design/perfil-6.html, escolhida pelo
-// Nuno a 2026-11-14). Módulo PURO (sem React Native), golden em scripts/profilecards.test.js (npm run test:profilecards).
-//   · o topo é o das outras abas (components/HomeCards.js · HomeTop): o galão e a base em grande, "na <companhia> desde" e o
-//     contrato ao lado; cabe no tamanho comum das três abas (data/homeCards.js · topGiant);
-//   · a validade mais perto: o "a expirar" é o da app (30 dias, validityStatus); a BARRA do tempo gasto só quando a lei dá o
-//     prazo e se sabe de onde conta (os tipos "data feita") — no médico, no passaporte e na licença só há o "válido até";
-//   · a carreira como uma perna de voo (a entrada na companhia atual → as promoções → hoje);
-//   · o acordo em números e o chip de abrangido; a família em círculos com as iniciais (sem fotos, sem "quem está a seguir");
+// CrewPact · O PERFIL — o que vai para onde na página da aba Perfil: a A "tudo em lista" de design/perfil-7.html com os cartões
+// pequenos da 1 de design/perfil-8.html (escolhas do Nuno, 2026-12-23). Módulo PURO (sem React Native), golden em
+// scripts/profilecards.test.js (npm run test:profilecards).
+//   · o topo diz quem és numa linha (components/HomeCards.js · HomeTop): o nome, a categoria e a companhia, o galão com a cidade, o contrato;
+//   · os sítios em grupos de três, cada linha já com a resposta — o quadro de cada página é que a sabe (validades, hotéis, chegada…);
+//   · o laranja só com alguma coisa para tratar (um documento a 30 dias, validityStatus; o que está por reclamar), o vermelho só no caducado;
 //   · as companhias "em breve" = as que a app ainda não sabe ler (isRosterPending), como na entrada.
-import { resolveCrew, companySpanAt } from './crewHistory';
 import { validityStatus, validityLabel, isNoExpiryType, ruleForType } from './validities';
+import { textWidth } from './fontMetrics';
+import { shortDate } from './validityBoard';
+import { dayNo, dm, wd } from './hotelBoard';
 import { isRosterPending } from './rosterCodes';
 
 const L = (lang) => (pt, en) => (lang === 'en' ? en : pt);
 const isoOf = (d) => { const x = d instanceof Date ? d : new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 const dayNum = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : null; };
-const lower1 = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
-// ── o topo ──
-export function profileTop({ lang = 'pt', crewType, name, category, categoryLabel, base, companyName, startISO, contract, contractLabel } = {}) {
+// "Tripulante de Cabine" → "Tripulante de cabine"; as siglas e o que está entre parêntesis ficam como estão.
+const tidy = (label) => String(label).split(' ').map((w, i) => (i && /^[A-ZÀ-Ý][a-zà-ÿ-]+$/.test(w) ? w.toLowerCase() : w)).join(' ');
+
+// ── o topo ── `width` = o espaço da frase (uma linha, TXT3.what): se não couber inteira, sai o "desde".
+const WHAT_SIZE = 15;
+// O nome fica ao lado das Notificações (`nameWidth`, TXT3.cardTitle): inteiro, ou o primeiro e o último, ou só o primeiro — nunca cortado.
+const NAME_SIZE = 22, NAME_LS = -0.4;
+const fitName = (name, max) => {
+  const full = String(name || '').trim().replace(/\s+/g, ' '), p = full.split(' ');
+  const ways = p.length > 1 ? [full, `${p[0]} ${p[p.length - 1]}`, p[0]] : [full];
+  return !max ? full : ways.find((x) => textWidth(x, NAME_SIZE, 'b', NAME_LS) <= max) || ways[ways.length - 1];
+};
+export function profileTop({ lang = 'pt', crewType, name, category, categoryLabel, base, baseCity, companyName, startISO, contract, width = null, nameWidth = null } = {}) {
   const l = L(lang);
   const year = /^\d{4}/.test(String(startISO || '')) ? String(startISO).slice(0, 4) : null;
+  const role = categoryLabel ? (lang === 'en' ? categoryLabel : tidy(categoryLabel)) : crewType === 'cabin' ? l('Tripulante de cabine', 'Cabin crew') : l('Piloto', 'Pilot');
+  const who = [role, companyName ? l(`na ${companyName}`, `at ${companyName}`) : null].filter(Boolean).join(' ');
+  const since = companyName && year ? l(`desde ${year}`, `since ${year}`) : null;
   return {
-    pill: { text: crewType === 'cabin' ? l('Cabine', 'Cabin') : l('Piloto', 'Pilot'), live: false },
-    pill2: companyName ? { text: companyName, iso: null } : null,
-    what: [name ? String(name).trim() : null, categoryLabel ? lower1(categoryLabel) : null].filter(Boolean).join(' · ') || l('O teu perfil', 'Your profile'),
-    giant: { l1: category || '—', unit: null, l2: base || null, l2Grey: true },
-    facts: [
-      year ? { v: year, l: companyName ? l(`na ${companyName} desde`, `with ${companyName} since`) : l('na companhia desde', 'with the airline since'), tone: null } : null,
-      // o CÓDIGO do contrato e o rótulo curto: o nome por extenso ("14 dias de trabalho, 14 de folga") não cabia ao lado do número
-      contract ? { v: String(contract), l: l('contrato', 'contract'), tone: null } : null,
-    ].filter(Boolean),
+    title: fitName(name, nameWidth) || l('O teu perfil', 'Your profile'),
+    pill: null, pill2: null,
+    what: since && (!width || textWidth(`${who} ${since}`, WHAT_SIZE, 'm') <= width) ? `${who} ${since}` : who,
+    giant: { l1: category || '—', unit: baseCity || base || null },
+    // o CÓDIGO do contrato: o nome por extenso ("14 dias de trabalho, 14 de folga") não cabia ao lado do número
+    facts: contract ? [{ v: String(contract), l: l('contrato', 'contract'), tone: null }] : [],
   };
 }
 
@@ -63,54 +73,60 @@ export function nearestValidity(items, { isPilot = false, today = new Date(), la
   };
 }
 
-// ── a carreira como uma perna de voo ──
-const normCrew = (h) => (Array.isArray(h) ? h : []).filter((p) => p && p.category && p.from)
-  .map((p) => ({ category: p.category, from: String(p.from).slice(0, 7) }))
-  .sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
-const ymIdx = (ym) => { const m = /^(\d{4})-(\d{2})/.exec(String(ym || '')); return m ? +m[1] * 12 + (+m[2] - 1) : null; };
-// meses completos entre duas datas ISO (o dia conta: de 01/03/2019 a 14/11/2026 = 92)
-const fullMonths = (fromISO, toISO) => {
-  const a = /^(\d{4})-(\d{2})-(\d{2})/.exec(fromISO), b = /^(\d{4})-(\d{2})-(\d{2})/.exec(toISO);
-  if (!a || !b) return null;
-  let m = (+b[1] - +a[1]) * 12 + (+b[2] - +a[2]);
-  if (+b[3] < +a[3]) m -= 1;
-  return Math.max(0, m);
-};
-export function careerLeg({ crewHistory, companyHistory, serviceStart, today = new Date(), lang = 'pt' } = {}) {
-  const l = L(lang);
-  const tIso = isoOf(today), tYm = tIso.slice(0, 7);
-  const span = Array.isArray(companyHistory) && companyHistory.length ? companySpanAt(companyHistory, tYm) : null;
-  const startISO = /^\d{4}-\d{2}-\d{2}/.test(String(serviceStart || '')) ? String(serviceStart).slice(0, 10) : (span && span.from && span.from > '2000-01' ? `${span.from}-01` : null);
-  if (!startISO) return null;
-  const sYm = startISO.slice(0, 7);
-  if (sYm > tYm) return null;
-  const total = Math.max(1, (ymIdx(tYm) - ymIdx(sYm)));
-  const first = resolveCrew(crewHistory, sYm).category;
-  const stops = [];
-  let prev = first;
-  for (const p of normCrew(crewHistory)) {
-    if (p.from <= sYm || p.from > tYm) continue;
-    if (p.category !== prev) { stops.push({ year: p.from.slice(0, 4), ym: p.from, category: p.category, pct: (ymIdx(p.from) - ymIdx(sYm)) / total }); prev = p.category; }
-  }
-  const months = fullMonths(startISO, tIso);
-  const y = Math.floor(months / 12), mo = months % 12;
-  const text = lang === 'en'
-    ? (y || mo ? [y ? `${y} ${y === 1 ? 'year' : 'years'}` : null, mo ? `${mo} ${mo === 1 ? 'month' : 'months'}` : null].filter(Boolean).join(' ') : 'less than a month')
-    : (y ? `${y} ${y === 1 ? 'ano' : 'anos'}${mo ? ` e ${mo} ${mo === 1 ? 'mês' : 'meses'}` : ''}` : mo ? `${mo} ${mo === 1 ? 'mês' : 'meses'}` : 'menos de um mês');
-  return { from: { year: startISO.slice(0, 4), category: first }, stops, to: { category: resolveCrew(crewHistory, tYm).category }, months, text, label: l('hoje', 'today') };
+// ── as linhas ──
+const YEAR_DAYS = 366;   // como nas Validades: "98 dias" ajuda até um ano; daí para a frente diz mais a data
+const headName = (label) => label.split(' · ')[0].replace(/ \(.*\)$/, '');   // "SEP · formação periódica anual" → "SEP"
+
+// O aviso do documento mais perto: laranja a 30 dias, vermelho depois de caducar.
+function docHot(nv, l, lang) {
+  const it = nv && nv.item;
+  if (!it || !['expiring', 'expired'].includes(it.band)) return null;
+  const n = Math.abs(it.days), more = nv.counts.expiring + nv.counts.expired - 1, gone = it.band === 'expired', date = shortDate(it.expiry, lang);
+  const when = gone ? (n === 1 ? l('caducou ontem', 'expired yesterday') : l(`caducou há ${n} dias`, `expired ${n} days ago`))
+    : n === 0 ? l('caduca hoje', 'expires today') : n === 1 ? l('caduca amanhã', 'expires tomorrow') : l(`caduca em ${n} dias`, `expires in ${n} days`);
+  return { k: 'validades', tone: gone ? 'stop' : 'alert', title: `${headName(it.label)} · ${when}`,
+    sub: [gone ? l(`era válido até ${date}`, `was valid until ${date}`) : l(`até ${date}`, `until ${date}`), more > 0 ? l(`e mais ${more}`, `and ${more} more`) : null].filter(Boolean).join(' · ') };
 }
 
-// ── o acordo em números ──
-export function agreementFacts({ lang = 'pt', postFlightMin = 0, postFlightAssumed = false, vacationDaysYear = 22, showVacation = false, employment = 'employee', showEmployment = false, covered = true } = {}) {
-  const l = L(lang);
-  const empTxt = { employee: l('Empresa', 'Employee'), agency: l('Agência', 'Agency'), independent: l('Independente', 'Independent') }[employment || 'employee'];
+function docRow(nv, hot, l, lang) {
+  if (!nv) return { sub: l('guarda as datas, a app avisa antes', 'save the dates, the app warns you'), val: null };
+  const docs = nv.saved === 1 ? l('1 documento', '1 document') : l(`${nv.saved} documentos`, `${nv.saved} documents`);
+  if (hot) return { sub: docs, val: null };
+  if (!nv.item) return { sub: l(`${docs}, falta a data`, `${docs}, date missing`), val: null };
+  const d = nv.item.days;
+  return { sub: `${headName(nv.item.label)}, ${l('até', 'until')} ${shortDate(nv.item.expiry, lang)}`, val: d <= YEAR_DAYS ? l(`${d} dias`, `${d} days`) : null };
+}
+
+function hotelRow(hb, now, l, lang) {
+  const n = hb && hb.up && hb.up[0];
+  if (!n) {
+    const t = (hb && hb.total) || 0;
+    return { sub: !t ? l('guarda-o uma vez, a app lembra-se', 'save it once, the app remembers') : t === 1 ? l('1 hotel guardado', '1 hotel saved') : l(`${t} hotéis guardados`, `${t} hotels saved`), val: null };
+  }
+  const d = dayNo(n.iso) - dayNo(now);
+  return { sub: `${n.city || n.st}, ${n.hotel ? `${wd(n.iso, lang)} ${dm(n.iso, lang)}` : l('falta o hotel', 'hotel missing')}`,
+    val: n.state === 'now' ? l('agora', 'now') : n.state === 'today' ? l('hoje', 'today') : d === 1 ? l('1 dia', '1 day') : l(`${d} dias`, `${d} days`) };
+}
+
+// nv = nearestValidity · hotels = data/hotelBoard.js · arrival = arrivalCard (data/arrivalBoard.js) · report = a linha curta do último mês
+// (data/reportBoard.js) · claims = claimCards · changes = a linha das Mudanças da escala (null: o acordo não as paga) · toConfirm = quantas
+// definições do trabalho estão assumidas pela app · now = 'AAAA-MM-DD'.
+// → { hots: [{ k, tone, title, sub, ym? }], groups: [[{ k, icon, title, sub, val, send?, sign? }]] }
+export function profileBoard({ nv = null, hotels = null, arrival = null, report = null, claims = [], changes = null, toConfirm = 0, now, lang = 'pt' } = {}) {
+  const l = L(lang), doc = docHot(nv, l, lang);
+  const line = (k, icon, title, x = {}) => ({ k, icon, title, sub: null, val: null, ...x });
   return {
-    chip: showEmployment ? (covered ? l('ABRANGIDO', 'COVERED') : l('NÃO ABRANGIDO', 'NOT COVERED')) : null,
-    items: [
-      { k: 'posvoo', v: String(postFlightMin || 0), unit: 'min', l: l('pós-voo', 'post-flight'), dot: !!postFlightAssumed },
-      showVacation ? { k: 'ferias', v: String(vacationDaysYear ?? 22), unit: l('dias', 'days'), l: l('férias por ano', 'leave per year'), dot: false } : null,
-      showEmployment ? { k: 'vinculo', v: empTxt, unit: null, l: l('vínculo', 'employment'), dot: false } : null,
-    ].filter(Boolean),
+    hots: [...(doc ? [doc] : []), ...(claims || []).filter((c) => !c.done).map((c) => ({ k: 'mudancas', tone: 'alert', title: c.title, sub: c.sub, ym: c.ym }))],
+    groups: [
+      [line('validades', 'passport', l('Validades', 'Currency'), docRow(nv, !!doc, l, lang)),
+        line('hoteis', 'bed', l('Hotéis', 'Hotels'), hotelRow(hotels, now, l, lang)),
+        line('familia', 'fam', l('Família', 'Family'), arrival ? { sub: arrival.send ? arrival.title : arrival.title.replace(/^(Envia|You) ?/, (w) => w.toLowerCase()), send: !!arrival.send } : { send: false })],
+      [line('relatorios', 'doc', l('Relatórios', 'Reports'), { sub: report || l('ainda sem serviços feitos', 'no duties done yet') }),
+        ...(changes ? [line('mudancas', 'sync', l('Mudanças da escala', 'Roster changes'), { sub: changes })] : []),
+        line('biblioteca', 'book', l('Biblioteca', 'Library'), { sub: l('a lei e os acordos', 'the law and the agreements') })],
+      [line('trabalho', 'rank', l('O teu trabalho', 'Your job'), toConfirm ? { sub: l(`${toConfirm} por confirmar`, `${toConfirm} to confirm`), sign: true } : {}),
+        line('conta', 'user', l('A tua conta', 'Your account'))],
+    ],
   };
 }
 

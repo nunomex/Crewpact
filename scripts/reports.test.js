@@ -59,6 +59,7 @@ eq('um mês que acabou não tem nota', B().note, null);
 eq('o ano', (({ top, note, pill }) => [top.what, top.giant.l1, note, pill])(B({ period: '2026' })), ['2026, até hoje', '5', 'Os 2 serviços que ainda não fizeste entram quando os fizeres.', '2026']);
 eq('um mês de outro ano leva o ano', (({ top, pill }) => [top.what, pill])(B({ period: '2025-11' })), ['O que vai no papel de novembro de 2025', 'Nov 2025']);
 eq('o ano passado', B({ period: '2025' }).top.what, 'O que vai no papel de 2025');
+eq('a linha do Perfil: o mês e os serviços', [B().short, B({ period: '2026-12' }).short, B({ period: '2025-11' }).short], ['novembro, 3 serviços', 'dezembro, 1 serviço até hoje', B({ period: '2025-11' }).line.split(' · ').slice(0, 2).join(', ')]);
 eq('a linha da folha do nome', [B().line, B({ period: '2026-12' }).line, B({ period: '2025-11' }).line], ['novembro · 3 serviços · 8 h de voo', 'dezembro, até hoje · 1 serviço · 1 h de voo', 'novembro de 2025 · 1 serviço · 1 h 50 de voo']);
 eq('um mês só em terra: 0 h de voo', B({ duties: { '2026-11-03': { kind: 'office', report_time: '09:00', block_on: '17:00' } } }).top.facts, [{ v: '0 h', l: 'de voo' }, { v: '0', l: 'setores' }]);
 eq('em inglês', (({ top, note, pill, line }) => [top.what, top.giant.unit, top.facts.map((f) => f.l), note, pill, line])(B({ period: '2026-12', lang: 'en' })),
