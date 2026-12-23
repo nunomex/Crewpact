@@ -10,14 +10,15 @@ Legenda: **ecrã** = página da pilha (tem ‹ para voltar) · *folha* = sobe po
 A ordem é a do `App.js`. Cada porta só aparece se a condição se verificar.
 
 ```
-Entrar (LoginScreen)            sem sessão — e-mail → código → nome; palavra-passe como alternativa; criar conta é uma vista daqui
-  └ Conta criada (AccountCreated)
+Entrar (LoginScreen)            sem sessão — um dia de exemplo e o e-mail → código; palavra-passe como alternativa; o e-mail novo cria a conta
 Bloqueio (LockScreen)           com o bloqueio ligado e mais de 5 min fora da app
 Reativar a conta (Reactivate)   com o apagamento da conta pedido (7 dias para voltar atrás)
-Entrada (OnboardingScreen)      perfil por fazer — as 6 perguntas e ligar o calendário
-  ├ o mês e o ano (MonthYearWheel)
-  └ ler a escala (RosterImportSheet)
-Oferta do Face ID (BiometricOffer)   uma vez, depois da entrada
+A primeira vez (FirstRunScreen)  conta sem companhia (2026-12-23, a B de design/primeira-vez.html) — 3 passos: liga a tua escala →
+                                qual é o calendário → confirma quem és (a escala diz a companhia e a base) → Guardar e entrar
+  ├ folhas de resposta: companhia · base · categoria · contrato · frota · o mês e o ano (MonthYearWheel)
+  └ importar o PDF (RosterImportSheet), depois de gravar o perfil
+Mudar de companhia (OnboardingScreen)   pelo Perfil — ainda no desenho antigo (Porta)
+Oferta do Face ID (BiometricOffer)   uma vez, na 2.ª abertura da app
 → a app
 ```
 
@@ -31,13 +32,14 @@ código, a aba Números chama-se `Estatísticas`.
 ```
 INÍCIO (HomeScreen)
   folhas: Porquê (QuestionDetailSheet) · Prova (ProvaSheet) · Auditoria do mês (AuditSheet) · Hotel da pernoita (HotelSheet)
-          · Partilhar o voo (FlightShareCard) · Boas-vindas (WelcomeSheet, 1× na vida) · Notificações (NotificationsBell)
+          · Partilhar o voo (FlightShareCard) · Notificações (NotificationsBell)
+  folha: Rever a escala (RosterReview → RosterImportSheet)   pelo cartão "A escala mudou"; confirma e fica no Início (2026-12-23)
   folha: o serviço (ServiceSheet — a mesma da Escala)   tocar num dia; fecha e fica no Início (achado 3, feito)
   folha: Possível RDP (QuestionDetailSheet)   pelo aviso, só cabine; com a mudança já guardada, o botão "Fazer a prova em PDF" (2026-12-23)
   ├ Validades (ValidadesScreen)       empilha-se no Início (o ‹ volta cá)
   └ Disrupção (DisrupcaoScreen)       empilha-se no Início, no mês do serviço
   a dica da 1.ª visita (Tip) aponta para o Simular
-  → Escala › rever alterações · ligar o calendário · ler o PDF
+  → Escala › ligar o calendário · ler o PDF
   → Definições do iPhone               só pelo aviso "A app já não lê a tua escala", com a permissão desligada (2026-12-23)
   → Números                            o mês, os extras
   → Perfil

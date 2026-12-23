@@ -22,12 +22,12 @@ import { select, success } from '../data/haptics';
 import { AppContext, isoDay } from '../data/appContext';
 import { requestCalendarAccess } from '../data/calendar';
 import { monthlyAe, serviceMoney, aeIndex, awayNights } from '../data/perdiem';
-import { sncToRegister, disruptionsByDuty } from '../data/disruption';
+import { disruptionsByDuty } from '../data/disruption';
 import { nightStopStation, hotelMapsUrl } from '../data/hotels';
 import { baseCityName } from '../data/countries';
 import { monthCells, orderServices, dayCards, yearMonths, legendTour, daySigns, monthPillLabel } from '../data/escalaDay';
 import HotelSheet from '../components/HotelSheet';
-import RosterImportSheet from '../components/RosterImportSheet';
+import RosterReview from '../components/RosterReview';
 import CalendarPickerSheet from '../components/CalendarPickerSheet';
 import useTabBarSpace from '../hooks/useTabBarSpace';
 import useReduceMotion from '../hooks/useReduceMotion';
@@ -66,12 +66,10 @@ const isoOf = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(
 // completar, a pernoita, o pagamento e os outros serviços — o corpo do Detalhe (screens/DutyDetailScreen.js · DutyDetailBody).
 // A escala vem do calendário (criar à mão morreu 2026-07-10); o Detalhe só lê a escala e completa os factos que a lei precisa.
 export default function EscalaScreen({ navigation, route }) {
-  const { lang, duties, dayLog, user, company, ae: aeNow, aeAt, homeBaseAt, crewAt, postFlightMin, rosterChanges, checkRosterChanges, liveSync, notify,
-    calendarId, setCalendarId, calendarName, setCalendarName, addAeEvents, aeEvents, removeAeEvent, hotels, rosterLog, rosterUnknown, isPilot,
+  const { lang, duties, dayLog, user, company, aeAt, homeBaseAt, crewAt, postFlightMin, rosterChanges, checkRosterChanges, liveSync, notify,
+    calendarId, setCalendarId, calendarName, setCalendarName, aeEvents, removeAeEvent, hotels, rosterLog, rosterUnknown, isPilot,
     companyAt, cabinGapMin, splitAdminMin } = useContext(AppContext);
   // O aviso de SNC corre DEPOIS de a importação gravar o arquivo: lê-se sempre a versão mais recente (não a do render).
-  const sncSrc = useRef({ log: [], events: [] });
-  sncSrc.current = { log: rosterLog || [], events: aeEvents || [] };
   const tabSpace = useTabBarSpace();
   const locale = lang === 'en' ? 'en-GB' : 'pt-PT';
   const l = (pt, en) => (lang === 'en' ? en : pt);
@@ -730,35 +728,8 @@ export default function EscalaScreen({ navigation, route }) {
         onDeleted={() => { setSvcSheet(null); setSelIso(null); }}
         onPick={(i) => setSvcSheet((cur) => (cur ? { ...cur, idx: i } : cur))} />
 
-      <RosterImportSheet visible={importOpen} initialSource={importSource} onConnect={connectCalendar}
-        onDone={({ saved, source }) => {
-          if (!saved) return;
-          notify(`${saved} ${l('serviços importados', 'duties imported')}${source === 'pdf' ? l(' do PDF', ' from PDF') : l(' do calendário', ' from calendar')}`, null, 'imported');
-          // SNC (deteta→confirma): PROPÕE somar aos Extras, nunca soma sozinho. Regra do AE (Art. 63.º SPAC · Cl. 66.ª
-          // SNPVAC, lidos no BTE 2026-11-04): no máximo UM por serviço — o novo serviço vs o planeado 48 h antes, ≥ 2 h;
-          // sem assistência; sem os dias que já têm SNC (data/disruption.js sncToRegister, golden test:disruption).
-          // Antes: um SNC por CADA mudança nos 7 dias seguintes, sem 48 h nem 2 h (3 SNC num só serviço de teste).
-          const hasSnc = !!(aeNow && Array.isArray(aeNow.EXTRA_KINDS) && aeNow.EXTRA_KINDS.some((k) => k.id === 'snc'));
-          if (!hasSnc || !addAeEvents) return;
-          setTimeout(() => {
-            const list = sncToRegister(sncSrc.current.log, { isPilot: !!isPilot, events: sncSrc.current.events });
-            const cand = { total: list.length, dates: list.map((x) => x.date) };
-            if (!cand.total) return;
-            Alert.alert(
-              l('Alterações de última hora', 'Short-notice changes'),
-              l(`${cand.total === 1 ? '1 serviço mudou' : `${cand.total} serviços mudaram`} 2 h ou mais nas 48 h antes (${isPilot ? 'Art. 65.º' : 'Cl. 66.ª'}). Não é devido se foste chamado de assistência, nem se a alteração veio, nas 12 h seguintes, de um aeroporto inoperacional ou de uma greve de uma agência externa ou de um subcontratante (${isPilot ? 'n.os 4 e 5' : 'n.os 3 e 4'}). Registar ${cand.total === 1 ? 'o SNC' : 'os SNC'} nos Extras do mês (um por serviço)? Se caiu num dia de folga publicada, marca DDO/WFLY/IDO no próprio serviço.`,
-                `${cand.total} dut${cand.total === 1 ? 'y' : 'ies'} moved 2 h or more within 48 h (${isPilot ? 'Art. 65' : 'Cl. 66'}). Not due if you were called from standby, or if the change came, within 12 h, from an inoperative airport or a strike by an external agency or subcontractor (${isPilot ? 'nos. 4 and 5' : 'nos. 3 and 4'}). Log the SNC in the month's extras (one per duty)? If it fell on a published day off, mark DDO/WFLY/IDO on the duty itself.`),
-              [
-                { text: l('Agora não', 'Not now'), style: 'cancel' },
-                { text: l(`Registar +${cand.total} SNC`, `Log +${cand.total} SNC`), onPress: () => {
-                  addAeEvents(cand.dates.map((dt) => ({ date: dt, type: 'snc' })));
-                  success();
-                } },
-              ],
-            );
-          }, 600);
-        }}
-        onClose={() => { setImportOpen(false); checkRosterChanges && checkRosterChanges(); }} />
+      {/* Rever a escala — a mesma janela do Início (components/RosterReview.js): a mensagem, a pergunta da SNC e a releitura vivem lá. */}
+      <RosterReview visible={importOpen} source={importSource} onConnect={connectCalendar} onClose={() => setImportOpen(false)} />
 
       {/* A janela do calendário (C1, esboço design/janelas-c.html, 2026-11-13): "Fechar" escrito em cima · as linhas com o quadradinho
           (laranja "!" = rever as alterações; neutro = o resto) · a ação principal num botão largo no fundo ("Sincronizar agora"; sem

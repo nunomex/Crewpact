@@ -70,7 +70,7 @@ Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar
 a regra só conta mudanças nas 48 h antes. Volta à app.
 
 - [ ] **3.1** Início: o cartão âmbar "A escala mudou", com o dia, o antes riscado e "Rever e aceitar".
-- [ ] **3.2** "Rever e aceitar" abre a revisão com 24/12 em "Mudou" (14:10 → 16:20). Confirma.
+- [ ] **3.2** "Rever e aceitar" abre a revisão **por cima do Início**, com 24/12 em "Mudou" (14:10 → 16:20). Confirma: ficas no Início.
 - [ ] **3.3** Aparece "Alterações de última hora", que cita o Art. 65.º. Toca em "Registar +1 SNC".
 - [ ] **3.4** Escala, 24/12: o cartão da SNC, 60,00 €, "Vem das mudanças da escala" e "Remover deste dia". **Não removas já.**
 - [ ] **3.5** Reabre a app: o cartão âmbar do Início desapareceu.
@@ -177,12 +177,23 @@ Só valem se tiveres feito o 3.11.
 
 Precisa de um e-mail de teste que nunca entrou. Na Expo Go, a permissão é a da própria Expo Go: desliga-a antes, em Definições → Expo Go.
 
-- [ ] **10.1** Depois do nome, a entrada fala em "umas perguntas rápidas", sem número.
-- [ ] **10.2** No passo da escala, recusa o calendário. Aparece a explicação, e o botão passa a "Abrir as Definições". A app **não**
+Refeita a 23/12 (a opção B): 5 ecrãs, no aspeto do Início.
+
+- [ ] **10.1** O primeiro ecrã mostra um dia de exemplo e pede só o e-mail. Com o teclado aberto, o exemplo recolhe-se e o botão vê-se.
+      Depois do código, segue logo para "Liga a tua escala": já não pede o nome nem mostra "Conta criada".
+- [ ] **10.2** "Ligar ao calendário" e recusa. A explicação aparece por cima do botão, que passa a "Abrir as Definições". A app **não**
       salta sozinha para as Definições.
 - [ ] **10.3** Liga a permissão e volta. Se o iPhone não tiver fechado a app, ela segue sozinha para a escolha do calendário.
-- [ ] **10.4** Se o iPhone fechou a app, abre-a: entra no Início e as boas-vindas aparecem na mesma.
+- [ ] **10.4** Se o iPhone fechou a app, abre-a: volta a "Liga a tua escala". Nada se gravou ainda.
 - [ ] **10.5** Na escolha do calendário, sai da app, cria um calendário novo no iPhone e volta: ele já está na lista.
+- [ ] **10.6** Com o calendário do guião: "Confirma quem és" já traz easyJet e Lisboa, com o visto. Falta dizer piloto ou cabine, a
+      categoria, o contrato e a data. O "Guardar e entrar" só acende com tudo respondido.
+- [ ] **10.7** Ao entrar, os serviços, as férias e a doença já estão na Escala, sem mais nenhuma confirmação.
+- [ ] **10.8** Não há boas-vindas nem Face ID nesta abertura. Fecha a app e volta a abri-la: a oferta do
+      bloqueio aparece agora (na Expo Go, com o código do telemóvel em vez do Face ID).
+- [ ] **10.9** Noutra conta, "Agora não": respondes a tudo à mão e entras. O Início mostra "Liga a escala".
+- [ ] **10.10** Perfil: o nome diz "Por escrever". Escreve-o e confirma que a categoria e o contrato continuam certos (era um erro).
+- [ ] **10.11** Com o VoiceOver ligado, cada passo novo diz o título, e um erro é lido.
 
 ## 11 · A app deixou de ler a escala
 

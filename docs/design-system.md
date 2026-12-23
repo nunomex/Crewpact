@@ -52,7 +52,7 @@
 - **O ＋ central abre o speed-dial em pílulas rotuladas** (Modal + scrim + cascata; back do Android fecha; × = clone pixel-perfect que roda): **Serviço** (→ Escala, novo serviço hoje) · **Simulação** · **Evento** (gate AE). O ＋ é só CRIAR — a Pesquisa vive na Biblioteca. Criar também continua na grelha da Escala (tocar num dia insere NESSE dia) e nos acts contextuais do Início.
 - **Topos LIMPOS (2026-07-09): sem avatar e sem sino em nenhuma página.** O **Perfil é ABA** (a 4.ª); o **sino-arquivo vive no header do Perfil**; a antiga aba INFO virou o cartão **"Biblioteca"** dentro do Perfil (empurrada com ‹, `size="detail"` — lei FTL + AE + fontes + procura, conteúdo intacto).
 - **Notificações à Apple: o botão só existe quando tem algo para dizer.** No Início, ao lado da saudação, a **pílula "● N novidades"** (`NotificationsBell variant="pill"`) aparece SÓ com por-ler e desaparece ao ler — zero mobília em repouso. O crítico continua em-contexto (banda do Início · ponto âmbar da Escala · push).
-- **Primeira entrada (2026-07-10, mockup `design/boas-vindas.html`): folha de boas-vindas + 2 dicas contextuais — SEM tour de passos** (a Apple não faz; a maioria salta). Folha (`WelcomeSheet`): 1 ecrã, 4 linhas com numeração bento amarela, 1× na vida, só nasce do funil (flag `cp_welcome_<uid>` 'pending'→'seen'). Dicas (`Tip`, padrão iOS-Tips): ＋ central (1.ª visita ao Início PÓS-folha) e grelha da Escala (1.ª abertura) — balão ink que APONTA sem trancar, morre a qualquer toque, uma de cada vez, flags por utilizador. O estado 0 continua a ser a introdução real ao Início.
+- **Primeira entrada: desde 2026-12-23 é a B de `design/primeira-vez.html` (§11, "A entrada"); a folha de boas-vindas saiu.** Histórico (2026-07-10, mockup `design/boas-vindas.html`): folha de boas-vindas + 2 dicas contextuais — SEM tour de passos** (a Apple não faz; a maioria salta). Folha (`WelcomeSheet`): 1 ecrã, 4 linhas com numeração bento amarela, 1× na vida, só nasce do funil (flag `cp_welcome_<uid>` 'pending'→'seen'). Dicas (`Tip`, padrão iOS-Tips): ＋ central (1.ª visita ao Início PÓS-folha) e grelha da Escala (1.ª abertura) — balão ink que APONTA sem trancar, morre a qualquer toque, uma de cada vez, flags por utilizador. O estado 0 continua a ser a introdução real ao Início.
 
 ---
 
@@ -262,6 +262,13 @@ Cada ecrã migrado vê-se no iPhone antes de fechar — passar de 12,5 para 13 m
   Com o teclado aberto a placa encolhe para uma faixa. **Regra:** se o ecrã tem barra de abas, não tem
   placa — a placa nunca entra na revisão das abas. Não é um céu: o céu a ecrã inteiro foi recusado em
   julho (mata o tinta/amarelo, contraste variável, decoração). Esboço: `design/login-v4.html`.
+  **Desde 2026-12-23 fica só no bloqueio, no Face ID, em reativar e em "Mudar de companhia"**, até à vez deles.
+- **A entrada (`components/Entrada.js`, 2026-12-23, a B de `design/primeira-vez.html` no aspeto do Início, escolha do Nuno)** — entrar e a
+  primeira vez: o fundo do Início, a fila com "CrewPact", ‹ ou uma ação escrita à esquerda e uma pílula de contorno à direita ("Exemplo",
+  "3 de 3"), o título 34, a folha branca de raio 32 com o passo e UMA ação larga no fundo. Regras: (1) os avisos e os erros ficam no
+  rodapé, por cima do botão, porque num ecrã pequeno não se viam no fim da folha; (2) uma passagem pedida a meio de outra espera, nunca
+  se perde (`useSlide`); (3) o VoiceOver diz o passo novo e cada aviso; (4) o que a escala respondeu leva o visto e a razão ("pelos
+  números de voo"), e o que falta fica por baixo. A segunda ação é o `WideButton outline`; enquanto grava, `loading`.
 
 ## §12 · O guardião (`npm run test:design`, no `npm test` e no pre-push)
 

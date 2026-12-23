@@ -16,6 +16,8 @@ import PillButton, { WideButton } from './PillButton';
 import MarkRow, { MARK_INDENT, DayTile } from './MarkRow';
 import { durHM } from '../data/duration';
 
+const REVIEW_AFTER_MS = 450;   // no iOS, uma janela só abre depois de a outra acabar de fechar (o mesmo tempo do ServiceSheet)
+
 // Sino do cabeçalho + central de notificações em PÁGINA INTEIRA (Modal slide-up, no
 // estilo das páginas de duty/import). Partilhado pelo cabeçalho da pele (PeleHeader).
 // Lê tudo do contexto; marca lidas ao fechar. O aviso de ALTERAÇÕES DE ESCALA (Fase 4)
@@ -28,7 +30,8 @@ import { durHM } from '../data/duration';
 // A JANELA (C1, esboço design/janelas-c.html, 2026-11-13): "Fechar" escrito em cima · as novas separadas das antigas ("Novas" ·
 // "Antes") · cada uma com o quadradinho do que é (laranja "!" = olhar · vermelho "✕" = parar · neutro = informação, o mapa B) ·
 // os dias que mudaram À VISTA por baixo da linha · a única ação (rever as alterações) num botão largo no fundo.
-export default function NotificationsBell({ variant = 'bell' }) {
+// `onReview` (o Início, 2026-12-23): a revisão abre por cima de onde se está; sem ele, abre na Escala.
+export default function NotificationsBell({ variant = 'bell', onReview }) {
   const { profile, lang, readNotifIds, setReadNotifIds, rosterChanges, validities, isPilot, dayLog, duties, ae, aeAt, crewAt, crewFleet, aeEvents, serviceStart, serviceStartExact, largada, crewHistory, companyHistory, lifestyle, homeBaseAt } = useContext(AppContext);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
@@ -76,7 +79,7 @@ export default function NotificationsBell({ variant = 'bell' }) {
   const notifs = buildNotifications(profile, lang, { rosterChanges, validities, isPilot, dayLog, monthSummary, aeInfo });
   const unread = notifs.filter(n => !readNotifIds.has(n.id)).length;
   const close = () => { setOpen(false); setReadNotifIds(new Set(notifs.map(n => n.id))); };
-  const openRoster = () => { close(); navigation.navigate('Escala', { screen: 'EscalaMain', params: { review: Date.now() } }); };
+  const openRoster = () => { close(); if (onReview) { setTimeout(onReview, REVIEW_AFTER_MS); return; } navigation.navigate('Escala', { screen: 'EscalaMain', params: { review: Date.now() } }); };
   // Ação por notificação (doutrina: acionável — toca → o sítio onde se resolve/vê).
   const actionFor = (n) => {
     if (n.action === 'roster') return openRoster;

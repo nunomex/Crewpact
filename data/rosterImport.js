@@ -6,6 +6,7 @@ import { classify, missingOf, lostData } from './rosterDiff';
 import { airportCoord } from './airports';
 import { simulateDuty, SIM_RULES, placeGapIssues } from './simulation';
 import { recoveryIssues, restTimeline } from './today';
+import { wdLong } from './escalaDay';
 
 // `missingOf` (o que falta a um serviço lido) e `lostData` (a releitura que perdeu horas) vivem em ./rosterDiff — a deteção das
 // alterações segue a mesma regra que a importação.
@@ -529,6 +530,23 @@ export const importSaveFields = (c, source = 'calendar', existing = null) => {
     eLearning: !!d.eLearning,
     officeType: d.officeType || null,
   };
+};
+
+// O QUE SE DIZ DEPOIS DE CONFIRMAR ("Rever a escala", no Início e na Escala — components/RosterReview.js): o que entrou, o que se
+// apagou e o que ficou como estava. `kept` = os dias que deixaram de aparecer e não foram marcados para apagar. Nada feito → null.
+export const doneMessage = ({ saved = 0, deleted = 0, kept = [] } = {}, lang = 'pt') => {
+  if (!saved && !deleted) return null;
+  const en = lang === 'en';
+  const one = (n, a, b) => (n === 1 ? a : b);
+  const del = en ? `${deleted} deleted` : `${deleted} ${one(deleted, 'apagado', 'apagados')}`;
+  const title = saved
+    ? `${saved} ${en ? `${one(saved, 'duty', 'duties')} confirmed` : one(saved, 'serviço confirmado', 'serviços confirmados')}${deleted ? ` · ${del}` : ''}`
+    : en ? `${deleted} ${one(deleted, 'duty', 'duties')} deleted` : `${deleted} ${one(deleted, 'serviço apagado', 'serviços apagados')}`;
+  const k = (kept || []).filter(Boolean);
+  const sub = !k.length ? null
+    : k.length === 1 ? `${wdLong(k[0], lang)} ${+k[0].slice(8, 10)} ${en ? 'stays as it was' : 'ficou como estava'}`
+    : en ? `${k.length} days that stopped appearing stay as they were` : `${k.length} dias que deixaram de aparecer ficaram como estavam`;
+  return { title, sub };
 };
 
 // Duty-rows da nova leitura (calendário/PDF) — sem o cálculo prospetivo, para a

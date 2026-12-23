@@ -10,7 +10,7 @@
 //   <PillButton label={t('common.close', lang)} onPress={onClose} />
 //   <PillButton label="Notificações" badge={3} ring={C.desk} onPress={open} a11yLabel="Notificações · 3 por ler" />
 import React from 'react';
-import { TouchableOpacity, View, Text, StyleSheet } from 'react-native';
+import { TouchableOpacity, View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import Icon from './Icon';
 import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
 
@@ -39,18 +39,26 @@ export default function PillButton({ label, onPress, ink = CARD.auto.ink, ring =
 // O botão largo no fundo das janelas (C1, 2026-11-13): a única coisa que se faz na janela, onde o polegar chega — "Fechar"
 // em cima, a ação larga em baixo. Tinta com a letra da folha; `glyph` = um ícone da casa à esquerda.
 //   <WideButton label="Rever 2 alterações" onPress={openRoster} />
-export function WideButton({ label, onPress, glyph, bg = CARD.auto.ink, fg = CARD.auto.sheet, a11yLabel, hint, a11yLanguage, disabled = false, style }) {
+// `loading`: a roda no lugar do nome (o leitor de ecrã continua a dizer o nome, "ocupado"). `outline`: a segunda escolha, só contorno.
+export function WideButton({ label, onPress, glyph, bg = CARD.auto.ink, fg = CARD.auto.sheet, a11yLabel, hint, a11yLanguage, disabled = false, loading = false, outline = false, style }) {
+  const ink = outline ? CARD.auto.ink : fg;
   return (
-    <TouchableOpacity onPress={onPress} disabled={disabled} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={a11yLabel || label}
-      accessibilityHint={hint} accessibilityLanguage={a11yLanguage} accessibilityState={{ disabled }} style={[s.wide, { backgroundColor: bg }, disabled ? s.off : null, style]}>
-      {glyph ? <Icon name={glyph} size={18} color={fg} /> : null}
-      <Text style={[TXT3.slimTitle, { color: fg }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{label}</Text>
+    <TouchableOpacity onPress={onPress} disabled={disabled || loading} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={a11yLabel || label}
+      accessibilityHint={hint} accessibilityLanguage={a11yLanguage} accessibilityState={{ disabled, busy: loading }}
+      style={[s.wide, outline ? s.outline : { backgroundColor: bg }, disabled ? s.off : null, style]}>
+      {loading ? <ActivityIndicator color={ink} /> : (
+        <>
+          {glyph ? <Icon name={glyph} size={18} color={ink} /> : null}
+          <Text style={[TXT3.slimTitle, { color: ink }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{label}</Text>
+        </>
+      )}
     </TouchableOpacity>
   );
 }
 
 const s = StyleSheet.create({
   wide: { minHeight: 54, borderRadius: RADIUS.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.sm, paddingHorizontal: SPACE.lg },
+  outline: { borderWidth: 1.5, borderColor: CARD.auto.ink },
   pill: { height: H, paddingHorizontal: SPACE.lg, borderRadius: RADIUS.pill, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   off: { opacity: 0.4 },
   // o selo no canto (como no esboço S1): 20 pt com o anel da cor do fundo, meio por fora da pílula

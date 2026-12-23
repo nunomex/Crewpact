@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { CARD, TXT, TXT3, SPACE, RADIUS, BRAND } from '../data/constants';
 import NotificationsBell from '../components/NotificationsBell';
+import RosterReview from '../components/RosterReview';
 import FlightShareCard from '../components/FlightShareCard';
 import { shareCardFor } from '../data/shareLeg';
 import { HomeTop, HomeCards, ShiftView, pillWidth } from '../components/HomeCards';
@@ -50,7 +51,6 @@ import { nightStopStation } from '../data/hotels';
 import { scheduleWakeUp } from '../data/reminders';
 import HotelSheet from '../components/HotelSheet';
 import AsyncStorage from '../data/secureStorage';
-import WelcomeSheet from '../components/WelcomeSheet';
 import Tip from '../components/Tip';
 
 // ══ INÍCIO 3.0 "CARTÕES DE COR" (2026-11-11 — esboço APROVADO pelo Nuno: design/inicio-cartoes.html, design-system §14) ══
@@ -297,49 +297,32 @@ export default function HomeScreen({ navigation }) {
   const homeScrollRef = useRef(null);
   useScrollToTop(homeScrollRef);   // re-tocar na aba Início → volta ao topo (convenção iOS)
 
-  // ── BOAS-VINDAS + DICA do botão do meio (design/boas-vindas.html, 2026-07-10; desde 2026-11-16 aponta para o Simular — o ＋
-  // morreu com a barra N2) ──
-  // Folha: 1× na vida, só nasce do funil ('pending' escrito no fim do onboarding). Dica do Simular: 1.ª visita
-  // DEPOIS da folha (nunca as duas juntas). Morre a qualquer toque. Flags por utilizador.
-  const [welcomeOpen, setWelcomeOpen] = useState(false);
+  // ── A DICA do botão do meio (o Simular), na 1.ª vez ──
+  // Só depois de a primeira vez acabar (`cp_welcome_<uid>` = 'seen', gravado por screens/FirstRunScreen.js; a folha de boas-vindas saiu a
+  // 2026-12-23: a entrada já mostra o que a app faz). Espera 3 s com o Início à vista e o palco livre. Morre a qualquer toque.
   const [plusTip, setPlusTip] = useState(false);
   const [whyGuide, setWhyGuide] = useState(false);   // a guia dos números sublinhados (Q3), na 1.ª vez
-  const welcomeThisVisit = useRef(false);
   const plusTipTimer = useRef(null);
-  const focusedRef = useRef(false);
   const homeBusyRef = useRef(false);
   useEffect(() => {
     let on = true;
     if (!user?.id) return () => { on = false; };
-    AsyncStorage.getItem(`cp_welcome_${user.id}`).then((v) => {
-      if (on && v === 'pending') { welcomeThisVisit.current = true; setWelcomeOpen(true); }
-    }).catch(() => {});
+    // quem ficou com as boas-vindas por ver (versão anterior): contam como vistas, senão as guias nunca apareciam
+    AsyncStorage.getItem(`cp_welcome_${user.id}`).then((v) => { if (on && v === 'pending') AsyncStorage.setItem(`cp_welcome_${user.id}`, 'seen').catch(() => {}); }).catch(() => {});
     return () => { on = false; };
   }, [user?.id]);
-  const closeWelcome = () => {
-    setWelcomeOpen(false);
-    if (user?.id) AsyncStorage.setItem(`cp_welcome_${user.id}`, 'seen').catch(() => {});
-    // Dica do Simular na MESMA visita (padrão TipKit): 3 s de respiro, só com o Início em foco e o palco livre.
-    const uid = user?.id;
-    if (!uid) return;
-    if (plusTipTimer.current) clearTimeout(plusTipTimer.current);
-    plusTipTimer.current = setTimeout(() => {
-      if (!focusedRef.current || homeBusyRef.current) return;
-      AsyncStorage.getItem(`cp_tip_plus_${uid}`)
-        .then((tp) => { if (!tp && focusedRef.current && !homeBusyRef.current) setPlusTip(true); })
-        .catch(() => {});
-    }, 3000);
-  };
   useFocusEffect(useCallback(() => {
     let on = true;
-    focusedRef.current = true;
-    if (user?.id && !welcomeThisVisit.current) {
-      Promise.all([AsyncStorage.getItem(`cp_welcome_${user.id}`), AsyncStorage.getItem(`cp_tip_plus_${user.id}`)])
-        .then(([w, tp]) => { if (on && w === 'seen' && !tp) setPlusTip(true); })
-        .catch(() => {});
+    if (user?.id) {
+      const uid = user.id;
+      plusTipTimer.current = setTimeout(() => {
+        Promise.all([AsyncStorage.getItem(`cp_welcome_${uid}`), AsyncStorage.getItem(`cp_tip_plus_${uid}`)])
+          .then(([w, tp]) => { if (on && w === 'seen' && !tp && !homeBusyRef.current) setPlusTip(true); })
+          .catch(() => {});
+      }, 3000);
     }
     return () => {
-      on = false; focusedRef.current = false; welcomeThisVisit.current = false;
+      on = false;
       if (plusTipTimer.current) { clearTimeout(plusTipTimer.current); plusTipTimer.current = null; }
       setPlusTip((p) => { if (p && user?.id) AsyncStorage.setItem(`cp_tip_plus_${user.id}`, '1').catch(() => {}); return false; });
       setWhyGuide((p) => { if (p && user?.id) AsyncStorage.setItem(`cp_tour_porque_${user.id}`, '1').catch(() => {}); return false; });
@@ -740,7 +723,9 @@ export default function HomeScreen({ navigation }) {
     if (headroomIt && headroomIt.status !== 'neutral' && !(headroomIt.raw && headroomIt.raw.kind === 'noData')) { openItem(headroomIt); return; }
     select(); navigation.navigate('Estatísticas');
   };
-  const openReview = () => { select(); navigation.navigate('Escala', { screen: 'EscalaMain', params: { review: Date.now() } }); };
+  // Rever a escala abre por cima do Início e, ao fechar, fica-se no Início (opção 1 de design/rever-mudanca.html, 2026-12-23).
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const openReview = () => { select(); setReviewOpen(true); };
 
   // ── Partilhar UM voo (cartão + link ao vivo). O mesmo construtor serve o voo de HOJE, o de AMANHÃ
   // (véspera) e o já ATERRADO da pernoita — a página da família mostra "Aterrou ✓" o dia todo.
@@ -1106,18 +1091,18 @@ export default function HomeScreen({ navigation }) {
   };
   const out = homeCards(H);
   // ── Q3 · A GUIA DOS NÚMEROS SUBLINHADOS (design/topo-porque-2.html, 2026-11-14): na 1.ª vez que o topo tem um número com porquê, o
-  // balão das guias aponta-o (docs/guias.md: uma guia de cada vez — depois das boas-vindas e da dica do ＋). Conta como vista ao
+  // balão das guias aponta-o (docs/guias.md: uma guia de cada vez — depois da dica do Simular). Conta como vista ao
   // fechar, ao tocar num número sublinhado ou ao sair do Início.
   const whyGuideKey = user?.id ? `cp_tour_porque_${user.id}` : null;
   const hasWhyOut = !!out.why;
   useEffect(() => {
     let on = true;
-    if (!whyGuideKey || !hasWhyOut || plusTip || welcomeOpen || !isFocused) return () => { on = false; };
+    if (!whyGuideKey || !hasWhyOut || plusTip || !isFocused) return () => { on = false; };
     Promise.all([AsyncStorage.getItem(`cp_welcome_${user.id}`), AsyncStorage.getItem(`cp_tip_plus_${user.id}`), AsyncStorage.getItem(whyGuideKey)])
       .then(([w, tp, seen]) => { if (on && w === 'seen' && tp && !seen && !homeBusyRef.current) setWhyGuide(true); })
       .catch(() => {});
     return () => { on = false; };
-  }, [whyGuideKey, hasWhyOut, plusTip, welcomeOpen, isFocused]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [whyGuideKey, hasWhyOut, plusTip, isFocused]); // eslint-disable-line react-hooks/exhaustive-deps
   const doneWhyGuide = () => { setWhyGuide(false); if (whyGuideKey) AsyncStorage.setItem(whyGuideKey, '1').catch(() => {}); };
   const giant = topGiant(out.top, winW - SPACE.lgPlus * 2);   // o tamanho comum das três abas, lado a lado (L1, design/topo-lado.html)
   // ── M2 · A MUDANÇA DE ESTADO (design/mudanca-estado.html, escolhida pelo Nuno a 2026-11-14) ──
@@ -1190,7 +1175,7 @@ export default function HomeScreen({ navigation }) {
   };
 
   // Palco do Início ocupado? (folha/cartão) — a dica do ＋ não entra por cima (TipKit).
-  useEffect(() => { homeBusyRef.current = !!(detailItem || sendCard || daySvc); }, [detailItem, sendCard, daySvc]);
+  useEffect(() => { homeBusyRef.current = !!(detailItem || sendCard || daySvc || reviewOpen); }, [detailItem, sendCard, daySvc, reviewOpen]);
 
   return (
     <Animated.View style={[s.safe, { backgroundColor: deskBg }]}>
@@ -1205,7 +1190,7 @@ export default function HomeScreen({ navigation }) {
               <View style={[s.demoDot, { backgroundColor: BRAND.signal }]} />
               <Text style={[TXT3.pill, { color: C.ink }]} allowFontScaling={false}>{l('Exemplo · sair', 'Example · exit')}</Text>
             </TouchableOpacity>
-          ) : <NotificationsBell variant="written" />} />
+          ) : <NotificationsBell variant="written" onReview={openReview} />} />
       )}
       {/* A FOLHA: o cartão do momento e o do que vem a seguir. Num iPhone pequeno desliza; o topo e a barra ficam. */}
       <Animated.View style={[s.sheet, { backgroundColor: sheetBg }]}>
@@ -1266,13 +1251,15 @@ export default function HomeScreen({ navigation }) {
         onDismiss={dismissPlusTip} />
 
       {/* Folha de boas-vindas — 1× na vida, só nascida do funil (flag 'pending'). */}
-      <WelcomeSheet visible={welcomeOpen} onDone={closeWelcome} lang={lang} />
 
       {/* Auditoria do mês — a folha do radar (estado fecho). */}
       <ProvaSheet visible={!!provaOpen} onClose={() => setProvaOpen(null)} prova={provaOpen} lang={lang} />
       <AuditSheet visible={auditOpen} onClose={() => setAuditOpen(false)} audit={audit} monthName={monthName}
         lang={lang} provaCtx={{ companySlug: company && company.slug, companyName: company && company.name, isPilot, lang }}
         onOpenDay={(iso) => setTimeout(() => openDayDetail(iso), SHEET_AFTER_MS)} />
+      {/* Rever a escala — a mesma janela da Escala. Ao fechar relê-se o voo: sem sair do Início, nada o voltava a ler. */}
+      <RosterReview visible={reviewOpen} onClose={() => { setReviewOpen(false); syncRef.current(); }}
+        onConnect={() => { setReviewOpen(false); setTimeout(requestAccess, SHEET_AFTER_MS); }} />
       {/* A folha do serviço — a mesma da Escala (components/ServiceSheet.js). */}
       <ServiceSheet svc={daySvc} onClose={() => setDaySvc(null)} navigation={navigation}
         onPick={(i) => setDaySvc((cur) => (cur ? { ...cur, idx: i } : cur))} />

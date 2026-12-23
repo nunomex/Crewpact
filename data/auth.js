@@ -23,7 +23,8 @@ export const mapUser = (u) => ({
   id:        u.id,
   email:     u.email,
   // `full_name` = o que o Google/Apple põem nos claims; `name` = o nosso registo por email.
-  name:      u.user_metadata?.name || u.user_metadata?.full_name || u.email?.split('@')[0] || '',
+  // Sem nome fica vazio: o Perfil diz "Por escrever" (o início do e-mail ia parar aos documentos — 2026-12-23).
+  name:      u.user_metadata?.name || u.user_metadata?.full_name || '',
   company:   u.user_metadata?.company  || null,
   crewType:     u.user_metadata?.crewType     || null,
   crewCategory: u.user_metadata?.crewCategory || null,
@@ -237,8 +238,7 @@ export const requestEmailCode = async (email, lang = 'pt') => {
   return { ok: true, email: em };
 };
 
-// Confirma o código e cria a sessão. Conta NOVA (sem nome nos metadados) → `needsName` → a UI pede
-// nome e apelido ANTES de entrar (o "Conta criada" cumprimenta pelo nome; depois o onboarding).
+// Confirma o código e cria a sessão (conta nova ou antiga: o arranque decide se é a primeira vez). O nome escreve-se no Perfil.
 // Tipo 'email' = o OTP unificado do Supabase; se o e-mail novo recebeu o modelo de confirmação
 // (confirmações ligadas), o mesmo código valida como 'signup' — tenta esse a seguir.
 export const verifyEmailCode = async (email, token, lang = 'pt') => {
@@ -249,8 +249,7 @@ export const verifyEmailCode = async (email, token, lang = 'pt') => {
     if (!again.error) { data = again.data; error = null; }
   }
   if (error) return { ok: false, error: isNetworkError(error) ? m('network', lang) : mapError(error, lang) };
-  const meta = (data && data.user && data.user.user_metadata) || {};
-  return { ok: true, user: data.user ? mapUser(data.user) : null, needsName: !(meta.name || meta.full_name) };
+  return { ok: true, user: data.user ? mapUser(data.user) : null };
 };
 
 // Prova de posse para ações sensíveis (apagar conta · mudar e-mail · mudar palavra-passe): a
@@ -262,14 +261,6 @@ export const proveOwnership = async (email, proof, lang = 'pt') => {
     return r.ok ? { ok: true } : { ok: false, error: r.error };
   }
   return reauthenticate(email, proof ? proof.pw : '', lang);
-};
-
-// Guarda o nome de uma conta acabada de criar por código (mesma chave `name` do registo antigo).
-export const saveName = async (first, last, lang = 'pt') => {
-  const name = `${String(first || '').trim()} ${String(last || '').trim()}`.trim();
-  const { data, error } = await supabase.auth.updateUser({ data: { name } });
-  if (error) return { ok: false, error: isNetworkError(error) ? m('network', lang) : mapError(error, lang) };
-  return { ok: true, user: mapUser(data.user) };
 };
 
 // ─── Password reset (OTP via e-mail) ─────────────────────────────────────────

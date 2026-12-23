@@ -30,7 +30,7 @@ Module._extensions['.js'] = function (m, filename) {
 const { mapFlight, mapNonFlight, mapNonFlightDays, buildDuties, classify, sickDatesFromEvent, vacationDatesFromEvent } = require(path.resolve('data/calendarParse.js'));
 const { codesFor } = require(path.resolve('data/rosterCodes.js'));
 const { parseEasyjetRoster } = require(path.resolve('data/pdfRoster.js'));
-const { dutyFromActivity, dutyFromNonFlight, buildImportCandidates, importSaveFields, candidateKind, importSections, diagSummary } = require(path.resolve('data/rosterImport.js'));
+const { dutyFromActivity, dutyFromNonFlight, buildImportCandidates, importSaveFields, candidateKind, importSections, diagSummary, doneMessage } = require(path.resolve('data/rosterImport.js'));
 const { classify: classify3 } = require(path.resolve('data/rosterDiff.js'));
 const { paidSickDays } = require(path.resolve('data/aeEvents.js'));
 const { dayFtlFromDuties } = require(path.resolve('ftl/index.js'));
@@ -753,6 +753,18 @@ EJU8013 [320] LIS - FNC A00:30 - A02:00`, 'easyjet');
   const promoted = { duty: { duty_date: '2026-07-14', kind: 'office', report_time: '14:00', block_on: null, sectors: 0, extra: [prev] }, kind: 'office', status: 'changed', action: 'save' };
   eq('revisão 2/1: o serviço incompleto que passou à frente não é uma mudança do voo → fora do arquivo', archiveEntry(promoted, prev, '2026-07-14T15:00', 'calendar'), null);
   eq('revisão 2/1: novo, igual ou cancelado → fora do arquivo', [archiveEntry({ ...full, status: 'ok' }, prev, 'x', 'calendar'), archiveEntry({ ...full, action: 'delete' }, prev, 'x', 'calendar'), archiveEntry(full, null, 'x', 'calendar')], [null, null, null]);
+}
+
+// ── A mensagem depois de confirmar (2026-12-23, opção 1 de design/rever-mudanca.html): a mesma no Início e na Escala. Diz o que
+// entrou, o que se apagou e o que ficou como estava (um serviço que deixou de aparecer só se apaga se o marcares).
+{
+  eq('confirmar · 2 serviços; o que deixou de aparecer e não marcaste ficou', doneMessage({ saved: 2, deleted: 0, kept: ['2026-11-17'] }, 'pt'), { title: '2 serviços confirmados', sub: 'terça 17 ficou como estava' });
+  eq('confirmar · 1 serviço', doneMessage({ saved: 1, deleted: 0, kept: [] }, 'pt'), { title: '1 serviço confirmado', sub: null });
+  eq('confirmar · com apagados', doneMessage({ saved: 2, deleted: 1, kept: [] }, 'pt'), { title: '2 serviços confirmados · 1 apagado', sub: null });
+  eq('confirmar · só apagados (antes não dizia nada)', [doneMessage({ saved: 0, deleted: 1, kept: [] }, 'pt'), doneMessage({ saved: 0, deleted: 2, kept: [] }, 'pt')], [{ title: '1 serviço apagado', sub: null }, { title: '2 serviços apagados', sub: null }]);
+  eq('confirmar · vários ficaram como estavam', doneMessage({ saved: 3, deleted: 0, kept: ['2026-11-17', '2026-11-19'] }, 'pt').sub, '2 dias que deixaram de aparecer ficaram como estavam');
+  eq('confirmar · nada feito → nada a dizer', doneMessage({ saved: 0, deleted: 0, kept: ['2026-11-17'] }, 'pt'), null);
+  eq('confirmar · em inglês', doneMessage({ saved: 1, deleted: 2, kept: ['2026-11-17'] }, 'en'), { title: '1 duty confirmed · 2 deleted', sub: 'Tuesday 17 stays as it was' });
 }
 
 console.log(`\nimportação (bloco 4) — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);

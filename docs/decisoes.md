@@ -8,16 +8,33 @@ ponto de situação consolidado a partir de 2 de novembro de 2026.
 
 ## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-23)
 
-**ONDE FICÁMOS (2026-12-23, 2.ª conversa):** o Mobbin vê-se. **O Nuno escolheu a B (a primeira vez) e a 1 (rever uma mudança); por construir.**
-Antes de construir pediu a opinião sobre o desenho: `design/opiniao-cartoes.html` (hoje e ideia, lado a lado). **À espera da resposta dele:**
-os cartões ficam; mudar o Atraso (o limite no cartão do voo, o resto num só cartão), a letra pequena (de 11 e 12 para 13) e fazer a B já
-na linguagem do Início. **Erro por corrigir:** "Limites com o atraso" sai a âmbar mesmo dentro do limite (`data/homeCards.js`, `vSlim`;
-contra "dentro = sem cor"; golden primeiro). Os dois esboços da escolha:
-(a) `design/primeira-vez.html` (achado 8): A, 8 ecrãs, o salário fica para depois · **B, 5 ecrãs, a escala diz a companhia e a base
-(recomendada)** · C, 3 ecrãs, a conta só no fim. Nas três: o exemplo à entrada; o nome passa para o Perfil; saem "Conta criada" e as
-boas-vindas; o Face ID pergunta-se na 2.ª abertura (as guias esperam hoje pela marca das boas-vindas: ao construir, dar-lhes outro sinal).
-(b) `design/rever-mudanca.html` (achado 9): **1, a mesma janela por cima do Início (recomendada)** · 2, uma folha curta · 3, no próprio
-cartão. Em qualquer uma, a pergunta da SNC depois de confirmar (hoje só na `EscalaScreen`) tem de vir também.
+**ONDE FICÁMOS (2026-12-23, 2.ª conversa):** o Nuno escolheu **a B** (a primeira vez, no aspeto do Início) e **a 1** (rever uma mudança por
+cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`: os cartões ficam) e aprovou esta ordem:
+1. ~~O laranja dos "Limites com o atraso"~~ — **FEITO.** Dentro do limite já não leva cor; extensão "!", acima do limite "✕", incerto a
+   tracejado (`data/homeCards.js`, golden `test:homecards` 752).
+2. ~~A 1~~ — **CONSTRUÍDA** (`components/RosterReview.js`; a pergunta da SNC vem também). A notificação do telemóvel e o sino do Perfil
+   continuam a abrir na Escala. Um serviço que deixou de aparecer e não foi marcado para apagar fica no cartão, de propósito.
+3. ~~A B~~ — **CONSTRUÍDA** (`screens/FirstRunScreen.js`, `components/Entrada.js`, `hooks/useCalendarLink.js`, `data/firstRun.js` com golden
+   `test:firstrun`, 41): entrada com um dia de exemplo → código → liga a tua escala → qual é o calendário → confirma quem és. A escala diz
+   a companhia e a base; a app não adivinha (poucos voos ou dois candidatos próximos = pergunta-se). Nada se grava antes do último botão. O
+   nome escreve-se no Perfil; saíram "Conta criada" e as boas-vindas; o Face ID pergunta-se na 2.ª abertura. O `OnboardingScreen` ficou só
+   para "Mudar de companhia".
+4. **Os esboços do dia de Atraso e da letra maior — FEITOS (`design/atraso-e-letra.html`), à espera da escolha do Nuno.** Atraso: **A, agora e
+   depois (recomendada)**, o RDP sem cor em "Depois do voo" e a laranja no topo só ao aterrar · B, um cartão "Para tratares" sempre no mesmo sítio ·
+   C, tudo em linhas no cartão do voo. Letra (de 11 e 12 para 13): **1, a margem em grande (recomendada)** · 2, quase igual · 3, duas horas e a
+   barra. Visto no código: o "Possível RDP" só nasce no último voo do dia e "Faltam as horas reais" só depois de aterrar, por isso os três
+   avisos juntos de `estados-todos.html` são o pior caso. Construir: golden primeiro (`test:homecards`).
+5. Depois, passar para o desenho novo, um a um: Validades, Hotéis, Família, Relatórios, Disrupção, "Mudar de companhia", bloqueio, Face ID e reativar.
+
+**Um erro antigo, encontrado e corrigido (golden em `test:firstrun`):** gravar dados da própria conta era tratado como uma entrada nova
+(`App.js`, `handleSetUser`). Mudar o nome no Perfil apagava o perfil da memória (um piloto passava a cabine até reabrir a app), e o passo da
+escala não aparecia a quem entrava pela primeira vez. Agora só conta como entrada se a conta mudar (`sameAccount`).
+**Verificado:** 44 suites, guardião e exportação iOS verdes. A B foi percorrida numa versão web de teste, com o calendário do guião: do
+e-mail ao Início, recusar o calendário, calendário sem serviços, falha ao gravar, voltar atrás, "Agora não", modo noite, inglês e 375×667. O
+contraste calculado passa em todos os textos, menos nas linhas não escolhidas da roda da data (esbatidas de propósito). **Por ver:** tudo no
+iPhone (guião, partes 3 e 10), a letra do sistema no máximo e o PDF (só no dev build). Continua por fazer a tarefa das companhias "em breve": a
+Ryanair ainda se pode escolher.
+
 **Os três avisos do Início que mandavam agir e não se tocavam — FEITOS (achado 6; sem esboço; golden primeiro, `test:homecards` 747; 43
 suites + guardião + exportação iOS verdes; por gravar; por ver no iPhone, 4.9, 9.4 e 9.5 do guião).** `data/homeWarns.js` (novo) escreve-os:
 - "Não consegui ler a escala" e "Faltam as horas reais" leem o calendário ao toque e dizem sempre o que deu. O segundo cala-se quando a
@@ -31,8 +48,8 @@ Fica igual: na Auditoria do mês, a SNC e o RDP continuam com "Ver o dia".
 (1) **o Nuno percorre o guião do iPhone** (`docs/verificacao-iphone.md`, partes 1 a 11; se não for a 23/12, gerar antes o calendário com
 `node scripts/kit-easyjet.js`) — nada desta sessão foi visto no iPhone; (2) **por decidir pelo Nuno:** o que se guarda na conta ao trocar de
 telemóvel (achado 3; a recomendação é a conta, depois de rever o RGPD), o 1.7 e o 3.10 do guião; (3) **por fazer da auditoria do
-percurso** (`docs/auditoria-percurso.md`): ~~os avisos que não se tocam (6)~~ (feito), a primeira vez com 15 ecrãs (8, com 3 esboços), rever uma mudança
-sem sair do Início (9), a leitura em segundo plano (2, no dev build); (4) ~~o Mobbin~~ (vê-se); (5) continua a fila de 2026-11-18, abaixo, e os códigos da easyJet que o Nuno
+percurso** (`docs/auditoria-percurso.md`): ~~os avisos que não se tocam (6)~~ (feito), ~~a primeira vez com 15 ecrãs (8), rever uma mudança
+sem sair do Início (9)~~ (feitos), a leitura em segundo plano (2, no dev build); (4) ~~o Mobbin~~ (vê-se); (5) continua a fila de 2026-11-18, abaixo, e os códigos da easyJet que o Nuno
 vai trazer (sessão Fable 5.2, pontos 1, 2, 5 e 6).
  **Feito: o guião do iPhone**
 (`docs/verificacao-iphone.md`) — junta por ordem de ecrã as listas "Ver no iPhone" de 13 a 18 de novembro, com as respostas tiradas do

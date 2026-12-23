@@ -69,6 +69,8 @@ try {
 
 import LoginScreen        from './screens/LoginScreen';
 import OnboardingScreen   from './screens/OnboardingScreen';
+import FirstRunScreen     from './screens/FirstRunScreen';
+import { sameAccount }    from './data/firstRun';
 import LockScreen         from './screens/LockScreen';
 import ReactivateScreen   from './screens/ReactivateScreen';
 import BiometricOfferScreen from './screens/BiometricOfferScreen';
@@ -284,6 +286,10 @@ export default function App() {
   const [locked, setLocked]             = useState(false);
   const [bioAvailable, setBioAvailable] = useState(null);   // device tem biometria/código configurado?
   const [lockOffered, setLockOffered]   = useState(null);   // já ofereci o Face ID a este user? (por-uid)
+  // A PRIMEIRA VEZ (2026-12-23): fica no seu ecrã até acabar, mesmo com o perfil já gravado; e o Face ID só se pergunta na abertura
+  // seguinte (design/primeira-vez.html). Vive em memória: fechar a app acaba com ela.
+  const firstRun = useRef(false);
+  const firstRunToday = useRef(false);
   const [obscured, setObscured]         = useState(false);  // app em 2.º plano → tapa o conteúdo (app switcher)
   const lockHydrated = useRef(false);
   const bgAt = useRef(null); // timestamp de ida a segundo plano (para o timeout de re-bloqueio)
@@ -520,6 +526,8 @@ export default function App() {
   // When a user logs in, pre-populate profile if they already have one saved
   const handleSetUser = (u) => {
     setUser(u);
+    // A MESMA conta a gravar dados (nome, e-mail, perfil) não volta a entrar: o perfil e o ecrã ficam (golden test:firstrun, 2026-12-23).
+    if (sameAccount(user, u)) return;
     if (u && u.company) {
       setProfile({ company: u.company });
       setOnboarded(true);
@@ -533,6 +541,7 @@ export default function App() {
     setUser(null);
     setOnboarded(false);
     setProfile({ company: null });
+    firstRun.current = false; firstRunToday.current = false;
     setLocked(false); // sai do estado trancado — o próximo login começa destrancado
     clearWakeUp();    // o lembrete para acordar (Início, véspera) é da pessoa que sai — vai com ela
     // Termina a sessão no servidor em segundo plano (não bloqueia a navegação).
@@ -1174,7 +1183,7 @@ export default function App() {
       </View>
     );
     // O criar-conta vive DENTRO do LoginScreen desde 2026-07-09 (conta primeiro → código →
-    // sessão); o OnboardingScreen é só o perfil PÓS-login (gate `onboarded` abaixo).
+    // sessão); a primeira vez e a mudança de companhia vêm depois do login (gate `onboarded` abaixo).
     if (!user)       return <LoginScreen />;
     // Bloqueio biometria/PIN (opt-in): com sessão restaurada/timeout, exige
     // desbloqueio antes de mostrar qualquer dado. Camada por cima — não toca no
@@ -1194,9 +1203,15 @@ export default function App() {
         <ActivityIndicator color={PELE.ink} />
       </View>
     );
-    if (!onboarded)  return <OnboardingScreen />;
+    // Sem companhia no perfil = a primeira vez (a escala responde primeiro). Com ela = "Mudar de companhia", aberta do Perfil.
+    if (!onboarded) {
+      if (!profile?.company) { firstRun.current = true; firstRunToday.current = true; }
+      return firstRun.current ? <FirstRunScreen /> : <OnboardingScreen />;
+    }
+    firstRun.current = false;
     // Oferta de Face ID/PIN — uma vez, após o 1.º login, se o device tem biometria e ainda não decidiu.
-    if (!lockEnabled && lockOffered === false && bioAvailable === true) {
+    // Quem acabou de entrar pela primeira vez vê primeiro a app: a pergunta fica para a próxima abertura.
+    if (!lockEnabled && lockOffered === false && bioAvailable === true && !firstRunToday.current) {
       return <BiometricOfferScreen lang={lang} onEnable={() => { setLockEnabled(true); markOffered(); }} onSkip={markOffered} />;
     }
     return <RootNav />;

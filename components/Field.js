@@ -30,15 +30,19 @@ export function Field({ label, value, big = false, text, color, children, last =
   );
 }
 
-// Escrever. O fio fica a tinta enquanto se escreve; com `error`, vermelho e a frase por baixo.
-export const FieldInput = forwardRef(function FieldInput({ label, error, style, ...input }, ref) {
+// Escrever. O fio fica a tinta enquanto se escreve; com `error`, vermelho e a frase por baixo. `right` = uma peça à direita do valor
+// (o olho da palavra-passe).
+export const FieldInput = forwardRef(function FieldInput({ label, error, style, right = null, ...input }, ref) {
   const [focus, setFocus] = useState(false);
   return (
     <View style={[s.field, focus ? s.focus : null, error ? s.err : null, style]}>
       <Text style={[TXT3.kind, s.label]}>{label}</Text>
-      <TextInput ref={ref} {...input} style={s.input} placeholderTextColor={W.caption} accessibilityLabel={label}
-        onFocus={(e) => { setFocus(true); input.onFocus && input.onFocus(e); }}
-        onBlur={(e) => { setFocus(false); input.onBlur && input.onBlur(e); }} />
+      <View style={s.inRow}>
+        <TextInput ref={ref} {...input} style={[s.input, s.inFlex]} placeholderTextColor={W.caption} accessibilityLabel={label}
+          onFocus={(e) => { setFocus(true); input.onFocus && input.onFocus(e); }}
+          onBlur={(e) => { setFocus(false); input.onBlur && input.onBlur(e); }} />
+        {right}
+      </View>
       {error ? <Text style={[TXT3.cardSub, s.errTxt]}>{error}</Text> : null}
     </View>
   );
@@ -78,6 +82,8 @@ const s = StyleSheet.create({
   value: { fontFamily: TXT3.fact.fontFamily, fontSize: TXT3.fact.fontSize, lineHeight: 26 },
   text: { color: W.soft, marginTop: SPACE.xxs },
   input: { fontFamily: TXT3.fact.fontFamily, fontSize: TXT3.fact.fontSize, color: W.ink, paddingVertical: SPACE.xxs, paddingHorizontal: 0 },
+  inRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
+  inFlex: { flex: 1 },
   errTxt: { color: W.ink },
   dateWrap: { paddingTop: SPACE.sm, paddingBottom: SPACE.sm, gap: SPACE.xs },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },

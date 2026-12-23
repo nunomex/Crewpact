@@ -1,40 +1,36 @@
-// CONFIGURAÇÃO (onboarding) — PORTA (2026-11-03, esboço `design/onboarding-v2.html`, opção 3 "toca e
-// avança" aprovada pelo Nuno). Aparece DEPOIS do login (gate `onboarded`); quem abandona a meio cai cá
-// outra vez ao entrar. Funil COMPLETO e OBRIGATÓRIO, uma pergunta por ecrã:
-//   companhia → tipo → categoria → contrato → (frota TAP) → base → antiguidade.
-// · Faixa de tinta = progresso ("Configuração · 2 de 6" + barra amarela) e "Sair" no canto.
-// · Cartões de opção com círculo vazio; TOCAR escolhe, mostra o visto amarelo e, um instante depois,
-//   passa à seguinte (Flo, Ahead; o próprio iPhone na configuração). O ‹ volta com a escolha marcada.
-//   Só a antiguidade tem botão. Na última pergunta, tocar grava e entra.
-// · Base com pesquisa (cidade ou código), o país do telemóvel primeiro, nomes em português, sem emoji.
-// · Antiguidade numa roda de mês e ano (components/MonthYearWheel), nunca no futuro; dia 01 por
-//   convenção (o prémio de permanência salta por ANOS).
-// · SEM pergunta de sindicato: filiação sindical é dado sensível (RGPD art. 9.º) — a edição sai do
-//   TIPO (piloto → SPAC · cabine → SNPVAC). Decisão do Nuno 2026-11-03; confirmar com o advogado.
-// A gravação (updateProfile + upsertProfile) é a MESMA de sempre (caminho auditado).
+// MUDAR DE COMPANHIA (Perfil) — as perguntas uma a uma, na PORTA (2026-11-03, esboço `design/onboarding-v2.html`, opção 3 "toca e
+// avança"; `design/linha-do-tempo.html`). Só abre para quem já tem companhia: a primeira vez tem o seu ecrã desde 2026-12-23
+// (screens/FirstRunScreen.js, onde a escala responde primeiro). Passa ao aspeto do Início na vez dos ecrãs antigos.
+//   o que aconteceu → companhia → tipo → categoria → contrato → (frota TAP) → base → antiguidade → (a escala, se não há calendário).
+// · Faixa de tinta = progresso ("Mudar de companhia · 2 de 6" + barra) e "Cancelar" no canto.
+// · Cartões de opção com círculo vazio; TOCAR escolhe, mostra o visto e, um instante depois, passa à seguinte. O ‹ volta com a escolha
+//   marcada. Só a antiguidade tem botão. Na última pergunta, tocar grava e entra.
+// · Antiguidade numa roda de mês e ano (components/MonthYearWheel), nunca no futuro; dia 01 por convenção.
+// · SEM pergunta de sindicato: filiação sindical é dado sensível (RGPD art. 9.º) — a edição sai do TIPO.
+// As perguntas de cada companhia e o perfil que se grava vêm de data/firstRun.js (golden test:firstrun), os mesmos da primeira vez.
 import React, { useContext, useState, useRef, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Animated, AppState, Easing, Linking } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Animated, Easing, Linking } from 'react-native';
 import { getLocales } from 'expo-localization';
-import AsyncStorage from '../data/secureStorage';
 import Icon from '../components/Icon';
 import Porta, { portaTxt as P } from '../components/Porta';
 import PrimaryButton from '../components/PrimaryButton';
 import GhostButton from '../components/GhostButton';
 import RosterImportSheet from '../components/RosterImportSheet';
 import MonthYearWheel from '../components/MonthYearWheel';
-import Opt, { SelTick, itemsOf, norm, optStyles } from '../components/OptCard';
+import Opt, { SelTick, itemsOf, optStyles } from '../components/OptCard';
+import useCalendarLink from '../hooks/useCalendarLink';
 import useReduceMotion from '../hooks/useReduceMotion';
 import { countryName as countryNameOf, baseCityName } from '../data/countries';
 import { AppContext } from '../data/appContext';
 import { updateProfile } from '../data/auth';
 import { upsertProfile } from '../data/db';
-import { requestCalendarAccess, ensureCalendarPermission, listCalendars } from '../data/calendar';
-import { readCalendarRoster, countUpcomingDuties, importWindow } from '../data/rosterRead';
+import { readCalendarRoster, importWindow } from '../data/rosterRead';
+import { basesByCountry, isRealMonth, profilePayload, profileShape, readyCands } from '../data/firstRun';
 import { candidateKind, importSaveFields } from '../data/rosterImport';
 import { isRosterPending } from '../data/rosterCodes';
 import { getAe } from '../ae';
 import { resolvePostFlight } from '../data/capabilities';
-import { startEmployment, companyStartYm } from '../data/crewHistory';
+import { companyStartYm } from '../data/crewHistory';
 import { tx } from '../data/i18n';
 import { select, success } from '../data/haptics';
 import { PELE, PELE_NIGHT, PELE_FONT, BRAND, TXT, SPACE, RADIUS } from '../data/constants';
@@ -43,13 +39,10 @@ const ADVANCE_MS = 280;   // o visto aparece e, só depois, passa à pergunta se
 
 
 export default function OnboardingScreen() {
-  const { user, profile, airlines, bases, countries, setProfile, setOnboarded, setUser, logout, lang,
+  const { user, profile, airlines, bases, countries, setProfile, setOnboarded, setUser, lang,
     calendarId, setCalendarId, setCalendarName, duties, dayLog, aeEvents, saveDuty, addAeEvents, saveRosterUnknown, homeBaseAt } = useContext(AppContext);
-  // MUDAR DE COMPANHIA (2026-11-03, Perfil): a configuração reabre para quem JÁ tem companhia. Nesse modo
-  // o canto diz "Cancelar" (volta à app sem mudar nada), as boas-vindas não voltam, e as respostas
-  // JUNTAM-SE ao perfil (não o substituem: pós-voo, vínculo, férias… ficam).
-  const isChange = useRef(!!profile?.company).current;
-  // LINHA DO TEMPO DO CONTRATO (2026-11-03, esboço design/linha-do-tempo.html, aprovado): no modo mudança a
+  // O canto diz "Cancelar" (volta à app sem mudar nada), e as respostas JUNTAM-SE ao perfil (o pós-voo, o vínculo, as férias… ficam).
+  // LINHA DO TEMPO DO CONTRATO (2026-11-03, esboço design/linha-do-tempo.html, aprovado): a
   // 1.ª pergunta é "O que aconteceu?" — 'moved' (mudei: os meses antigos ficam com a companhia antiga e
   // a última pergunta passa a ser a data de entrada na nova) ou 'fix' (corrijo: substitui tudo). O perfil
   // de ANTES fica guardado aqui, para gravar sempre a partir dele (gravar duas vezes dá o mesmo).
@@ -65,17 +58,12 @@ export default function OnboardingScreen() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
   const [query, setQuery] = useState('');   // pesquisa de base
-  // 7.º PASSO — A ESCALA (2026-11-04, esboço design/configuracao-escala.html, aprovado): depois das
-  // perguntas, ligar o calendário, escolher o calendário da escala e confirmar os serviços — na mesma
-  // Porta. Nada se grava sem confirmar. Em "mudar de companhia" com calendário já ligado, salta-se.
-  const hasRosterStep = !(isChange && calendarId);
+  // O ÚLTIMO PASSO — A ESCALA (2026-11-04, esboço design/configuracao-escala.html): só para quem ainda não tem calendário ligado.
+  // Nada se grava sem confirmar.
+  const hasRosterStep = useRef(!calendarId).current;
   const [phase, setPhase] = useState('questions');   // 'questions' | 'roster'
   const [rStep, setRStep] = useState('intro');        // 'intro' | 'pick' | 'review'
   const [rBusy, setRBusy] = useState(false);
-  const [rMsg, setRMsg] = useState('');
-  const [denied, setDenied] = useState(false);        // recusou o calendário: explica-se e o botão passa a abrir as Definições
-  const [cals, setCals] = useState([]);               // calendários do telemóvel + nº de serviços
-  const [selCal, setSelCal] = useState(null);
   const [rRes, setRRes] = useState(null);             // leitura: { ok, cands, vacDates, sickDates }
   const [importSrc, setImportSrc] = useState(null);   // 'calendar' | 'paste' → abre a folha de sempre
 
@@ -89,7 +77,7 @@ export default function OnboardingScreen() {
   const transOp = trans.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] });
   const swap = (apply, forward = true) => {
     if (moving.current) return;
-    setQuery(''); setRMsg('');
+    setQuery('');
     if (reduce) { apply(); return; }
     moving.current = true;
     Animated.timing(trans, { toValue: forward ? -1 : 1, duration: 130, easing: Easing.in(Easing.cubic), useNativeDriver: false }).start(() => {
@@ -105,24 +93,8 @@ export default function OnboardingScreen() {
   const deviceCC = getLocales?.()[0]?.regionCode || null;
   const countryName = (cc) => countryNameOf(cc, lang, countries);
   const derive = (d) => {
-    const selAirline = airlines.find((a) => a.id === d.company || a.slug === d.company) || null;
-    const ae = d.crewType ? getAe(selAirline || d.company, d.crewType) : null;
-    const companyBases = bases.filter((b) => b.airline_id === selAirline?.id);
-    // A BD comanda os passos do AE: `airlines.requires_category` (default: mostra se há AE).
-    const requiresCategory = selAirline?.requires_category ?? !!ae;
-    const requiresContract = selAirline?.requires_contract ?? false;
-    const companyHasFleet = !!ae && Array.isArray(ae.FLEETS) && ae.FLEETS.length > 1;
-    const moved = isChange && d.changeKind === 'moved';
-    const flow = [
-      ...(isChange ? ['changeKind'] : []),
-      'company', 'crewType',
-      ...(requiresCategory ? ['crewCategory'] : []),
-      ...(requiresContract ? ['crewContract'] : []),
-      ...(companyHasFleet ? ['fleet'] : []),
-      ...(companyBases.length ? ['base'] : []),
-      ...((requiresCategory || moved) ? ['serviceStart'] : []),   // mudei → a data de entrada, com ou sem AE
-    ];
-    return { selAirline, ae, companyBases, companyHasAe: !!ae && requiresCategory, companyHasContract: !!ae && requiresContract, companyHasFleet, flow };
+    const sh = profileShape(d, { airlines, bases });
+    return { ...sh, flow: ['changeKind', ...sh.fields.map((k) => (k === 'crewFleet' ? 'fleet' : k))] };
   };
   const D = derive(draft);
   const { ae, flow } = D;
@@ -134,34 +106,10 @@ export default function OnboardingScreen() {
   };
   const CATEGORIES = ae ? itemsOf(ae.CATEGORIES, ae.categoryLabel, lang) : [];
   const CONTRACTS = ae ? itemsOf(ae.CONTRACTS, ae.contractLabel, lang) : [];
-  const FLEET_ITEMS = D.companyHasFleet ? itemsOf(ae.FLEETS, ae.fleetLabel, lang) : [];
+  const FLEET_ITEMS = D.hasFleet ? itemsOf(ae.FLEETS, ae.fleetLabel, lang) : [];
 
   // Bases da companhia por país (o do telemóvel primeiro), filtradas pela pesquisa.
-  const q = norm(query.trim());
-  const baseGroups = (() => {
-    const by = {};
-    for (const b of D.companyBases) {
-      const name = baseCityName(b.code, b.city, lang);
-      if (q && !norm(b.code).includes(q) && !norm(name).includes(q) && !norm(b.city).includes(q)) continue;
-      (by[b.country_code] = by[b.country_code] || []).push({ ...b, name });
-    }
-    return Object.keys(by)
-      .sort((a, z) => (a === deviceCC ? -1 : z === deviceCC ? 1 : countryName(a).localeCompare(countryName(z))))
-      .map((cc) => ({ cc, items: by[cc].sort((x, y) => x.name.localeCompare(y.name)) }));
-  })();
-
-  // Mês e ano, com o dia opcional ('AAAA-MM' ou 'AAAA-MM-DD'): nunca no futuro.
-  const isRealMonth = (v) => {
-    const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec((v || '').trim());
-    if (!m) return false;
-    const y = +m[1], mo = +m[2], d = m[3] ? +m[3] : null;
-    if (y < new Date().getFullYear() - 100 || mo < 1 || mo > 12) return false;
-    if (d != null && (d < 1 || d > new Date(y, mo, 0).getDate())) return false;
-    const now = new Date();
-    if (d != null && y === now.getFullYear() && mo === now.getMonth() + 1 && d > now.getDate()) return false;
-    return y < now.getFullYear() || (y === now.getFullYear() && mo <= now.getMonth() + 1);
-  };
-  const hasDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test((v || '').trim());
+  const baseGroups = basesByCountry(D.companyBases, { query, deviceCC, nameOf: (b) => baseCityName(b.code, b.city, lang), countryOf: countryName });
 
   // As PERGUNTAS — copy do esboço aprovado (a explicação cita a lei: é o que nos distingue).
   const ymLabel = (v) => {
@@ -169,9 +117,9 @@ export default function OnboardingScreen() {
     return m ? new Date(+m[1], +m[2] - 1, 1).toLocaleDateString(lang === 'en' ? 'en-GB' : 'pt-PT', { month: 'long', year: 'numeric' }) : '';
   };
   const beforeName = beforeCo?.name || l('companhia anterior', 'previous airline');
-  const newName = D.selAirline?.name || l('nova companhia', 'new airline');
+  const newName = D.airline?.name || l('nova companhia', 'new airline');
   const beforeHasAe = !!(beforeCo && getAe(beforeCo, before.crewType));
-  const movedNow = isChange && draft.changeKind === 'moved';
+  const movedNow = draft.changeKind === 'moved';
   const sinceTxt = beforeStart !== '2000-01' ? ymLabel(beforeStart) : '';
   const STEP_DEFS = {
     changeKind:   { q: l('O que aconteceu?', 'What happened?'),
@@ -200,52 +148,18 @@ export default function OnboardingScreen() {
   // Grava o perfil — o MESMO caminho auditado de sempre (updateProfile + profiles). Não entra na app:
   // o 7.º passo (a escala) precisa da companhia e da base já no contexto.
   const saveProfile = async (d = draft) => {
-    const dd = derive(d);
     setSaving(true);
     setSaveError(null);
-    const payload = {
-      company: d.company,
-      crewType: d.crewType,
-      crewCategory: dd.companyHasAe ? d.crewCategory : null,
-      crewContract: dd.companyHasContract ? d.crewContract : null,
-      crewFleet: dd.companyHasFleet ? d.crewFleet : null,
-      base: d.base || null,
-      // Com o dia → a data inteira e a marca (o mês da entrada paga-se pelos dias); sem ele → dia 01 por convenção.
-      serviceStart: isRealMonth(d.serviceStart) ? (hasDay(d.serviceStart) ? d.serviceStart : `${d.serviceStart}-01`) : null,
-      serviceStartExact: isRealMonth(d.serviceStart) && hasDay(d.serviceStart),
-    };
-    // LINHA DO TEMPO DO CONTRATO (2026-11-03): categoria/contrato · companhia+tipo · base.
-    // · "MUDEI" (mudança de companhia a sério): períodos novos a partir do mês de entrada na nova
-    //   ("Na companhia desde") — os meses antigos ficam com a companhia, o AE e a base antigos.
-    // · Configuração inicial ou "CORRIGI": linhas NOVAS com um só período — sem isto, o histórico da
-    //   antiga ("FA desde 2018") continuava a mandar. Mesmo início que o migrateCrew.
-    const startYm = payload.serviceStart ? payload.serviceStart.slice(0, 7) : null;
-    if (isChange && d.changeKind === 'moved' && startYm) {
-      Object.assign(payload, startEmployment(
-        { crewHistory: before.crewHistory, companyHistory: before.companyHistory, baseHistory: before.baseHistory },
-        // O vínculo continua o de antes (muda-se no Perfil, com data); a frota é a respondida agora.
-        { company: d.company, crewType: d.crewType, category: payload.crewCategory, contract: payload.crewContract, fleet: payload.crewFleet, employment: before.employment, base: payload.base, from: startYm },
-      ));
-    } else {
-      const from = startYm || '2000-01';
-      payload.crewHistory = payload.crewCategory ? [{ category: payload.crewCategory, contract: payload.crewContract || '12/12', ...(payload.crewFleet ? { fleet: payload.crewFleet } : {}), from }] : [];
-      payload.companyHistory = [{ company: d.company, crewType: d.crewType === 'pilot' ? 'pilot' : 'cabin', ...(isChange && before.employment ? { employment: before.employment } : {}), from }];
-      payload.baseHistory = payload.base ? [{ base: payload.base, from }] : [];
-    }
-    const result = await updateProfile(payload, lang);
+    const payload = profilePayload(d, derive(d), before);
+    const result = await updateProfile(payload, lang).catch(() => ({ ok: false }));
     if (!result.ok) { setSaving(false); setSaveError(l('Não foi possível gravar. Tenta outra vez.', 'Couldn’t save. Please try again.')); return false; }
     await upsertProfile(user?.id, payload);
-    // As BOAS-VINDAS armam-se AQUI, com o perfil gravado, e não no fim do passo da escala: esse passo manda sair da app (ativar o sync
-    // no eCrew) e o iPhone fecha-a ao mudar a permissão do calendário. Reaberta, a app já tem perfil e entra no Início — sem a marca,
-    // as boas-vindas e todas as guias (que esperam por elas) nunca apareciam (a auditoria do percurso, 2026-12-23).
-    if (user?.id && !isChange) await AsyncStorage.setItem(`cp_welcome_${user.id}`, 'pending').catch(() => {});
     setSaving(false);
     if (result.user) setUser(result.user);
-    if (isChange) setProfile((p) => ({ ...p, ...payload }));
-    else setProfile(payload);
+    setProfile((p) => ({ ...p, ...payload }));
     return true;
   };
-  // Entrar na app (fim do funil). A folha de BOAS-VINDAS só nasce do funil (1.ª vez): arma-se ao gravar o perfil (saveProfile).
+  // Voltar à app.
   const complete = () => {
     success();
     setOnboarded(true);
@@ -260,55 +174,20 @@ export default function OnboardingScreen() {
 
 
   // ── 7.º passo: ligar, escolher o calendário, ler, guardar ──
-  const coSlug = D.selAirline?.slug || null;
-  const isEzy = /easyjet|ezy/i.test(String(D.selAirline?.slug || '') + ' ' + String(D.selAirline?.name || ''));
-  const connect = async () => {
-    if (rBusy) return;
-    select(); setRMsg(''); setRBusy(true);
-    try {
-      const res = await requestCalendarAccess();
-      if (!res?.granted) {
-        // No iPhone, a 1.ª recusa já traz canAskAgain = false: abrir logo as Definições atirava para fora da app quem acabou de dizer
-        // que não. Diz-se porquê, e o botão passa a "Abrir as Definições" (a auditoria do percurso, 2026-12-23).
-        if (res && res.canAskAgain === false) setDenied(true);
-        else setRMsg(l('Sem acesso ao calendário. Toca outra vez para autorizar.', 'No calendar access. Tap again to allow.'));
-        return;
-      }
-      setDenied(false);
-      await loadCals();
-      swap(() => setRStep('pick'));
-    } finally { setRBusy(false); }
-  };
-  // Os calendários do telemóvel, com o "Sugerido": conta os serviços de cada um daqui até ao fim do mês seguinte. A escolha que já lá
-  // estava fica, se o calendário ainda existir.
-  const loadCals = async () => {
-    const list = await listCalendars();
-    const counted = await Promise.all(list.map(async (c) => ({ ...c, n: await countUpcomingDuties(c.id, coSlug) })));
-    counted.sort((a, b) => (b.n - a.n) || String(a.title).localeCompare(String(b.title)));
-    setCals(counted);
-    setSelCal((cur) => (cur && counted.find((c) => c.id === cur.id)) || (counted[0] && counted[0].n > 0 ? counted[0] : null));
-  };
-  // DE VOLTA À APP (do eCrew, onde se ativou o calendário, ou das Definições): a lista relê-se sozinha — antes ficava a antiga, sem o
-  // calendário novo. Só lê se já houver permissão; nunca volta a perguntar.
-  const backToApp = async () => {
-    if (rBusy || moving.current) return;
-    if (!(await ensureCalendarPermission().catch(() => false))) return;
-    if (rStep === 'pick') await loadCals().catch(() => {});
-    else if (rStep === 'intro' && denied) connect();
-  };
-  const backRef = useRef(backToApp); backRef.current = backToApp;
-  useEffect(() => {
-    if (phase !== 'roster') return undefined;
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') backRef.current(); });
-    return () => sub.remove();
-  }, [phase]);
+  const coSlug = D.airline?.slug || null;
+  const isEzy = /easyjet|ezy/i.test(`${D.airline?.slug || ''} ${D.airline?.name || ''}`);
+  const link = useCalendarLink({ stage: phase !== 'roster' || rStep === 'review' ? null : rStep === 'pick' ? 'pick' : 'link', slug: coSlug, onLinked: () => swap(() => setRStep('pick')) });
+  const { cals, sel: selCal, setSel: setSelCal } = link;
+  const denied = link.refused === 'settings';
+  const rMsg = link.refused === 'ask' ? l('Sem acesso ao calendário. Toca outra vez para autorizar.', 'No calendar access. Tap again to allow.') : '';
+  const connect = () => { select(); link.connect(); };
   const readRoster = async () => {
     if (!selCal || rBusy) return;
     select(); setRBusy(true);
     setCalendarId(selCal.id); if (setCalendarName) setCalendarName(selCal.title || null);
     try {
       const pilotD = draft.crewType === 'pilot';   // ORO.FTL.205(c): a cabine sem a hora dos pilotos → desconhecida (null)
-      const r = await readCalendarRoster({ companySlug: coSlug, calendarId: selCal.id, duties, dayLog, base: draft.base || null, baseAt: homeBaseAt, aeEvents, isPilot: pilotD, cabinGapMin: pilotD ? undefined : null, splitAdminMin: null, postFlightMin: resolvePostFlight(profile?.postFlightMin ?? null, D.selAirline).min, sickFirst3: !ae || ae.SICK_FIRST3 !== false });
+      const r = await readCalendarRoster({ companySlug: coSlug, calendarId: selCal.id, duties, dayLog, base: draft.base || null, baseAt: homeBaseAt, aeEvents, isPilot: pilotD, cabinGapMin: pilotD ? undefined : null, splitAdminMin: null, postFlightMin: resolvePostFlight(profile?.postFlightMin ?? null, D.airline).min, sickFirst3: !ae || ae.SICK_FIRST3 !== false });
       setRRes(r);
       swap(() => setRStep('review'));
     } finally { setRBusy(false); }
@@ -316,7 +195,7 @@ export default function OnboardingScreen() {
   // "Guardar a escala" grava só o que é NOVO e PRONTO (+ férias e doença detetadas, como a folha faz por
   // defeito). Voos por corrigir, sobreposições a edições tuas e cancelados ficam para "Rever um a um".
   const rCands = (rRes && rRes.cands) || [];
-  const quick = rCands.filter((c) => c.action !== 'delete' && c.status !== 'same' && c.status !== 'conflict' && !c.keep);   // os incertos (falta um dado) também entram — ponto 3, 2026-11-18
+  const quick = readyCands(rCands);   // os incertos (falta um dado) também entram — ponto 3, 2026-11-18
   const fixN = rCands.filter((c) => c.action !== 'delete' && c.status !== 'same' && c.status !== 'conflict' && candidateKind(c).kind === 'unc').length;
   const nFlights = quick.filter((c) => c.kind === 'flight').length;
   const nStandby = quick.filter((c) => /standby|reserve/.test(String(c.kind || ''))).length;
@@ -364,8 +243,8 @@ export default function OnboardingScreen() {
   const rosterFooter = rStep === 'intro' ? (
     <>
       {denied
-        ? <PrimaryButton label={l('Abrir as Definições', 'Open Settings')} onPress={() => { select(); Linking.openSettings(); }} loading={rBusy} />
-        : <PrimaryButton glyph="cal" label={l('Ligar ao calendário', 'Connect calendar')} onPress={connect} loading={rBusy} />}
+        ? <PrimaryButton label={l('Abrir as Definições', 'Open Settings')} onPress={() => { select(); Linking.openSettings(); }} loading={link.busy} />
+        : <PrimaryButton glyph="cal" label={l('Ligar ao calendário', 'Connect calendar')} onPress={connect} loading={link.busy} />}
       <GhostButton glyph="doc" label={l('Importar o PDF da escala', 'Import the roster PDF')} onPress={() => { select(); setImportSrc('paste'); }} />
       {linkBtn(l('Agora não', 'Not now'), complete)}
     </>
@@ -391,8 +270,8 @@ export default function OnboardingScreen() {
         : null;
 
   const corner = (
-    <TouchableOpacity onPress={isChange ? () => setOnboarded(true) : logout} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button">
-      <Text style={o.exit}>{isChange ? l('Cancelar', 'Cancel') : l('Sair', 'Sign out')}</Text>
+    <TouchableOpacity onPress={() => setOnboarded(true)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button">
+      <Text style={o.exit}>{l('Cancelar', 'Cancel')}</Text>
     </TouchableOpacity>
   );
 
@@ -507,7 +386,7 @@ export default function OnboardingScreen() {
   return (
     <>
     <Porta plate="band" stepKey={inRoster ? `r-${rStep}` : idx} corner={corner} footer={footer}
-      progress={{ label: isChange ? l('Mudar de companhia', 'Change airline') : l('Configuração', 'Setup'), now: inRoster ? total : idx + 1, total, of: l('de', 'of') }}
+      progress={{ label: l('Mudar de companhia', 'Change airline'), now: inRoster ? total : idx + 1, total, of: l('de', 'of') }}
       onBack={inRoster ? rosterBack : idx > 0 ? () => { select(); setSaveError(null); goStep(idx - 1, false); } : undefined} backLabel={l('Voltar', 'Back')}>
       <Animated.View style={{ transform: [{ translateX: transX }], opacity: transOp }}>
         {inRoster ? renderRoster() : (<>

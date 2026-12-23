@@ -747,7 +747,9 @@ export function homeCards(H = {}) {
       : v.verdict === 'discretion' ? (ds.commander ? l('discrição tua (205 f): até +2 h', 'your discretion (205 f): up to +2 h') : l('só com a discrição do comandante (205 f)', 'only with the commander’s discretion (205 f)'))
       : `${l('ainda dentro', 'still within')}${mx != null && rl != null ? ` · ${l('margem', 'margin')} ${F.dur(mx - rl)}` : ''}${psvOf(ps) ? ` ${l('até às', 'until')} ${psvOf(ps)}` : ''}`;
     const vTxt = vTxt0 && proj && v.verdict !== 'over' ? `${l('projeção', 'projection')}: ${vTxt0}` : vTxt0;
-    const vSlim = vTxt ? { t: 'slim', id: 'psvLive', color: 'alert', title: l('Limites com o atraso', 'Limits with the delay'), sub: vTxt, value: null, gain: false, open: { to: 'item', id: 'legal' } } : null;
+    // A cor diz o veredicto (mapa B): dentro sem cor · com a discrição laranja "!" · incerto neutro tracejado · acima vermelho "✕".
+    const vTone = !v ? null : v.verdict === 'over' ? { color: 'stop', mark: '✕' } : v.verdict === 'discretion' ? { color: 'alert', mark: '!' } : v.verdict === 'uncertain' ? { color: 'neutral', dashed: true } : { color: 'neutral' };
+    const vSlim = vTxt ? { t: 'slim', id: 'psvLive', ...vTone, title: l('Limites com o atraso', 'Limits with the delay'), sub: vTxt, value: null, gain: false, open: { to: 'item', id: 'legal' } } : null;
     const one = planDayCard(hero, { sub: ds.why || null, a: hero.report ? { v: hero.report, l: 'report' } : null,
       dur: v ? `PSV ${proj ? l('projetado ', 'projected ') : ''}${durOf(v.realStr)} ${l('de', 'of')} ${durOf(v.maxStr)}` : psvPlanTxt(ps), b: (ds.lastArr || hero.lastArr) ? { v: ds.lastArr || hero.lastArr, l: l('última chegada', 'last arrival') } : null });
     const night = nightCard({ ...hero, end: ds.end || hero.end }, next);

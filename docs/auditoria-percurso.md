@@ -86,13 +86,15 @@ RDP devia levar à Disrupção, que é onde está o PDF e só tem uma entrada: P
 E-mail, código, nome, conta criada, 6 perguntas, 3 da escala, Face ID e boas-vindas. O "Ver um exemplo" só aparece depois disto tudo, e
 só a quem não ligou o calendário.
 → Mostrar o valor antes de pedir (o exemplo ou as 4 linhas das boas-vindas logo na entrada) e adiar o Face ID para a 2.ª abertura.
-É desenho: 3 esboços. **Feitos a 2026-12-23** (`design/primeira-vez.html`), à espera da escolha do Nuno.
+É desenho: 3 esboços (`design/primeira-vez.html`). **✅ O Nuno escolheu a B; construída a 2026-12-23** (`screens/FirstRunScreen.js`): 5 ecrãs,
+o exemplo logo na entrada, a escala diz a companhia e a base, o Face ID na 2.ª abertura. Por ver no iPhone.
 
 ### Pequenos
 
 **9. Rever uma mudança a partir do Início deixa-te na Escala.** Foi o que se corrigiu para os dias em novembro (F1: abre por cima de onde
 se está). A revisão ficou de fora.
-→ 3 esboços feitos a 2026-12-23 (`design/rever-mudanca.html`), à espera da escolha do Nuno.
+→ 3 esboços (`design/rever-mudanca.html`). **✅ O Nuno escolheu a 1; construída a 2026-12-23** (`components/RosterReview.js`): a mesma
+janela por cima do Início. A notificação do telemóvel e o sino do Perfil continuam a abrir na Escala. Por ver no iPhone.
 
 **10. ✅ Corrigido. "A seguir: 6 perguntas", mas a barra diz "1 de 7".** E noutras companhias são menos.
 

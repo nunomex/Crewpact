@@ -41,7 +41,8 @@ export async function readCalendarRoster({ companySlug, calendarId, duties = {},
   for (const k in (rosterUnknown || {})) if (k < window.start || k > window.end) unkAll[k] = rosterUnknown[k];
   for (const u of unknown) (unkAll[u.dateISO] || (unkAll[u.dateISO] = [])).push(u);
   const cands = buildImportCandidates({ activities: fl.duties || [], nonflights: nf.items || [], duties, dayLog, window, base, baseAt, isPilot, cabinGapMin, splitAdminMin, postFlightMin, unknown: unkAll });
-  return { ok: true, cands, ...absenceSuggestions(nf.vacations, nf.sicks, aeEvents, sickFirst3), unknown, window };
+  // `flown` = as atividades como vieram do calendário: na primeira vez dizem a companhia e a base (data/firstRun.js)
+  return { ok: true, cands, flown: fl.duties || [], ...absenceSuggestions(nf.vacations, nf.sicks, aeEvents, sickFirst3), unknown, window };
 }
 
 // Férias e doença lidas da escala (calendário ou PDF) → os dias a SUGERIR (só os que ainda não têm evento). A doença passa

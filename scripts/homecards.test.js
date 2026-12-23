@@ -131,7 +131,7 @@ eq('antes · cartões', R.antes.cards.slice(1).map(C), [
 eq('disrupção · topo', R.disrupcao.top, { pill: { text: 'Atraso', live: true }, pill2: { text: 'EJU7601', iso: D11 }, what: 'Nova partida às',
   giant: { l1: '07:25', unit: null, l2: 'LIS', l2Grey: false }, facts: [{ v: '06:15', l: 'hora da escala', tone: 'was' }, { v: '+70 min', l: 'de atraso', tone: null }] });
 eq('disrupção · cartões', R.disrupcao.cards.map(C), [
-  { t: 'slim', color: 'alert', title: 'Limites com o atraso', sub: 'projeção: ainda dentro · margem 2 h até às 17:00', gain: false, value: null },
+  { t: 'slim', color: 'neutral', title: 'Limites com o atraso', sub: 'projeção: ainda dentro · margem 2 h até às 17:00', gain: false, value: null },
   { t: 'card', color: 'flight', kind: 'Dia de serviço · 3 setores', title: 'LIS → FNC → LIS → LGW', sub: 'o avião ainda vem a caminho (EJU7450)', gain: null, a: { v: '05:15', l: 'report' }, dur: 'PSV projetado 9 h 45 de 11 h 45', b: { v: '15:00', l: 'última chegada' }, pct: null, corner: 'share', action: null },
   { t: 'slim', color: 'neutral', swatch: 'rest', title: 'Pernoita em LGW', sub: 'fim de serviço 15:30 · Hotel do aeroporto', gain: true, value: '+45,40 €' }]);
 
@@ -281,6 +281,14 @@ const disReal = homeCards({ ...S.disrupcao, dis: { ...S.disrupcao.dis, verdict: 
 eq('disrupção · facto (não projetado)', [disReal.cards[0].sub, disReal.cards[1].dur], ['ainda dentro · margem 2 h até às 17:00', 'PSV 9 h 45 de 11 h 45']);
 const disOver = homeCards({ ...S.disrupcao, dis: { ...S.disrupcao.dis, verdict: { verdict: 'over', realStr: '12:10', maxStr: '11:45', projected: true } } });
 eq('disrupção · acima do limite, projetado', disOver.cards[0].sub, 'acima do limite · PSV projetado 12 h 10 de 11 h 45');
+// O mapa das cores B nos limites com o atraso (2026-12-23): dentro = sem cor · só com a discrição = laranja com '!' · incerto = neutro
+// tracejado · passa o limite = vermelho com '✕'. Antes saía sempre laranja e sem sinal, até dentro do limite.
+{ const lim = (v, dis = {}) => { const c = homeCards({ ...S.disrupcao, dis: { ...S.disrupcao.dis, ...dis, verdict: { realStr: '09:45', maxStr: '11:45', projected: true, ...v } } }).cards[0]; return [c.id, c.color, c.mark || null, !!c.dashed]; };
+  eq('atraso · dentro do limite: sem cor e sem sinal', lim({ verdict: 'ok' }), ['psvLive', 'neutral', null, false]);
+  eq('atraso · só com a discrição do comandante: laranja com "!"', lim({ verdict: 'discretion', realStr: '12:10' }), ['psvLive', 'alert', '!', false]);
+  eq('atraso · a discrição, para o comandante: laranja com "!"', lim({ verdict: 'discretion', realStr: '12:10' }, { commander: true }), ['psvLive', 'alert', '!', false]);
+  eq('atraso · incerto: neutro tracejado, não é um aviso', lim({ verdict: 'uncertain' }), ['psvLive', 'neutral', null, true]);
+  eq('atraso · acima do limite: vermelho com "✕"', lim({ verdict: 'over', realStr: '14:10' }), ['psvLive', 'stop', '✕', false]); }
 // (3) Pernoita num dia com 2 serviços (sem a hora do fim do repouso): o hotel e o € da noite ficam.
 const per2 = homeCards({ state: 'pernoita', todayISO: D11, rest: { hotel: 'Hotel do aeroporto', pay: 45.4, station: 'LGW' }, next: null });
 eq('pernoita sem a hora do fim · topo', [per2.top.what, per2.top.giant.l1], ['Pernoita em', 'LGW']);

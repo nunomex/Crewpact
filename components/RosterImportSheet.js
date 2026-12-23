@@ -278,8 +278,8 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
       const savedMsg = l(`${saved} aplicada(s)${deletes.length ? ` · ${deletes.length} cancelada(s)` : ''}${ignored ? ` · ${ignored} ignorada(s)` : ''}${warn ? ` · ${warn} com aviso` : ''}${vacAdded ? ` · ${vacAdded} dia(s) de férias registados` : ''}${sickAdded ? ` · ${sickAdded} dia(s) de doença registados` : ''}.`,
         `${saved} applied${deletes.length ? ` · ${deletes.length} cancelled` : ''}${ignored ? ` · ${ignored} skipped` : ''}${warn ? ` · ${warn} with warnings` : ''}${vacAdded ? ` · ${vacAdded} leave day(s) logged` : ''}${sickAdded ? ` · ${sickAdded} sick day(s) logged` : ''}.`);
       if (onDone) {
-        // Sucesso normal → fecha e devolve o resultado à Escala (mostra o toast flutuante).
-        onClose(); onDone({ saved, source: src });
+        // Sucesso normal → fecha e devolve o resultado a quem a abriu (RosterReview: a mensagem e a pergunta da SNC).
+        onClose(); onDone({ saved, deleted: deletes.length, kept: items.filter((c) => c.action === 'delete' && !c.selected).map((c) => c.duty.duty_date), source: src });
       } else {
         Alert.alert(l('Escala atualizada', 'Roster updated'), savedMsg, [{ text: 'OK', onPress: onClose }]);
       }

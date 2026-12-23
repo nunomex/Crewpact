@@ -1,11 +1,10 @@
 import React, { useRef, useEffect } from 'react';
 import { Pressable, View, Text, TextInput, StyleSheet, Platform, Keyboard } from 'react-native';
-import { RADIUS, PELE, BRAND, SPACE, TXT } from '../data/constants';
+import { RADIUS, CARD, SPACE, TXT3 } from '../data/constants';
 
 // Caixa de código OTP (6 dígitos numéricos) — partilhada entre reset de password (Login),
 // confirmação de email (signup) e mudar-email (Settings, dentro de um MODAL).
-// PELE-FICADA por dentro (2026-07-10): seleção = amarelo (vermelho é perigo, nunca foco),
-// dígitos em Barlow. API intacta.
+// 2026-12-23: a linguagem do Início (CARD.auto, Hanken); a caixa onde se escreve tem o aro a tinta — o amarelo é só do "ao vivo".
 //
 // FOCO À PROVA DE BALA (bug real no device, 2.ª ronda): a fila inteira é um Pressable
 // que comanda o foco IMPERATIVAMENTE — não se depende do toque chegar ao campo invisível.
@@ -81,10 +80,10 @@ export default function OTPInput({ value, onChange, len = 6, autoFocus = true })
 const BOX_H = 56;
 const otp = StyleSheet.create({
   row:      { flexDirection: 'row', gap: SPACE.sm, alignSelf: 'stretch', marginVertical: SPACE.lgPlus, position: 'relative' },
-  box:      { flex: 1, height: BOX_H, borderRadius: RADIUS.sm, backgroundColor: PELE.soft, borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
-  boxActive:{ backgroundColor: PELE.paper, borderColor: BRAND.signal },
-  boxFilled:{ backgroundColor: PELE.paper, borderColor: PELE.line },
-  digit:    { ...TXT.num, color: PELE.ink },
+  box:      { flex: 1, height: BOX_H, borderRadius: RADIUS.sm, backgroundColor: CARD.auto.neutral, borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  boxActive:{ backgroundColor: CARD.auto.sheet, borderColor: CARD.auto.ink },
+  boxFilled:{ backgroundColor: CARD.auto.sheet, borderColor: CARD.rule },
+  digit:    { fontFamily: TXT3.cardTitle.fontFamily, fontSize: TXT3.cardTitle.fontSize, fontVariant: ['tabular-nums'], color: CARD.auto.ink },
   // Sobrepõe as caixas: os toques vão para o campo real, foca sem intermediário.
   // NUNCA opacity 0 (device 2026-11-02): o iOS ignora toques em vistas com alpha < 0.01 → o toque
   // longo ("Colar") nunca chegava ao campo. O campo fica opaco e é o TEXTO que é transparente.

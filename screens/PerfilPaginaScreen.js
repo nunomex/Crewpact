@@ -12,7 +12,7 @@ import React, { useContext, useState } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import { getLocales } from 'expo-localization';
 import Pagina from '../components/Pagina3';
-import { itemsOf, norm } from '../components/OptCard';
+import { itemsOf } from '../components/OptCard';
 import { WideButton } from '../components/PillButton';
 import { ChoiceCard, MonthField, HistoryLine, PillSelect, BigValue, SourceNote, Stepper, SettingCard } from '../components/SettingParts';
 import MonthYearWheel from '../components/MonthYearWheel';
@@ -21,6 +21,7 @@ import usePerfilActions, { currentYmNow } from '../hooks/usePerfilActions';
 import useReduceMotion from '../hooks/useReduceMotion';
 import { AppContext } from '../data/appContext';
 import { countryName as countryNameOf, baseCityName } from '../data/countries';
+import { basesByCountry } from '../data/firstRun';
 import { companyStartYm } from '../data/crewHistory';
 import { select } from '../data/haptics';
 import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
@@ -236,16 +237,7 @@ export default function PerfilPaginaScreen({ route, navigation }) {
   if (kind === 'base') {
     const deviceCC = getLocales?.()[0]?.regionCode || null;
     const cName = (cc) => countryNameOf(cc, lang, countries);
-    const q = norm(query.trim());
-    const by = {};
-    for (const b of bases.filter((x) => x.airline_id === company?.id)) {
-      const name = baseCityName(b.code, b.city, lang);
-      if (q && !norm(b.code).includes(q) && !norm(name).includes(q) && !norm(b.city).includes(q)) continue;
-      (by[b.country_code] = by[b.country_code] || []).push({ ...b, name });
-    }
-    const groups = Object.keys(by)
-      .sort((a, z) => (a === deviceCC ? -1 : z === deviceCC ? 1 : cName(a).localeCompare(cName(z))))
-      .map((cc) => ({ cc, items: by[cc].sort((x, y) => x.name.localeCompare(y.name)) }));
+    const groups = basesByCountry(bases.filter((x) => x.airline_id === company?.id), { query, deviceCC, nameOf: (b) => baseCityName(b.code, b.city, lang), countryOf: cName });
     return (
       <Pagina key="lista" {...back} title={l('A tua base', 'Your base')}
         lead={l('O descanso legal depende dela: 12 h na base e 10 h fora (ORO.FTL.235). As ajudas de custo e as pernoitas contam fora dela.', 'Legal rest depends on it: 12 h at base and 10 h away (ORO.FTL.235). Per diems and night stops count away from it.')}>
