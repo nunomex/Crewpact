@@ -285,20 +285,28 @@ export function buildTodayItems(ctx, lang) {
         'If it is a duty, it counts towards the limits (ORO.FTL.210) and may lengthen today’s flight duty period: positioning after reporting and before operating counts as FDP (ORO.FTL.215(a)). CrewPact adds the code: report it in the Roster.');
     } else if (legal.kind === 'limitUncertain') {
       // Um período do ORO.FTL.210 que só passa o limite no máximo possível: as duas pontas e de onde vem a dúvida.
-      const lim = Math.round((legal.limitMin || 0) / 60), u = legal.unkDays || 0, m = legal.missDays || 0, n = legal.estDays || 0, cs = (legal.unkCodes || []).join(', ');
+      const lim = Math.round((legal.limitMin || 0) / 60), u = legal.unkDays || 0, m = legal.missDays || 0, n = legal.estDays || 0, r = legal.readDays || 0, p = Math.max(0, n - u - m - r), cs = (legal.unkCodes || []).join(', ');
       const what = legal.cat === 'voo' ? l('voo', 'flight') : l('serviço', 'duty');
       const prep = legal.windowId === 'year' ? l('no', 'in the') : l('em', 'in');
       answer = `${l('Incerto', 'Uncertain')} — ${what} ${prep} ${winLbl(legal.windowId, legal.days, lang)} ${l('entre', 'between')} ${hhmm(legal.doneMin)} ${l('e', 'and')} ${hhmm(legal.doneMaxMin)} (${l('máx.', 'max')} ${lim === 1000 ? l('1 000', '1,000') : lim} h)`;
-      const more = n > u + m ? l(' Há também serviços sem hora de apresentação nesse período.', ' That period also has duties without a report time.') : '';
+      // Cada dia diz-se pelo que é (2026-12-23): `r` = o tempo em terra lê-se de duas maneiras (não falta nada); só o que sobra (`p`) é que é
+      // sem hora de apresentação.
+      const moreRead = r && (u || m || p) ? l(` ${r === 1 ? 'Num dia' : `Em ${r} dias`} desse período, o serviço também depende de como se lê o tempo em terra (um intervalo ou um repouso).`,
+        ` On ${r === 1 ? '1 day' : `${r} days`} of that period, the duty also depends on how the ground time is read (a break or a rest).`) : '';
+      const more = p && (u || m) ? l(' Há também serviços sem hora de apresentação nesse período.', ' That period also has duties without a report time.') : '';
+      // Com um código E serviços a que faltam horas, dizem-se os dois: o máximo vem de ambos (2026-12-23).
+      const also = u && m
+        ? l(` Há também ${m === 1 ? '1 dia' : `${m} dias`} com um serviço a que faltam horas nesse período: ${m === 1 ? 'conta' : 'contam'}, no máximo, até ao serviço seguinte ou 24 h, ou desde as 00:00 (convenção da app). As horas têm de vir do calendário.`,
+          ` That period also has ${m === 1 ? '1 day' : `${m} days`} with a duty missing its times: ${m === 1 ? 'it counts' : 'they count'}, at most, until the next duty or 24 h, or from 00:00 (an app convention). The times have to come from the calendar.`) : '';
       suggestion = u
         ? l(`Nesse período há ${u === 1 ? '1 dia' : `${u} dias`} com um código que a app não conhece${cs ? ` (${cs})` : ''}: se for ${legal.cat === 'voo' ? 'um voo' : 'serviço'}, conta para o limite (ORO.FTL.210) — no mínimo nada, no máximo a duração do evento. Quem acrescenta o código é a CrewPact: avisa na Escala.`,
-          `That period has ${u === 1 ? '1 day' : `${u} days`} with a code the app does not know${cs ? ` (${cs})` : ''}: if it is ${legal.cat === 'voo' ? 'a flight' : 'duty'}, it counts towards the limit (ORO.FTL.210) — at least nothing, at most the length of the event. CrewPact adds the code: report it in the Roster.`) + more
+          `That period has ${u === 1 ? '1 day' : `${u} days`} with a code the app does not know${cs ? ` (${cs})` : ''}: if it is ${legal.cat === 'voo' ? 'a flight' : 'duty'}, it counts towards the limit (ORO.FTL.210) — at least nothing, at most the length of the event. CrewPact adds the code: report it in the Roster.`) + also + more + moreRead
         : m
           ? l(`Nesse período há ${m === 1 ? '1 dia' : `${m} dias`} com um serviço a que faltam horas. O que a escala não diz conta, no máximo, até ao serviço seguinte ou 24 h depois de começar (sem fim), ou desde as 00:00 do dia (sem início): é uma convenção da app — a lei não dá um teto ao período de serviço (ORO.FTL.210). As horas têm de vir do calendário.`,
-            `That period has ${m === 1 ? '1 day' : `${m} days`} with a duty missing its times. What the roster does not say counts, at most, until the next duty or 24 h after it starts (no end), or from 00:00 that day (no start): this is an app convention — the law sets no ceiling on a duty period (ORO.FTL.210). The times have to come from the calendar.`) + more
+            `That period has ${m === 1 ? '1 day' : `${m} days`} with a duty missing its times. What the roster does not say counts, at most, until the next duty or 24 h after it starts (no end), or from 00:00 that day (no start): this is an app convention — the law sets no ceiling on a duty period (ORO.FTL.210). The times have to come from the calendar.`) + more + moreRead
           : (legal.readDays && legal.readDays >= n)
             ? l('Depende de como se lê o tempo em terra entre dois serviços do mesmo dia (um intervalo ou um repouso): o serviço que conta para o limite muda (ORO.FTL.210). Confirma com a companhia.', 'It depends on how the ground time between two duties on the same day is read (a break or a rest): the duty that counts towards the limit changes (ORO.FTL.210). Confirm with the company.')
-            : l(`Nesse período há ${n === 1 ? '1 serviço' : `${n} serviços`} sem hora de apresentação: o serviço deles conta, pelo menos, desde os calços — pode ser mais (ORO.FTL.210). A hora tem de vir do calendário.`, `That period has ${n === 1 ? '1 duty' : `${n} duties`} without a report time: their duty counts at least from off-blocks — it may be more (ORO.FTL.210). The time has to come from the calendar.`);
+            : l(`Nesse período há ${p === 1 ? '1 serviço' : `${p} serviços`} sem hora de apresentação: o serviço deles conta, pelo menos, desde os calços — pode ser mais (ORO.FTL.210). A hora tem de vir do calendário.`, `That period has ${p === 1 ? '1 duty' : `${p} duties`} without a report time: their duty counts at least from off-blocks — it may be more (ORO.FTL.210). The time has to come from the calendar.`) + moreRead;
     } else if (legal.kind === 'noData') {
       answer = l('Sem dados suficientes hoje', 'Not enough data today');
     } else {
@@ -331,8 +339,16 @@ export function buildTodayItems(ctx, lang) {
         // (Revisão independente, achado 9.) O máximo possível passa o limite: a folga é o que falta pelo MÍNIMO — diz-se.
         const uw = `${head.uncCat === 'voo' ? l('voo', 'flight') : l('serviço', 'duty')} ${head.uncWindowId === 'year' ? l('no', 'in the') : l('em', 'in')} ${winLbl(head.uncWindowId, head.uncDays, lang)}`;
         answer += ` · ${l('incerto', 'uncertain')}`;
-        suggestion = l(`A folga conta só o que é certo. Há tempo que a escala não diz (${(head.unkCodes || []).length ? `o código ${head.unkCodes.join(', ')}, que a app não conhece` : head.missDays ? 'um serviço a que faltam horas' : 'um serviço sem hora de apresentação'}): com ele, o ${uw} pode chegar a ${hhmm(head.doneMaxMin)}, acima do limite (ORO.FTL.210).`,
-          `The margin counts only what is certain. The roster leaves some time unsaid (${(head.unkCodes || []).length ? `code ${head.unkCodes.join(', ')}, which the app does not know` : head.missDays ? 'a duty missing its times' : 'a duty without a report time'}): with it, ${uw} may reach ${hhmm(head.doneMaxMin)}, over the limit (ORO.FTL.210).`);
+        // Tudo o que faz o máximo, não só o código (2026-12-23) — pelas mesmas razões do "Dentro dos limites?".
+        const hu = (head.unkCodes || []).length, hMiss = head.missDays || 0, hr = head.readDays || 0, hp = (head.estDays || 0) - (head.unkDays || 0) - hMiss - hr;
+        const others = [hMiss ? l('um serviço a que faltam horas', 'a duty missing its times') : null,
+          hr ? l('um tempo em terra que se lê de duas maneiras', 'ground time that can be read two ways') : null,
+          hp > 0 || (!hu && !hMiss && !hr) ? l('um serviço sem hora de apresentação', 'a duty without a report time') : null].filter(Boolean);
+        const joinO = others.length > 1 ? `${others.slice(0, -1).join(', ')} ${l('e', 'and')} ${others[others.length - 1]}` : others[0] || '';
+        const code = hu ? l(`o código ${head.unkCodes.join(', ')}, que a app não conhece`, `code ${head.unkCodes.join(', ')}, which the app does not know`) : '';
+        const unsaid = code ? (others.length ? `${code}, ${others.length === 1 ? `${l('e', 'and')} ` : ''}${joinO}` : code) : joinO;
+        suggestion = l(`A folga conta só o que é certo. Há tempo que a escala não diz (${unsaid}): com ele, o ${uw} pode chegar a ${hhmm(head.doneMaxMin)}, acima do limite (ORO.FTL.210).`,
+          `The margin counts only what is certain. The roster leaves some time unsaid (${unsaid}): with it, ${uw} may reach ${hhmm(head.doneMaxMin)}, over the limit (ORO.FTL.210).`);
       } else if (head.status === 'warn') {
         suggestion = l(`Estás a ${Math.round(head.ratio * 100)}% — um serviço longo nesta janela pode ultrapassar o limite.`,
           `You're at ${Math.round(head.ratio * 100)}% — a long duty in this window may exceed the limit.`);

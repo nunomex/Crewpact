@@ -166,17 +166,52 @@ export const classify = (stored, incoming) => {
   return { status: 'same', fields: [] };
 };
 
+const NONFLIGHT = new Set(['standby_airport', 'standby_home', 'positioning', 'office', 'training']);
+
+// O que falta a um serviço importado para o motor o poder contar (auditoria A-220/A-229/A-237): um não-voo sem início ou sem
+// fim; um voo sem as horas das pernas (o PDF não deixou casar as rotas com as horas). Um voo sem APRESENTAÇÃO entra (o tempo de
+// voo conta sempre, ORO.FTL.105(13); o serviço fica estimado e o PSV incerto). null = nada em falta.
+// As pernas que NÃO BATEM CERTO (uma partida antes da chegada anterior, achado no iPhone a 2026-11-11) não são "em falta": o
+// serviço tem apresentação e fim, logo CONTA (ORO.FTL.210 — o Nuno: "seguir o que diz a lei"). Entra, e o motor dá o PSV como
+// incerto até as horas se corrigirem (ftl/index.js legsBroken, `legTimes`).
+export const missingOf = (s) => {
+  if (!s) return null;
+  const kind = s.kind || 'flight';
+  if (kind === 'reserve') return null;
+  if (NONFLIGHT.has(kind) && !(kind === 'positioning' && s.route)) {
+    if (!s.report_time) return 'start';
+    if (!s.block_on) return 'end';
+    return null;
+  }
+  if (!s.block_on) return 'times';
+  return null;
+};
+
+// UMA RELEITURA QUE PERDEU DADOS (2.ª revisão independente, achado 2). O candidato vem sem uma hora que o serviço GUARDADO tem
+// (o PDF não a deixou ler, o evento passou a "dia inteiro"): a leitura é pior do que a escala guardada, e não a substitui —
+// 'keep': fica o que estava. A regra "só o calendário" manda não corrigir à mão; não manda aceitar uma leitura que perdeu horas.
+export const lostData = (c, stored) => {
+  if (!c || !stored || stored.deleted) return false;
+  const d = c.duty || {};
+  const cand = [{ ...d, kind: c.kind || d.kind }, ...(Array.isArray(d.extra) ? d.extra : [])];
+  const have = [stored, ...(Array.isArray(stored.extra) ? stored.extra : [])];
+  return cand.some((s) => missingOf(s)) && !have.some((s) => missingOf(s));
+};
+
 // incoming = duty-rows do calendário. duties = mapa guardado { date: dutyRow(+source,+snap) }.
 // window = { start, end } em 'YYYY-MM-DD' (para os cancelamentos só dentro do que se leu).
-// Devolve { changed, conflict, added, removed, counts }. Ordenado por data.
+// Devolve { changed, conflict, added, removed, kept, counts }. Ordenado por data. `kept` = os dias em que a leitura perdeu horas que o
+// guardado tem (lostData): fica o guardado, por isso não são alterações por rever — contavam, e o cartão "A escala mudou" ficava
+// preso no Início mesmo depois de confirmar (2026-12-23; golden scripts/roster-diff.test.js). Não entram no `counts`.
 export const diffRoster = ({ incoming = [], duties = {}, window = null } = {}) => {
-  const changed = [], conflict = [], added = [], removed = [];
+  const changed = [], conflict = [], added = [], removed = [], kept = [];
   const inDates = new Set();
   for (const inc of incoming) {
     if (!inc || !inc.duty_date) continue;
     inDates.add(inc.duty_date);
     const cur = duties[inc.duty_date];
     if (!cur || cur.deleted) { added.push({ date: inc.duty_date, after: inc }); continue; }
+    if (lostData({ duty: inc }, cur)) { kept.push(inc.duty_date); continue; }
     const { status, fields } = classify(cur, inc);
     if (status === 'changed') changed.push({ date: inc.duty_date, before: cur.snap || cur, after: inc, fields });
     else if (status === 'conflict') conflict.push({ date: inc.duty_date, before: cur, after: inc, fields });
@@ -192,12 +227,12 @@ export const diffRoster = ({ incoming = [], duties = {}, window = null } = {}) =
     }
   }
   const byDate = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-  changed.sort(byDate); conflict.sort(byDate); added.sort(byDate); removed.sort(byDate);
+  changed.sort(byDate); conflict.sort(byDate); added.sort(byDate); removed.sort(byDate); kept.sort();
   const counts = {
     changed: changed.length, conflict: conflict.length, added: added.length, removed: removed.length,
     total: changed.length + conflict.length + added.length + removed.length,
   };
-  return { changed, conflict, added, removed, counts };
+  return { changed, conflict, added, removed, kept, counts };
 };
 
 // A JANELA DA DETEÇÃO automática ("A escala mudou", App.js · checkRosterChanges) — visto no iPhone a 2026-11-14: o aviso dizia

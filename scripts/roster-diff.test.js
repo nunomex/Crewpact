@@ -43,6 +43,32 @@ const ok = (label, cond) => { if (cond) pass++; else { fail++; console.error(`�
   eq('janela: lê 3 dias para trás, conta de hoje ao fim do mês seguinte', [d(w.readStart), d(w.start), d(w.end)], ['2026-11-11', '2026-11-14', '2027-01-01']);
 }
 
+// ── UMA RELEITURA QUE PERDEU HORAS NÃO É UMA ALTERAÇÃO (2026-12-23, ao preparar o guião do iPhone) ──
+// A importação fica com o que estava guardado (`lostData`, golden em import.test.js), mas a deteção contava o dia como alterado: o
+// cartão "A escala mudou" ficava preso no Início mesmo depois de confirmar. A deteção segue a mesma regra e diz esses dias à parte.
+{
+  const ofc = { kind: 'office', report_time: '09:00', block_on: '17:00', sectors: 0, flight_minutes: 0 };
+  const fl = { kind: 'flight', route: 'LIS-FNC', report_time: '05:40', block_off: '06:40', block_on: '08:15', sectors: 1 };
+  const sb = { kind: 'standby_home', report_time: '12:00', block_on: '18:00' };
+  const st = (iso, f, extra = null) => ({ duty_date: iso, ...f, ...(extra ? { extra } : {}), source: 'calendar', snap: { ...f, ...(extra ? { extra } : {}), v: 2 } });
+  const duties = { '2026-12-28': st('2026-12-28', ofc), '2026-12-29': st('2026-12-29', fl), '2026-12-30': st('2026-12-30', fl, [sb]) };
+  const window = { start: '2026-12-23', end: '2027-02-01' };
+  const inc = (iso, f, extra = null) => ({ duty_date: iso, ...f, ...(extra ? { extra } : {}) });
+  const all = [inc('2026-12-28', ofc), inc('2026-12-29', fl), inc('2026-12-30', fl, [sb])];
+  const run = (list, d = duties) => { const r = diffUpcoming({ incoming: list, duties: d, window }); return [r.counts.total, r.kept]; };
+  eq('releitura igual: nada por rever, nada perdido', run(all), [0, []]);
+  eq('o evento passou a dia inteiro (sem hora de fim): não é uma alteração — fica o guardado, e diz-se', run([{ ...all[0], block_on: null }, all[1], all[2]]), [0, ['2026-12-28']]);
+  eq('… nem conta como cancelado', diffUpcoming({ incoming: [{ ...all[0], block_on: null }, all[1], all[2]], duties, window }).removed, []);
+  eq('um voo que perdeu os calços: o mesmo', run([all[0], { ...all[1], block_off: null, block_on: null }, all[2]]), [0, ['2026-12-29']]);
+  eq('o 2.º serviço do dia perdeu o início: o mesmo', run([all[0], all[1], inc('2026-12-30', fl, [{ ...sb, report_time: null }])]), [0, ['2026-12-30']]);
+  eq('uma mudança com as horas todas continua a contar, ao lado de um dia que as perdeu', run([{ ...all[0], block_on: null }, { ...all[1], report_time: '05:10' }, all[2]]), [1, ['2026-12-28']]);
+  const half = { ...duties, '2026-12-28': st('2026-12-28', { ...ofc, block_on: null }) };
+  eq('o guardado também não tinha fim: outra mudança nesse dia conta', run([{ ...all[0], report_time: '10:00', block_on: null }, all[1], all[2]], half), [1, []]);
+  eq('a hora que faltava chegou: conta (é para aceitar)', run(all, half), [1, []]);
+  const edited = { ...duties, '2026-12-28': { ...duties['2026-12-28'], report_time: '08:30' } };
+  eq('um dia que editaste e que perdeu horas: também fica o guardado', run([{ ...all[0], block_on: null }, all[1], all[2]], edited), [0, ['2026-12-28']]);
+}
+
 // diffDuty
 eq('iguais (case/—)', diffDuty({ report_time: '10:50', route: 'LIS-OPO', sectors: 2 }, { report_time: '10:50', route: 'lis-opo', sectors: 2 }), []);
 eq('report mudou', diffDuty({ report_time: '10:50' }, { report_time: '11:30' }).map(f => f.key), ['report_time']);

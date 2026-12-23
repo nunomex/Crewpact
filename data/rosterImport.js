@@ -2,31 +2,14 @@
 // (tabela `duties`), e validação prospetiva (legalidade do PSV + impacto nos
 // acumulados 210). Módulo PURO (sem expo-calendar) — testável por golden.
 import { dayFtlFromDuties, limitsAround, ftlForDuty, fatigueFromDuty, reconcileDayLog, legsBroken } from '../ftl';
-import { classify } from './rosterDiff';
+import { classify, missingOf, lostData } from './rosterDiff';
 import { airportCoord } from './airports';
 import { simulateDuty, SIM_RULES, placeGapIssues } from './simulation';
 import { recoveryIssues, restTimeline } from './today';
 
-const NONFLIGHT = new Set(['standby_airport', 'standby_home', 'positioning', 'office', 'training']);
-
-// O que falta a um serviço importado para o motor o poder contar (auditoria A-220/A-229/A-237): um não-voo sem início ou sem
-// fim; um voo sem as horas das pernas (o PDF não deixou casar as rotas com as horas). Um voo sem APRESENTAÇÃO entra (o tempo de
-// voo conta sempre, ORO.FTL.105(13); o serviço fica estimado e o PSV incerto). null = nada em falta.
-// As pernas que NÃO BATEM CERTO (uma partida antes da chegada anterior, achado no iPhone a 2026-11-11) não são "em falta": o
-// serviço tem apresentação e fim, logo CONTA (ORO.FTL.210 — o Nuno: "seguir o que diz a lei"). Entra, e o motor dá o PSV como
-// incerto até as horas se corrigirem (ftl/index.js legsBroken, `legTimes`).
-export const missingOf = (s) => {
-  if (!s) return null;
-  const kind = s.kind || 'flight';
-  if (kind === 'reserve') return null;
-  if (NONFLIGHT.has(kind) && !(kind === 'positioning' && s.route)) {
-    if (!s.report_time) return 'start';
-    if (!s.block_on) return 'end';
-    return null;
-  }
-  if (!s.block_on) return 'times';
-  return null;
-};
+// `missingOf` (o que falta a um serviço lido) e `lostData` (a releitura que perdeu horas) vivem em ./rosterDiff — a deteção das
+// alterações segue a mesma regra que a importação.
+export { missingOf, lostData } from './rosterDiff';
 
 // Estado de um candidato do import (à prova de falha), SEM dinheiro — partilhado pela folha "Confirmar
 // import" e pelo 7.º passo da configuração (2026-11-03), para as duas nunca divergirem:
@@ -37,16 +20,6 @@ export const missingOf = (s) => {
 //             sem horas que a lei precisa — não-voo sem início/fim ('start'/'end'), voo sem as horas das pernas ('times')
 //   ready   = voo com rota reconhecida → entra (e conta para o per-diem)
 export const routeAirports = (route) => String(route || '').split(/[^A-Za-z]+/).map((x) => x.toUpperCase()).filter(Boolean);
-// UMA RELEITURA QUE PERDEU DADOS (2.ª revisão independente, achado 2). O candidato vem sem uma hora que o serviço GUARDADO tem
-// (o PDF não a deixou ler, o evento passou a "dia inteiro"): a leitura é pior do que a escala guardada, e não a substitui —
-// 'keep': fica o que estava. A regra "só o calendário" manda não corrigir à mão; não manda aceitar uma leitura que perdeu horas.
-export const lostData = (c, stored) => {
-  if (!c || !stored || stored.deleted) return false;
-  const d = c.duty || {};
-  const cand = [{ ...d, kind: c.kind || d.kind }, ...(Array.isArray(d.extra) ? d.extra : [])];
-  const have = [stored, ...(Array.isArray(stored.extra) ? stored.extra : [])];
-  return cand.some((s) => missingOf(s)) && !have.some((s) => missingOf(s));
-};
 // O ARQUIVO DAS MUDANÇAS (a prova do SNC/RDP e das correções das horas — data/disruption.js, data/ftlRecord.js): a entrada de uma
 // mudança confirmada, ou null. Só o que se lê dos dois lados: um serviço guardado com apresentação e um candidato com
 // apresentação e fim. Um candidato a que faltam horas (ou que fica de fora) não é prova de nada (2.ª revisão, achado 1: um

@@ -86,7 +86,7 @@ export const limitsAround = (dayLog = {}, date) => {
     const est = ents.map((e) => (hasMax(e, key) ? 1 : 0));
     // (o máximo também pode vir das DUAS LEITURAS de um dia — um PSV repartido ou dois, a assistência até à apresentação ou
     // não: `servicoMaxReadings`, ftl/index.js — e não de uma apresentação em falta: diz-se qual é o caso, `readDays`)
-    const rdg = ents.map((e) => (key === 'servico' && hasMax(e, key) && e.servicoMaxReadings ? 1 : 0));
+    const rdg = ents.map((e) => (key === 'servico' && hasMax(e, key) && e.servicoMaxReadings && !(e.unkCodes && e.unkCodes.length) && !e.missN ? 1 : 0));   // cada dia conta por UMA razão: o código, as horas em falta, ou as duas leituras (2026-12-23)
     if (!est.some(Boolean)) return out;
     const mxv = ents.map((e, k) => (est[k] ? vals[k] + maxOf(e, key) - entryMin(e, key) : vals[k]));
     let mx = mxv.slice(0, N).reduce((a, b) => a + b, 0), ne = est.slice(0, N).reduce((a, b) => a + b, 0);

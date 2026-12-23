@@ -88,9 +88,9 @@ export const maxOf = (e, key) => (hasMax(e, key) ? Math.max(e[maxField(key)], en
 const tally = (acc, e, key) => {
   if (!hasMax(e, key)) return;
   acc.x += maxOf(e, key) - entryMin(e, key); acc.est++;
-  if (key === 'servico' && e.servicoMaxReadings) acc.rdg++;
   if (e.unkCodes && e.unkCodes.length) { acc.unk++; for (const c of e.unkCodes) if (!acc.codes.includes(c)) acc.codes.push(c); }
   else if (e.missN || key === 'voo') acc.miss++;
+  else if (e.servicoMaxReadings) acc.rdg++;   // cada dia por UMA razão (2026-12-23): o que sobra em `est` é que é sem hora de apresentação
 };
 const newAcc = () => ({ x: 0, est: 0, rdg: 0, unk: 0, miss: 0, codes: [] });
 export const maxExtraIn = (dayLog, days, end, key = 'servico') => {

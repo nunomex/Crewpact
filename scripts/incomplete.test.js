@@ -29,7 +29,7 @@ const { incompleteSpans, unknownDayMax } = require(path.resolve('ftl/unknownCode
 const { reconcileDayLog, limitsAround } = require(path.resolve('ftl/index.js'));
 const { restStatus, restVerdicts, restUntilAfter, legalStatus } = require(path.resolve('data/today.js'));
 const { simulateDuty, issueText } = require(path.resolve('data/simulation.js'));
-const { restItem } = require(path.resolve('data/hojeItems.js'));
+const { restItem, buildTodayItems } = require(path.resolve('data/hojeItems.js'));
 
 let ok = 0, fail = 0;
 const eq = (label, got, exp) => {
@@ -122,6 +122,71 @@ const sp = (duties, o = C) => incompleteSpans(duties, o).map((u) => [u.iso, u.wh
   eq('só calços dentro às 03:00: pode ser a madrugada do dia seguinte', sp(Dn), [['2026-07-02', 'noStart', '2 00:00', '3 03:30', false, true, true]]);
   const r = restStatus(Dn, '2026-07-02', at('2026-07-02', '12:00'), C);
   eq('… o voo das 14:00 de 3/7 (10 h 30 depois, nessa leitura) → incerto', [r.status, r.kind, r.unkWhy], ['warn', 'unknownCode', 'noStart']);
+}
+
+// ── 5 · UM CÓDIGO NOVO E UM SERVIÇO A QUE FALTAM HORAS NO MESMO PERÍODO (2026-12-23, ao preparar o guião do iPhone). O aviso dizia
+// "e serviços sem hora de apresentação" quando o que falta é a hora de fim (ou de início); o Início só falava do código e deixava
+// as horas em falta por dizer. Cada dia diz-se pelo que é. ──
+{
+  // 5 dias de escritório de 9 h 40 (48 h 20), o SBYX das 06:00 às 14:00 no 6.º (até 8 h) e um escritório sem fim às 09:00 do 7.º
+  // (até às 24:00: 15 h) → no mínimo 48 h 20, no máximo 71 h 20 em 7 dias (ORO.FTL.210: 60 h).
+  const duties = {};
+  for (let d = 1; d <= 5; d++) duties[`2026-07-0${d}`] = { kind: 'office', report_time: '08:00', block_on: '17:40', sectors: 0, flight_minutes: 0 };
+  duties['2026-07-07'] = OFC_NO_END;
+  const unknown = { '2026-07-06': [{ code: 'SBYX', title: 'SBYX', start: '06:00', end: '14:00' }] };
+  const log = reconcileDayLog(duties, {}, { ...C, unknown });
+  const w7 = limitsAround(log, '2026-07-07').find((w) => w.key === 'servico' && w.days === 7);
+  eq('código + horas em falta: as duas pontas e os dias de cada', [w7.doneMin, w7.doneMaxMin, w7.estDays, w7.unkDays, w7.missDays], [2900, 4280, 2, 1, 1]);
+  const sim = simulateDuty({ duty_date: '2026-07-07', ...OFC_NO_END, extra: [] }, { duties, dayLog: {}, ...C, unknown, mode: 'replace', scope: 'day' });
+  const lu = sim.issues.find((i) => i.type === 'limitUnc');
+  const CONV = '(o máximo é uma convenção: até ao serviço seguinte ou 24 h, ou desde as 00:00)';
+  eq('Simulação/importação: diz os dois, sem "hora de apresentação"', lu && issueText(lu, 'pt', '2026-07-07'), `serviço 48 h 20 a 71 h 20 em 7 dias (máx. 60 h): 1 dia com um código que a app não conhece (SBYX) e 1 dia com um serviço a que faltam horas ${CONV}`);
+  eq('… em inglês', lu && issueText(lu, 'en', '2026-07-07'), 'duty 48 h 20 to 71 h 20 in 7 days (max 60 h): 1 day with a code the app does not know (SBYX) and 1 day with a duty missing its times (the maximum is a convention: until the next duty or 24 h, or from 00:00)');
+  // Os três casos juntos: só o que sobra é que é "sem hora de apresentação".
+  eq('… com um serviço sem apresentação também: os três', lu && issueText({ ...lu, estDays: 4, missDays: 2 }, 'pt', '2026-07-07'), `serviço 48 h 20 a 71 h 20 em 7 dias (máx. 60 h): 1 dia com um código que a app não conhece (SBYX), 2 dias com um serviço a que faltam horas ${CONV} e serviços sem hora de apresentação`);
+  eq('… código e apresentação, sem horas em falta: como antes', lu && issueText({ ...lu, estDays: 2, missDays: 0 }, 'pt', '2026-07-07'), 'serviço 48 h 20 a 71 h 20 em 7 dias (máx. 60 h): 1 dia com um código que a app não conhece (SBYX) e serviços sem hora de apresentação');
+  // O Início: "Dentro dos limites?" e "Quanto me falta para o limite?".
+  const items = buildTodayItems({ ftlSnap: {}, dayLog: log, duties: [], todayISO: '2026-07-07', now: at('2026-07-07', '15:00') }, 'pt');
+  const by = (id) => items.find((i) => i.id === id) || {};
+  eq('"Dentro dos limites?": o código e as horas em falta', [by('legal').answer, by('legal').suggestion], ['Incerto — serviço em 7 dias entre 48 h 20 e 71 h 20 (máx. 60 h)',
+    'Nesse período há 1 dia com um código que a app não conhece (SBYX): se for serviço, conta para o limite (ORO.FTL.210) — no mínimo nada, no máximo a duração do evento. Quem acrescenta o código é a CrewPact: avisa na Escala. Há também 1 dia com um serviço a que faltam horas nesse período: conta, no máximo, até ao serviço seguinte ou 24 h, ou desde as 00:00 (convenção da app). As horas têm de vir do calendário.']);
+  eq('"Quanto me falta?": não põe tudo na conta do código', by('headroom').suggestion, 'A folga conta só o que é certo. Há tempo que a escala não diz (o código SBYX, que a app não conhece, e um serviço a que faltam horas): com ele, o serviço em 7 dias pode chegar a 71 h 20, acima do limite (ORO.FTL.210).');
+}
+
+// ── 6 · CADA DIA PELO QUE É (2026-12-23, no calendário do guião do iPhone): um dia com assistência em casa e voo tem o tempo em terra
+// a ler-se de duas maneiras — não lhe falta nada. Ao lado de um código ou de horas em falta, a app dizia "serviços sem hora de
+// apresentação". ──
+{
+  const { headroomStatus } = require(path.resolve('data/today.js'));
+  const duties = {};
+  for (let d = 1; d <= 4; d++) duties[`2026-07-0${d}`] = { kind: 'office', report_time: '08:00', block_on: '17:40', sectors: 0, flight_minutes: 0 };
+  // Assistência em casa 05:00–09:00 e voo com report às 13:00 (o tempo entre as 09:00 e as 13:00: assistência até à apresentação, ou não).
+  duties['2026-07-05'] = { ...F('13:00', '17:55'), block_off: '14:00', extra: [{ kind: 'standby_home', report_time: '05:00', block_on: '09:00', sectors: 0, flight_minutes: 0 }] };
+  duties['2026-07-07'] = OFC_NO_END;
+  const unknown = { '2026-07-06': [{ code: 'SBYX', title: 'SBYX', start: '06:00', end: '14:00' }] };
+  const w7of = (dd, u) => limitsAround(reconcileDayLog(dd, {}, { ...C, unknown: u }), '2026-07-07').find((w) => w.key === 'servico' && w.days === 7);
+  const w = w7of(duties, unknown);
+  eq('três dias, três razões: código, horas em falta, duas leituras', [w.uncertain, w.estDays, w.unkDays, w.missDays, w.readDays], [true, 3, 1, 1, 1]);
+  // Um dia com duas leituras E um código conta uma só vez, pelo código.
+  const both = w7of(duties, { ...unknown, '2026-07-05': [{ code: 'XQT', title: 'XQT', start: '19:00', end: '20:00' }] });
+  eq('um dia com código e duas leituras conta uma vez (pelo código)', [both.estDays, both.unkDays, both.missDays, both.readDays], [3, 2, 1, 0]);
+  const CONV = '(o máximo é uma convenção: até ao serviço seguinte ou 24 h, ou desde as 00:00)';
+  const READ = 'em que o tempo em terra se lê de duas maneiras (intervalo ou repouso)';
+  const it = (x) => issueText({ type: 'limitUnc', key: 'servico', id: '7d', doneMin: 2900, doneMaxMin: 4280, unkCodes: ['SBYX'], estDays: 0, unkDays: 0, missDays: 0, readDays: 0, ...x }, 'pt', '2026-07-07').replace('serviço 48 h 20 a 71 h 20 em 7 dias (máx. 60 h): ', '');
+  eq('código + horas em falta + duas leituras', it({ estDays: 3, unkDays: 1, missDays: 1, readDays: 1 }), `1 dia com um código que a app não conhece (SBYX), 1 dia com um serviço a que faltam horas ${CONV} e 1 dia ${READ}`);
+  eq('código + duas leituras', it({ estDays: 3, unkDays: 1, readDays: 2 }), `1 dia com um código que a app não conhece (SBYX) e 2 dias ${READ}`);
+  eq('horas em falta + sem apresentação', it({ estDays: 2, missDays: 1 }), `1 dia com um serviço a que faltam horas ${CONV} e serviços sem hora de apresentação`);
+  eq('duas leituras + sem apresentação', it({ estDays: 2, readDays: 1 }), `1 dia ${READ} e serviços sem hora de apresentação`);
+  eq('uma razão só: as frases de sempre', [it({ estDays: 1, missDays: 1 }), it({ estDays: 1, readDays: 1 }), it({ estDays: 2 })],
+    [`1 dia com um serviço a que faltam horas ${CONV}`, 'depende de como se lê o tempo em terra de 1 dia (intervalo ou repouso)', 'falta a hora de apresentação de 2 serviços']);
+  // O Início.
+  const log = reconcileDayLog(duties, {}, { ...C, unknown });
+  const items = buildTodayItems({ ftlSnap: {}, dayLog: log, duties: [], todayISO: '2026-07-07', now: at('2026-07-07', '15:00') }, 'pt');
+  const by = (id) => items.find((i) => i.id === id) || {};
+  eq('"Dentro dos limites?": as três, e nada de apresentação', [/código que a app não conhece \(SBYX\)/.test(by('legal').suggestion), /1 dia com um serviço a que faltam horas/.test(by('legal').suggestion), /Num dia desse período, o serviço também depende de como se lê o tempo em terra \(um intervalo ou um repouso\)\.$/.test(by('legal').suggestion), /apresentação/.test(by('legal').suggestion)], [true, true, true, false]);
+  const h = headroomStatus(log, at('2026-07-07', '15:00'));
+  eq('"Quanto me falta?": leva as contagens', [h.unkDays, h.missDays, h.readDays, h.estDays], [1, 1, 1, 3]);
+  eq('… e diz as três', by('headroom').suggestion.split(': com ele')[0], 'A folga conta só o que é certo. Há tempo que a escala não diz (o código SBYX, que a app não conhece, um serviço a que faltam horas e um tempo em terra que se lê de duas maneiras)');
 }
 
 console.log(`\nserviços a que faltam horas — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);

@@ -52,7 +52,7 @@ export function headroomStatus(dayLog = {}, ref = new Date()) {
   const u = w.uncertain ? w : windows.find((x) => x.uncertain) || null;
   const status = w.over ? 'bad' : (u || w.ratio >= 0.85) ? 'warn' : 'ok';
   return {
-    id: 'headroom', status, ...(u && !w.over ? { uncertain: true, uncWindowId: u.id, uncDays: u.days, uncCat: u.key, doneMaxMin: u.doneMaxMin, uncLimitMin: u.limitMin, unkCodes: u.unkCodes || [], unkDays: u.unkDays || 0, missDays: u.missDays || 0 } : {}), cat: w.key, windowId: w.id, days: w.days,
+    id: 'headroom', status, ...(u && !w.over ? { uncertain: true, uncWindowId: u.id, uncDays: u.days, uncCat: u.key, doneMaxMin: u.doneMaxMin, uncLimitMin: u.limitMin, unkCodes: u.unkCodes || [], unkDays: u.unkDays || 0, missDays: u.missDays || 0, readDays: u.readDays || 0, estDays: u.estDays || 0 } : {}), cat: w.key, windowId: w.id, days: w.days,
     done: w.done, doneMin: w.doneMin, limit: w.limit, headroom: w.headroomMin / 60, headroomMin: w.headroomMin, overMin: w.overMin, ratio: w.ratio, windows,
   };
 }

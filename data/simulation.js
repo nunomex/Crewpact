@@ -509,15 +509,22 @@ export const issueText = (it, lang = 'pt', simDate = null) => {
       const t = (LIMIT_TXT[it.key] || {})[it.id];
       const what = it.key === 'voo' ? l('voo', 'flight') : l('serviço', 'duty');
       const n = it.estDays || 0;
-      // … ou de dias com um serviço a que faltam horas (ponto 3): no máximo o tempo que pode ter ocupado.
-      if (t && it.missDays && !it.unkDays) { const m = it.missDays; return l(`${what} ${hm(it.doneMin)} a ${hm(it.doneMaxMin)} ${t[0]} (máx. ${t[2]} h): ${m === 1 ? '1 dia' : `${m} dias`} com um serviço a que faltam horas (o máximo é uma convenção: até ao serviço seguinte ou 24 h, ou desde as 00:00)`, `${what} ${hm(it.doneMin)} to ${hm(it.doneMaxMin)} ${t[1]} (max ${t[2]} h): ${m === 1 ? '1 day' : `${m} days`} with a duty missing its times (the maximum is a convention: until the next duty or 24 h, or from 00:00)`); }
-      // … ou de dias com um código que a app não conhece (camada 2): no mínimo nada, no máximo a duração do evento.
-      if (t && it.unkDays) {
-        const u = it.unkDays, cs = (it.unkCodes || []).join(', ');
-        return l(`${what} ${hm(it.doneMin)} a ${hm(it.doneMaxMin)} ${t[0]} (máx. ${t[2]} h): ${u === 1 ? '1 dia' : `${u} dias`} com um código que a app não conhece${cs ? ` (${cs})` : ''}${n > u ? ' e serviços sem hora de apresentação' : ''}`,
-          `${what} ${hm(it.doneMin)} to ${hm(it.doneMaxMin)} ${t[1]} (max ${t[2]} h): ${u === 1 ? '1 day' : `${u} days`} with a code the app does not know${cs ? ` (${cs})` : ''}${n > u ? ' and duties without a report time' : ''}`);
+      // CADA DIA DIZ-SE PELO QUE É (2026-12-23): com um código que a app não conhece (camada 2: no mínimo nada, no máximo a duração do
+      // evento) · com um serviço a que faltam horas (ponto 3: no máximo o tempo que pode ter ocupado) · com o tempo em terra a ler-se de
+      // duas maneiras (um PSV repartido ou dois, a assistência até à apresentação ou não). Só o que sobra é sem hora de apresentação.
+      const u = it.unkDays || 0, m = it.missDays || 0, r = it.readDays || 0, rest = n - u - m - r, cs = (it.unkCodes || []).join(', ');
+      const dias = (k) => l(k === 1 ? '1 dia' : `${k} dias`, k === 1 ? '1 day' : `${k} days`);
+      const why = [
+        u ? l(`${dias(u)} com um código que a app não conhece${cs ? ` (${cs})` : ''}`, `${dias(u)} with a code the app does not know${cs ? ` (${cs})` : ''}`) : null,
+        m ? l(`${dias(m)} com um serviço a que faltam horas (o máximo é uma convenção: até ao serviço seguinte ou 24 h, ou desde as 00:00)`, `${dias(m)} with a duty missing its times (the maximum is a convention: until the next duty or 24 h, or from 00:00)`) : null,
+        r ? l(`${dias(r)} em que o tempo em terra se lê de duas maneiras (intervalo ou repouso)`, `${dias(r)} whose ground time can be read two ways (break or rest)`) : null,
+        rest > 0 ? l('serviços sem hora de apresentação', 'duties without a report time') : null,
+      ].filter(Boolean);
+      if (t && (u || m || why.length > 1)) {
+        const txt = why.length > 1 ? `${why.slice(0, -1).join(', ')} ${l('e', 'and')} ${why[why.length - 1]}` : why[0];
+        return l(`${what} ${hm(it.doneMin)} a ${hm(it.doneMaxMin)} ${t[0]} (máx. ${t[2]} h): ${txt}`, `${what} ${hm(it.doneMin)} to ${hm(it.doneMaxMin)} ${t[1]} (max ${t[2]} h): ${txt}`);
       }
-      // O incerto vem (só) de dias com duas leituras — um PSV repartido ou dois, a assistência até à apresentação ou não.
+      // Uma razão só: as duas leituras, ou a hora de apresentação em falta.
       if (t && it.readDays && it.readDays >= n) return l(`${what} ${hm(it.doneMin)} a ${hm(it.doneMaxMin)} ${t[0]} (máx. ${t[2]} h): depende de como se lê o tempo em terra de ${n === 1 ? '1 dia' : `${n} dias`} (intervalo ou repouso)`, `${what} ${hm(it.doneMin)} to ${hm(it.doneMaxMin)} ${t[1]} (max ${t[2]} h): it depends on how the ground time of ${n === 1 ? '1 day' : `${n} days`} is read (break or rest)`);
       return t ? l(`${what} ${hm(it.doneMin)} a ${hm(it.doneMaxMin)} ${t[0]} (máx. ${t[2]} h): falta a hora de apresentação de ${n === 1 ? '1 serviço' : `${n} serviços`}`,
         `${what} ${hm(it.doneMin)} to ${hm(it.doneMaxMin)} ${t[1]} (max ${t[2]} h): missing the report time of ${n === 1 ? '1 duty' : `${n} duties`}`) : what;

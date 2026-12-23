@@ -186,9 +186,11 @@ export default function EscalaScreen({ navigation, route }) {
     const dt = Date.now() - t0; if (dt < 500) await new Promise((r) => setTimeout(r, 500 - dt));
     setSyncing(false);
     if (res == null) { notify(l('Não consegui ler o calendário', 'Couldn’t read the calendar'), null, 'warn'); return; }
-    const n = res.counts?.total || 0;
+    const n = res.counts?.total || 0, k = (res.kept || []).length;
     notify(n ? l(`${n} alteração(ões) na escala — por rever (botão do topo)`, `${n} roster change(s) — to review (top button)`)
-             : l('Escala em dia', 'Roster up to date'), null, n ? 'changes' : 'ok');
+             : l('Escala em dia', 'Roster up to date'),
+      // Um dia que veio sem horas não é uma alteração por rever (fica o guardado — data/rosterDiff.js `kept`), mas diz-se.
+      k ? l(`${k === 1 ? '1 dia veio' : `${k} dias vieram`} sem horas: fica o que estava guardado`, `${k === 1 ? '1 day came' : `${k} days came`} without times: the saved duty stays`) : null, n ? 'changes' : 'ok');
   };
   const openHub = () => { select(); setHubOpen(true); };
   const openImport = (src) => { setImportSource(src || 'calendar'); setHubOpen(false); setImportOpen(true); };
