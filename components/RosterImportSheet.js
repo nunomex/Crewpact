@@ -479,7 +479,7 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
               {pastCount ? (
                 /* O PASSADO (à Apple: uma vez, no momento certo): meses antigos entram com o € derivável; o que o calendário não
                    conta não se inventa. */
-                <Text style={[TXT3.cardSub, s.lead]}>{l(`${pastCount} de meses anteriores: entra o € que a escala mostra (voos, pernoitas, escritório) e os acumulados FTL. O que o calendário não diz (DDO, WFLY, papéis pagos) não se inventa — regista-o como Evento.`, `${pastCount} from previous months: the roster-derived € (flights, night stops, office) and FTL totals come in. What the calendar can’t tell (DDO, WFLY, paid roles) is never invented — log it as an Event.`)}</Text>
+                <Text style={[TXT3.cardSub, s.lead]}>{l(`${pastCount} ${plural(pastCount, 'já passado', 'já passados')}: entra o € que a escala mostra (voos, pernoitas, escritório) e os acumulados FTL. O que o calendário não diz (DDO, WFLY, papéis pagos) fica por contar: a app não o inventa.`, `${pastCount} already past: the roster-derived € (flights, night stops, office) and FTL totals come in. What the calendar can’t tell (DDO, WFLY, paid roles) is left out: the app never invents it.`)}</Text>
               ) : null}
               {sections.map((sec) => (
                 <View key={sec.key}>

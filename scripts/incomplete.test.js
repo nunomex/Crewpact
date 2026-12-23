@@ -189,5 +189,18 @@ const sp = (duties, o = C) => incompleteSpans(duties, o).map((u) => [u.iso, u.wh
   eq('… e diz as três', by('headroom').suggestion.split(': com ele')[0], 'A folga conta só o que é certo. Há tempo que a escala não diz (o código SBYX, que a app não conhece, um serviço a que faltam horas e um tempo em terra que se lê de duas maneiras)');
 }
 
+// ── 7 · NADA SE PREENCHE À MÃO (a auditoria do percurso, 2026-12-23): desde 2026-11-14 a app só lê o calendário; três frases do Início
+// ainda mandavam pôr a hora "no detalhe" ou indicar o dado "no serviço", onde já não há onde escrever. ──
+{
+  const ok1 = { status: 'ok', issues: [] };
+  const noRep = restItem({ status: 'warn', kind: 'noReport', actualMin: 600, estIso: '2026-07-02' }, ok1, 'pt');
+  const noEnd = restItem({ status: 'warn', kind: 'noEnd', actualMin: 600, estIso: '2026-07-02' }, ok1, 'pt');
+  eq('sem apresentação: a hora vem do calendário', noRep.suggestion, 'Falta a hora de apresentação do serviço de 02/07: sem ela não se sabe quanto durou, nem o repouso mínimo a seguir (ORO.FTL.235). A hora tem de vir do calendário.');
+  eq('sem fim: a hora vem do calendário', noEnd.suggestion, 'Falta a hora de fim do serviço de 02/07: sem ela não se sabe quanto durou, nem o repouso mínimo a seguir (ORO.FTL.235). A hora tem de vir do calendário.');
+  const items = buildTodayItems({ ftlSnap: { psv: { result: '10:00', max: '09:00', maxHi: '11:00', uncertain: true, unknowns: ['accommodation'] } }, dayLog: {}, duties: {}, todayISO: '2026-07-01', now: at('2026-07-01', '12:00') }, 'pt');
+  const li = items.find((i) => i.id === 'legal') || {};
+  eq('PSV incerto: o dado vem do calendário', [li.raw && li.raw.kind, /Tem de vir do calendário\.$/.test(li.suggestion || '')], ['psvUncertain', true]);
+}
+
 console.log(`\nserviços a que faltam horas — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);
 if (fail) process.exit(1);

@@ -59,7 +59,7 @@ export default function ExtrasSheet({ visible, onClose, title, periodLbl, events
   const rated = list.map((e) => ({ e, r: rate(e.type, e.date) }));
   const upTo = rated.reduce((a, { r }) => a + (r && r.max != null ? r.max - r.each : 0), 0);   // o que pode ainda acrescer
   const others = [
-    parts.extras ? { k: 'roles', t: l('Da escala · papéis e escritório', 'From the roster · roles and office'), s: l('vêm dos serviços — corrige-se no serviço', 'they come from the duties — fix them on the duty'), v: parts.extras } : null,
+    parts.extras ? { k: 'roles', t: l('Da escala · papéis e escritório', 'From the roster · roles and office'), s: l('vêm dos serviços que o calendário trouxe', 'they come from the duties the calendar brought in'), v: parts.extras } : null,
     parts.cash ? { k: 'cash', t: l('Abono para falhas', 'Cash-handling allowance'), s: null, v: parts.cash } : null,
   ].filter(Boolean);
   const count = list.length;

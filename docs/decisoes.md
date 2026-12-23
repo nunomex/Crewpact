@@ -8,7 +8,7 @@ ponto de situação consolidado a partir de 2 de novembro de 2026.
 
 ## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-23)
 
-**ONDE FICÁMOS (2026-12-23):** sessão em Opus 5.6 (por gravar no Git). **Feito: o guião do iPhone**
+**ONDE FICÁMOS (2026-12-23):** sessão em Opus 5.6 (gravado e enviado). **Feito: o guião do iPhone**
 (`docs/verificacao-iphone.md`) — junta por ordem de ecrã as listas "Ver no iPhone" de 13 a 18 de novembro, com as respostas tiradas do
 motor — e o calendário de teste dele (`node scripts/kit-easyjet.js` → `docs/kit-teste/easyjet-1-escala.ics` e `…-2-faltam-horas.ics`;
 as datas contam a partir do dia em que se gera). Os 43 testes passam. **A seguir:** o Nuno percorre o guião.
@@ -24,6 +24,19 @@ falta nada. Agora cada dia conta por UMA razão (`readDays` deixou de contar os 
 todas: na importação e na Simulação (`limitUnc`), no "Dentro dos limites?" e no "Quanto me falta para o limite?", que punha tudo na conta
 do código (`test:incomplete` +17). Nenhum número da lei mudou: só as razões que se dizem.
 **O método passou à versão 1.6:** o Opus 5.6 no lugar do 5.5, no método global e no `CLAUDE.md` daqui.
+**A auditoria do percurso (o Nuno: "vê o user flow da app, está bom, correto?") — só análise, nada mudou:** `docs/auditoria-percurso.md`,
+10 achados com o sítio no código. O uso diário está bem; os graves são: (1) se a app perde o acesso ao calendário, o Início não avisa;
+(2) só vê mudanças com a app aberta, e os textos prometem mais; (3) trocar de telemóvel perde o arquivo das mudanças, as SNC, as validades
+e os hotéis. **À espera do Nuno:** a decisão sobre o (3).
+**As correções sem esboço — FEITAS (o Nuno: "sim começa pelas correções"; 43 suites + guardião + exportação iOS verdes; por ver no iPhone,
+parte 10 do guião):** as frases que mandavam preencher à mão (golden `test:incomplete` +3); os dois textos que prometiam ver as mudanças
+com a app fechada; "6 perguntas"; recusar o calendário explica-se e dá o botão, sem saltar para as Definições (entrada e Escala); a marca
+das boas-vindas grava-se com o perfil (`saveProfile`), por isso sair a meio do passo da escala já não as perde, nem às guias; de volta à
+app, a lista de calendários relê-se sozinha.
+**O aviso do calendário perdido — o Nuno escolheu a A2 (2026-12-23), por construir:** `design/calendario-perdido.html` (gerado do motor; medido a 390 e 375,
+de dia e de noite) — A1 a linha âmbar · **A2 o cartão na folga e a linha no dia de serviço (escolhida)** · A3 a etiqueta no número. Num dia
+de serviço o cartão inteiro não cabia sem deslizar. Sem Mobbin: a sessão começou antes de o ligar. Para construir falta guardar a hora
+da última leitura no telemóvel (hoje vive só em memória) e distinguir os três casos (permissão, calendário apagado, telemóvel novo).
 **Duas decisões para o Nuno (estão no guião):** as férias e a doença contam como "de fora" em "O que a app leu do calendário" (1.7);
 uma formação de vários dias num só evento deixa incertos os limites dos 14 dias à volta (3.10).
 **Expo:** o SDK 59 já saiu; a Expo Go da App Store ainda é a 58.0.9 (visto a 2026-12-23). Não a atualizar até a app subir ao 59. O

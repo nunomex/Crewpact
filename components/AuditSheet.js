@@ -19,8 +19,9 @@ import { select } from '../data/haptics';
 
 const W = CARD.auto;
 const KIND_META = {
-  nightstop: { icon: 'bed', bg: W.rest, act: { pt: 'Marcar', en: 'Mark' } },
-  route: { icon: 'plane', bg: W.flight, act: { pt: 'Completar', en: 'Complete' } },
+  nightstop: { icon: 'bed', bg: W.rest, act: { pt: 'Ver o dia', en: 'See the day' } },
+  route: { icon: 'plane', bg: W.flight, act: { pt: 'Ver o dia', en: 'See the day' } },
+  // Todos dizem "Ver o dia": a pernoita dizia "Marcar" e a rota "Completar", e no dia já não há onde (só o calendário — 2026-12-23).
   // SNC/RDP: "Ver o dia" (era "Registar", que abria o registo à mão — saiu com a regra do Nuno, 2026-11-14: os extras vêm do
   // calendário; a contagem automática destes candidatos fica para a sessão Fable das contas).
   snc: { icon: 'alert', bg: W.neutral, act: { pt: 'Ver o dia', en: 'See the day' } },
@@ -42,7 +43,7 @@ export default function AuditSheet({ visible, onClose, audit, monthName = '', la
   const items = (audit && audit.items) || [];
 
   const label = (it) => {
-    if (it.kind === 'nightstop') return { b: `${l('Pernoita por marcar', 'Night stop to mark')}${it.station ? ` · ${it.station}` : ''}`, s: l('o dia acabou fora da base', 'the day ended away from base') };
+    if (it.kind === 'nightstop') return { b: `${l('Pernoita por contar', 'Night stop not counted')}${it.station ? ` · ${it.station}` : ''}`, s: l('o dia acabou fora da base', 'the day ended away from base') };
     if (it.kind === 'route') return { b: `${it.dates.length} ${it.dates.length === 1 ? l('voo sem rota completa', 'flight without a full route') : l('voos sem rota completa', 'flights without a full route')}`, s: `${it.dates.map((d) => dayLbl(d, lang)).join(' · ')} — ${l('o per diem não conta sem rota', 'per diem doesn’t count without a route')}` };
     return { b: `${it.kind.toUpperCase()} ${l('candidato', 'candidate')}`, s: `${l('mudança detetada no arquivo da escala', 'change detected in the roster archive')}${it.clause ? ` · ${it.clause}` : ''}` };
   };

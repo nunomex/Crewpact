@@ -174,7 +174,11 @@ export default function EscalaScreen({ navigation, route }) {
     select();
     const res = await requestCalendarAccess();
     if (res?.granted) setCalPickerOpen(true);
-    else if (res && res.canAskAgain === false) Linking.openSettings();
+    // No iPhone, a 1.ª recusa já traz canAskAgain = false: abrir logo as Definições atirava para fora da app quem acabou de dizer que não
+    // (a auditoria do percurso, 2026-12-23). Diz-se porquê e a pessoa escolhe.
+    else if (res && res.canAskAgain === false) Alert.alert(l('Sem acesso ao calendário', 'No calendar access'),
+      l('Sem ele, a app não consegue ler a tua escala. Podes ligá-lo nas Definições do iPhone.', 'Without it, the app cannot read your roster. You can turn it on in iPhone Settings.'),
+      [{ text: l('Agora não', 'Not now'), style: 'cancel' }, { text: l('Abrir as Definições', 'Open Settings'), onPress: () => Linking.openSettings() }]);
   };
 
   // Sincronizar: relê AGORA o calendário ligado. NÃO grava nada — mudanças vão para revisão.
@@ -681,8 +685,8 @@ export default function EscalaScreen({ navigation, route }) {
               <View style={[s.empty, { borderColor: C.round }]}>
                 <Text style={[TXT3.slimTitle, { color: C.ink }]}>{calendarId ? l('Calendário ligado', 'Calendar connected') : l('Liga o teu calendário', 'Connect your calendar')}</Text>
                 <Text style={[TXT3.text, { color: C.soft }]}>{calendarId
-                  ? l('Sem serviços lidos do calendário. Tenta importar de novo (podes mudar o intervalo) ou usa o PDF.', 'No duties read from the calendar. Try importing again (you can change the range) or use a PDF.')
-                  : l('Importamos os teus serviços do calendário do telemóvel, assim que mudam. Tu só confirmas.', 'We import your duties from the phone calendar whenever they change. You just confirm.')}</Text>
+                  ? l('Este calendário não trouxe serviços. Confirma se é o da escala (em Sincronizar, «Mudar calendário»), importa outra vez ou usa o PDF.', 'This calendar brought no duties. Check it is your roster’s (in Sync, “Change calendar”), import again or use a PDF.')
+                  : l('Importamos os teus serviços do calendário do telemóvel. Cada vez que abres a app, ela vê o que mudou. Tu só confirmas.', 'We import your duties from the phone calendar. Each time you open the app, it checks what changed. You just confirm.')}</Text>
                 <View style={s.privRow}><Icon name="lock" size={13} color={CARD.gain} /><Text style={[TXT.caption, s.privTxt, { color: CARD.gain }]}>{l('Só de leitura · nada é alterado no teu calendário', 'Read-only · nothing is changed in your calendar')}</Text></View>
                 {!calendarId ? <Text style={[TXT3.cardSub, { color: C.soft }]}>{l('Melhor com um calendário só para a escala (o feed do eCrew) — aniversários e eventos pessoais ficam de fora.', 'Best with a calendar just for your roster (the eCrew feed) — birthdays and personal events stay out.')}</Text> : null}
               </View>

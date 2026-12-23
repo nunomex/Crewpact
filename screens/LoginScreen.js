@@ -491,7 +491,7 @@ export default function LoginScreen() {
               placeholder={l('o teu apelido', 'your last name')} error={suErr.last}
               autoCapitalize="words" textContentType="familyName" autoComplete="family-name" returnKeyType="done"
               inputRef={suLastRef} onSubmitEditing={handleSaveName} />
-            <Text style={P.foot}>{l('A seguir: 6 perguntas sobre o teu trabalho (companhia, base, categoria…).', 'Next: 6 questions about your job (airline, base, rank…).')}</Text>
+            <Text style={P.foot}>{l('A seguir: umas perguntas rápidas sobre o teu trabalho (companhia, base, categoria…) e a tua escala.', 'Next: a few quick questions about your job (airline, base, rank…) and your roster.')}</Text>
           </Animated.View>
         )}
 

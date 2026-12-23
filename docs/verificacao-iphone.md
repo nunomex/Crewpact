@@ -168,6 +168,17 @@ Só valem se tiveres feito o 3.11.
 - [ ] **9.2** Perfil → Relatórios → Disrupção: o selo "RDP · incerto" e o valor com "até", fora do total.
 - [ ] **9.3** Auditoria do mês: "até X €", com a frase de a correção ter sido vista depois do dia do serviço.
 
+## 10 · À parte, a primeira vez (conta nova)
+
+Precisa de um e-mail de teste que nunca entrou. Na Expo Go, a permissão é a da própria Expo Go: desliga-a antes, em Definições → Expo Go.
+
+- [ ] **10.1** Depois do nome, a entrada fala em "umas perguntas rápidas", sem número.
+- [ ] **10.2** No passo da escala, recusa o calendário. Aparece a explicação, e o botão passa a "Abrir as Definições". A app **não**
+      salta sozinha para as Definições.
+- [ ] **10.3** Liga a permissão e volta. Se o iPhone não tiver fechado a app, ela segue sozinha para a escolha do calendário.
+- [ ] **10.4** Se o iPhone fechou a app, abre-a: entra no Início e as boas-vindas aparecem na mesma.
+- [ ] **10.5** Na escolha do calendário, sai da app, cria um calendário novo no iPhone e volta: ele já está na lista.
+
 ## O que este guião não cobre
 
 - **Só na versão de teste instalada (dev build):** tocar numa notificação, ler um PDF e o Face ID.

@@ -13,7 +13,7 @@
 //   TIPO (piloto → SPAC · cabine → SNPVAC). Decisão do Nuno 2026-11-03; confirmar com o advogado.
 // A gravação (updateProfile + upsertProfile) é a MESMA de sempre (caminho auditado).
 import React, { useContext, useState, useRef, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Animated, Easing, Linking } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Animated, AppState, Easing, Linking } from 'react-native';
 import { getLocales } from 'expo-localization';
 import AsyncStorage from '../data/secureStorage';
 import Icon from '../components/Icon';
@@ -28,7 +28,7 @@ import { countryName as countryNameOf, baseCityName } from '../data/countries';
 import { AppContext } from '../data/appContext';
 import { updateProfile } from '../data/auth';
 import { upsertProfile } from '../data/db';
-import { requestCalendarAccess, listCalendars } from '../data/calendar';
+import { requestCalendarAccess, ensureCalendarPermission, listCalendars } from '../data/calendar';
 import { readCalendarRoster, countUpcomingDuties, importWindow } from '../data/rosterRead';
 import { candidateKind, importSaveFields } from '../data/rosterImport';
 import { isRosterPending } from '../data/rosterCodes';
@@ -73,6 +73,7 @@ export default function OnboardingScreen() {
   const [rStep, setRStep] = useState('intro');        // 'intro' | 'pick' | 'review'
   const [rBusy, setRBusy] = useState(false);
   const [rMsg, setRMsg] = useState('');
+  const [denied, setDenied] = useState(false);        // recusou o calendário: explica-se e o botão passa a abrir as Definições
   const [cals, setCals] = useState([]);               // calendários do telemóvel + nº de serviços
   const [selCal, setSelCal] = useState(null);
   const [rRes, setRRes] = useState(null);             // leitura: { ok, cands, vacDates, sickDates }
@@ -234,15 +235,18 @@ export default function OnboardingScreen() {
     const result = await updateProfile(payload, lang);
     if (!result.ok) { setSaving(false); setSaveError(l('Não foi possível gravar. Tenta outra vez.', 'Couldn’t save. Please try again.')); return false; }
     await upsertProfile(user?.id, payload);
+    // As BOAS-VINDAS armam-se AQUI, com o perfil gravado, e não no fim do passo da escala: esse passo manda sair da app (ativar o sync
+    // no eCrew) e o iPhone fecha-a ao mudar a permissão do calendário. Reaberta, a app já tem perfil e entra no Início — sem a marca,
+    // as boas-vindas e todas as guias (que esperam por elas) nunca apareciam (a auditoria do percurso, 2026-12-23).
+    if (user?.id && !isChange) await AsyncStorage.setItem(`cp_welcome_${user.id}`, 'pending').catch(() => {});
     setSaving(false);
     if (result.user) setUser(result.user);
     if (isChange) setProfile((p) => ({ ...p, ...payload }));
     else setProfile(payload);
     return true;
   };
-  // Entrar na app (fim do funil). A folha de BOAS-VINDAS só nasce do funil (1.ª vez): arma-se aqui.
-  const complete = async () => {
-    if (user?.id && !isChange) await AsyncStorage.setItem(`cp_welcome_${user.id}`, 'pending').catch(() => {});
+  // Entrar na app (fim do funil). A folha de BOAS-VINDAS só nasce do funil (1.ª vez): arma-se ao gravar o perfil (saveProfile).
+  const complete = () => {
     success();
     setOnboarded(true);
   };
@@ -264,21 +268,40 @@ export default function OnboardingScreen() {
     try {
       const res = await requestCalendarAccess();
       if (!res?.granted) {
-        if (res && res.canAskAgain === false) {
-          Linking.openSettings();
-          setRMsg(l('O acesso ao calendário está desligado. Liga-o nas Definições do iPhone e volta.', 'Calendar access is off. Turn it on in iPhone Settings and come back.'));
-        } else setRMsg(l('Sem acesso ao calendário. Toca outra vez para autorizar.', 'No calendar access. Tap again to allow.'));
+        // No iPhone, a 1.ª recusa já traz canAskAgain = false: abrir logo as Definições atirava para fora da app quem acabou de dizer
+        // que não. Diz-se porquê, e o botão passa a "Abrir as Definições" (a auditoria do percurso, 2026-12-23).
+        if (res && res.canAskAgain === false) setDenied(true);
+        else setRMsg(l('Sem acesso ao calendário. Toca outra vez para autorizar.', 'No calendar access. Tap again to allow.'));
         return;
       }
-      // "Sugerido": conta os serviços de cada calendário daqui até ao fim do mês seguinte.
-      const list = await listCalendars();
-      const counted = await Promise.all(list.map(async (c) => ({ ...c, n: await countUpcomingDuties(c.id, coSlug) })));
-      counted.sort((a, b) => (b.n - a.n) || String(a.title).localeCompare(String(b.title)));
-      setCals(counted);
-      setSelCal(counted[0] && counted[0].n > 0 ? counted[0] : null);
+      setDenied(false);
+      await loadCals();
       swap(() => setRStep('pick'));
     } finally { setRBusy(false); }
   };
+  // Os calendários do telemóvel, com o "Sugerido": conta os serviços de cada um daqui até ao fim do mês seguinte. A escolha que já lá
+  // estava fica, se o calendário ainda existir.
+  const loadCals = async () => {
+    const list = await listCalendars();
+    const counted = await Promise.all(list.map(async (c) => ({ ...c, n: await countUpcomingDuties(c.id, coSlug) })));
+    counted.sort((a, b) => (b.n - a.n) || String(a.title).localeCompare(String(b.title)));
+    setCals(counted);
+    setSelCal((cur) => (cur && counted.find((c) => c.id === cur.id)) || (counted[0] && counted[0].n > 0 ? counted[0] : null));
+  };
+  // DE VOLTA À APP (do eCrew, onde se ativou o calendário, ou das Definições): a lista relê-se sozinha — antes ficava a antiga, sem o
+  // calendário novo. Só lê se já houver permissão; nunca volta a perguntar.
+  const backToApp = async () => {
+    if (rBusy || moving.current) return;
+    if (!(await ensureCalendarPermission().catch(() => false))) return;
+    if (rStep === 'pick') await loadCals().catch(() => {});
+    else if (rStep === 'intro' && denied) connect();
+  };
+  const backRef = useRef(backToApp); backRef.current = backToApp;
+  useEffect(() => {
+    if (phase !== 'roster') return undefined;
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') backRef.current(); });
+    return () => sub.remove();
+  }, [phase]);
   const readRoster = async () => {
     if (!selCal || rBusy) return;
     select(); setRBusy(true);
@@ -340,7 +363,9 @@ export default function OnboardingScreen() {
   );
   const rosterFooter = rStep === 'intro' ? (
     <>
-      <PrimaryButton glyph="cal" label={l('Ligar ao calendário', 'Connect calendar')} onPress={connect} loading={rBusy} />
+      {denied
+        ? <PrimaryButton label={l('Abrir as Definições', 'Open Settings')} onPress={() => { select(); Linking.openSettings(); }} loading={rBusy} />
+        : <PrimaryButton glyph="cal" label={l('Ligar ao calendário', 'Connect calendar')} onPress={connect} loading={rBusy} />}
       <GhostButton glyph="doc" label={l('Importar o PDF da escala', 'Import the roster PDF')} onPress={() => { select(); setImportSrc('paste'); }} />
       {linkBtn(l('Agora não', 'Not now'), complete)}
     </>
@@ -376,7 +401,7 @@ export default function OnboardingScreen() {
     if (rStep === 'intro') return (
       <>
         <Text style={P.title} accessibilityRole="header">{l('Liga a tua escala', 'Connect your roster')}</Text>
-        <Text style={[P.body, o.lead]}>{l('A app lê os teus serviços no calendário do telemóvel e calcula os limites e o salário a partir daí. Quando a escala muda, a app vê.', 'The app reads your duties from your phone’s calendar and works out your limits and pay from there. When the roster changes, the app sees it.')}</Text>
+        <Text style={[P.body, o.lead]}>{l('A app lê os teus serviços no calendário do telemóvel e calcula os limites e o salário a partir daí. Cada vez que a abres, vê se a escala mudou.', 'The app reads your duties from your phone’s calendar and works out your limits and pay from there. Each time you open it, it checks whether the roster changed.')}</Text>
         {[
           [l('Autorizas o calendário', 'You allow calendar access'), l('o iPhone pergunta uma vez', 'your phone asks once')],
           [l('Escolhes o calendário da escala', 'You pick the roster calendar'), isEzy ? l('o que o eCrew preenche', 'the one eCrew fills') : l('o que o portal da companhia preenche', 'the one your crew portal fills')],
@@ -391,6 +416,15 @@ export default function OnboardingScreen() {
           <Icon name="shield" size={15} color={PELE.ink} />
           <Text style={[P.foot, o.flex1]}>{l('O calendário é lido no teu telemóvel. A app só vê o calendário que escolheres.', 'The calendar is read on your phone. The app only sees the calendar you pick.')}</Text>
         </View>
+        {denied ? (
+          <View style={o.warn} accessible accessibilityLiveRegion="polite">
+            <View style={o.warnDot} />
+            <Text style={o.warnTxt}>
+              <Text style={P.strong}>{l('A app não tem acesso ao calendário. ', 'The app has no calendar access. ')}</Text>
+              {l('Sem ele, não consegue ler a tua escala. Liga-o nas Definições do iPhone e volta: a app continua daqui.', 'Without it, it cannot read your roster. Turn it on in iPhone Settings and come back: the app picks up from here.')}
+            </Text>
+          </View>
+        ) : null}
         {rMsg ? <Text style={P.err}>{rMsg}</Text> : null}
       </>
     );
@@ -401,8 +435,8 @@ export default function OnboardingScreen() {
           <Icon name="bulb" size={16} color={PELE.ink} />
           <Text style={o.tipTxt}>
             {isEzy
-              ? <>{l('No ', 'In ')}<Text style={P.strong}>eCrew</Text>{l(', ativa a sincronização da escala para um calendário do telemóvel. É esse que escolhes aqui.', ', turn on roster sync to a phone calendar. That is the one you pick here.')}</>
-              : l('No portal da companhia, ativa a exportação da escala para um calendário do telemóvel. É esse que escolhes aqui.', 'In your crew portal, turn on roster export to a phone calendar. That is the one you pick here.')}
+              ? <>{l('No ', 'In ')}<Text style={P.strong}>eCrew</Text>{l(', ativa a sincronização da escala para um calendário do telemóvel. É esse que escolhes aqui: quando voltares, a lista atualiza-se.', ', turn on roster sync to a phone calendar. That is the one you pick here: when you come back, the list updates.')}</>
+              : l('No portal da companhia, ativa a exportação da escala para um calendário do telemóvel. É esse que escolhes aqui: quando voltares, a lista atualiza-se.', 'In your crew portal, turn on roster export to a phone calendar. That is the one you pick here: when you come back, the list updates.')}
           </Text>
         </View>
         {cals.length ? cals.map((c, i) => (

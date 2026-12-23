@@ -64,7 +64,7 @@ export function restItem(rest, rec, lang) {
     // Um serviço SEM hora de apresentação antes deste: o repouso conta do fim dele, mas o mínimo depende de quanto durou.
     const dd = rest.estIso ? `${rest.estIso.slice(8, 10)}/${rest.estIso.slice(5, 7)}` : '';
     answer = `${l('Incerto', 'Uncertain')} · ${hhmm(rest.actualMin)} ${l('antes do report', 'before report')}`;
-    suggestion = l(`Falta a hora de apresentação do serviço de ${dd}: sem ela não se sabe quanto durou, nem o repouso mínimo a seguir (ORO.FTL.235). Põe-a no detalhe desse serviço.`, `The duty on ${dd} has no report time: without it its length is unknown, and so is the minimum rest after it (ORO.FTL.235). Add it in that duty's detail.`);
+    suggestion = l(`Falta a hora de apresentação do serviço de ${dd}: sem ela não se sabe quanto durou, nem o repouso mínimo a seguir (ORO.FTL.235). A hora tem de vir do calendário.`, `The duty on ${dd} has no report time: without it its length is unknown, and so is the minimum rest after it (ORO.FTL.235). The time has to come from the calendar.`);
   } else if (rest.kind === 'unknownCode') {
     // O que a escala não diz à volta deste repouso: um código que a app não conhece (pode ser um serviço) ou um serviço a que
     // faltam horas. O número diz-se pelo que é (data/today.js unkTag): exato (colado ou antes do serviço anterior, ou a contar do
@@ -100,7 +100,7 @@ export function restItem(rest, rec, lang) {
     // Um serviço SEM hora de fim antes da assistência ou do serviço em terra que veio a seguir: o mínimo pode depender dele.
     const dd = rest.estIso ? `${rest.estIso.slice(8, 10)}/${rest.estIso.slice(5, 7)}` : '';
     answer = `${l('Incerto', 'Uncertain')} · ${hhmm(rest.actualMin)} ${l('antes do report', 'before report')}`;
-    suggestion = l(`Falta a hora de fim do serviço de ${dd}: sem ela não se sabe quanto durou, nem o repouso mínimo a seguir (ORO.FTL.235). Põe-a no detalhe desse serviço.`, `The duty on ${dd} has no end time: without it its length is unknown, and so is the minimum rest after it (ORO.FTL.235). Add it in that duty's detail.`);
+    suggestion = l(`Falta a hora de fim do serviço de ${dd}: sem ela não se sabe quanto durou, nem o repouso mínimo a seguir (ORO.FTL.235). A hora tem de vir do calendário.`, `The duty on ${dd} has no end time: without it its length is unknown, and so is the minimum rest after it (ORO.FTL.235). The time has to come from the calendar.`);
   } else if (rest.kind === 'standbyHome') {
     // Só assistência em casa entre o último serviço e este PSV, sem um repouso com o mínimo desse serviço pelo meio.
     answer = `${l('Incerto', 'Uncertain')} · ${hhmm(rest.actualMin)} (${l('mín. entre', 'min between')} ${hhmm(rest.requiredMin)} ${l('e', 'and')} ${hhmm(rest.requiredHiMin)})`;
@@ -249,8 +249,8 @@ export function buildTodayItems(ctx, lang) {
     } else if (legal.kind === 'psvUncertain') {
       answer = l('Incerto — depende de um dado que falta', 'Uncertain — it depends on a missing fact')
         + (legal.psv && legal.psv.max && legal.psv.maxHi ? ` · PSV ${durText(legal.psv.result)} (${durText(legal.psv.max)}–${durText(legal.psv.maxHi)})` : '');
-      suggestion = l(`Para a lei decidir, falta: ${unknownsText(legal.unknowns, 'pt')}. Indica-o no serviço.`,
-        `For the law to decide, missing: ${unknownsText(legal.unknowns, 'en')}. Add it to the duty.`);
+      suggestion = l(`Para a lei decidir, falta: ${unknownsText(legal.unknowns, 'pt')}. Tem de vir do calendário.`,
+        `For the law to decide, missing: ${unknownsText(legal.unknowns, 'en')}. It has to come from the calendar.`);
     } else if (legal.kind === 'nightOver') {
       answer = l(`Não — ${legal.night.sectors} setores em noites seguidas (máx. ${legal.night.limit})`, `No — ${legal.night.sectors} sectors on consecutive nights (max ${legal.night.limit})`);
       suggestion = l('Em serviços noturnos seguidos, no máximo 4 setores por serviço (CS FTL.1.205(a)(1)); seguidos = só repouso entre eles (FAQ EASA 47617). Confirma com a companhia.',
