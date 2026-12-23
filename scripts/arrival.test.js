@@ -98,6 +98,17 @@ eq('com atraso, passada a hora de partir: não se sabe se já partiu', st(h.main
 eq('com atraso, antes da hora de partir', st(h.main, z(T, '12:30')), 'today');
 eq('uma perna sem instantes conhecidos usa o relógio, como antes', [shareCardFor(day.legs[1], T, { todayISO: T, nowMin: 700 }).status.kind, shareCardFor(day.legs[1], T, { todayISO: '2026-12-24' }).status.kind], ['today', 'landed']);
 
+// O que se lê na imagem (o par 1 de design/chegada-3.html): a hora grande, e a perna com o horário por baixo.
+const img = (fl, now, x = {}, lang = 'pt') => A.imageText(shareCardFor(fl.lg, fl.date, { todayISO: T, nowMs: now, offMs: fl.offMs, landMs: fl.landMs, lateMin: fl.lateMin, ...x }), lang);
+eq('a imagem', img(a.main, z(T, '09:41')), { city: 'Lisboa', date: '23 dez 2026', label: 'chegada prevista às', hh: '14:15', dep: { hh: '12:35', code: 'FNC' }, arr: { hh: '14:15', code: 'LIS' }, mid: '1 h 40', done: false, note: 'EZY9906 · a hora ao vivo está no link' });
+eq('com atraso: a hora nova em grande, o horário por baixo', (({ label, hh, arr, mid }) => [label, hh, arr.hh, mid])(img(h.main, z(T, '09:41'))), ['com o atraso, chegada às', '15:20', '14:15', 'horário']);
+eq('já aterrou: a hora é a da escala, não a real; sem prometer a hora ao vivo', (({ label, done, note }) => [label, done, note])(img(a.main, z(T, '14:40'), { landed: true })), ['já aterrou · horário', true, 'EZY9906']);
+eq('já aterrou, em inglês', img(a.main, z(T, '14:40'), { landed: true }, 'en').label, 'landed · scheduled');
+eq('aterra no dia seguinte: diz o dia', img(nf, z(T, '00:20')).label, 'chegada prevista a 23 dez, às');
+eq('a imagem em inglês', (({ city, date, label, note }) => [city, date, label, note])(img(a.main, z(T, '09:41'), {}, 'en')), ['Lisbon', '23 Dec 2026', 'expected to land at', 'EZY9906 · live time in the link']);
+eq('aterra no dia seguinte, em inglês', img(nf, z(T, '00:20'), {}, 'en').label, 'expected to land on 23 Dec, at');
+eq('sem hora de partida', (({ dep, mid }) => [dep.hh, mid])(A.imageText({ ...shareCardFor(day.legs[1], T, { todayISO: T, nowMin: 600 }), depTime: '', duration: '' }, 'pt')), ['—', '']);
+
 // ── Parte 3 — os links ──
 const loc = (d, hh, mi) => new Date(2026, 11, d, hh, mi).getTime();
 const NOW = loc(23, 9, 41);

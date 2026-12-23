@@ -142,11 +142,12 @@ for (const f of ['App.js', ...MARCA_DIRS.flatMap((d) => fs.readdirSync(d).filter
 // Regra DURA (2026-11-17, o modo noite N3 segue o iPhone): nenhum ecrã fica preso ao dia. Os ecrãs usam as cores VIVAS (`PELE`,
 // `CARD.auto`, `BRAND`, `MONEY`), que o iOS troca sozinho; a paleta em BRUTO só onde a cor tem de ser escrita, e por um motivo:
 //   • `night ? CARD.night : CARD.day` — o Início e a barra de abas (pelo gancho useDark: animam as cores);
-//   • o que é sempre igual nos dois modos: o balão das guias, o aviso (Toast), a placa da Porta, o poster do ano (vai como imagem),
+//   • o que é sempre igual nos dois modos: o balão das guias, o aviso (Toast), a placa da Porta, o poster do ano e a imagem da chegada
+//     (vão como imagem),
 //     a navegação (o tema do React Navigation faz contas com as cores), a carteira das Validades (anima as cores dos cartões).
 // E nenhuma barra de estado presa ao escuro ou ao claro sem motivo: `style="auto"` (a Porta é clara sobre a placa: "light").
 {
-  const BRUTO_OK = new Set(['components/GuideBubble.js', 'components/Toast.js', 'components/Porta.js', 'components/YearShareCard.js', 'App.js']);
+  const BRUTO_OK = new Set(['components/GuideBubble.js', 'components/Toast.js', 'components/Porta.js', 'components/YearShareCard.js', 'components/ArrivalImage.js', 'App.js']);
   for (const f of FILES) {
     const src = fs.readFileSync(f, 'utf8');
     src.split(/\r?\n/).forEach((line, i) => {

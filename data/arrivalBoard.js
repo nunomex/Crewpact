@@ -145,6 +145,22 @@ export function arrivalCard(b, lang = 'pt') {
   return { title: l('Sem voos marcados', 'No flights scheduled'), sub: l('Quando houver um, envias a chegada daqui', 'When there is one, you send the arrival from here'), links, send: false };
 }
 
+// ── o que se lê na imagem (o par 1 de design/chegada-3.html) ── a hora em grande; por baixo, a perna. Com atraso, a hora grande é a nova
+// e a perna leva o horário. Aterrando noutro dia (no destino), diz o dia. Depois de aterrar, a app só
+// sabe a hora da escala: diz "horário", nunca "aterrou às", e não promete a hora ao vivo.
+export function imageText(c, lang = 'pt') {
+  const l = L(lang), done = !!(c.status && c.status.kind === 'landed'), late = !done && !!c.lateFrom;
+  const land = c.landMs != null ? dayAt(c.landMs, c.arr, c.date) : c.date;
+  const on = land && land !== c.date ? dm(land, lang) : null;
+  const label = done ? l('já aterrou · horário', 'landed · scheduled')
+    : late ? (on ? l(`com o atraso, chegada a ${on}, às`, `delayed, landing on ${on}, at`) : l('com o atraso, chegada às', 'delayed, landing at'))
+    : on ? l(`chegada prevista a ${on}, às`, `expected to land on ${on}, at`) : l('chegada prevista às', 'expected to land at');
+  return { city: arrivalPlace(c.arr, lang), date: cardDate(c.date, lang), label, hh: c.arrTime || '—',
+    dep: { hh: c.depTime || '—', code: c.dep }, arr: { hh: (late ? c.lateFrom : c.arrTime) || '—', code: c.arr },
+    mid: late ? l('horário', 'scheduled') : c.duration || '', done,
+    note: [c.flightNo, done ? null : l('a hora ao vivo está no link', 'live time in the link')].filter(Boolean).join(' · ') };
+}
+
 // ── a frase que segue com a imagem e o link ──
 export function shareCaption({ dep, arr, date, status = null }, { todayISO, lang = 'pt' } = {}) {
   const l = L(lang);

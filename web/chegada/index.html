@@ -1,245 +1,163 @@
 <!doctype html>
-<!-- ═══════════════════════════════════════════════════════════════════════════
-  CrewPact — página da FAMÍLIA (partilha da chegada do dia)
-  ═══════════════════════════════════════════════════════════════════════════
-  Ficheiro ESTÁTICO único (index.html) — PRONTA A ARRASTAR para o Cloudflare Pages
-  (upload direto, grátis, sem git). O *.supabase.co não renderiza HTML (anti-phishing
-  do gateway), por isso a página vive num domínio nosso (voo.crewpact.app). Lê
-  /c/<token> (ou ?t=) e pede os DADOS à Edge `share-day` (GET público &j=1, CORS aberto);
-  re-pede a cada 60 s até aterrar. Zero dependências, zero cookies, noindex.
-  Depois de publicar: secret SHARE_PAGE_URL = URL da página (Edge → Secrets).
+<!--
+  CrewPact · A CHEGADA AO VIVO: a página que a família abre a partir do link (o par 1 de design/chegada-3.html, escolhido pelo Nuno a
+  2026-12-23: "o cartão do voo", o mesmo desenho do Início e da imagem que segue com o link).
 
-  SINTONIA v2 (design/partilha-sintonia.html, iterado à exaustão com o founder):
-  · O UX FICA (anel countdown + rota com o avião + fantasma do destino) — só a roupa:
-    dia = PAPER branco · noite = NAVY NOTURNO da app (#0D131C) — uma só noite no
-    ecossistema (app · cartão · página); o cream e o teal morreram.
-  · CIDADE do destino sob o anel ("Paris") — o anel diz QUANDO, a cidade diz ONDE,
-    a rota confirma em códigos. Vem no JSON (city, gravada pela app na partilha).
-  · MANUSCRITA junto do vivo ("atualiza sozinho — não precisas de refrescar", Caveat)
-    — só enquanto voa; o rodapé formal morreu (a expiração diz-se no estado expirado).
-  · STATS do aeroporto CONDICIONAIS — só SEM ETA ao vivo (com estimativa real, contexto
-    geral = ansiedade grátis). A Edge já filtra; o cliente confirma.
-  · METEO = os ícones da CASA (paths canónicos do design/icons.js) — os emoji morreram.
-  · Ritmo selado: herói centrado com bias ótico 2.1:1 · eyebrow→anel 20 · anel→cidade 20
-    · cidade→rota 7 · rota→manuscrita 15 · tira mt18 pt15, células CENTRADAS · moldura 24.
-    Espaço elástico só nas margens do conjunto — nunca entre irmãos de conteúdo.
+  ESTÁTICA: esta pasta arrasta-se para o Cloudflare Pages (o *.supabase.co não serve HTML). Lê /c/<token> (ou ?t=) e pede os dados à
+  função `share-day` (GET público com &j=1). Volta a pedir de 60 em 60 s até aterrar, e só com a página à vista. Sem cookies, sem
+  bibliotecas, sem pedidos a mais ninguém: a letra (Hanken Grotesk, licença em fonts/OFL.txt) está em fonts/. noindex.
+
+  · A hora em grande é a de chegada, local do aeroporto. Ao lado: quanto falta (no ar), a partida (antes), há quanto tempo (depois).
+  · O estado só diz o que se sabe: sem hora de partida, "Partida por confirmar"; passada a hora prevista sem confirmação, "Por confirmar".
+  · Cores do mapa B (data/constants.js, CARD): azul = voo, salva = já em terra. A noite segue o telemóvel de quem abre.
+  · O link é igual para todos: sem nomes, sem escala. A pré-visualização (og.png) é genérica de propósito.
 -->
-<html lang="pt">
+<html lang="pt-PT">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Chegada · CrewPact</title>
-<meta property="og:title" content="Chegada de hoje · CrewPact">
-<meta property="og:description" content="Acompanha a chegada ao vivo — hora estimada e estado do voo. Link temporário criado por um tripulante.">
+<title>Chegada ao vivo · CrewPact</title>
+<meta property="og:title" content="Chegada ao vivo · CrewPact">
+<meta property="og:description" content="A hora a que o avião aterra, atualizada de minuto a minuto. O link funciona 24 horas.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CrewPact">
 <meta property="og:image" content="https://voo.crewpact.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#141414">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Hanken+Grotesk:wght@400;500;600;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#E3E1DB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161B" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="/fonts/hanken-800.woff" as="font" type="font/woff" crossorigin>
 <style>
+  @font-face{font-family:Hanken;font-weight:500;font-display:swap;src:url(/fonts/hanken-500.woff) format('woff')}
+  @font-face{font-family:Hanken;font-weight:700;font-display:swap;src:url(/fonts/hanken-700.woff) format('woff')}
+  @font-face{font-family:Hanken;font-weight:800;font-display:swap;src:url(/fonts/hanken-800.woff) format('woff')}
+  :root{--desk:#E3E1DB;--ink:#141414;--soft:#3A3A36;--sheet:#FFFFFF;--neutral:#F1EFEA;--sub:rgba(20,20,20,.82);--quiet:#5E5E57;
+    --round:rgba(127,127,127,.22);--flight:#6DBEFA;--rest:#B4C2A2;--dotF:#6DBEFA;--dotR:#7E9166;--dotN:#5E5E57;--on:#141414;--onSub:rgba(20,20,20,.82);--track:rgba(20,20,20,.18)}
+  @media (prefers-color-scheme:dark){:root{--desk:#14161B;--ink:#F4F2ED;--soft:rgba(244,242,237,.7);--sheet:#1F222A;--neutral:#2A2E38;--sub:rgba(244,242,237,.82);--quiet:rgba(244,242,237,.62);
+    --flight:#1F4B6E;--rest:#36452F;--dotF:#58AFEC;--dotR:#A3B490;--dotN:rgba(244,242,237,.62);--on:#F4F2ED;--onSub:rgba(244,242,237,.8);--track:rgba(244,242,237,.25)}}
   *{box-sizing:border-box;margin:0;padding:0}
-  /* DIA = paper (a placa da casa) · --ring separado do --accent: o anel/avião enchem a
-     AMARELO puro (fill ≥3px pode); o texto acentuado usa o amarelo-escuro legível. */
-  html{--bg:#FFFFFF;--ink:#141414;--sub:#77776F;--faint:#B4B0A8;--ghost:#E2E1DC;--line:rgba(20,20,20,.14);
-       --accent:#B9820A;--accentbg:rgba(255,184,0,.16);--ring:#FFB800;--track:rgba(20,20,20,.10);--glow:rgba(255,184,0,.45);
-       --ok:#0E7A4B;--okbg:rgba(17,138,85,.12);--hand:rgba(20,20,20,.6)}
-  /* NOITE = o navy NOTURNO da app (#0D131C) — a mesma noite do tripulante e do cartão. */
-  html.night{--bg:#0D131C;--ink:#F4F2ED;--sub:rgba(244,242,237,.55);--faint:rgba(244,242,237,.42);--ghost:rgba(255,255,255,.055);--line:rgba(244,242,237,.14);
-       --accent:#FFB800;--accentbg:rgba(255,184,0,.18);--ring:#FFB800;--track:rgba(255,255,255,.16);--glow:rgba(255,184,0,.55);
-       --ok:#46C98A;--okbg:rgba(70,201,138,.18);--hand:rgba(244,242,237,.7)}
-  body{background:var(--bg);color:var(--ink);font-family:'Hanken Grotesk',-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh}
-  /* 100dvh = altura VISÍVEL (a barra do Safari não tapa); 100vh = fallback. */
-  .wrap{position:relative;max-width:440px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:26px 24px 24px;overflow:hidden}
-  #inner{flex:1;display:flex;flex-direction:column}
-
-  .ghost{position:absolute;right:2px;top:-16px;font-family:'Barlow Condensed';font-weight:800;font-size:190px;line-height:.8;letter-spacing:-6px;color:var(--ghost);z-index:0;pointer-events:none}
-  .top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:2}
-  .brand{display:flex;align-items:center;gap:9px;font-family:'Barlow Condensed';font-weight:700;font-size:19px;letter-spacing:-.2px}
-  .bdot{width:9px;height:9px;border-radius:3px;background:#FFB800}
-  .live{display:inline-flex;align-items:center;gap:6px;font-size:9px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--accentbg);color:var(--accent)}
-  .live.done{background:var(--okbg);color:var(--ok)}
-  .live .p{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 1.5s ease-in-out infinite}
-
-  /* espaçadores do conjunto — bias ótico 2.1:1 (o fantasma ganha o topo; centrado
-     geométrico lê alto). Elástico SÓ aqui, nunca entre irmãos de conteúdo. */
-  .sp1{flex:2.1}.sp2{flex:1}
-
-  /* HERÓI = ANEL. O anel enche com o PROGRESSO do voo; o número é o countdown. */
-  .hero{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center}
-  .eyb{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;font-weight:800;color:var(--sub)}
-  .ring{position:relative;width:224px;height:224px;margin-top:20px}
-  .ring svg{transform:rotate(-90deg)}
-  .rbg{fill:none;stroke:var(--track);stroke-width:9}
-  .rfg{fill:none;stroke:var(--ring);stroke-width:9;stroke-linecap:round;filter:drop-shadow(0 0 9px var(--glow));animation:fill 2.4s cubic-bezier(.3,.8,.3,1) forwards}
-  .rctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-  .rnum{font-family:'Barlow Condensed';font-weight:800;font-size:92px;line-height:.8;color:var(--ink);font-variant-numeric:tabular-nums}
-  .rnum .u{font-size:30px;color:var(--sub)}
-  .rlab{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--sub);font-weight:800;margin-top:8px}
-  .rok{font-family:'Barlow Condensed';font-weight:800;font-size:56px;color:var(--ok);line-height:1}
-  /* a CIDADE (o anel diz QUANDO, ela diz ONDE); abraça a rota (nome+códigos = 1 unidade) */
-  .rct{font-family:'Barlow Condensed';font-weight:700;font-size:21px;letter-spacing:-.3px;color:var(--ink);margin-top:20px;text-align:center}
-  /* Rota VIVA: o avião atravessa LIS •——✈—— FNC pela posição do progresso (eixo do ESPAÇO;
-     o anel dá o TEMPO). Subtil de propósito — detalhe sob o anel, não segundo herói. */
-  .route{display:flex;align-items:center;gap:11px;margin-top:7px;align-self:stretch}
-  .rc{font-family:'Barlow Condensed';font-weight:700;font-size:16px;letter-spacing:.6px;color:var(--ink);flex:0 0 auto}
-  .track{position:relative;flex:1;height:2px;background:var(--track);border-radius:2px}
-  .track .fill{position:absolute;left:0;top:0;bottom:0;background:var(--ring);border-radius:2px}
-  .track .plane{position:absolute;top:50%;color:var(--ring);transform:translate(-50%,-50%);filter:drop-shadow(0 0 5px var(--glow));display:flex;line-height:0}
-  .route.done .fill{background:var(--ok)}.route.done .plane{color:var(--ok)}
-  /* a VOZ manuscrita junto do vivo (só enquanto voa) — Caveat 21, pousa da casa */
-  .auto{font-family:'Caveat',cursive;font-weight:600;font-size:21px;color:var(--hand);transform:rotate(-1.2deg);margin-top:15px;text-align:center}
-  /* tira ancorada ao fundo, células CENTRADAS (bilhete de embarque, igual ao cartão) */
-  .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:18px;padding-top:15px;border-top:1px solid var(--line);position:relative;z-index:2}
-  .strip>div{text-align:center}
-  .k{font-weight:800;font-size:8px;letter-spacing:.8px;color:var(--sub);text-transform:uppercase}
-  .v{font-family:'Barlow Condensed';font-weight:700;font-size:18px;letter-spacing:-.3px;color:var(--ink);margin-top:3px}.v.okc{color:var(--ok)}
-  .v svg{vertical-align:-2.5px;margin-left:4px}
-  .warn{font-size:12.5px;color:var(--accent);margin-top:14px;line-height:1.5;font-weight:600;text-align:center;position:relative;z-index:2}
-  .msub{font-size:14px;color:var(--sub);margin-top:8px;line-height:1.6}
-
-  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
-  @keyframes fill{from{stroke-dasharray:0 100}}
-  @media (prefers-reduced-motion:reduce){.live .p,.rfg{animation:none}}
+  html{background:var(--desk);-webkit-text-size-adjust:100%}
+  body{font-family:Hanken,-apple-system,'Segoe UI',Roboto,sans-serif;font-weight:500;color:var(--ink);background:var(--desk)}
+  main{max-width:440px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+  .desk{padding:16px 20px 24px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
+  .brand{font-weight:800;font-size:17px;letter-spacing:-.2px}
+  .pill{display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 14px;border-radius:18px;background:var(--round);font-weight:700;font-size:14px;line-height:18px}
+  .dot{flex:none;width:10px;height:10px;border-radius:5px;background:var(--dotN)}
+  .air .dot{background:var(--dotF);box-shadow:0 0 0 1.5px var(--ink)}.land .dot{background:var(--dotR)}
+  h1{font-size:17px;line-height:24px;font-weight:500;color:var(--soft);margin-top:24px}
+  h1 b{color:var(--ink);font-weight:700}
+  .hero{display:flex;align-items:center;gap:16px;margin-top:4px}
+  .big{font-weight:800;font-size:clamp(60px,19.5vw,76px);line-height:1.06;letter-spacing:-.046em;margin-left:-.03em;white-space:nowrap}
+  .facts{border-left:1.5px solid var(--ink);padding-left:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+  .facts b{display:block;font-weight:700;font-size:20px;line-height:24px;white-space:nowrap}
+  .facts span{display:block;font-size:14px;line-height:18px;color:var(--soft)}
+  .say{font-weight:800;font-size:28px;line-height:34px;letter-spacing:-.6px;margin-top:4px;text-wrap:balance}
+  .sheet{flex:1;background:var(--sheet);border-radius:32px 32px 0 0;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .card{border-radius:22px;padding:16px 18px 18px;background:var(--flight);color:var(--on)}
+  .land .card{background:var(--rest)}
+  h2{font-weight:800;font-size:18px;line-height:24px;letter-spacing:-.2px}
+  .leg{display:flex;align-items:center;gap:14px;margin-top:14px}
+  .end b{display:block;font-weight:700;font-size:20px;line-height:24px;font-variant-numeric:tabular-nums}
+  .end span,.dur{display:block;font-size:14px;line-height:18px;color:var(--onSub)}
+  .end:last-child{text-align:right}
+  .mid{flex:1;min-width:0;text-align:center}
+  .line{position:relative;height:3px;border-radius:2px;background:var(--track);margin:10px 10px 11px}
+  .line i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--on)}
+  .line svg{position:absolute;top:50%;width:20px;height:20px;transform:translate(-50%,-50%);display:block}
+  .note{border-radius:22px;padding:14px 18px;background:var(--neutral);display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;line-height:20px;color:var(--sub)}
+  .note b{color:var(--ink);font-weight:700;font-size:16px;white-space:nowrap}
+  .sheet p{padding:8px 18px 20px;font-size:14px;line-height:20px;color:var(--sub);text-wrap:pretty}
+  @media (min-width:600px){main{min-height:0;padding:40px 0}.sheet{border-radius:32px;padding:12px 12px 4px}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div id="inner">
-    <div class="top"><div class="brand"><span class="bdot"></span>CrewPact</div></div>
-    <div class="hero" style="margin:auto 0"><div class="eyb">A carregar…</div><div class="msub">um instante ✈️</div></div>
-  </div>
-</div>
+<main id="app"><div class="desk"><div class="row"><span class="brand">CrewPact</span></div><h1 id="wait">A carregar a chegada…</h1></div><div class="sheet"></div></main>
+<noscript><p style="max-width:440px;margin:0 auto;padding:20px">Esta página precisa de JavaScript para mostrar a hora ao vivo.</p></noscript>
 <script>
 (function () {
   var API = 'https://xfclgmfafkcfylgrogza.supabase.co/functions/v1/share-day';
   var pm = location.pathname.match(/^\/c\/([a-z2-7]+)/);
-  var t = pm ? pm[1] : (new URLSearchParams(location.search).get('t') || '');
-  var el = document.getElementById('inner');
+  var token = pm ? pm[1] : (new URLSearchParams(location.search).get('t') || '');
+  var app = document.getElementById('app');
+  var cur = null, clockOff = 0, gotAt = 0, last = '', stopped = false, busy = false, timers = [];
+
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var fetchTimer = null, tickTimer = null;
-  var cur = null;       // últimos dados da Edge
-  var clockOff = 0;     // offset servidor−cliente (s) — countdown certo mesmo com relógio torto
+  var two = function (n) { return String(n).padStart(2, '0'); };
+  // As durações como na app (data/duration.js): "8 h 35" · "12 h" · "45 min".
+  function dur(min) { var m = Math.round(Number(min)); if (!isFinite(m) || m <= 0) return ''; var h = Math.floor(m / 60), r = m % 60; return !h ? r + ' min' : r ? h + ' h ' + two(r) : h + ' h'; }
+  function nowS() { return Math.floor(Date.now() / 1000) + clockOff; }   // o relógio do servidor: o do telemóvel pode andar torto
 
-  // Tema pela hora LOCAL de quem abre (dia 07–19 paper · resto navy noturno da app).
-  (function () { var h = new Date().getHours(); if (h < 7 || h >= 20) document.documentElement.className = 'night'; })();
+  var PLANE = '<path fill="currentColor" transform="rotate(90 12 12)" d="M22 16v-2l-8.5-5V3.5C13.5 2.67 12.83 2 12 2s-1.5.67-1.5 1.5V9L2 14v2l8.5-2.5V19L8 20.5V22l4-1 4 1v-1.5L13.5 19v-5.5L22 16z"/>';
 
-  // Avião a apontar para a DIREITA (airliner do Material rodado 90°) — atravessa a rota.
-  var PLANE = '<svg viewBox="0 0 24 24" width="15" height="15"><path transform="rotate(90 12 12)" fill="currentColor" d="M22 16v-2l-8.5-5V3.5C13.5 2.67 12.83 2 12 2s-1.5.67-1.5 1.5V9L2 14v2l8.5-2.5V19L8 20.5V22l4-1 4 1v-1.5L13.5 19v-5.5L22 16z"/></svg>';
-
-  // METEO = os ícones da CASA (paths canónicos de components/Icon.js) — sem emoji.
-  var WXP = {
-    sun: '<path d="M12 7.2a4.8 4.8 0 1 1 0 9.6 4.8 4.8 0 0 1 0-9.6zM11 2h2v3.2h-2V2zm0 16.8h2V22h-2v-3.2zM2 11h3.2v2H2v-2zm16.8 0H22v2h-3.2v-2zM4.6 6 6 4.6 8.3 6.9 6.9 8.3 4.6 6zm11.1 11.1 1.4-1.4 2.3 2.3-1.4 1.4-2.3-2.3zm2.3-12.5L19.4 6l-2.3 2.3-1.4-1.4 2.3-2.3zM4.6 18l2.3-2.3 1.4 1.4L6 19.4 4.6 18z"/>',
-    moon: '<path d="M14.2 3a9.2 9.2 0 1 0 6.6 15.6A10.6 10.6 0 0 1 14.2 3z"/>',
-    cloud: '<circle cx="7.6" cy="13.6" r="3.9"/><circle cx="12.6" cy="10.8" r="4.8"/><circle cx="16.9" cy="13.8" r="3.5"/><path d="M7.6 12.2h9.3v5.3H7.6z"/>',
-    'cloud-sun': '<circle cx="7" cy="7" r="2.6"/><path d="M6.4 1.6h1.2v2.5H6.4zM1.6 6.4h2.5v1.2H1.6zM2.8 3.7l.9-.9 1.7 1.7-.9.9zM10.3 2.8l.9.9-1.7 1.7-.9-.9zM2.8 10.3l1.7-1.7.9.9-1.7 1.7z"/><g transform="translate(3.2 3.4) scale(0.85)"><circle cx="7.6" cy="13.6" r="3.9"/><circle cx="12.6" cy="10.8" r="4.8"/><circle cx="16.9" cy="13.8" r="3.5"/><path d="M7.6 12.2h9.3v5.3H7.6z"/></g>',
-    rain: '<g transform="translate(0 -2.4)"><circle cx="7.6" cy="13.6" r="3.9"/><circle cx="12.6" cy="10.8" r="4.8"/><circle cx="16.9" cy="13.8" r="3.5"/><path d="M7.6 12.2h9.3v5.3H7.6z"/></g><path d="M8.2 17.3l1.6.6-1.1 3-1.6-.6zM12.2 17.3l1.6.6-1.1 3-1.6-.6zM16.2 17.3l1.6.6-1.1 3-1.6-.6z"/>',
-    snow: '<g transform="translate(0 -2.4)"><circle cx="7.6" cy="13.6" r="3.9"/><circle cx="12.6" cy="10.8" r="4.8"/><circle cx="16.9" cy="13.8" r="3.5"/><path d="M7.6 12.2h9.3v5.3H7.6z"/></g><circle cx="8.9" cy="18.8" r="1.2"/><circle cx="12.7" cy="20.7" r="1.2"/><circle cx="16.5" cy="18.8" r="1.2"/>',
-    thunder: '<g transform="translate(0 -3)"><circle cx="7.6" cy="13.6" r="3.9"/><circle cx="12.6" cy="10.8" r="4.8"/><circle cx="16.9" cy="13.8" r="3.5"/><path d="M7.6 12.2h9.3v5.3H7.6z"/></g><path d="M13.7 14.8l-4.3 5.3h2.4l-1.3 3.7 4.6-5.6h-2.4z"/>',
-    fog: '<g transform="translate(0 -3.4)"><circle cx="7.6" cy="13.6" r="3.9"/><circle cx="12.6" cy="10.8" r="4.8"/><circle cx="16.9" cy="13.8" r="3.5"/><path d="M7.6 12.2h9.3v5.3H7.6z"/></g><path d="M5.4 17.8h13.2v1.5H5.4zM7.3 20.5h9.4v1.5H7.3z"/>',
-  };
-  // met.no → nome do ícone (espelho de data/weather.js wxIcon; trovoada ganha sempre).
-  function wxName(code) {
-    var raw = String(code || ''); var base = raw.replace(/_(day|night|polartwilight)$/, '');
-    if (!base) return null;
-    if (base.indexOf('thunder') >= 0) return 'thunder';
-    if (base.indexOf('snow') >= 0 || base.indexOf('sleet') >= 0) return 'snow';
-    if (base.indexOf('rain') >= 0) return 'rain';
-    if (base === 'fog') return 'fog';
-    if (base === 'cloudy') return 'cloud';
-    if (base === 'fair' || base === 'partlycloudy') return /_(night|polartwilight)$/.test(raw) ? 'cloud' : 'cloud-sun';
-    if (base === 'clearsky') return /_(night|polartwilight)$/.test(raw) ? 'moon' : 'sun';
-    return null;
-  }
-  function wxSvg(code) { var n = wxName(code); if (!n) return ''; return '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">' + WXP[n] + '</svg>'; }
-  function fmtDur(min) { var m = Number(min); if (!isFinite(m) || m <= 0) return '—'; return Math.floor(m / 60) + 'H' + String(m % 60).padStart(2, '0'); }
-
-  function stopAll() {
-    if (fetchTimer) { clearInterval(fetchTimer); fetchTimer = null; }
-    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
-  }
-  function msg(head, sub) {
-    el.innerHTML = '<div class="top"><div class="brand"><span class="bdot"></span>CrewPact</div></div>' +
-      '<div class="hero" style="margin:auto 0;align-items:flex-start"><div class="eyb">' + esc(head) + '</div><div class="msub">' + esc(sub) + '</div></div>';
-  }
-  function nowS() { return Math.floor(Date.now() / 1000) + clockOff; }
+  function paint(cls, html) { var k = cls + html; if (k === last) return; last = k; app.className = cls; app.innerHTML = html; }   // só mexe no ecrã quando algo muda
+  function stop() { stopped = true; timers.forEach(clearInterval); timers = []; }
+  function top(pill) { return '<div class="row"><span class="brand">CrewPact</span>' + (pill ? '<span class="pill" role="status"><span class="dot"></span>' + pill + '</span>' : '') + '</div>'; }
+  function say(title, text) { paint('', '<div class="desk">' + top('') + '<h1>' + title + '</h1><div class="say">' + text + '</div></div><div class="sheet"></div>'); }
 
   function render() {
     var d = cur;
-    if (!d || !d.ok || !d.found) { msg('Link inválido', 'Pede um link novo a quem to enviou.'); stopAll(); return; }
-    if (d.expired) { msg('Link expirado', 'Este link já não está ativo — pede um novo.'); stopAll(); return; }
-    if (d.noFlight) { msg('Sem chegada hoje', 'Hoje não há voo para acompanhar. Guarda esta página — mostra sempre a chegada do dia. ✈️'); return; }
-    var n = nowS();
-    var nLegs = Number(d.legsCount) || 0;   // numérico — único campo que entra no innerHTML sem esc()
-    var minsLeft = (!d.landed && d.etaTs && d.etaTs > n) ? Math.max(1, Math.round((d.etaTs - n) / 60)) : null;
-    var pct = 0;
-    if (d.landed) pct = 100;
-    else if (d.depTs && d.etaTs && d.etaTs > d.depTs) pct = Math.max(2, Math.min(100, Math.round(((n - d.depTs) / (d.etaTs - d.depTs)) * 100)));
+    if (!d || !d.ok || !d.found) { say('Este link não existe', 'Confirma se o copiaste inteiro, ou pede um novo a quem to enviou.'); stop(); return; }
+    if (d.expired) { say('Este link acabou', 'Os links funcionam 24\u00a0horas. Pede um novo a quem to enviou.'); stop(); return; }
+    if (d.noFlight) { say('Hoje não há voo', 'Quando houver, a chegada aparece aqui.'); return; }
 
-    // Centro do anel: countdown (min p/ aterrar) · ou ✓ quando aterra · ou "—" sem estimativa.
-    var ctr = d.landed
-      ? '<div class="rok">✓</div><div class="rlab" style="color:var(--ok)">Aterrou</div>'
-      : (minsLeft != null
-        ? '<div class="rnum">' + minsLeft + '<span class="u">min</span></div><div class="rlab">p/ aterrar</div>'
-        : '<div class="rnum" style="font-size:44px">—</div><div class="rlab">sem estimativa</div>');
-    var ringStyle = d.landed ? ' style="stroke:var(--ok);filter:drop-shadow(0 0 9px rgba(14,122,75,.5))"' : '';
+    var n = nowS(), eta = Number(d.etaTs) || 0, dep = Number(d.depTs) || 0, legs = Number(d.legsCount) || 0;
+    var late = !d.landed && eta && n >= eta;   // já devia ter aterrado e ninguém o confirmou
+    var st = d.landed ? 'land' : late ? 'wait' : dep && n >= dep ? 'air' : dep ? 'pre' : 'open';
+    var pct = d.landed ? 100 : (st === 'air' && eta > dep) ? Math.max(4, Math.min(96, Math.round((n - dep) / (eta - dep) * 100))) : late ? 96 : 0;
+    var pill = { land: 'Aterrou', wait: 'Por confirmar', air: 'No ar', pre: 'Ainda não partiu', open: 'Partida por confirmar' }[st];
+    var head = { land: 'Já aterrou', wait: 'À espera da confirmação', air: 'No ar', pre: 'Ainda não partiu', open: 'Partida por confirmar' }[st];
+    var city = esc(d.city || d.arr || ''), what = { land: 'aterrou às', wait: 'chegada prevista às', air: 'deve aterrar às', pre: 'chegada prevista às', open: 'chegada prevista às' }[st];
 
-    // Tira: Partida · Chegada · Duração · Tempo (ícone da CASA). "—" quando não há dado.
-    var tempo = (d.wxC != null && d.wxC !== '') ? (esc(d.wxC) + '°' + wxSvg(d.wxSym)) : '—';
-    var chega = d.etaHm ? (d.landed ? '' : '~') + esc(d.etaHm) : '—';
-    // Stats do aeroporto: SÓ sem ETA ao vivo (com estimativa, contexto geral = ansiedade grátis).
-    var showWarn = !!(d.airportWarn && !d.landed && !d.etaHm);
+    var facts = [];
+    if (st === 'land') { if (eta && n - eta >= 60 && n - eta < 86400) facts.push([dur((n - eta) / 60), 'desde que aterrou']); }
+    else if (st === 'air' && eta) facts.push([dur(Math.max(1, (eta - n) / 60)), 'para aterrar']);
+    else if (d.depHm && st !== 'wait') facts.push([esc(d.depHm), 'partida']);
+    if (d.wxC != null && d.wxC !== '') facts.push([esc(String(d.wxC).replace('-', '−')) + '°', 'agora no destino']);
 
-    el.innerHTML =
-      '<div class="ghost">' + (esc(d.arr) || '') + '</div>' +   /* fantasma = DESTINO (a chegada é o assunto) */
-      '<div class="top"><div class="brand"><span class="bdot"></span>CrewPact</div>' +
-        '<span class="live' + (d.landed ? ' done' : '') + '"><span class="p"></span>' + (d.landed ? 'Aterrou' : 'Ao vivo') + '</span></div>' +
-      '<div class="sp1"></div>' +
-      '<div class="hero">' +
-        '<div class="eyb">Chegada de hoje' + (nLegs > 1 ? ' · ' + nLegs + ' voos' : (d.flight ? ' · ' + esc(d.flight) : '')) + '</div>' +
-        '<div class="ring"><svg width="224" height="224" viewBox="0 0 224 224">' +
-          '<circle class="rbg" cx="112" cy="112" r="100"/>' +
-          '<circle class="rfg" cx="112" cy="112" r="100" pathLength="100" stroke-dasharray="' + pct + ' 100"' + ringStyle + '/>' +
-        '</svg><div class="rctr">' + ctr + '</div></div>' +
-        (d.city ? '<div class="rct">' + esc(d.city) + '</div>' : '') +
-        '<div class="route' + (d.landed ? ' done' : '') + '"' + (d.city ? '' : ' style="margin-top:20px"') + '>' +
-          '<span class="rc">' + (esc(d.dep) || '—') + '</span>' +
-          '<div class="track"><div class="fill" style="width:' + pct + '%"></div>' +
-            '<div class="plane" style="left:' + pct + '%">' + PLANE + '</div></div>' +
-          '<span class="rc">' + (esc(d.arr) || '—') + '</span>' +
-        '</div>' +
-        (!d.landed ? '<div class="auto">atualiza sozinho — não precisas de refrescar</div>' : '') +
-      '</div>' +
-      '<div class="sp2"></div>' +
-      '<div class="strip">' +
-        '<div><div class="k">Partida</div><div class="v">' + (d.depHm ? esc(d.depHm) : '—') + '</div></div>' +
-        '<div><div class="k">Chegada</div><div class="v">' + chega + '</div></div>' +
-        '<div><div class="k">Duração</div><div class="v">' + fmtDur(d.durationMin) + '</div></div>' +
-        '<div><div class="k">Tempo</div><div class="v">' + tempo + '</div></div>' +
-      '</div>' +
-      (showWarn ? '<div class="warn">⚠️ ' + esc(d.airportWarn) + '</div>' : '');
-    if (d.landed) stopAll();   // aterrou → página final, para de gastar
+    var hero = d.etaHm
+      ? '<h1><b>' + city + '</b> · ' + what + '</h1><div class="hero"><div class="big">' + esc(d.etaHm) + '</div>' +
+        (facts.length ? '<div class="facts">' + facts.map(function (f) { return '<div><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join('') + '</div>' : '') + '</div>'
+      : '<h1><b>' + city + '</b></h1><div class="say">' + (d.landed ? 'Já aterrou' : 'Ainda não há hora de chegada') + '</div>';
+
+    var end = function (hm, code) { return '<div class="end"><b>' + (hm ? esc(hm) : '—') + '</b><span>' + (esc(code) || '—') + '</span></div>'; };
+    var card = '<div class="card"><h2>' + head + '</h2><div class="leg">' + end(d.depHm, d.dep) +
+      '<div class="mid"><span class="dur">' + (dur(d.durationMin) || '&nbsp;') + '</span><div class="line" aria-hidden="true"><i style="width:' + pct + '%"></i><svg viewBox="0 0 24 24" style="left:' + pct + '%">' + PLANE + '</svg></div></div>' +
+      end(d.etaHm, d.arr) + '</div></div>';
+
+    var g = new Date(gotAt), hm = two(g.getHours()) + ':' + two(g.getMinutes());
+    var note = '<div class="note"><b>' + (legs > 1 ? legs + ' voos' : esc(d.flight) || 'Voo') + '</b><span>atualizado às ' + hm + '</span></div>';
+    var warn = d.airportWarn && !d.landed && !d.etaHm ? '<div class="note"><span>' + esc(d.airportWarn) + '</span></div>' : '';   // só sem hora de chegada
+    var foot = d.landed ? 'Já podes fechar esta página.' : 'Atualiza sozinha, de minuto a minuto. O link funciona 24\u00a0horas. As horas são as locais de cada aeroporto.';
+    paint(st, '<div class="desk">' + top(pill) + hero + '</div><div class="sheet">' + card + note + warn + '<p>' + foot + '</p></div>');
+    document.title = (d.city || d.arr || 'Chegada') + (d.etaHm ? ' ' + d.etaHm : '') + ' · CrewPact';
+    if (d.landed) stop();
   }
 
   function load() {
-    fetch(API + '?t=' + encodeURIComponent(t) + '&j=1')
+    if (stopped || busy) return;
+    busy = true;
+    fetch(API + '?t=' + encodeURIComponent(token) + '&j=1')
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        cur = d;
-        if (d && d.nowTs) clockOff = d.nowTs - Math.floor(Date.now() / 1000);
+        // Uma resposta com erro, ou sem o voo, não apaga a hora que já está no ecrã (o "atualizado às" diz de quando é).
+        if (cur && cur.found && !(d && d.ok && d.found)) return;
+        cur = d; gotAt = Date.now();
+        if (d && d.nowTs) clockOff = d.nowTs - Math.floor(gotAt / 1000);
         render();
       })
-      .catch(function () { if (!cur) msg('Sem ligação', 'Verifica a internet e recarrega a página.'); });
+      .catch(function () { if (!cur) say('Sem ligação', 'Não consegui ver a hora de chegada. Volto a tentar daqui a um minuto.'); })
+      .then(function () { busy = false; });
   }
 
-  if (!t) { msg('Link inválido', 'Pede um link novo a quem to enviou.'); return; }
+  if (!token) { say('Este link não existe', 'Confirma se o copiaste inteiro, ou pede um novo a quem to enviou.'); return; }
   load();
-  fetchTimer = setInterval(load, 60000);                                    // dados frescos da Edge
-  tickTimer = setInterval(function () { if (cur) render(); }, 20000);       // countdown/anel a andar entre fetches
+  timers.push(setInterval(function () { if (!document.hidden) load(); }, 60000));
+  timers.push(setInterval(function () { if (cur && !document.hidden) render(); }, 20000));   // o que falta anda entre pedidos, sem gastar rede
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (cur) render(); load(); } });
 })();
 </script>
 </body>

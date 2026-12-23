@@ -59,7 +59,7 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
      tornar o atual, editar, juntar outro, apagar e desfazer, procurar, erros, guardar o que falta, apagar o único) e medidas a 390 e 375, em
      português e inglês, e de noite a 390 em português: nada cortado, contraste ≥ 4,5. **Não testado:** o iPhone, o teclado, a letra do sistema no
      máximo, e a folha aberta a partir do Início.
-   - **A Família: a A, um envio, sem lista de pessoas (escolha do Nuno, 2026-12-23; `design/familia-3.html`), no código, POR GRAVAR e por ver no
+   - **A Família: a A, um envio, sem lista de pessoas (escolha do Nuno, 2026-12-23; `design/familia-3.html`), no código e por ver no
      iPhone.** Em grande, onde e a que horas aterras; o último voo do serviço num cartão azul com "Enviar a chegada", os outros voos de hoje, e os
      links que ainda funcionam. Dois toques em vez de quatro; para quem vai escolhe-se no iPhone. O que vai para onde: `data/arrivalBoard.js` (golden
      `test:arrival`, 69, a 46.ª suite); o ecrã: `screens/FamiliaScreen.js`; a folha, igual no Início, na Família e no Perfil: `components/FlightShareCard.js`.
@@ -75,14 +75,36 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
      um registo antigo com nome, e a limpeza dos nomes (sem rede, com uma falha, e outra vez); medidas a 390 e 375, em português e inglês, e de noite a
      390 em português: nada cortado, contraste ≥ 4,5. **Não testado:** o iPhone, a folha aberta a partir do Início, a letra do sistema no máximo, e o servidor
      verdadeiro (a função `share-day` não foi lida; o apagar definitivo é o que está anotado desde julho).
-   - **A imagem que se envia e a página ao vivo: 3 pares POR ESCOLHER (`design/chegada-3.html`, 2026-12-23).** O Nuno: "talvez mudar e adaptar como a
-     nossa app" e "também o site, para ver ao vivo". 1 = o cartão do voo (a recomendada) · 2 = o bilhete (a 3418) · 3 = a linha da viagem. **O que falha
-     na página de hoje:** a hora de chegada em letra pequena no fundo; antes de partir diz "Ao vivo" e "285 min"; etiquetas de 8 e 9; verde ao aterrar
-     (na app é só dinheiro); a letra vem da Google. Publicar em voo.crewpact.app só com o sim dele. Vai junto a imagem do link (`og.png`).
+   - **A imagem que se envia e a página ao vivo: o par 1, "o cartão do voo" (escolha do Nuno, 2026-12-23; `design/chegada-3.html`), no código. A
+     PÁGINA ESTÁ POR PUBLICAR** (voo.crewpact.app continua com a antiga; publicar é arrastar a pasta `web/chegada` inteira, com `fonts/`, para o
+     Cloudflare Pages, e só com o sim dele).
+     - **A imagem** (`components/ArrivalImage.js`; os textos em `data/arrivalBoard.js` · `imageText`, golden `test:arrival`, 77): a hora em grande e a
+       perna por baixo; azul, e salva quando já aterrou. Cores sempre de dia: é um ficheiro, igual para todos. Com atraso, a hora grande é a nova e a
+       perna leva o horário. A aterrar noutro dia, diz o dia. **Já em terra diz "já aterrou · horário"**, nunca "aterrou às": a app só sabe a hora da
+       escala. Saiu a meteorologia (e o pedido que ela fazia).
+     - **A página** (`web/chegada/index.html`): a hora em grande e o que falta ao lado; "Ainda não partiu", "No ar", "Aterrou"; sem hora de partida diz
+       "Partida por confirmar", e passada a hora prevista sem confirmação, "Por confirmar". A noite segue o telemóvel de quem abre. A letra está
+       na própria pasta (nada se pede à Google). Se o servidor falhar, fica a última hora com o "atualizado às"; com a página escondida não pede dados.
+       A imagem do link (`og.png`) é nova.
+     - **Verificado no computador, com respostas inventadas:** 11 estados a 390, seis deles também de noite, quatro a 320, e "no ar" a 768 e 1280: nada
+       cortado, contraste ≥ 4,5, nenhum pedido a terceiros; o tempo a passar (atrasa, falha a rede, aterra, deixa de pedir). A cidade cabe numa
+       linha em 8366 dos 8372 nomes do catálogo. **Não testado:** o iPhone, o WhatsApp verdadeiro e o servidor verdadeiro. **A confirmar com um voo
+       real:** se a hora de partida que o servidor manda é a real ou a do horário (com a do horário, um voo atrasado no chão diria "No ar").
+   - **O menu que se dobra: escolhida a 2, a ação da página, MAS com o desenho do vídeo (o Nuno, 2026-12-23).** A 1.ª ronda (`design/menu-dobra-3.html`)
+     mantinha a barra plana e só a dobrava dentro das páginas; ele quer o menu do vídeo. **A 2.ª ronda está POR ESCOLHER: `design/menu-dobra-4.html`**,
+     animada e sobre os ecrãs verdadeiros da app.
+     - **O que o vídeo faz:** não há barra; há peças soltas por cima da página, só uma aberta de cada vez. Ao entrar numa página, a cápsula das abas
+       encolhe até ser um círculo e, ao mesmo tempo, abre-se a da página (ícone, nome, uma linha por baixo e, à direita, um botão redondo de ação).
+     - **As três só diferem no sítio da ação:** A = tal e qual o vídeo (botão redondo dentro da cápsula, o Simular sempre ao lado) · B = o círculo preto
+       é sempre a ação do sítio (Simular nas abas, Juntar ou Enviar na página), a recomendada · C = a ação por escrito dentro da cápsula, sem o Simular.
+     - **Medidas (390):** peças de 62 de altura, a 22 do fundo e a 12 dos lados, 8 entre elas; cada aba 72 (68 a 375). Movimento: 300 ms a abrir, 240 a voltar.
+     - **Dois erros meus corrigidos:** (1) disse que em cápsula cada aba ficava com ~58 pt; com quatro abas e o Simular num círculo à parte são 72 a 390 e 68 a
+       375, contra ~75 e ~72 hoje; (2) disse que o nome da página se repetia no topo; as páginas de hoje não têm o nome escrito em lado nenhum.
+     - **Custos:** de uma página para outra aba passam a ser dois toques; o menu passa a flutuar (os 9 ecrãs que usam `useTabBarSpace` precisam de mais espaço no
+       fundo); o "Juntar" sai do topo das páginas e, na Família, o botão grande do primeiro cartão também. O desfoque do vídeo ficou de fora: na Expo Go não é garantido.
+     - **Risco:** duas barras em cápsula já falharam no iPhone em novembro (uma lia-se como mais um cartão, a outra estava apertada). Estas são brancas e levantadas do
+       fundo, e têm espaço; só o iPhone o confirma. A barra de hoje guarda-se até ele a aprovar.
    - **Para "vamos às leis":** rever o que a política de privacidade diz da família (já não há nomes no servidor).
-   - **Ideia do Nuno, só analisada (2026-12-23): o menu que se dobra** (um vídeo: ao entrar numa página, as abas encolhem para um círculo e a página abre
-     numa cápsula). Dá com o Reanimated; a recomendação é usar a dobra só nas páginas (Perfil, Validades, Disrupção) e deixar a barra N2 nas quatro
-     abas: em cápsula com um círculo ao lado cada aba ficava com cerca de 58 pt, o aperto que falhou no iPhone em novembro. À espera dele para 3 esboços animados.
    - **Depois da Família:** Relatórios, Disrupção, "Mudar de companhia", bloqueio, Face ID e reativar (3 esboços cada).
 
 **Verificado no ponto 4:** os 32 estados do Início, a Escala, os Números, o Perfil, o Detalhe e a Simulação desenhados com os componentes

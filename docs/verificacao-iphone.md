@@ -153,6 +153,8 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.1n** Envia para ti próprio: a imagem diz a cidade em português, o link abre a página ao vivo, e a Família mostra "Links a funcionar" com a hora.
 - [ ] **7.1o** Envia o mesmo voo outra vez: a folha diz "o mesmo link", e continua a haver uma só linha.
 - [ ] **7.1p** Num dia sem voo: "Hoje não tens voo" e o próximo voo num cartão tracejado. Em modo de avião, "Enviar" diz que não há ligação.
+- [ ] **7.1q** A imagem nova: cartão azul com a hora em grande e a perna por baixo. Vê-a no WhatsApp, em pequeno na conversa: lê-se a hora sem abrir?
+- [ ] **7.1r** Só depois de publicada a página nova: abre o link antes de partir ("Ainda não partiu"), no ar e depois de aterrar. **Num voo que sai atrasado, vê se diz "No ar" ainda no chão**; se disser, aponta a hora.
 - [ ] **7.2** "A tua conta": cada janela abre depois de a folha fechar, sem prender o ecrã.
 - [ ] **7.3** "Mudar" → Contrato, Base e "Na easyJet desde": as páginas novas abrem, e a roda do mês funciona.
 - [ ] **7.4** **Com a app aberta**, passa o iPhone a escuro (Definições → Ecrã e brilho). A troca é imediata.
