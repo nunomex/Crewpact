@@ -4,6 +4,7 @@
 //   "Fechar" em todas as janelas (no lugar do ✕) · "Sincronizar" na Escala · "Notificações" no Início.
 // Em português escreve-se a palavra inteira (as interfaces em pt-PT não abreviam "Sinc." nem "Notif."; "Sync" é inglês).
 //   38 pt visível · contorno 1,5 na tinta · texto TXT3.pill (13) · área de toque 44 pt (hitSlop) · rótulo de acessibilidade.
+//   `chevron`: a seta para baixo (abre uma escolha: o período dos Relatórios).
 //   `badge`: um número (a contagem por ler, num círculo laranja no canto; mais de 9 → "9+") ou `true` (só o ponto).
 // A largura para as contas da fila do topo é `pillWidth(label)` (components/HomeCards.js), a mesma das outras pílulas.
 //
@@ -18,13 +19,14 @@ const H = 38;
 const SLOP = { top: (44 - H) / 2, bottom: (44 - H) / 2, left: SPACE.xxs, right: SPACE.xxs };
 
 export default function PillButton({ label, onPress, ink = CARD.auto.ink, ring = null, badge = null, badgeBg = CARD.auto.alert,
-  a11yLabel, hint, a11yLanguage, style, disabled = false, testID }) {
+  a11yLabel, hint, a11yLanguage, style, disabled = false, chevron = false, testID }) {
   const n = typeof badge === 'number' ? badge : 0;
   return (
     <TouchableOpacity onPress={onPress} disabled={disabled} activeOpacity={0.7} hitSlop={SLOP} testID={testID}
       accessibilityRole="button" accessibilityLabel={a11yLabel || label} accessibilityHint={hint} accessibilityLanguage={a11yLanguage}
       accessibilityState={{ disabled }} style={[s.pill, { borderColor: ink }, disabled ? s.off : null, style]}>
       <Text style={[TXT3.pill, { color: ink }]} numberOfLines={1} allowFontScaling={false}>{label}</Text>
+      {chevron ? <View style={s.chev}><Icon name="chevron" rot={90} size={12} color={ink} /></View> : null}
       {n > 0 ? (
         <View style={[s.badge, { backgroundColor: badgeBg }, ring ? { borderColor: ring, borderWidth: SPACE.xxs } : null]}>
           <Text style={[TXT3.badge, { color: CARD.badgeFg }]} allowFontScaling={false}>{n > 9 ? '9+' : n}</Text>
@@ -61,6 +63,7 @@ const s = StyleSheet.create({
   outline: { borderWidth: 1.5, borderColor: CARD.auto.ink },
   pill: { height: H, paddingHorizontal: SPACE.lg, borderRadius: RADIUS.pill, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   off: { opacity: 0.4 },
+  chev: { marginLeft: SPACE.sm },
   // o selo no canto (como no esboço S1): 20 pt com o anel da cor do fundo, meio por fora da pílula
   badge: { position: 'absolute', top: -SPACE.sm, right: -SPACE.s, minWidth: 20, height: 20, borderRadius: RADIUS.pill, paddingHorizontal: SPACE.xs, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: -SPACE.xxs, right: -SPACE.xxs, width: 12, height: 12, borderRadius: RADIUS.pill },

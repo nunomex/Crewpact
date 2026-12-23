@@ -123,6 +123,58 @@ eq('245: extra sem horas é ignorado → 1 linha, data limpa', [m3.rows.length, 
   eq('revisão 2/7: sem ele, o repouso é o que houve', buildRecordModel({ duties: { '2026-07-01': A, '2026-07-04': C4 }, dayLog: {} }).rows[0].rest, '68 h');
 }
 
+// ── SÓ O QUE JÁ ACONTECEU (2026-12-23) ──
+// O tripulante assina "os registos acima refletem os meus períodos de serviço": um serviço que ainda não acabou não é um registo. O
+// documento levava os voos por fazer do mês a decorrer, nas linhas, nos totais e nos acumulados, e contava como repouso o tempo até um
+// serviço futuro. Com `asOf`, um serviço entra quando acaba (o fim do SERVIÇO, com o pós-voo); sem hora de fim, quando o dia passa.
+{
+  const { doneServices, doneDuties, dutiesCsv } = require(path.resolve('data/ftlRecord.js'));
+  const { dayFtlFromDuties } = require(path.resolve('ftl/index.js'));
+  const F = (r, off, on, min, x = {}) => ({ kind: 'flight', report_time: r, block_off: off, block_on: on, sectors: 2, flight_minutes: min, ...x });
+  const all = {
+    '2026-12-20': F('06:00', '07:00', '10:00', 120),
+    '2026-12-21': F('20:00', '21:00', '02:00', 240),                                   // acaba às 02:30 de dia 22
+    '2026-12-23': F('05:00', '06:00', '09:00', 100, { extra: [F('18:00', '19:00', '22:00', 90)] }),
+    '2026-12-28': F('06:00', '07:00', '13:00', 300),
+  };
+  const dayLog = Object.fromEntries(Object.entries(all).map(([d, v]) => [d, dayFtlFromDuties([v, ...(v.extra || [])], { postFlightMin: 30, date: d })]));
+  const at = (t, duties = all, x = {}) => buildRecordModel({ duties, dayLog, postFlightMin: 30, asOf: new Date(t), ...x });
+  const row = (m) => m.rows.map((r) => r.date);
+  eq('sem asOf, como antes: todas as linhas', row(buildRecordModel({ duties: all, dayLog, postFlightMin: 30 })).length, 5);
+  const noon = at('2026-12-23T12:00:00');
+  eq('ao meio-dia de 23: só os três que acabaram', row(noon), ['2026-12-20', '2026-12-21', '2026-12-23']);
+  eq('os totais também', noon.totals, { flightMin: 460, sectors: 6, duties: 3 });
+  eq('o repouso até um serviço que ainda não começou não se afirma', noon.rows.map((r) => r.rest), ['33 h 30', '26 h 30', '—']);
+  eq('às 19:00 o repouso já foi (o serviço da tarde começou), mas esse serviço ainda não entra', [row(at('2026-12-23T19:00:00')).length, at('2026-12-23T19:00:00').rows[2].rest], [3, '8 h 30']);
+  eq('às 22:15 ainda está no pós-voo', row(at('2026-12-23T22:15:00')).length, 3);
+  eq('às 22:30 entra', row(at('2026-12-23T22:30:00')), ['2026-12-20', '2026-12-21', '2026-12-23 (1/2)', '2026-12-23 (2/2)']);
+  eq('o que passa a meia-noite só entra quando acaba', [row(at('2026-12-22T01:00:00')).length, row(at('2026-12-22T02:30:00')).length], [1, 2]);
+  // Os acumulados: "Realizado" é o que se fez. Nem o serviço da tarde nem o de dia 28 (o ano civil somava-os).
+  const of = (m, k, id) => m.cumulative[k].find((w) => w.id === id).doneMin;
+  eq('7 dias de serviço: 4 h 30 + 6 h 30 + 4 h 30', of(noon, 'duty', '7d'), 930);
+  eq('o ano civil de voo: só o voado', of(noon, 'flight', 'year'), 460);
+  eq('num código novo de hoje, a dúvida fica', at('2026-12-23T12:00:00', all, { dayLog: { ...dayLog, '2026-12-23': { ...dayLog['2026-12-23'], servicoMaxMin: 540 + 3600, unkMin: 3600, unkCodes: ['XYZ'] } } }).cumulative.duty.find((w) => w.id === '7d').uncertain, true);
+  // O último dia com dois serviços: a data da linha é "2026-12-23 (2/2)" e os acumulados saíam todos a zero.
+  const two = buildRecordModel({ duties: { '2026-12-23': all['2026-12-23'] }, dayLog: { '2026-12-23': dayLog['2026-12-23'] }, postFlightMin: 30 });
+  eq('o último dia com dois serviços: os acumulados contam', [of(two, 'duty', '7d') > 0, of(two, 'flight', '28d')], [true, 190]);
+  // Sem hora de fim, ou sem horas: quando o dia passa.
+  const noEnd = { '2026-12-22': F('06:00', '07:00', null, 0), '2026-12-23': { kind: 'flight', route: 'LIS-FNC-LIS', sectors: 2 } };
+  eq('sem hora de fim: o de ontem entra, o de hoje não', row(at('2026-12-23T23:00:00', noEnd)), ['2026-12-22']);
+  // A lista partilhada com o ecrã e com a tabela.
+  const ds = doneServices({ duties: all, start: '2026-12-01', end: '2027-01-01', asOf: new Date('2026-12-23T12:00:00'), postFlightMin: 30 });
+  eq('a lista: feitos e por fazer', [ds.list.map((x) => [x.date, x.idx, x.n]), ds.ahead], [[['2026-12-20', 0, 1], ['2026-12-21', 0, 1], ['2026-12-23', 0, 1]], 2]);
+  eq('o período corta', doneServices({ duties: all, start: '2026-12-21', end: '2026-12-22', asOf: new Date('2026-12-23T12:00:00') }).list.length, 1);
+  eq('um dia apagado ou de reserva não é um serviço do registo', doneServices({ duties: { '2026-12-01': { ...all['2026-12-20'], deleted: true }, '2026-12-02': { kind: 'reserve' } }, asOf: new Date('2026-12-23T12:00:00') }), { list: [], ahead: 0 });
+  eq('a tabela: uma linha por serviço feito, a mais recente em cima', dutiesCsv(doneServices({ duties: all, asOf: new Date('2026-12-23T22:30:00'), postFlightMin: 30 }).list), [
+    'duty_date,service,report_time,block_off,block_on,sectors,flight_minutes',
+    '2026-12-23,1/2,05:00,06:00,09:00,2,100', '2026-12-23,2/2,18:00,19:00,22:00,2,90', '2026-12-21,,20:00,21:00,02:00,2,240', '2026-12-20,,06:00,07:00,10:00,2,120'].join('\n'));
+  // O mapa dos dias só com o que se fez (o Processo de carreira, que também se assina).
+  const dd = doneDuties(all, { asOf: new Date('2026-12-23T12:00:00'), postFlightMin: 30 });
+  eq('os dias feitos', [Object.keys(dd), dd['2026-12-23'].extra, dd['2026-12-20'] === all['2026-12-20']], [['2026-12-20', '2026-12-21', '2026-12-23'], [], true]);
+  const late = { '2026-12-23': { ...F('18:00', '19:00', '22:00', 90), extra: [F('05:00', '06:00', '09:00', 100)] } };   // o 1.º do dia veio como extra
+  eq('se só o extra se fez, é ele o dia', (({ report_time, flight_minutes, extra }) => [report_time, flight_minutes, extra])(doneDuties(late, { asOf: new Date('2026-12-23T12:00:00') })['2026-12-23']), ['05:00', 100, []]);
+}
+
 console.log(`\nregisto 245 —${pass} passou, ${fail} falhou (${pass + fail} asserções)`);
 if (fail) { console.log('\n' + fails.join('\n')); process.exit(1); }
 console.log('✓ Uma linha por período de serviço (ORO.FTL.245) — dias com 2 serviços contam os dois.');

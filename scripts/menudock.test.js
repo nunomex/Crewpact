@@ -75,12 +75,13 @@ for (const [n, d] of [...Object.entries(M.MENU_PAGES), ...Object.entries(M.MENU_
 const at = (name, reg, lang = 'pt', params) => M.menuOf({ state: st(3, four(perfil(root('PerfilMain'), { key: 'k', name, ...(params ? { params } : {}) }))), pages: reg ? new Map([['k', reg]]) : new Map(), lang });
 const press = () => {};
 eq('Validades · Juntar', (({ icon, label, hint }) => ({ icon, label, hint }))(at('Validades', { press }).action), { icon: 'plus', label: 'Juntar', hint: 'Juntar um documento' });
-eq('as palavras', ['Validades', 'Hoteis', 'Familia', 'Disrupcao', 'Estabilidade', 'Biblioteca'].map((n) => at(n, { press }).action.label), ['Juntar', 'Juntar', 'Enviar', 'Prova', 'Prova', 'Procurar']);
+eq('as palavras', ['Validades', 'Hoteis', 'Familia', 'Relatorios', 'Disrupcao', 'Estabilidade', 'Biblioteca'].map((n) => at(n, { press }).action.label), ['Juntar', 'Juntar', 'Enviar', 'PDF', 'Prova', 'Prova', 'Procurar']);
 eq('em inglês', ['Validades', 'Familia', 'Disrupcao', 'Biblioteca'].map((n) => at(n, { press }, 'en').action.label), ['Add', 'Send', 'Proof', 'Search']);
 yes('o toque é o da página', at('Validades', { press }).action.press === press);
 eq('sem nada para enviar, o círculo é o Simular', at('Familia', { press: null }).action, null);
 eq('antes de a página dizer o que faz, também', at('Validades', null).action, null);
-eq('uma página sem ação própria: o Simular', ['Relatorios', 'PerfilTrabalho', 'PerfilPagina'].map((n) => at(n, { press }).action), [null, null, null]);
+eq('uma página sem ação própria: o Simular', ['PerfilTrabalho', 'PerfilPagina'].map((n) => at(n, { press }).action), [null, null]);
+eq('Relatórios sem serviços feitos: o Simular', at('Relatorios', { press: null }).action, null);
 eq('nas abas não há página nem ação', M.menuOf({ state: st(0, four(root('Perfil'))), pages: new Map(), lang: 'pt' }), { page: null, action: null });
 for (const [n, a] of Object.entries(M.MENU_ACTIONS)) { yes(`a ação de "${n}" tem ícone`, temIcone(a.icon), a.icon); for (const lg of ['pt', 'en']) yes(`a ação de "${n}" (${lg}) cabe no círculo`, a[lg].length <= 8, a[lg]); }
 

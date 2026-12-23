@@ -154,14 +154,21 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.1o** Envia o mesmo voo outra vez: a folha diz "o mesmo link", e continua a haver uma só linha.
 - [ ] **7.1p** Num dia sem voo: "Hoje não tens voo" e o próximo voo num cartão tracejado. Em modo de avião, "Enviar" diz que não há ligação.
 - [ ] **7.1q** A imagem nova: cartão azul com a hora em grande e a perna por baixo. Vê-a no WhatsApp, em pequeno na conversa: lê-se a hora sem abrir?
-- [ ] **7.1r** Só depois de publicada a página nova: abre o link antes de partir ("Ainda não partiu"), no ar e depois de aterrar. **Num voo que sai atrasado, vê se diz "No ar" ainda no chão**; se disser, aponta a hora.
+- [ ] **7.1r** A página nova já está publicada: num dia com voo, abre o link antes de partir ("Ainda não partiu"), no ar e depois de aterrar. **Num voo que sai atrasado, vê se diz "No ar" ainda no chão**; se disser, aponta a hora.
 - [ ] **7.1s** O menu novo, nas quatro abas: a cápsula com os quatro nomes e o círculo "Simular". Lê-se como menu, ou parece mais um cartão? As abas têm espaço para o dedo?
 - [ ] **7.1t** Perfil → Validades: a cápsula encolhe para um círculo, abre-se "Validades · N documentos" e o círculo preto passa a "Juntar". O movimento é fluido? Toca no
   círculo da esquerda: volta ao Perfil e as abas reaparecem.
-- [ ] **7.1u** O círculo preto em cada página: Hotéis "Juntar", Família "Enviar", Biblioteca "Procurar" (o teclado abre), Relatórios → Disrupção "Prova". Nenhum faz nada definitivo ao primeiro toque.
+- [ ] **7.1u** O círculo preto em cada página: Hotéis "Juntar", Família "Enviar", Biblioteca "Procurar" (o teclado abre), Relatórios "PDF", Relatórios → Disrupção "Prova". Nenhum faz nada definitivo ao primeiro toque.
 - [ ] **7.1v** Desliza até ao fundo em cada aba e em cada página: a última linha fica toda acima do menu. Repete de noite.
 - [ ] **7.1w** Definições do iPhone → Acessibilidade → Movimento → Reduzir movimento: o menu muda sem deslizar. Com o VoiceOver, o círculo da esquerda diz "Voltar: Perfil" e as abas escondidas não se ouvem.
 - [ ] **7.1x** Põe a letra do iPhone no máximo: os nomes no menu não ficam cortados.
+- [ ] **7.1y** Perfil → Relatórios: abre no último mês completo, com os serviços, as horas de voo e os setores. Toca na pílula do mês: a folha
+      "Que período?" abre, escolhe outro mês e os números mudam. Toca em 2025, no fim da lista: aparecem os meses desse ano.
+- [ ] **7.1z** Toca no círculo "PDF": a folha pede o nome e o número (usa um nome inventado). "Fazer o PDF" abre a partilha do iPhone. Abre o
+      ficheiro: os serviços, as horas e os acumulados são os do ecrã. Fecha a partilha: nenhum cartão abre sozinho por baixo.
+- [ ] **7.1aa** Escolhe o mês a decorrer: diz "até hoje", e uma frase diz quantos serviços ainda não fizeste. No PDF não aparece nenhum deles.
+- [ ] **7.1ab** "Escala em tabela": o ficheiro abre no Numbers ou no Excel com uma coluna por campo? Se vier tudo numa coluna só, aponta-o.
+- [ ] **7.1ac** Com uma SNC por reclamar, o cartão laranja está em cima e abre a Disrupção nesse mês. Sem nenhuma, há uma linha "Mudanças da escala".
 - [ ] **7.2** "A tua conta": cada janela abre depois de a folha fechar, sem prender o ecrã.
 - [ ] **7.3** "Mudar" → Contrato, Base e "Na easyJet desde": as páginas novas abrem, e a roda do mês funciona.
 - [ ] **7.4** **Com a app aberta**, passa o iPhone a escuro (Definições → Ecrã e brilho). A troca é imediata.
@@ -197,7 +204,7 @@ Só valem se tiveres feito o 3.11.
 
 - [ ] **9.1** Importa o ficheiro 1. Depois, no Calendário, muda o último voo de **ontem** (`EZY9904`) para **14:20–15:40**,
       sincroniza e confirma.
-- [ ] **9.2** Perfil → Relatórios → Disrupção: o selo "RDP · incerto" e o valor com "até", fora do total.
+- [ ] **9.2** Perfil → Relatórios → o cartão laranja (ou "Mudanças da escala"): o selo "RDP · incerto" e o valor com "até", fora do total.
 - [ ] **9.3** Auditoria do mês: "até X €", com a frase de a correção ter sido vista depois do dia do serviço.
 - [ ] **9.4** Escala: num dia com uma SNC registada, o cartão dela tem "A prova da mudança · Fazer o PDF". Tocar abre a Disrupção nesse mês,
       e o ‹ volta ao dia. (Também existe para pilotos.)

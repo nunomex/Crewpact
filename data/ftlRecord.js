@@ -2,7 +2,7 @@
 // HTML para PDF assinável. Módulo PURO (sem expo) — testável por golden. A geração
 // do PDF em si vive em data/pdf.js (expo-print). O operador continua obrigado aos
 // seus próprios registos: este documento é um apoio individual ao tripulante.
-import { ftlForDuty, restAfterDuty, computeDutyTime, computeFlightTime } from '../ftl';
+import { ftlForDuty, restAfterDuty, computeDutyTime, computeFlightTime, dayFtlFromDuties } from '../ftl';
 import { incompleteSpans } from '../ftl/unknownCodes';
 
 import { BRAND } from './constants';
@@ -79,12 +79,97 @@ export const hourCorrections = (rosterLog = []) => {
   return out;
 };
 
+const at = (iso, hm, add = 0) => { const [h, m] = String(hm).split(':').map(Number); const x = new Date(iso + 'T00:00:00'); x.setDate(x.getDate() + add); x.setHours(h || 0, m || 0, 0, 0); return x; };
+const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+const svcOf = (d) => [d, ...(Array.isArray(d.extra) ? d.extra : [])]
+  // (2.ª revisão, achado 7) também o serviço sem horas tem a sua linha (ORO.FTL.245(a)(1)) — desde que seja um serviço: com rota,
+  // setores ou um tipo em terra; uma casca vazia ({ kind: 'flight' } sem mais nada) não cria uma linha inválida.
+  .filter((sv) => sv && sv.kind !== 'reserve' && (sv.report_time || sv.block_on || sv.block_off || sv.flight_minutes > 0 || sv.route || sv.sectors > 0 || (sv.kind && sv.kind !== 'flight')))
+  .sort((a, b) => String(a.report_time || '').localeCompare(String(b.report_time || '')));
+// O fim do SERVIÇO em instantes: o sign-off, ou os calços e o pós-voo. null = a escala não o diz.
+const endOf = (date, sv, { postFlightMin = 0, isPilot = false, base = null } = {}) => {
+  const ra = restAfterDuty(sv, { postFlightMin, isPilot, base, date });
+  if (!ra) return null;
+  const from = sv.report_time || sv.block_off, end = at(date, hm(ra.endMin));
+  return from && +end <= +at(date, from) ? at(date, hm(ra.endMin), 1) : end;
+};
+
+// SÓ O QUE JÁ ACONTECEU (2026-12-23). O tripulante assina "os registos acima refletem os meus períodos de serviço": um serviço que ainda
+// não acabou não é um registo. Entra quando o serviço acaba (com o pós-voo); se a escala não diz o fim, quando o dia passa (convenção da
+// app: o ORO.FTL.245 fala dos tempos de cada serviço, não de quando se passam ao papel). `asOf` null = sem corte.
+const pad2 = (n) => String(n).padStart(2, '0');
+const isoOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const dayBefore = (d) => { const x = new Date(d); x.setDate(x.getDate() - 1); return isoOf(x); };
+const pickBase = (baseAt, iso) => (typeof baseAt === 'function' ? baseAt(iso) : baseAt);
+const happened = (date, sv, asOf, { postFlightMin, isPilot, baseAt }) => {
+  if (!asOf || date < dayBefore(asOf)) return true;
+  if (date > isoOf(asOf)) return false;
+  const end = endOf(date, sv, { postFlightMin, isPilot, base: pickBase(baseAt, date) });
+  return end ? +end <= +asOf : date < isoOf(asOf);
+};
+
+// Os serviços feitos de um período, um a um e por ordem: { list: [{ date, sv, idx, n }], ahead } — `ahead` = os que ainda não acabaram.
+// É a mesma lista no Registo, na tabela (CSV) e nos números do ecrã.
+export const doneServices = ({ duties = {}, start = null, end = null, asOf = null, postFlightMin = 0, isPilot = false, baseAt = null } = {}) => {
+  let ahead = 0;
+  const list = Object.entries(duties || {})
+    .filter(([date, d]) => d && !d.deleted && (!start || date >= start) && (!end || date < end))
+    .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+    .flatMap(([date, d]) => {
+      const every = svcOf(d), done = every.filter((sv) => happened(date, sv, asOf, { postFlightMin, isPilot, baseAt }));
+      ahead += every.length - done.length;
+      return done.map((sv, idx) => ({ date, sv, idx, n: done.length }));
+    });
+  return { list, ahead };
+};
+
+// O mapa dos dias só com o que se fez, na forma em que a app o guarda (o Processo de carreira, que também se assina).
+export const doneDuties = (duties, { asOf, postFlightMin = 0, isPilot = false, baseAt = null } = {}) => {
+  const out = {};
+  for (const [date, d] of Object.entries(duties || {})) {
+    if (!d || d.deleted) continue;
+    const every = [d, ...(Array.isArray(d.extra) ? d.extra : [])].filter(Boolean);
+    const done = every.filter((sv) => happened(date, sv, asOf, { postFlightMin, isPilot, baseAt }));
+    if (done.length === every.length) out[date] = d;
+    else if (done.length) out[date] = { ...done[0], extra: done.slice(1) };
+  }
+  return out;
+};
+
+// A escala em tabela: uma linha por serviço, a data mais recente em cima.
+export const dutiesCsv = (list) => {
+  const days = new Map();
+  for (const x of list || []) days.set(x.date, [...(days.get(x.date) || []), x]);
+  const rows = [...days.values()].reverse().flat();
+  return ['duty_date,service,report_time,block_off,block_on,sectors,flight_minutes',
+    ...rows.map(({ date, sv, idx, n }) => [date, n > 1 ? `${idx + 1}/${n}` : '', sv.report_time || '', sv.block_off || '', sv.block_on || '', sv.sectors || 0, sv.flight_minutes || 0].join(','))].join('\n');
+};
+
+// Os acumulados (ORO.FTL.210) somam o dia inteiro e o ano civil inteiro: com `asOf`, tiram-se os dias por vir e refaz-se o dia que vai a
+// meio. O que a app não sabe ler nesse dia (um código novo, horas em falta) continua a contar como dúvida.
+const doneLog = (dayLog, duties, asOf, opts) => {
+  const today = isoOf(asOf), out = {};
+  for (const date in dayLog) if (date <= today) out[date] = dayLog[date];
+  for (const date of [dayBefore(asOf), today]) {
+    const d = duties[date], cur = out[date];
+    if (!d || d.deleted || !cur) continue;
+    const every = [d, ...(Array.isArray(d.extra) ? d.extra : [])].filter(Boolean), done = every.filter((sv) => happened(date, sv, asOf, opts));
+    if (done.length === every.length) continue;
+    const { postFlightMin, isPilot, cabinGapMin, splitAdminMin, baseAt } = opts;
+    const e = done.length ? dayFtlFromDuties(done, { postFlightMin, isPilot, base: pickBase(baseAt, date), date, cabinGapMin, splitAdminMin, duties }) : null;
+    if (!e && !cur.unkMin) { delete out[date]; continue; }
+    const day = e || { src: 'unknown', servicoMin: 0, servico: 0, vooMin: 0, voo: 0 };
+    out[date] = cur.unkMin ? { ...day, servicoMaxMin: (typeof day.servicoMaxMin === 'number' ? day.servicoMaxMin : day.servicoMin || 0) + cur.unkMin, unkMin: cur.unkMin, unkCodes: cur.unkCodes, ...(cur.unkSpill ? { unkSpill: true } : {}) } : day;
+  }
+  return out;
+};
+
 // Constrói o modelo estruturado a partir dos stores `duties` (tabela duties) e
 // `dayLog` (store FTL, para os acumulados 210). Cada dia é recalculado pelo motor
 // (PSV/serviço/repouso) — fonte única de verdade.
 export const buildRecordModel = ({
   duties = {}, dayLog = {}, name = '', crewId = '', operator = '', email = '', generatedAt = null,
-  postFlightMin = 0, isPilot = false, baseAt = null, allDuties = null, cabinGapMin, splitAdminMin, rosterLog = null,
+  postFlightMin = 0, isPilot = false, baseAt = null, allDuties = null, cabinGapMin, splitAdminMin, rosterLog = null, asOf = null,
 } = {}) => {
   // As correções das horas depois do voo (o arquivo, ver hourCorrections): vão com a linha do serviço que ficou com essas horas.
   const fixes = rosterLog ? hourCorrections(rosterLog) : {};
@@ -95,31 +180,18 @@ export const buildRecordModel = ({
   // Auditoria A-168 — ORO.FTL.245(a)(1): "o início, a duração e o fim de cada período de serviço e de cada PSV" e
   // "os períodos de repouso". Por isso: Serviço = até ao sign-off (ou calços + pós-voo), não o PSV; Repouso = o que
   // HOUVE até ao report seguinte (em instantes), não o mínimo exigido; sem setores não há PSV nem vermelho.
-  const baseOf = (iso) => (typeof baseAt === 'function' ? baseAt(iso) : baseAt);
-  const at = (iso, hm, add = 0) => { const [h, m] = String(hm).split(':').map(Number); const x = new Date(iso + 'T00:00:00'); x.setDate(x.getDate() + add); x.setHours(h || 0, m || 0, 0, 0); return x; };
-  const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
-  const svcOf = (d) => [d, ...(Array.isArray(d.extra) ? d.extra : [])]
-    // (2.ª revisão, achado 7) também o serviço sem horas tem a sua linha (ORO.FTL.245(a)(1)) — desde que seja um serviço: com rota,
-    // setores ou um tipo em terra; uma casca vazia ({ kind: 'flight' } sem mais nada) não cria uma linha inválida.
-    .filter((sv) => sv && sv.kind !== 'reserve' && (sv.report_time || sv.block_on || sv.block_off || sv.flight_minutes > 0 || sv.route || sv.sectors > 0 || (sv.kind && sv.kind !== 'flight')))
-    .sort((a, b) => String(a.report_time || '').localeCompare(String(b.report_time || '')));
+  const baseOf = (iso) => pickBase(baseAt, iso);
   // Início e fim de cada serviço em instantes (para o repouso real entre eles, também fora do período).
   const timeline = (map) => Object.entries(map || {})
     .filter(([, d]) => d && !d.deleted)
-    .flatMap(([date, d]) => svcOf(d).map((sv) => {
-      if (!sv.report_time) return null;
-      const ra = restAfterDuty(sv, { postFlightMin, isPilot, base: baseOf(date), date });
-      const start = at(date, sv.report_time);
-      let end = ra ? at(date, hm(ra.endMin)) : null;
-      if (end && +end <= +start) end = at(date, hm(ra.endMin), 1);
-      return { sv, start, end };
-    }).filter(Boolean))
+    .flatMap(([date, d]) => svcOf(d).map((sv) => (sv.report_time ? { sv, start: at(date, sv.report_time), end: endOf(date, sv, { postFlightMin, isPilot, base: baseOf(date) }) } : null)).filter(Boolean))
     .sort((a, b) => +a.start - +b.start);
   const tl = timeline(allDuties || duties);
   const holes = incompleteSpans(allDuties || duties, { postFlightMin }).filter((u) => u.rest);
   const restAfter = (sv) => {
     const i = tl.findIndex((x) => x.sv === sv);
     if (i < 0 || !tl[i].end || !tl[i + 1]) return '—';
+    if (asOf && +tl[i + 1].start > +asOf) return '—';   // o repouso ainda não acabou: não é um registo
     // Um serviço a que faltam horas pelo meio (não está na linha: sem início, sem horas) — o repouso não se afirma por cima dele.
     if (holes.some((u) => +u.start < +tl[i + 1].start && +u.end > +tl[i].end)) return '—';
     const m = Math.round((+tl[i + 1].start - +tl[i].end) / 60000);
@@ -141,25 +213,21 @@ export const buildRecordModel = ({
       corrected: fixOf(date, d, idx),
     };
   };
-  const rows = Object.entries(duties)
-    .filter(([, d]) => d && !d.deleted)
-    .sort((a, b) => (a[0] < b[0] ? -1 : 1))
-    .flatMap(([date, d]) => {
-      const services = svcOf(d);
-      return services.map((sv, idx) => svcRow(date, sv, idx, services.length));
-    });
+  const rows = doneServices({ duties, asOf, postFlightMin, isPilot, baseAt }).list.map((x) => svcRow(x.date, x.sv, x.idx, x.n));
 
   const totalFlightMin = rows.reduce((s, r) => s + r.flightMin, 0);
   const totalSectors = rows.reduce((s, r) => s + r.sectors, 0);
   const periodStart = rows.length ? rows[0].date : null;
   const periodEnd = rows.length ? rows[rows.length - 1].date : null;
-  const ref = periodEnd ? new Date(periodEnd + 'T12:00:00') : new Date();
+  // (Com dois serviços no último dia a linha diz "2026-06-16 (2/2)": a data são os 10 primeiros; com o texto todo saía tudo a zero.)
+  const ref = periodEnd ? new Date(periodEnd.slice(0, 10) + 'T12:00:00') : asOf || new Date();
+  const log = asOf ? doneLog(dayLog || {}, allDuties || duties, asOf, { postFlightMin, isPilot, baseAt, cabinGapMin, splitAdminMin }) : dayLog;
 
   return {
     header: { operator, name, crewId, email, periodStart, periodEnd, generatedAt, count: rows.length, corrected: rows.filter((r) => r.corrected).length },
     rows,
     totals: { flightMin: totalFlightMin, sectors: totalSectors, duties: rows.length },
-    cumulative: { duty: computeDutyTime(dayLog, ref), flight: computeFlightTime(dayLog, ref) },
+    cumulative: { duty: computeDutyTime(log, ref), flight: computeFlightTime(log, ref) },
   };
 };
 

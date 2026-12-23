@@ -8,7 +8,7 @@
 // Estatísticas (ae:null) — o logbook bate com a app por construção.
 import { yearStats, availableYears } from './stats';
 import { dayFtlFromDuties } from '../ftl';
-import { esc } from './ftlRecord';
+import { esc, doneDuties } from './ftlRecord';
 
 import { BRAND } from './constants';
 import { durHM } from './duration';
@@ -32,11 +32,8 @@ export const buildCareerModel = ({
 } = {}) => {
   // Só o que JÁ aconteceu (auditoria A-260): o documento é assinado e "reflete" a carreira — um voo planeado para
   // daqui a um mês não é carreira, nem um ano futuro que só tem a escala.
-  const pad2 = (n) => String(n).padStart(2, '0');
-  const todayIso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
-  const all = duties;
-  duties = {};
-  for (const k of Object.keys(all || {})) if (all[k] && !all[k].deleted && k <= todayIso) duties[k] = all[k];
+  // O de hoje entra quando acaba (2026-12-23; o corte era pelo dia): a mesma conta do Registo 245.
+  duties = doneDuties(duties, { asOf: now, postFlightMin });
   // Serviço como no motor FTL (A-264): standby em casa a 25 % (CS FTL.1.225(b)(3)), reserva a 0 (230(b)), standby
   // colado a um voo dentro do voo, e um voo sem report com o serviço estimado — a mesma conta dos 210.
   const ftlDutyMin = (date) => {

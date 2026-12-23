@@ -35,7 +35,8 @@ e o círculo de tinta passa a ser a ação do sítio (`data/menuDock.js`):
 | Família | Enviar (a folha do 1.º voo; sem voo, Simular) |
 | Disrupção · Estabilidade | Prova (a folha do nome e número; sem nada no mês, Simular) |
 | Biblioteca | Procurar (sobe e põe o cursor) |
-| Relatórios · O teu trabalho · definições | Simular (a dos Relatórios decide-se no redesenho deles) |
+| Relatórios | PDF (a folha do nome e número; sem serviços feitos, Simular) |
+| O teu trabalho · definições | Simular |
 
 ## 3. Cada aba
 
@@ -80,7 +81,7 @@ PERFIL (SettingsScreen)
   ├ Família (FamiliaScreen) · folha: Enviar a chegada (FlightShareCard, 2026-12-23; também no cartão do Perfil e no Início) · a imagem: ArrivalImage · o link abre web/chegada (voo.crewpact.app)
   ├ Validades (ValidadesScreen) · folha: ValiditySheet (2026-12-23)
   ├ Hotéis (HoteisScreen) · folha: HotelSheet, a ver ou a escrever (2026-12-23; eram três ecrãs)
-  ├ Relatórios (RelatoriosScreen) → Disrupção (DisrupcaoScreen) · Estabilidade (EstabilidadeScreen) — Nome e nº em cada um
+  ├ Relatórios (RelatoriosScreen) · folhas: Que período? (PeriodSheet, 2026-12-23) · Nome e nº (RecordIdentitySheet) → Disrupção (DisrupcaoScreen, no mês do que está por reclamar) · Estabilidade (EstabilidadeScreen, só TAP) — Nome e nº em cada um
   └ Biblioteca (InfoScreen) — a procura, as fontes oficiais
 ```
 

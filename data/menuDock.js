@@ -53,6 +53,7 @@ export const MENU_ACTIONS = {
   Validades: a('plus', 'Juntar', 'Add', 'Juntar um documento', 'Add a document'),
   Hoteis: a('plus', 'Juntar', 'Add', 'Juntar um hotel', 'Add a hotel'),
   Familia: a('share', 'Enviar', 'Send', 'Enviar a chegada', 'Send the arrival'),
+  Relatorios: a('doc', 'PDF', 'PDF', 'Fazer o registo de tempos', 'Make the times record'),
   Disrupcao: a('doc', 'Prova', 'Proof', 'Gerar a prova em PDF', 'Generate the evidence as PDF'),
   Estabilidade: a('doc', 'Prova', 'Proof', 'Gerar a prova em PDF', 'Generate the evidence as PDF'),
   Biblioteca: a('search', 'Procurar', 'Search', 'Procurar na lei e nos acordos', 'Search the law and agreements'),

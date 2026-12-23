@@ -220,6 +220,16 @@ ok('vazio: sem NaN no documento', !htmlE.includes('NaN'));
   ok('A-271: o herói arredonda para baixo (1 234, não 1 235)', careerHtml(mh, 'pt').includes('>1 234<') && !careerHtml(mh, 'pt').includes('>1 235<'));
 }
 
+// ── 2026-12-23: o voo de HOJE que ainda não se fez também não é carreira (o corte era pelo dia). ──
+{
+  const dt = { '2026-11-06': { report_time: '06:00', block_off: '07:00', block_on: '10:00', sectors: 2, flight_minutes: 150, route: 'LIS-FNC-LIS', kind: 'flight',
+    extra: [{ report_time: '18:00', block_off: '19:00', block_on: '22:00', sectors: 2, flight_minutes: 130, route: 'LIS-OPO-LIS', kind: 'flight' }] } };
+  const m1 = buildCareerModel({ duties: dt, now: new Date('2026-11-06T12:00:00'), postFlightMin: 30 });
+  eq('só o da manhã', [m1.totals.flightMin, m1.destinations.count], [150, 2]);
+  eq('à noite, os dois', buildCareerModel({ duties: dt, now: new Date('2026-11-06T22:30:00'), postFlightMin: 30 }).totals.flightMin, 280);
+  eq('de madrugada, nenhum', buildCareerModel({ duties: dt, now: new Date('2026-11-06T05:00:00'), postFlightMin: 30 }).years.length, 0);
+}
+
 console.log(`\nprocesso de carreira — ${pass} passou, ${fail} falhou (${pass + fail} asserções)`);
 if (fail) { console.log('\n' + fails.join('\n')); process.exit(1); }
 console.log('✓ Logbook honesto: cobertura em 3 camadas, yearStats como fonte, € fora do documento.');

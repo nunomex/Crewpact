@@ -75,9 +75,8 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
      um registo antigo com nome, e a limpeza dos nomes (sem rede, com uma falha, e outra vez); medidas a 390 e 375, em português e inglês, e de noite a
      390 em português: nada cortado, contraste ≥ 4,5. **Não testado:** o iPhone, a folha aberta a partir do Início, a letra do sistema no máximo, e o servidor
      verdadeiro (a função `share-day` não foi lida; o apagar definitivo é o que está anotado desde julho).
-   - **A imagem que se envia e a página ao vivo: o par 1, "o cartão do voo" (escolha do Nuno, 2026-12-23; `design/chegada-3.html`), no código. A
-     PÁGINA ESTÁ POR PUBLICAR** (voo.crewpact.app continua com a antiga; publicar é arrastar a pasta `web/chegada` inteira, com `fonts/`, para o
-     Cloudflare Pages; o sim dele já existe, falta o acesso, ver em baixo).
+   - **A imagem que se envia e a página ao vivo: o par 1, "o cartão do voo" (escolha do Nuno, 2026-12-23; `design/chegada-3.html`), no código, e a
+     página PUBLICADA a 2026-12-23** (como publicar: ver em baixo).
      - **A imagem** (`components/ArrivalImage.js`; os textos em `data/arrivalBoard.js` · `imageText`, golden `test:arrival`, 77): a hora em grande e a
        perna por baixo; azul, e salva quando já aterrou. Cores sempre de dia: é um ficheiro, igual para todos. Com atraso, a hora grande é a nova e a
        perna leva o horário. A aterrar noutro dia, diz o dia. **Já em terra diz "já aterrou · horário"**, nunca "aterrou às": a app só sabe a hora da
@@ -95,7 +94,7 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
      encolhe até ser um círculo (tocar volta à aba) e abre-se a da página, com o ícone, o nome e uma linha; o círculo passa a ser a ação dali, com o nome escrito.
      - **A ação em cada sítio** (a pergunta dele: "vão estar pela app toda, certo?" — sim): Início, Escala, Números e Perfil = **Simular** · Validades e
        Hotéis = **Juntar** · Família = **Enviar** (sem voo para enviar, Simular) · Disrupção e Estabilidade = **Prova** (sem nada no mês, Simular) · Biblioteca =
-       **Procurar** · Relatórios, "O teu trabalho" e as definições = **Simular**. A dos Relatórios decide-se nos 3 esboços deles; o "Guardar" das
+       **Procurar** · Relatórios = **PDF** (sem serviços feitos, Simular) · "O teu trabalho" e as definições = **Simular**. O "Guardar" das
        definições fica escrito na página, porque grava logo.
      - **A regra para este utilizador** (a minha opinião, dita ao Nuno): o círculo nunca faz nada de definitivo ao primeiro toque; abre uma folha ou põe o
        cursor. E o menu só se dobra dentro das páginas: nas quatro abas está sempre tudo à vista.
@@ -112,10 +111,28 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
      - **Visto de passagem, por fazer:** a Biblioteca tem partes do texto só em português quando a app está em inglês.
    - **Os temporários vivem no D: (regra do Nuno, 2026-12-23):** `D:\PROJECTOS\CrewPact-temp`, nunca no C: (encheu, e foi isso que fez falhar a publicação à
      primeira). O que era deste projeto no C: foi mudado para lá.
-   - **A página ao vivo: o Nuno disse que sim, mas NÃO ESTÁ PUBLICADA.** Este PC não tem sessão iniciada na Cloudflare. Ou ele arrasta a pasta `web/chegada`
-     inteira para o Cloudflare Pages, ou corre `npx wrangler login` uma vez e publica-se daqui.
+   - **A página ao vivo está PUBLICADA em voo.crewpact.app (2026-12-23, a pedido do Nuno).** Projeto `crewpact-chegada` na Cloudflare Pages (o outro,
+     `crewpact-site`, não se tocou). Publicar outra vez, daqui: `npx wrangler pages deploy web/chegada --project-name crewpact-chegada --branch main`
+     (com os temporários no D:). Confirmado no ar: a página, a imagem do link e as três letras iguais às do projeto; um link que não existe diz "Este
+     link não existe". A versão antiga ficou em `D:\PROJECTOS\CrewPact-temp\voo-antigo` e na Cloudflare. **Não testado:** um link de um voo verdadeiro.
    - **Para "vamos às leis":** rever o que a política de privacidade diz da família (já não há nomes no servidor).
-   - **Depois da Família:** Relatórios, Disrupção, "Mudar de companhia", bloqueio, Face ID e reativar (3 esboços cada).
+   - **RELATÓRIOS: a A, "o mês em cima" (escolha do Nuno, 2026-12-23; `design/relatorios-3.html`), no código. POR VER NO IPHONE.** Abre no último mês
+     completo e diz o que vai no papel (serviços, horas de voo, setores); a pílula abre "Que período?" (os meses, o ano, os outros anos); o círculo
+     do menu é o "PDF" (abre a folha do nome, nunca faz logo o papel). O que está por reclamar sobe para cima a laranja e leva à Disrupção desse mês; o Processo
+     de carreira ficou à parte, porque nunca dependeu do mês.
+     - **Onde está:** `data/reportBoard.js` (o que se diz; golden `test:reports`, 39, a 48.ª suite) · `components/PeriodSheet.js` · `screens/RelatoriosScreen.js`.
+     - **Os erros, corrigidos com o golden primeiro (`test:record` 48, `test:career` 69):** o Registo e o CSV levavam serviços por fazer, nas linhas e
+       nos totais; quando o último dia tinha dois serviços, os acumulados saíam a zero; e a carreira contava um voo de hoje ainda por fazer. **"Feito" é uma
+       convenção da app** (o ORO.FTL.245 pede registos, não diz a hora): o serviço conta quando acaba, com o pós-voo; sem hora de fim, quando o dia
+       passa. O repouso até um serviço que ainda não começou fica "—".
+     - **O que não estava no esboço:** sem nada por reclamar, uma linha "Mudanças da escala · SNC e RDP, mês a mês" (senão perdia-se a entrada para os casos
+       antigos); e os outros anos na mesma lista, em vez de "Outro ano". O aviso laranja olha para o mês corrente, o anterior e o período à vista.
+     - **Verificado:** 48 suites, guardião e exportação iOS verdes. No computador, com uma escala inventada: o PDF do mês e do mês a decorrer (linhas, totais e acumulados somados à mão), a carreira, o CSV, a
+       falha ao fazer o PDF, o ano, outro ano, sem serviços feitos, o laranja e o destino dele; 390 e 375, português e inglês, dia e noite: nada
+       cortado, contraste ≥ 4,5. **Não testado:** o iPhone, a partilha verdadeira, o VoiceOver, a letra do sistema no máximo, e o CSV aberto num Excel em
+       português (usa vírgulas; o Excel de cá pode esperar ponto e vírgula).
+     - O aspeto do PDF e a marca da hora corrigida (ponto 7 da sessão Fable) continuam por desenhar.
+   - **A seguir:** Disrupção, "Mudar de companhia", bloqueio, Face ID e reativar (3 esboços cada).
 
 **Verificado no ponto 4:** os 32 estados do Início, a Escala, os Números, o Perfil, o Detalhe e a Simulação desenhados com os componentes
 verdadeiros numa página de ensaio, a 375 e 390, em português e inglês, comparados com a versão anterior. Texto cortado: nenhum novo (quatro
