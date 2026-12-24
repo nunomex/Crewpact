@@ -81,18 +81,23 @@ export const windowResult = (w, key, doneMin) => {
 // sem apresentação, os códigos que a app não conhece e os serviços a que faltam horas podem acrescentar (ftl/index.js,
 // ftl/unknownCodes.js). Se só o máximo passa um limite do ORO.FTL.210, o período fica "incerto" — nem "dentro" nem "excede".
 // Soma o que as entradas de um período podem acrescentar: { x (minutos), est (dias com máximo), rdg (dias com duas leituras),
-// unk (dias com um código novo), codes, miss (dias com um serviço a que faltam horas) }.
+// unk (dias com um código novo), codes, miss (dias com um serviço a que faltam horas), loose (dias com um código sem as duas horas) }.
 const maxField = (key) => (key === 'voo' ? 'vooMaxMin' : 'servicoMaxMin');
 export const hasMax = (e, key) => !!e && typeof e[maxField(key)] === 'number';
 export const maxOf = (e, key) => (hasMax(e, key) ? Math.max(e[maxField(key)], entryMin(e, key)) : entryMin(e, key));
+// Um dia tem um serviço a que faltam horas a pesar no máximo de `key`? No serviço, `missN`; no voo, sem código é sempre isso (o tempo
+// de voo que a escala não diz) e com código só se o motor o marcou (`vooMiss`).
+export const missOf = (e, key) => !!e && (key === 'voo' ? (e.unkCodes && e.unkCodes.length ? !!e.vooMiss : true) : !!e.missN);
 const tally = (acc, e, key) => {
   if (!hasMax(e, key)) return;
   acc.x += maxOf(e, key) - entryMin(e, key); acc.est++;
-  if (e.unkCodes && e.unkCodes.length) { acc.unk++; for (const c of e.unkCodes) if (!acc.codes.includes(c)) acc.codes.push(c); }
-  else if (e.missN || key === 'voo') acc.miss++;
-  else if (e.servicoMaxReadings) acc.rdg++;   // cada dia por UMA razão (2026-12-23): o que sobra em `est` é que é sem hora de apresentação
+  // Um código E um serviço a que faltam horas no mesmo dia: dizem-se as DUAS razões (revisão independente, 2026-12-24 — o motivo
+  // culpava só o código por um máximo que vinha do outro serviço, e a convenção ficava por dizer); `both` acerta a conta do resto.
+  if (e.unkCodes && e.unkCodes.length) { acc.unk++; if (e.unkLoose) acc.loose++; for (const c of e.unkCodes) if (!acc.codes.includes(c)) acc.codes.push(c); if (missOf(e, key)) { acc.miss++; acc.both++; } }
+  else if (missOf(e, key)) acc.miss++;
+  else if (e.servicoMaxReadings) acc.rdg++;   // nos outros casos, cada dia por UMA razão (2026-12-23): o que sobra em `est` é que é sem hora de apresentação
 };
-const newAcc = () => ({ x: 0, est: 0, rdg: 0, unk: 0, miss: 0, codes: [] });
+const newAcc = () => ({ x: 0, est: 0, rdg: 0, unk: 0, miss: 0, both: 0, loose: 0, codes: [] });
 export const maxExtraIn = (dayLog, days, end, key = 'servico') => {
   const acc = newAcc();
   for (let i = 0; i < days; i++) { const d = new Date(end); d.setDate(d.getDate() - i); tally(acc, dayLog[isoDay(d)], key); }
@@ -104,4 +109,5 @@ export const maxExtraRange = (dayLog, from, to, key = 'voo') => {
   return acc;
 };
 // Os campos do "incerto" de um período, a partir da soma (ver acima).
-export const uncFields = (doneMaxMin, m) => ({ uncertain: true, doneMaxMin, estDays: m.est, readDays: m.rdg, unkDays: m.unk, unkCodes: m.codes, missDays: m.miss });
+// `looseDays` (2026-12-24) = os dias com um código SEM as duas horas: o máximo deles é uma convenção, e diz-se no ecrã.
+export const uncFields = (doneMaxMin, m) => ({ uncertain: true, doneMaxMin, estDays: m.est, readDays: m.rdg, unkDays: m.unk, unkCodes: m.codes, missDays: m.miss, looseDays: m.loose || 0, ...(m.both ? { bothDays: m.both } : {}) });

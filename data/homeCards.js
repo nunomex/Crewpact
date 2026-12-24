@@ -31,7 +31,7 @@
 //   closed — pós-voo: { fdp, over, multi, signOffDone, gainToday, kindLabel, from, to, early, adj } (do ftlForDuty: o início e o fim do
 //            PSV — os calços do último setor em funções —, os minutos que começou antes do report e o acerto do tempo decorrido)
 //   week  — { done, limit, from, to } (serviço em 7 dias, ORO.FTL.210; from/to: as datas do período que o motor escolheu) · wxTmw — { v, label } (tempo de amanhã)
-//   month — { name, total, base, unc:{ min, max, why, fix }, rows:[{ k, eur, max, open }], rest } · fechoDays
+//   month — { name, total, base, unc:{ min, max, why, fix }, rows:[{ k, eur, max, why, open }], rest } · fechoDays
 //   dis   — { mode:'delay'|'projection'|'cancelled'|'diverted', side, newHm, oldHm, delayMin, why, divertedTo,
 //             verdict:{ verdict, realStr, maxStr, projected }, commander, lastArr, end, landed (o último voo do dia já aterrou) }
 //   vac   — { left, quota, retIso, fromIso, toIso } · sick — { day, first3, payText } · doc — { name, days, expiryIso, after }
@@ -67,6 +67,7 @@
 import { textWidth } from './fontMetrics';
 import { cityName } from './airports';
 import { codeHours, codeCount } from './codeText';
+import { totalRange } from './moneyRange';
 
 const WD = { pt: ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
 const WDS = { pt: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
@@ -578,12 +579,15 @@ export function homeCards(H = {}) {
       pct: r.pct != null ? Math.max(0, Math.min(100, Math.round(r.pct))) : null, corner, action, open };
   };
   // O dinheiro do mês: linha fina neutra; incerto → as duas pontas (nunca um valor inventado).
+  // O "No máximo" soma o que as parcelas podem acrescer (data/moneyRange.js): `m.up` vem do ecrã (as parcelas só chegam no fecho);
+  // sem ele, soma-se o intervalo de cada linha.
+  const monthUp = (m) => (m.up != null ? m.up : (m.rows || []).reduce((a, r) => a + (r && r.max != null && r.max > (r.eur || 0) ? r.max - (r.eur || 0) : 0), 0));
   const monthCard = () => {
     const m = H.month; if (!m || m.total == null) return null;
     if (m.unc && m.unc.min != null && m.unc.max != null) {
-      const lo = m.total - (m.base || 0) + m.unc.min, hi = m.total - (m.base || 0) + m.unc.max;
+      const tr = totalRange(m.total, m.base, m.unc, monthUp(m));
       return { t: 'lines', id: 'month', color: 'neutral', kind: `${m.name} · ${l('incerto · bruto', 'uncertain · gross')}`,
-        rows: [{ k: l('No mínimo', 'At least'), v: F.eur(Math.min(lo, hi)) }, { k: l('No máximo', 'At most'), v: F.eur(Math.max(lo, hi)) }],
+        rows: [{ k: l('No mínimo', 'At least'), v: F.eur(tr.min) }, { k: l('No máximo', 'At most'), v: F.eur(tr.max) }],
         foot: null, note: m.unc.why || null, link: m.unc.fix === 'profile' ? { label: l('Completar', 'Complete'), open: { to: 'profile' } } : null, open: { to: 'stats' } };
     }
     return { t: 'slim', id: 'month', color: 'neutral', title: m.name, sub: l('estimado · bruto', 'estimated · gross'), value: F.eur(m.total), gain: false, open: { to: 'stats' } };
@@ -694,13 +698,14 @@ export function homeCards(H = {}) {
       T = top({ text: l('Fecho do mês', 'Month close'), live: false }, { text: closes, iso: null }, m.name ? l(`Ganhos brutos de ${String(m.name).toLowerCase()}`, `Gross earnings, ${m.name}`) : l('Ganhos brutos do mês', 'Gross earnings this month'),
         unc ? giantOf(l('Incerto', 'Uncertain')) : giantOf(lang === 'en' ? `€${ip}` : ip, lang === 'en' ? `.${dp}` : `,${dp} €`, l('estimado', 'estimated'), true), null);
       const rows = (m.rows || []).filter((r) => r && r.k).map((r) => ({ k: r.k, v: r.max != null && r.max > r.eur ? `${F.eur(r.eur)} ${l('a', 'to')} ${F.eur(r.max)}` : (r.eur == null ? '—' : F.eur(r.eur)), open: r.open || null }));
-      const lo = unc ? m.total - (m.base || 0) + m.unc.min : null, hi = unc ? m.total - (m.base || 0) + m.unc.max : null;
+      const tr = unc ? totalRange(m.total, m.base, m.unc, monthUp(m)) : null;
       const foot = unc
-        ? [{ k: l('No mínimo', 'At least'), v: F.eur(Math.min(lo, hi)) }, { k: l('No máximo', 'At most'), v: F.eur(Math.max(lo, hi)) }]
+        ? [{ k: l('No mínimo', 'At least'), v: F.eur(tr.min) }, { k: l('No máximo', 'At most'), v: F.eur(tr.max) }]
         : (m.rest != null ? [{ k: l('Já feito até hoje', 'Done so far'), v: F.eur(m.total - m.rest) }, { k: l('Ainda na escala', 'Still on the roster'), v: F.eur(m.rest) }] : null);
       cards = [
         { t: 'lines', id: 'parcelas', color: 'neutral', kind: l('As parcelas', 'The parts'), rows, foot,
-          note: [unc ? m.unc.why : null, l('O recibo da companhia manda.', 'The company payslip rules.')].filter(Boolean).join(' '),
+          // uma parcela em duas pontas diz porquê (`why`: as pernoitas com um código por conhecer no meio da estadia, 2026-12-24)
+          note: [unc ? m.unc.why : null, ...(m.rows || []).filter((r) => r && r.why && r.max != null && r.max > r.eur).map((r) => r.why), l('O recibo da companhia manda.', 'The company payslip rules.')].filter(Boolean).join(' '),
           link: { label: l('Como é calculado?', 'How is it calculated?'), open: { to: 'stats' } }, open: null },
         ...wFirst, ...wLast,
       ].filter(Boolean);

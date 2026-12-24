@@ -8,6 +8,8 @@
 
 import { pickTable, ymParts, admissionRange, beforeStart, servedShare, tenureEvents, mergeItems, leavingAt, LEAVE_NOTE } from './tables';
 export const NIGHTS_ANY_DUTY = true;   // Cl. 56.ª: "por cada noite fora da base, em voo, formação e outras funções" (perdiem.awayNights)
+// O artigo das pernoitas, para a frase que diz quanto pode acrescer com um código por conhecer (data/perdiem.js · nightsLine).
+export const NIGHT_STOP_CITE = { pt: 'Cl. 56.ª', en: 'Cl. 56' };
 
 export const AE_ID = 'easyjet-snpvac';
 export const AE_LABEL = 'Easyjet · SNPVAC (cabine)';

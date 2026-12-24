@@ -20,7 +20,8 @@ import useEnter from '../hooks/useEnter';
 import useReduceMotion from '../hooks/useReduceMotion';
 import { yearStats, monthStats, availableYears, ANNUAL_FLIGHT_LIMIT_H, STAT_KINDS } from '../data/stats';
 import { codesSay } from '../data/codeText';
-import { annualLabel } from '../data/perdiem';
+import { annualLabel, nightsLine } from '../data/perdiem';
+import { monthUps, totalRange } from '../data/moneyRange';
 import { yearRadiation, RADIATION_LIMITS_MSV } from '../data/radiation';
 import { provaFor } from '../data/prova';
 import ProvaSheet from '../components/ProvaSheet';
@@ -30,7 +31,8 @@ import ServiceSheet, { SHEET_AFTER_MS } from '../components/ServiceSheet';
 import ExtrasSheet from '../components/ExtrasSheet';
 import { yearCount } from '../data/aeEvents';
 import { extrasLine } from '../data/extrasLine';
-import { computeFlightTime, computeDutyTime, sumCalendarYearMin } from '../ftl';
+import { computeFlightTime, computeDutyTime, flightYearWindow } from '../ftl';
+import { issueText } from '../data/simulation';
 import { t } from '../data/i18n';
 import { select } from '../data/haptics';
 import { AppContext, isoDay } from '../data/appContext';
@@ -103,7 +105,8 @@ export default function StatsScreen({ navigation }) {
     if (!ys.includes(cy)) ys.unshift(cy);
     return ys;
   }, [duties]);
-  const [year, setYear] = useState(years[0]);
+  // Abre no ano em curso, como o mês (revisão independente, 2026-12-24: com a escala de janeiro já lida, abria no ano seguinte).
+  const [year, setYear] = useState(String(new Date().getFullYear()));
 
   // Navegador de MÊS — começa no corrente; não avança para lá do mês atual.
   const nowYm = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; })();
@@ -182,8 +185,14 @@ export default function StatsScreen({ navigation }) {
   // 900 h no ano civil (ORO.FTL.210(b)(2)) em minutos: a barra pára nos 100 %, o texto não (A-262). O limite conta por DIA LOCAL
   // (um voo de 31/12 que passa a meia-noite conta a parte de 1/1 no ano seguinte — bloco 8b) → a mesma soma do 210 do Início.
   // O número do mosaico e da folha "Voo" é esta soma; as barras por mês contam pelo dia do serviço (como um logbook).
-  const legalYearMin = isYear ? sumCalendarYearMin(dayLog || {}, 'voo', new Date(+year, 6, 1)) : st.flightMin;
-  const yearFlightGap = { over: legalYearMin > ANNUAL_FLIGHT_LIMIT_H * 60, overMin: Math.max(0, legalYearMin - ANNUAL_FLIGHT_LIMIT_H * 60), headroomMin: Math.max(0, ANNUAL_FLIGHT_LIMIT_H * 60 - legalYearMin) };
+  // (Sessão Fable 5.2, 2026-12-24.) O que falta para as 900 h é o período do MOTOR (ftl · flightYearWindow), como os outros limites: a folha
+  // dizia "faltam N h" pelas horas certas, mesmo com um código que pode ser um voo. Se só o máximo possível passa as 900 h → "incerto · até",
+  // com o motivo por baixo (`yearWhy`).
+  const yearWin = isYear ? flightYearWindow(dayLog || {}, +year) : null;
+  const legalYearMin = isYear ? yearWin.doneMin : st.flightMin;
+  const yearFlightGap = yearWin || { over: false, overMin: 0, headroomMin: 0 };
+  const yearWhy = yearWin && yearWin.uncertain ? ((x) => x.charAt(0).toUpperCase() + x.slice(1))(issueText({ type: 'limitUnc', key: 'voo', id: 'year', ...yearWin }, lang)) : null;
+  const yearNote = yearWhy ? `${yearWhy}. ${yearWin.unkDays ? l('Se for um voo, conta (ORO.FTL.210(b)).', 'If it is a flight, it counts (ORO.FTL.210(b)).') : 'ORO.FTL.210(b).'}` : null;
   const flightPct = Math.floor((legalYearMin / (ANNUAL_FLIGHT_LIMIT_H * 60)) * 100);
   const flightRatio = Math.min(1, legalYearMin / (ANNUAL_FLIGHT_LIMIT_H * 60));
   // O número ao lado da percentagem do teto é a MESMA soma (ano civil por dia local) — senão, num voo de 31/12, "900,4 h · 99 %".
@@ -234,7 +243,9 @@ export default function StatsScreen({ navigation }) {
     { k: 'base', nm: l('Base', 'Base'), ic: 'wallet', val: A.base || 0, sub: baseSub },
     (A.perDiem > 0) && { k: 'diem', nm: l('Per diem', 'Per diem'), ic: 'plane', val: A.perDiem, sub: `${st.flights} ${l('voos', 'flights')} · ${st.sectors} ${l('setores', 'sectors')}` },
     // TAP: a estadia paga-se nos dias SEM voo (Cl. 7.ª/9.ª) — as noites fora não são o número de AC2/B (revisão do bloco 6).
-    (A.nightStops > 0) && { k: 'pern', nm: l('Pernoitas', 'Night stops'), ic: 'bed', val: A.nightStops, sub: (ae && ae.PER_DIEM_BY_DAY) ? (isPilot ? l('estadia nos dias sem voo (per diem B, RRRGS Cl. 9.ª)', 'stay on days without flights (per diem B, RRRGS Cl. 9)') : l('estadia nos dias sem voo (AC2, RRRGS Cl. 7.ª)', 'stay on days without flights (AC2, RRRGS Cl. 7)')) : `${st.nightStops} ${st.nightStops === 1 ? l('paragem noturna', 'night stop') : l('paragens noturnas', 'night stops')}` },
+    // (2026-12-24) As noites são as que se PAGAM; com um código por conhecer no meio de uma estadia (pilotos easyJet), diz-se quanto pode
+    // acrescer e porquê (data/perdiem.js · nightsLine).
+    (A.nightStops > 0 || A.nightStopsMax > 0) && { k: 'pern', nm: l('Pernoitas', 'Night stops'), ic: 'bed', val: A.nightStops, sub: (ae && ae.PER_DIEM_BY_DAY) ? (isPilot ? l('estadia nos dias sem voo (per diem B, RRRGS Cl. 9.ª)', 'stay on days without flights (per diem B, RRRGS Cl. 9)') : l('estadia nos dias sem voo (AC2, RRRGS Cl. 7.ª)', 'stay on days without flights (AC2, RRRGS Cl. 7)')) : nightsLine({ days: A.nightStopDays != null ? A.nightStopDays : st.nightStops, daysMax: A.nightStopDaysMax, eur: A.nightStops, eurMax: A.nightStopsMax, codes: A.nightCodes, cite: ae && ae.NIGHT_STOP_CITE, lang, fmt: fmtEur0, why: A.nightWhy }) },
     // Posicionamento (bloco 6): pilotos pelos setores (Art. 44.º); cabine pela tabela do Anexo I.18 — o acordo não diz onde acaba
     // o curto, por isso conta o curto e diz-se até onde pode ir.
     (A.positioning > 0) && { k: 'pos', nm: l('Posicionamento', 'Positioning'), ic: 'plane', val: A.positioning, sub: (!isYear && A.positioningMax > A.positioning) ? l(`o curto; até ${fmtEur0(A.positioningMax)} conforme a duração da viagem (Anexo I.18)`, `short rate; up to ${fmtEur0(A.positioningMax)} by trip length (App. I.18)`) : l('posicionamentos do período', 'positioning in the period') },
@@ -429,13 +440,16 @@ export default function StatsScreen({ navigation }) {
   const [extrasOpen, setExtrasOpen] = useState(false);   // a folha "Os extras do mês" (X2 de design/extras-mes.html, só para ver)
   // No ano, só até ao mês em que o total vai: umas férias marcadas para depois ainda não estão nele.
   const periodEvents = (aeEvents || []).filter((e) => e && String(e.date).startsWith(isYear ? String(year) : ym) && (!isYear || Number(String(e.date).slice(5, 7)) <= (A.monthsElapsed || 12))).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  // As duas pontas do total com a base incerta: o máximo soma o que as parcelas podem acrescer (as pernoitas que dependem de um código,
+  // o posicionamento, os subsídios) — a mesma conta do Início (data/moneyRange.js).
+  const totR = baseRangeUnc ? totalRange(total, A.base, A.baseRange, monthUps(A)) : null;
   const fromCard = mode === 'money' && total > 0 ? (
     <LineCard kind={isYear ? l('De onde vem · bruto · no ano', 'Where it comes from · gross · this year') : l('De onde vem · bruto', 'Where it comes from · gross')}>
       {/* com a base incerta, o topo diz "Incerto" e as duas pontas do total ficam aqui, em primeiro (saíram do topo — L1) */}
-      {baseRangeUnc ? (
-        <View accessible accessibilityLabel={`${l('O total fica entre', 'The total is between')} ${fmtEur0(total - (A.base || 0) + A.baseRange.min)} ${l('e', 'and')} ${fmtEur0(total - (A.base || 0) + A.baseRange.max)}`}>
+      {totR ? (
+        <View accessible accessibilityLabel={`${l('O total fica entre', 'The total is between')} ${fmtEur0(totR.min)} ${l('e', 'and')} ${fmtEur0(totR.max)}`}>
           <Text style={[TXT3.cardSub, { color: C.tabSub }]}>{l('O total fica entre', 'The total is between')}</Text>
-          <Text style={[TXT3.lineVal, { color: C.ink }]}>{`${fmtEur0(total - (A.base || 0) + A.baseRange.min)} ${l('e', 'and')} ${fmtEur0(total - (A.base || 0) + A.baseRange.max)}`}</Text>
+          <Text style={[TXT3.lineVal, { color: C.ink }]}>{`${fmtEur0(totR.min)} ${l('e', 'and')} ${fmtEur0(totR.max)}`}</Text>
         </View>
       ) : null}
       {posSum > 0 ? (
@@ -632,7 +646,8 @@ export default function StatsScreen({ navigation }) {
       <PeleSheet visible={sheet === 'voo'} onClose={() => setSheet(null)} bg={C.sheet}>
         <SheetHeader card title={l('Voo', 'Flight')} onClose={() => setSheet(null)} closeLabel={l('Fechar', 'Close')} style={s.shHead} />
         <ScrollView style={{ maxHeight: Math.round(winH * 0.62) }} contentContainerStyle={s.shBody} showsVerticalScrollIndicator={false}>
-          <Field label={isYear ? l('Horas de voo · ano civil', 'Flight hours · calendar year') : l(`Horas de voo · ${monthName.toLowerCase()}`, `Flight hours · ${monthName}`)} value={fmtH(flightShownH)}>
+          <Field label={isYear ? l('Horas de voo · ano civil', 'Flight hours · calendar year') : l(`Horas de voo · ${monthName.toLowerCase()}`, `Flight hours · ${monthName}`)} value={fmtH(flightShownH)}
+            a11y={isYear ? [fmtH(flightShownH), `${l('teto', 'cap')} ${nf(ANNUAL_FLIGHT_LIMIT_H)} h`, leftTxt(yearFlightGap), yearNote].filter(Boolean).join(', ') : null}>
             <Text style={[TXT3.unit, { color: C.ink }]} allowFontScaling={false}>{fmtH(flightShownH)}</Text>
             {isYear ? (
               <>
@@ -641,6 +656,7 @@ export default function StatsScreen({ navigation }) {
                   <Text style={[TXT3.dur, { color: C.ink }]}>{leftTxt(yearFlightGap)}</Text>
                 </View>
                 <GrowBar ratio={flightRatio} color={barColor3(legalYearMin / (ANNUAL_FLIGHT_LIMIT_H * 60))} track={[s.track, { backgroundColor: C.neutral }]} fill={s.fill} />
+                {yearNote ? <Text style={[TXT3.cardSub, s.note]}>{yearNote}</Text> : null}
               </>
             ) : null}
           </Field>

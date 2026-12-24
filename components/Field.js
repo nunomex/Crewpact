@@ -19,11 +19,12 @@ import { CARD, TXT3, SPACE } from '../data/constants';
 const W = CARD.auto;
 
 // Ler. `big` = o número da folha (34, `TXT3.unit`); `text` = um parágrafo (a regra) no lugar do valor; `children` = um valor feito
-// à mão (o dinheiro com os cêntimos mais pequenos).
-export function Field({ label, value, big = false, text, color, children, last = false, sub = null }) {
+// à mão (o dinheiro com os cêntimos mais pequenos); `a11y` = o que o VoiceOver lê quando os `children` dizem mais do que o valor
+// (o campo é lido como um só elemento: sem isto, o que está dentro não se ouve).
+export function Field({ label, value, big = false, text, color, children, last = false, sub = null, a11y = null }) {
   if (value == null && !text && !children) return null;
   return (
-    <View style={[s.field, last ? s.last : null]} accessible accessibilityLabel={`${label}: ${[text || value, sub].filter(Boolean).join(', ')}`}>
+    <View style={[s.field, last ? s.last : null]} accessible accessibilityLabel={`${label}: ${a11y || [text || value, sub].filter(Boolean).join(', ')}`}>
       <Text style={[TXT3.kind, s.label]}>{label}</Text>
       {children || (text
         ? <Text style={[TXT3.line, s.text]}>{text}</Text>

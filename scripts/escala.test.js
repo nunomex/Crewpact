@@ -328,12 +328,22 @@ eq('linha: sem pernoitas, diz zero', TL({ services: 13, nights: 0, perDiem: '756
 eq('linha: sem acordo não há per diem', TL({ services: 4, nights: 1 }), '4 serviços · 1 pernoita');
 eq('linha: um mês sem serviços diz só isso', TL({ services: 0, nights: 0, perDiem: '0,00 €' }), '0 serviços');
 eq('linha: em inglês', TL({ services: 13, nights: 2, perDiem: '€756.00', lang: 'en' }), '13 duties · 2 night stops · €756.00 per diem');
+// As pernoitas em duas pontas (2026-12-24): nos pilotos, um código por conhecer no meio de uma estadia pode ser um serviço em terra —
+// e aí a estadia não se presume (data/perdiem.js · awayNightsRange). O ecrã não escolhe: diz as duas.
+eq('linha: as pernoitas em duas pontas', TL({ services: 13, nights: 1, nightsMax: 3, perDiem: '756,00 €' }), '13 serviços · 1 a 3 pernoitas · 756,00 € per diem');
+eq('linha: de zero a uma, no singular', TL({ services: 4, nights: 0, nightsMax: 1 }), '4 serviços · 0 a 1 pernoita');
+eq('linha: o máximo igual ao certo não faz intervalo', TL({ services: 4, nights: 2, nightsMax: 2 }), '4 serviços · 2 pernoitas');
+eq('linha: as duas pontas em inglês', TL({ services: 13, nights: 1, nightsMax: 3, perDiem: '€756.00', lang: 'en' }), '13 duties · 1 to 3 night stops · €756.00 per diem');
+eq('linha: as duas pontas a negrito', E.rosterLine({ services: 13, nights: 1, nightsMax: 3 }).filter((p) => p.b).map((p) => p.t), ['13', '1', '3']);
 eq('linha: só o dinheiro é verde, só os números são a negrito', E.rosterLine({ services: 13, nights: 2, perDiem: '756,00 €' }).filter((p) => p.gain || p.b).map((p) => [p.t, !!p.gain]), [['13', false], ['2', false], ['756,00 €', true]]);
 {
   const { textWidth } = require(path.resolve('data/fontMetrics.js'));
   const w = (x) => E.rosterLine(x).reduce((n, p) => n + textWidth(p.t, 15, p.gain || p.b ? 'b' : 'm'), 0);
   const worst = [w({ services: 31, nights: 15, perDiem: '4 999,99 €' }), w({ services: 31, nights: 15, perDiem: '€4,999.99', lang: 'en' })];
   eq('linha: o mês mais cheio cabe num iPhone de 375 (335 úteis), nas duas línguas', worst.map((x) => x <= 335), [true, true]);
+  const worst2 = [w({ services: 31, nights: 12, nightsMax: 15, perDiem: '4 999,99 €' }), w({ services: 31, nights: 12, nightsMax: 15, perDiem: '€4,999.99', lang: 'en' })];
+  // O ecrã encolhe a linha até 80 % (components/HomeCards.js · adjustsFontSizeToFit); com as duas pontas o mês mais cheio pede só 14.
+  eq('linha: com as duas pontas, o mês mais cheio cabe a encolher só até 14 (nunca abaixo dos 13 das legendas)', worst2.map((x) => (x * 14) / 15 <= 335), [true, true]);
 }
 
 console.log(`\n${fail ? '✗' : '✓'} escala (escalaDay): ${ok} certos, ${fail} errados`);

@@ -173,6 +173,10 @@ export const yearStats = (duties = {}, { year, ae = null, aeAt = null, category 
     const uncReasons = new Set();   // o motivo de cada mês incerto (datas de atividade, atualização do VB da TAP…)
     let posY = 0, annualY = 0, incomplete = false, seniorityUnknown = false;
     const annualItemsY = [], extrasItemsY = [], eventsItemsY = [];   // de que são feitos os extras (data/extrasLine.js)
+    // As pernoitas com um código por conhecer (2026-12-24; data/perdiem.js · awayNightsRange): paga-se o que é certo em todas as leituras;
+    // o motivo do ano é o dos meses quando é um só, senão 'mixed' ("conforme o que os códigos forem").
+    const codesBy = unknownByDay(unknown, duties, { postFlightMin });
+    let nightDaysY = 0, nightDaysMaxY = 0, nightMaxY = 0; const nightCodesY = [], nightWhyY = new Set();
     for (let mo = 0; mo < monthsElapsed; mo++) {
       const ym = `${y}-${String(mo + 1).padStart(2, '0')}`;
       const ae = monthsAe[mo];   // o AE DESTE mês (sombra intencional: o resto do ciclo usa-o)
@@ -182,12 +186,15 @@ export const yearStats = (duties = {}, { year, ae = null, aeAt = null, category 
       const { category: catM, contract: ctrM, fleet: fleetM } = resolveCrew(history, ym);   // posto DESSE mês (categoria, contrato, frota)
       if (!catM) continue;
       if (ae.hasTableFor && !ae.hasTableFor(catM, ym)) { noTable = true; continue; }   // sem tabela nesse mês: não soma (bloco 5)
-      const m = monthlyAe(duties, catM, ctrM || '12/12', ae, { ym, index, fleet: fleetM || fleet, ...tenureAt(companyHistory, ym, serviceStart, startExact), largada, history, events, lifestyle, baseAt });   // à categoria e à frota desse mês (frota → coluna A no TAP)
+      const m = monthlyAe(duties, catM, ctrM || '12/12', ae, { ym, index, fleet: fleetM || fleet, ...tenureAt(companyHistory, ym, serviceStart, startExact), largada, history, events, lifestyle, baseAt, codesBy });   // à categoria e à frota desse mês (frota → coluna A no TAP)
       if (m) {
         if (m.baseRange) { uncertain = true; for (const r of (m.baseRange.reasons || [m.baseRange.reason || 'activity'])) uncReasons.add(r); }
         if (m.seniority && m.seniority.unknown) seniorityUnknown = true;
         baseY += m.base || 0; cashY += m.cashHandling || 0; perDiemY += m.perDiem || 0;
         nightY += m.nightStops || 0; extrasY += m.extras || 0; totalY += m.total || 0;
+        nightDaysY += m.nightStopDays || 0; nightDaysMaxY += m.nightStopDaysMax || m.nightStopDays || 0; nightMaxY += m.nightStopsMax != null ? m.nightStopsMax : (m.nightStops || 0);
+        for (const c of (m.nightCodes || [])) if (!nightCodesY.includes(c)) nightCodesY.push(c);
+        if (m.nightStopDaysMax) nightWhyY.add(m.nightWhy || 'ground');
         posY += m.positioning || 0; annualY += m.annual || 0;
         extrasItemsY.push(...(m.extrasItems || []));
         (m.annualItems || []).forEach((it) => { annualItemsY.push({ ...it, ym }); if (it.incomplete) incomplete = true; });
@@ -214,6 +221,7 @@ export const yearStats = (duties = {}, { year, ae = null, aeAt = null, category 
     aeYtd = {
       base: +baseY.toFixed(2), cash: +cashY.toFixed(2), perDiem: +perDiemY.toFixed(2),
       nightStops: +nightY.toFixed(2), extras: +extrasY.toFixed(2), events: +eventsY.toFixed(2),
+      nightStopDays: nightDaysY, ...(nightDaysMaxY > nightDaysY ? { nightStopDaysMax: nightDaysMaxY, nightStopsMax: +nightMaxY.toFixed(2), nightCodes: nightCodesY, nightWhy: nightWhyY.size === 1 ? [...nightWhyY][0] : 'mixed' } : {}),
       extrasItems: mergeExtras(extrasItemsY), eventsItems: mergeExtras(eventsItemsY),
       positioning: +posY.toFixed(2), annual: +annualY.toFixed(2), annualItems: annualItemsY, incomplete, pendingAnnual, seniorityUnknown,
       total: +totalY.toFixed(2), monthsElapsed, index,
@@ -307,11 +315,14 @@ export const monthStats = (duties = {}, { ym, ae = null, category = null, contra
   const resolved = history.length ? resolveCrew(history, ymStr) : { category: null, contract: '12/12' };
   if (ae && resolved.category && typeof ae.monthlyBase === 'function') {
     const index = ae.indexFactor ? ae.indexFactor(ymStr) : 1;   // por MÊS (A-041)
-    const m = monthlyAe(duties, resolved.category, resolved.contract || '12/12', ae, { ym: ymStr, index, fleet: resolved.fleet || fleet, ...tenureAt(companyHistory, ymStr, serviceStart, startExact), largada, history, events, lifestyle, baseAt });   // frota DESSE mês; null sem tabela
+    const codesBy = unknownByDay(unknown, duties, { postFlightMin });   // as pernoitas com um código por conhecer (2026-12-24)
+    const m = monthlyAe(duties, resolved.category, resolved.contract || '12/12', ae, { ym: ymStr, index, fleet: resolved.fleet || fleet, ...tenureAt(companyHistory, ymStr, serviceStart, startExact), largada, history, events, lifestyle, baseAt, codesBy });   // frota DESSE mês; null sem tabela
     const xt = ae.monthExtras ? ae.monthExtras(resolved.category, eventCounts(events, ymStr, duties, ae.SICK_FIRST3 !== false), { index, ym: ymStr, contract: resolved.contract || '12/12' }) : null;
     const eventsEur = xt ? +(+xt.total).toFixed(2) : 0;
     if (m) aeMonth = {
       base: m.base, cash: m.cashHandling || 0, perDiem: m.perDiem, nightStops: m.nightStops,
+      // quantas noites se pagam; e, com um código por conhecer, até quantas podem ser, que código o decide e porquê
+      nightStopDays: m.nightStopDays, ...(m.nightStopDaysMax ? { nightStopDaysMax: m.nightStopDaysMax, nightStopsMax: m.nightStopsMax, nightCodes: m.nightCodes || [], nightWhy: m.nightWhy || 'ground' } : {}),
       extras: m.extras || 0, events: eventsEur, extrasItems: mergeExtras(m.extrasItems || []), eventsItems: xt ? mergeExtras(eventExtras(xt.items)) : [], total: +((m.total || 0) + eventsEur).toFixed(2),
       positioning: m.positioning || 0, positioningMax: m.positioningMax || 0, annual: m.annual || 0, annualItems: m.annualItems || [],
       chefia: m.chefia || 0, perDiemMax: m.perDiemMax || null, extrasMax: m.extrasMax || null, seniority: m.seniority || null,

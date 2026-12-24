@@ -573,5 +573,57 @@ eq('fallback: total base+perDiem inalterado', ra.aeYtd.total, 20100);
   eq('a lista vem sempre pela mesma ordem', ms.extrasItems.map((it) => it.id), ['ddo', 'role', 'office', 'adty']);
   eq('um dia sozinho, no singular; as siglas ficam com o rótulo do acordo', [dayName('sickDays'), dayName('vacDays', { lang: 'en' }), dayName('snc')], ['Dia de doença', 'Leave day', null]);
 }
+// ── As pernoitas pagas com um código por conhecer no meio da estadia (sessão Fable 5.2, 2026-12-24) ──
+// Os Números pagam o que é certo e dizem até onde pode ir, com o código que faz a dúvida (pilotos easyJet, Art. 39.º; a cabine não muda).
+{
+  const { getAe } = require(path.resolve('ae/index.js'));
+  const pil = getAe('easyjet', 'pilot'), cab = getAe('easyjet', 'cabin');
+  const fl = (route, more = {}) => ({ kind: 'flight', report_time: '06:00', block_on: '10:00', sectors: 1, flight_minutes: 180, route, ...more });
+  const D = { '2026-06-10': fl('LIS-BER', { nightStop: true }), '2026-06-13': fl('BER-LIS') };   // as noites de 10, 11 e 12
+  const NOW = new Date('2026-12-20T12:00:00');
+  const opt = (ae, cat, unknown) => ({ ym: '2026-06', ae, category: cat, contract: '12/12', postFlightMin: 30, now: NOW, serviceStart: '2020-03-01', unknown });
+  const night = pil.nightStop('FO', pil.indexFactor('2026-06'), '2026-06');
+  const pk = (a) => [a.nightStops, a.nightStopDays, a.nightStopDaysMax || null, a.nightStopsMax || null, a.nightCodes || null];
+  const m0 = monthStats(D, opt(pil, 'FO', null)).aeMonth;
+  eq('piloto, sem códigos: as 3 noites', pk(m0), [+(3 * night).toFixed(2), 3, null, null, null]);
+  const m1 = monthStats(D, opt(pil, 'FO', { '2026-06-11': [{ code: 'SBYX', title: 'SBYX', start: '09:00', end: '17:00' }] })).aeMonth;
+  eq('piloto, um código a 11: paga-se 1 noite; podem ser 3, conforme o código', pk(m1), [night, 1, 3, +(3 * night).toFixed(2), ['SBYX']]);
+  eq('… o total do mês leva só o que é certo', +(m0.total - m1.total).toFixed(2), +(2 * night).toFixed(2));
+  const m2 = monthStats(D, opt(pil, 'FO', { '2026-06-12': [{ code: 'ZZ', title: 'ZZ', start: null, end: null }] })).aeMonth;
+  eq('piloto, um código SEM horas a 12: igual (conta o dia, não as horas)', pk(m2), [night, 1, 3, +(3 * night).toFixed(2), ['ZZ']]);
+  const m3 = monthStats(D, opt(pil, 'FO', { '2026-06-13': [{ code: 'MEAL', title: 'MEAL', start: '07:00', end: '07:30' }] })).aeMonth;
+  eq('piloto, um código dentro do voo de regresso: nada muda', pk(m3), pk(m0));
+  const c1 = monthStats(D, opt(cab, 'FA', { '2026-06-11': [{ code: 'SBYX', title: 'SBYX', start: '09:00', end: '17:00' }] })).aeMonth;
+  eq('cabine, o mesmo código: as 3 noites, sem dúvida', [c1.nightStopDays, c1.nightStopDaysMax || null, c1.nightCodes || null], [3, null, null]);
+  const y1 = yearStats(D, { year: 2026, ae: pil, category: 'FO', contract: '12/12', postFlightMin: 30, now: NOW, serviceStart: '2020-03-01', unknown: { '2026-06-11': [{ code: 'SBYX', title: 'SBYX', start: '09:00', end: '17:00' }] } }).aeYtd;
+  eq('piloto, o ano: soma o certo e diz o máximo', [y1.nightStops, y1.nightStopDays, y1.nightStopDaysMax, y1.nightStopsMax, y1.nightCodes], [night, 1, 3, +(3 * night).toFixed(2), ['SBYX']]);
+  const y0 = yearStats(D, { year: 2026, ae: pil, category: 'FO', contract: '12/12', postFlightMin: 30, now: NOW, serviceStart: '2020-03-01' }).aeYtd;
+  eq('piloto, o ano sem códigos: sem máximo', [y0.nightStopDays, y0.nightStopDaysMax || null, y0.nightCodes || null], [3, null, null]);
+  // (Revisão independente, 2026-12-24.) O motivo acompanha os números: no mês é o da conta (data/perdiem.js · awayNightsRange); no ano
+  // é o dos meses quando é um só, senão "conforme o que os códigos forem".
+  eq('o motivo no mês e no ano: um serviço em terra não deixa presumir a estadia', [m1.nightWhy, y1.nightWhy, m0.nightWhy || null, y0.nightWhy || null], ['ground', 'ground', null, null]);
+  // Um código DEPOIS do voo no dia da ida, com o serviço seguinte a partir de Lisboa: pode ser o regresso — a noite marcada deixa de
+  // ser certa, em pilotos e cabine (antes pagava-se).
+  const D2 = { '2026-06-10': fl('LIS-BER', { nightStop: true }), '2026-06-11': fl('LIS-FNC-LIS', { sectors: 2 }) };
+  const U2 = { '2026-06-10': [{ code: 'TAXI', title: 'TAXI BER LIS', start: '15:00', end: '18:30' }] };
+  const m4 = monthStats(D2, opt(pil, 'FO', U2)).aeMonth, c4 = monthStats(D2, opt(cab, 'FA', U2)).aeMonth;
+  eq('piloto: um código depois do voo, no dia da ida → 0 a 1, e diz porquê', [m4.nightStops, m4.nightStopDays, m4.nightStopDaysMax, m4.nightStopsMax, m4.nightCodes, m4.nightWhy], [0, 0, 1, night, ['TAXI'], 'return']);
+  eq('cabine: o mesmo', [c4.nightStops, c4.nightStopDays, c4.nightStopDaysMax, c4.nightCodes, c4.nightWhy], [0, 0, 1, ['TAXI'], 'return']);
+  eq('… e o mesmo código ANTES do voo não levanta dúvida', ((a) => [a.nightStopDays, a.nightStopDaysMax || null])(monthStats(D2, opt(pil, 'FO', { '2026-06-10': [{ code: 'TAXI', title: 'TAXI', start: '03:00', end: '04:30' }] })).aeMonth), [1, null]);
+  // O código pode ser a saída de lá (o serviço seguinte parte da base): 1 certa, até 3. A base vem do perfil (`baseAt`).
+  const D5 = { '2026-06-10': fl('LIS-BER', { nightStop: true }), '2026-06-15': fl('LIS-FNC-LIS', { sectors: 2 }) }, U5 = { '2026-06-13': [{ code: 'ZZ', title: 'ZZ', start: '09:00', end: '12:00' }] };
+  const m5 = monthStats(D5, { ...opt(pil, 'FO', U5), baseAt: 'LIS' }).aeMonth;
+  eq('piloto: o código a 13 pode ser o regresso → 1 a 3', [m5.nightStopDays, m5.nightStopDaysMax, m5.nightStops, m5.nightStopsMax, m5.nightCodes, m5.nightWhy], [1, 3, night, +(3 * night).toFixed(2), ['ZZ'], 'flight']);
+  // Dois meses com motivos diferentes → no ano não se escolhe um.
+  const y3 = yearStats({ ...D, '2026-07-10': fl('LIS-BER', { nightStop: true }), '2026-07-11': fl('LIS-FNC-LIS', { sectors: 2 }) }, { year: 2026, ae: pil, category: 'FO', contract: '12/12', postFlightMin: 30, now: NOW, serviceStart: '2020-03-01',
+    unknown: { '2026-06-11': [{ code: 'SBYX', title: 'SBYX', start: '09:00', end: '17:00' }], '2026-07-10': [{ code: 'TAXI', title: 'TAXI', start: '15:00', end: '18:30' }] } }).aeYtd;
+  eq('o ano com dois motivos: "conforme o que os códigos forem"', [y3.nightStopDays, y3.nightStopDaysMax, y3.nightCodes, y3.nightWhy], [1, 4, ['SBYX', 'TAXI'], 'mixed']);
+  // O fecho ("até hoje · resto do mês") tem de partir do MESMO total: com os códigos, fixos + até hoje + resto = o total certo.
+  const U = { '2026-06-11': [{ code: 'SBYX', title: 'SBYX', start: '09:00', end: '17:00' }] };
+  const { monthSplit } = require(path.resolve('data/stats.js'));
+  const sp = monthSplit(D, { ...opt(pil, 'FO', U), todayISO: '2026-06-10' });
+  eq('fecho com um código no meio da estadia: parte do total certo', [sp.total, +(sp.fixed + sp.toDate + sp.rest).toFixed(2)], [m1.total, m1.total]);
+  eq('… e sem os códigos parte do outro (o ecrã tem de os passar)', monthSplit(D, { ...opt(pil, 'FO', null), todayISO: '2026-06-10' }).total, m0.total);
+}
 console.log(`\n${fail === 0 ? '✅' : '❌'}  stats: ${pass} passaram, ${fail} falharam`);
 process.exit(fail === 0 ? 0 : 1);

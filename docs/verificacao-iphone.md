@@ -15,6 +15,7 @@ As respostas entre aspas vieram do motor da app, com o calendário deste guião.
    Expo Go passar a 59 deixa de abrir a app.
 2. No PC, na pasta do projeto: `npm start`. No iPhone, abre a Expo Go e lê o código QR. O aviso de pacotes desatualizados é normal.
 3. Se não for hoje (23/12), gera o calendário outra vez: `node scripts/kit-easyjet.js`. As datas contam a partir do dia do teste.
+   Nos primeiros 6 dias de um mês, a estadia de Madrid cai no mês anterior e os pontos 2.8 e 6.8 dão outros números.
 4. No iPhone, app Calendário: cria um calendário novo, **"CrewPact Guião"**.
 5. Envia para ti `docs/kit-teste/easyjet-1-escala.ics`, abre-o no iPhone e adiciona tudo a esse calendário.
    **Guarda o ficheiro 2 para a parte 3.**
@@ -22,6 +23,7 @@ As respostas entre aspas vieram do motor da app, com o calendário deste guião.
 
 | Dia | Se hoje for 23/12 | O que lá está |
 | --- | --- | --- |
+| há 6 a 3 dias | 17 a 20 dez | LIS → MAD a 17, `XGND` a 18 (um código que a app não conhece, só com "RP 10:00") e MAD → LIS a 20: três noites em Madrid |
 | há 2 dias, ontem | 21 e 22 dez | dois dias de voo já feitos |
 | amanhã | 24 dez | 4 setores, report 05:45, fim 14:10 |
 | +2 | 25 dez | `SBYX`, um código que a app não conhece, e "Dentista" |
@@ -43,8 +45,9 @@ Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar
 - [ ] **1.1** A janela "Rever a escala" abre. Os dias vêm no quadradinho, com o número ao centro, e há uma linha com o mês quando se
       passa de dezembro para janeiro. Se a conta já tinha serviços de outro calendário de teste, vêm em "Deixaram de aparecer":
       toca neles para os apagar.
-- [ ] **1.2** Em "Novos" estão 10 dias. Levam o "!" os dias 24, 26, 27 e 30 de dezembro e 7, 8 e 18 de janeiro.
+- [ ] **1.2** Em "Novos" estão 12 dias. Levam o "!" os dias 17, 20, 24, 26, 27 e 30 de dezembro e 7, 8 e 18 de janeiro.
 - [ ] **1.3** 26/12: "incerto — repouso antes: no máximo 40 h 20 — a 25/12 a escala tem um código que a app não conhece (SBYX)…".
+- [ ] **1.3a** 20/12: "incerto — repouso antes: no máximo 64 h 10 — a 18/12 a escala tem um código que a app não conhece (XGND)…".
 - [ ] **1.4** 27/12: "incerto — parte de LIS, mas o serviço de 26/12 acabou em OPO — falta um posicionamento na escala?".
 - [ ] **1.5** 7/1: "repouso antes de 8/1 10 h 20 de 12 h". 8/1: "repouso antes 10 h 20 de 12 h".
 - [ ] **1.6** "Também no calendário" sugere 3 dias de férias e 2 de doença.
@@ -55,12 +58,13 @@ Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar
 ## 2 · Escala
 
 - [ ] **2.1** Na 1.ª vez aparecem os balões da guia, no dia certo. "Saltar" e "Já percebi" funcionam.
-- [ ] **2.2** O mês em círculos: azul nos voos, lilás em terra, o anel em 2 fatias a 30/12, a lua a 26/12, tracejado nas férias e
+- [ ] **2.2** O mês em círculos: azul nos voos, lilás em terra, o anel em 2 fatias a 30/12, a lua a 17/12 e a 26/12, tracejado nas férias e
       números ao centro.
 - [ ] **2.3** Toca num dia: os serviços aparecem por baixo do mês, sem saltos, com os sinais explicados.
 - [ ] **2.4** 25/12: o cartão tracejado "Código novo · SBYX · 06:00–14:00", com "os limites e o repouso ficam incertos". Por baixo da data diz
       "1 código por conhecer", e em lado nenhum diz "Folga" nem "sem serviços".
 - [ ] **2.4a** No mês, o 25/12 tem um anel cinzento com `SBYX` por baixo. Percebes logo que não é uma folga? Ao tocar, a explicação diz "anel cinzento: código novo".
+- [ ] **2.4i** O 18/12 também tem o anel cinzento, com `XGND` por baixo. Toca nele: o cartão "Código novo · XGND" diz "às 10:00", porque a escala só traz a hora de início.
 - [ ] **2.4b** "O que quer dizer cada sinal? Ver no meu mês": um dos balões explica o anel cinzento e aponta para esse dia.
 - [ ] **2.4c** Toca num serviço que tenha um código novo no mesmo dia: a folha diz "Incerto · 1 código por conhecer" e o que falta, o repouso diz "ou mais", e a régua mostra o
       código a cinzento. Num voo da véspera de um código novo, o limite continua certo e só o repouso diz "ou mais", com o motivo por baixo. Diz o mesmo que o Início?
@@ -77,6 +81,7 @@ Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar
 - [ ] **2.7** Na folha: a Prova abre a partir do "§", o hotel da pernoita abre a 26/12, e nenhum dia tem "Completar".
 - [ ] **2.8** O mês é o título: "Dezembro ▾", com uma linha por baixo (serviços, pernoitas e per diem). Percebe-se que se toca no mês? Muda para janeiro: diz "Janeiro 2027", com o ano mais
       pequeno, e nada se corta. Se o "Hoje" não aparecer, toca outra vez na aba Escala: volta a dezembro.
+- [ ] **2.8a** A linha de dezembro diz "9 serviços · 2 a 4 pernoitas" e o per diem: as noites de Madrid dependem do `XGND`. Percebe-se o "2 a 4"? Com um dia aberto, a linha sai.
 
 ## 3 · Mudanças e horas em falta
 
@@ -146,7 +151,7 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 
 ## 6 · Números
 
-- [ ] **6.1** Dezembro em título e o total sozinho numa linha, sem cêntimos cortados; por cima, "Ganhos brutos, estimados". "De onde vem" soma o total. Em "Ano", o título passa a 2026.
+- [ ] **6.1** Dezembro em título e o total sozinho numa linha, sem cêntimos cortados; por cima, "Ganhos brutos, estimados". "De onde vem" soma o total. Em "Ano", o título passa a 2026, e não a 2027, embora a escala de janeiro já esteja lida.
 - [ ] **6.2** "Extras ›" abre a folha com a SNC a 60,00 €. Não há botão de apagar.
 - [ ] **6.2a** Por baixo de "Extras", a linha conta o que há nesse mês ("1 SNC · 1 dia de escritório"), e a folha tem uma linha para cada coisa que vem da escala, com o € dela. As linhas somam o total.
 - [ ] **6.3** Janeiro: a doença diz "no total do mês", e no fundo da folha está quanto ela dá e a regra (art. 255.º).
@@ -154,7 +159,10 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **6.5** "Limites · agora": diz "faltam", sem percentagens. As durações são todas "18 h 30", nunca "18:30".
 - [ ] **6.6** Volta à Escala, 24/12 → "Remover deste dia" → confirma. A SNC sai do dia e dos Números.
 
-- [ ] **6.7** Dezembro: por cima de "De onde vem", uma frase diz o dia do `SBYX` e que falta nestas contas se for um serviço. As folgas mostram dois números, com e sem esse dia.
+- [ ] **6.7** Dezembro: por cima de "De onde vem", uma frase diz os dias dos dois códigos ("A 18 e 25 de dezembro… (XGND, SBYX)") e que faltam nestas contas se forem serviços.
+      As folgas mostram dois números, com e sem esses dias.
+- [ ] **6.8** Dezembro, "Pernoitas": "2 paragens noturnas · até mais … € (2 noites) se o código XGND não for um serviço em terra (Art. 39.º)". O valor à direita é só o das
+      2 noites certas (num FO, +182,40 €, e até mais 182,40 €). Percebe-se o que é certo e o que fica em dúvida? Em "Ano" diz o mesmo.
 
 ## 7 · Perfil e modo noite
 
@@ -200,8 +208,8 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.1z** Toca no círculo "Fazer" e escolhe "Registo de tempos": a folha pede o nome e o número (usa um nome inventado). "Fazer o PDF" abre a partilha do iPhone. Abre o
       ficheiro: os serviços, as horas e os acumulados são os do ecrã. Fecha a partilha: nenhum cartão abre sozinho por baixo.
 - [ ] **7.1aa** Escolhe o mês a decorrer: diz "até hoje", e uma frase diz quantos serviços ainda não fizeste. No PDF não aparece nenhum deles.
-      Depois de passar o dia do `SBYX`: por cima da lista, uma frase diz o dia e o código que a app não conhece. No PDF, a frase está por cima da declaração e
-      só diz o dia. Lê-se antes de fazeres o papel? Se avisares a CrewPact na Escala, a frase passa a "Já avisaste a CrewPact."
+      Por cima da lista, uma frase diz o dia e o código que a app não conhece: logo de início o `XGND` de 18/12 e, depois de passar o dia 25, também o `SBYX`. No PDF, a
+      frase está por cima da declaração e só diz os dias. Lê-se antes de fazeres o papel? Se avisares a CrewPact na Escala, a frase passa a "Já avisaste a CrewPact."
 - [ ] **7.1ab** "Fazer" → "Escala em tabela": o ficheiro abre no Numbers ou no Excel com uma coluna por campo (data, serviço do dia, tipo, rota, horas)?
       Se vier tudo numa coluna só, aponta-o, e diz que região tem o telemóvel e em que programa abriste.
       Depois de passar o dia do `SBYX`, há uma linha "código por conhecer (SBYX, …)" com os setores e os minutos vazios.
@@ -285,7 +293,8 @@ Só valem se tiveres feito o 3.11.
 | **8.6** | 7/1, à noite | dentro | "Não · 10 h 20 (mín 12 h)", com o "✕" vermelho |
 
 - [ ] **8.7** 26/12: o cartão do repouso diz que falta na escala a viagem de OPO para LIS.
-- [ ] **8.8** 29 e 31/12, durante o dia: o Início passa ao fecho do mês.
+- [ ] **8.8** 29 e 31/12, durante o dia: o Início passa ao fecho do mês. A linha "Pernoitas · 2 a 4 noites" tem os dois valores (num FO, 182,40 € a 364,80 €), e por baixo
+      das parcelas está a frase do `XGND`.
 
 ---
 
@@ -299,6 +308,8 @@ Só valem se tiveres feito o 3.11.
       e o ‹ volta ao dia. (Também existe para pilotos.)
 - [ ] **9.5** Só com um voo verdadeiro que se atrase 2 h ou mais: o aviso "Possível RDP" abre a folha dele, com o valor "até", a regra e o
       formulário RDF. Sem a mudança guardada, não há botão.
+- [ ] **9.6** Escala e Números de dezembro: "4 pernoitas", sem intervalo. Na cabine, um código num só dia do meio não tira noites à estadia (Cl. 56.ª), e "Pernoitas" cita
+      essa cláusula.
 
 ## 10 · À parte, a primeira vez (conta nova)
 
@@ -357,6 +368,8 @@ O `supabase/user-items.sql` já foi corrido no Supabase (2026-12-24). Precisa de
   público de amanhã, tirado do quadro de partidas do aeroporto. Com um voo atrasado, fecha a app e
   volta a abri-la depois da hora planeada de chegada: tem de continuar em "Atraso", não em "Dia fechado".
 - **A SNC de 60 € a 240 €:** só existe de abril a outubro.
+- **As 900 h de voo do ano em dúvida** (a folha "Voo" a dizer "incerto · até") e **os outros motivos das pernoitas** (o regresso no mesmo dia, a ida à base e a
+  volta, um voo ou posicionamento): a escala de teste não chega lá. Estão nos testes e foram vistos no ensaio do computador, menos o último.
 - **iPhone pequeno (375 pt)** e Android.
 
 ## No fim

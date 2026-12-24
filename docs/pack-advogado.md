@@ -443,6 +443,9 @@ colunas têm valores como 13,45 € e 19,37 €. A aplicação usa 13,45 €. Co
   3. cada noite de uma estadia de várias noites, ou só uma por paragem?
 - **Exemplo:** FO, 2025, 79,30 € por noite. Uma estadia de 2 noites: 158,60 € (a aplicação) contra 79,30 €.
 - **Conservadora:** só entre dois serviços de voo, uma por paragem.
+- **Desde 2026-12-24:** quando a escala tem, a meio de uma estadia, um código que a aplicação não conhece, a aplicação paga só as noites
+  que são certas seja o código o que for e mostra as duas pontas com o motivo (por exemplo «1 paragem noturna · até mais 182,40 €
+  (2 noites) se o código XGND não for um serviço em terra (Art. 39.º)»). A resposta a esta pergunta decide qual das pontas vale.
 
 #### D16. Subsídio de férias de quem entra depois de junho
 

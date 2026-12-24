@@ -24,7 +24,7 @@ import { classifyDisruptive } from './calculators/disruptiveCalculator';
 import { computeRestSequence } from './calculators/sequenceCalculator';
 import { computeRecovery, localNightsIn, nthLocalNightEnd } from './calculators/recoveryCalculator';
 import { computeFatigue } from './calculators/fatigueCalculator';
-import { computeFlightTime } from './calculators/flightTimeCalculator';
+import { computeFlightTime, flightYearWindow } from './calculators/flightTimeCalculator';
 import { isNightDuty, overlapsWOCL } from './calculators/woclCalculator';
 import { validateDuty } from './validators/validateDuty';
 import { validateRest } from './validators/validateRest';
@@ -77,7 +77,7 @@ import { standbySeries, standbyBefore, standbyReading, standbyCountMin, seriesEn
 // seu pedaço, até à apresentação quando a chamada é certa; a declarada à mão que não bate com a da escala → as duas leituras.
 // v21 (2026-11-13, visto no iPhone): a lista de intervalos do dia (`between`) já não chama "repartido" ao tempo entre uma
 // assistência e outro serviço — os registos guardados recalculam-se.
-import { unknownDayMax } from './unknownCodes';
+import { unknownDayMax, capDayMax } from './unknownCodes';
 export const ENGINE_VERSION = 21;
 
 // Uma atividade (manual ou da escala) → PSV + repouso + legalidade num só objeto.
@@ -1772,21 +1772,24 @@ export const reconcileDayLog = (duties = {}, dayLog = {}, { postFlightMin = 0, i
   const put = (date, entry) => { if (!changed) { next = { ...dayLog }; changed = true; } if (entry) next[date] = entry; else delete next[date]; };
   // OS CÓDIGOS QUE A APP NÃO CONHECE (camada 2, sessão Fable 5.2, 2026-11-17 — ftl/unknownCodes.js). Um evento com horas que a
   // app não sabe ler pode ser um serviço: para o ORO.FTL.210 conta, no mínimo, nada e, no máximo, a sua duração fora do que já
-  // é serviço. Vai no `servicoMaxMin` do dia local (a maquinaria dos serviços sem apresentação: só o máximo passa → "incerto"),
+  // é serviço (sem as duas horas, o tempo que pode ter ocupado — `unknownLoose`, 2026-12-24). Vai no `servicoMaxMin` do dia local (a maquinaria dos serviços sem apresentação: só o máximo passa → "incerto"),
   // com `unkMin`/`unkCodes` para se dizer de onde vem. Um dia SÓ com códigos novos fica com uma entrada própria (src 'unknown':
   // 0 de serviço e de voo), que sai quando o código deixa de vir. `unknown` = { 'AAAA-MM-DD': [{ code, start, end }] }.
   // … e OS SERVIÇOS A QUE FALTAM HORAS (ponto 3 — sem fim, sem início, sem horas): o dia já não se perde. Contam do mesmo modo
   // (`missN` = quantos nesse dia), e o tempo de voo que a escala não diz vai em `vooMaxMin` (um código pode ser um voo).
   const unk = unknownDayMax(unknown, duties, { postFlightMin });
-  const uSig = (date) => (unk[date] ? `|u${djb2(JSON.stringify([unk[date].min, unk[date].codes, !!unk[date].spill, unk[date].miss || 0, unk[date].voo || 0]))}` : '');
-  const withUnk = (entry, u) => {
+  const uSig = (date) => (unk[date] ? `|u${djb2(JSON.stringify([unk[date].min, unk[date].codes, !!unk[date].spill, unk[date].miss || 0, unk[date].voo || 0].concat(unk[date].loose ? ['L'] : [], unk[date].missV ? ['V'] : [], ['c24'])))}` : '');
+  const withUnk = (entry, u, date) => {
     if (!u) return entry;
     const o = { ...entry };
-    if (u.min > 0) { o.servicoMaxMin = (typeof entry.servicoMaxMin === 'number' ? entry.servicoMaxMin : entryMin(entry, 'servico')) + u.min; o.unkMin = u.min; }
+    // (Revisão independente, 2026-12-24: o dia local tem 24 h — `capDayMax`. O máximo que a entrada já traz pode ser tempo que o código também ocupa.)
+    if (u.min > 0) { const sure = entryMin(entry, 'servico'), cur = typeof entry.servicoMaxMin === 'number' ? entry.servicoMaxMin : sure; o.servicoMaxMin = capDayMax(date, cur, u.min, { nextMin: entry.servicoNextMin || 0, sureMin: sure, readings: !!entry.servicoMaxReadings }); o.unkMin = u.min; }
     if (u.codes.length) o.unkCodes = u.codes;
     if (u.miss) o.missN = u.miss;
     if (u.voo) o.vooMaxMin = entryMin(entry, 'voo') + u.voo;
+    if (u.missV) o.vooMiss = true;   // o máximo de voo vem também de um serviço a que faltam horas (dizem-se as duas razões)
     if (u.spill) o.unkSpill = true;
+    if (u.loose) o.unkLoose = true;   // um código sem as duas horas: o máximo é uma convenção (diz-se no ecrã)
     return o;
   };
   const done = new Set();
@@ -1812,7 +1815,7 @@ export const reconcileDayLog = (duties = {}, dayLog = {}, { postFlightMin = 0, i
     if (!entry) { done.delete(date); if (cur && cur.src === 'duty') put(date, null); continue; }   // já não há nada para contar → sai a derivada antiga
     // Depende dos dias antes (prolongamento: os 2 em 7; aclimatação: o Quadro 1; a assistência da véspera, que pode entrar na
     // escala depois deste dia já estar calculado) → guarda-se sempre a assinatura deles.
-    put(date, withUnk({ ...entry, sig, nsig }, unk[date]));
+    put(date, withUnk({ ...entry, sig, nsig }, unk[date], date));
   }
   // Os dias só com códigos novos (sem serviço que se conte), e os que deixaram de os ter.
   for (const date in unk) {
@@ -1821,7 +1824,7 @@ export const reconcileDayLog = (duties = {}, dayLog = {}, { postFlightMin = 0, i
     if (cur && cur.src !== 'duty' && cur.src !== 'unknown') continue;          // manual
     const sig = `unk${ENGINE_VERSION}${uSig(date)}`;
     if (cur && cur.src === 'unknown' && cur.sig === sig) continue;
-    put(date, withUnk({ src: 'unknown', engineVer: ENGINE_VERSION, servicoMin: 0, servico: 0, vooMin: 0, voo: 0, sig }, u));
+    put(date, withUnk({ src: 'unknown', engineVer: ENGINE_VERSION, servicoMin: 0, servico: 0, vooMin: 0, voo: 0, sig }, u, date));
   }
   for (const date in dayLog) { const cur = dayLog[date]; if (cur && cur.src === 'unknown' && !unk[date] && !done.has(date)) put(date, null); }
   return next;
@@ -1854,7 +1857,7 @@ export const fatigueFromBlock = (block, { restMin = null } = {}) => {
 };
 
 export {
-  computeFdp, computeFdpByBand, computeRest, computeFlightTime, computeDutyTime, validateLimits, limitsAround, sumCalendarYearMin,
+  computeFdp, computeFdpByBand, computeRest, computeFlightTime, flightYearWindow, computeDutyTime, validateLimits, limitsAround, sumCalendarYearMin,
   validateDuty, validateRest, isNightDuty, overlapsWOCL,
   computeAcclimatisation, computeDiscretion,
   computeInflightRest, computeFlightCrewFdp, computeStandby, computeReducedRest, computeTimeZoneRest,

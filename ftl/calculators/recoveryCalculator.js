@@ -102,16 +102,26 @@ export const computeRecovery = (duties = {}, { postFlightMin = 0, base = null, b
       const rt = String(s.route || '').split(/[^A-Za-z]+/).filter(Boolean);
       const arr = Array.isArray(s.legs) && s.legs.length ? s.legs[s.legs.length - 1].arr : (rt.length > 1 ? rt[rt.length - 1] : null);
       const up = (x) => (x ? String(x).trim().toUpperCase() : null);
-      rows.push({ date, start, end, ...dis, kind: s.kind || 'flight', fdp: isFdpDuty(s), depAp: up(dep), arrAp: up(arr), arrAtBase: !arr || !baseOf(date) ? null : up(arr) === baseOf(date),
+      rows.push({ date, start, end, ...dis, kind: s.kind || 'flight', fdp: isFdpDuty(s), unk: !!s.unknownCode, depAp: up(dep), arrAp: up(arr), arrAtBase: !arr || !baseOf(date) ? null : up(arr) === baseOf(date),
         depAtBase: !dep || !baseOf(date) ? null : String(dep).toUpperCase() === baseOf(date) });
     }
   }
   rows.sort((a, b) => +a.start - +b.start);
-  // Intervalos ocupados fundidos (dois serviços que se tocam não deixam repouso entre eles).
+  // Os intervalos entre serviços (dois serviços que se tocam não deixam repouso entre eles).
+  // (Revisão independente, 2026-12-24.) Um CÓDIGO POR CONHECER lido como serviço (`unk`) pode CONTER outro serviço do dia — lido "o dia
+  // inteiro", começa antes do voo desse dia e acaba depois: o repouso conta do fim MAIS TARDIO até aí, não do serviço que começou por
+  // último (contava do fim do voo, como se o código não existisse). Só para as linhas dos códigos: a assistência em casa cortada pela
+  // chamada acaba quando o tripulante se apresenta (CS FTL.1.225(b)(5)) e continua a contar-se como estava.
+  // … e um código que TOCA o serviço seguinte (só com a hora de início conta até ele) não deixa repouso nenhum entre os dois: fica
+  // um intervalo de 0 noites, para a passagem para o matinal se poder ver (`touch`; nunca é uma recuperação).
   const gaps = [];
+  let unkLast = null;   // a linha de um código com o fim mais tardio até aqui
   for (let i = 1; i < rows.length; i++) {
-    const a = rows[i - 1], b = rows[i];
-    if (+b.start > +a.end) gaps.push({ i, start: a.end, end: b.start, ms: +b.start - +a.end, nights: localNightsIn(a.end, b.start) });
+    const p = rows[i - 1], b = rows[i];
+    if (p.unk && (!unkLast || +p.end > +unkLast.end)) unkLast = p;
+    const a = unkLast && +unkLast.end > +p.end ? unkLast : p;
+    if (+b.start > +a.end) gaps.push({ i, prev: a, start: a.end, end: b.start, ms: +b.start - +a.end, nights: localNightsIn(a.end, b.start) });
+    else if (+b.start === +a.end && (a.unk || b.unk)) gaps.push({ i, prev: a, start: a.end, end: b.start, ms: 0, nights: 0, touch: true });
   }
   const recoveries = gaps.filter((g) => g.ms >= RECOVERY_MIN_MS && g.nights >= 2);
   const issues = [];
@@ -134,7 +144,7 @@ export const computeRecovery = (duties = {}, { postFlightMin = 0, base = null, b
   }
   // Tardio/noturno → matinal na base: 1 noite local no repouso entre os dois.
   for (const g of gaps) {
-    const prev = rows[g.i - 1], next = rows[g.i];
+    const prev = g.prev, next = rows[g.i];
     if (!prev.nightOrLate || !next.earlyStart) continue;
     if (!prev.fdp || !next.fdp) continue;     // "the rest period between the 2 FDPs" — só entre dois PSV
     // O BURACO DE SÍTIO (sessão Fable 5.2, ponto 8): "is planned at home base" (CS FTL.1.235(a)(1)). Se o matinal parte de um

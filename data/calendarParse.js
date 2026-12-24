@@ -54,24 +54,55 @@ export const NONFLIGHT_KINDS = ['standby_airport', 'standby_home', 'positioning'
 // da Ana") e um evento de dia inteiro sem horas ficam de fora, como até aqui (o filtro do pessoal). Quando a escala trouxer os
 // códigos todos (o Nuno vai arranjá-los), os desconhecidos são raros — e dizem-se.
 export const RE_CODE_SHAPE = /^[A-Z0-9][A-Z0-9/]{1,5}(?![a-z])/;
-export function unknownOf(ev, codes) {
-  if (!ev) return null;
+// AS HORAS DE UM CÓDIGO POR CONHECER (revisão independente das contas dos códigos, 2026-12-24; golden scripts/calendar.test.js).
+//   · Um evento COM horas: mandam as do PRÓPRIO evento, como nos serviços em terra que a app conhece (mapNonFlight), e o dia em que
+//     acaba vai em `endISO`. Antes mandava o primeiro par de números do texto: "RP 05:40 06:40-18:15" dava 05:40–06:40 (1 h "exata"
+//     em vez de 12 h 35) e "TEL 2100 1234" dava 21:00–12:34. Com a apresentação escrita nas notas começa nela (pode ser um PSV, e o
+//     serviço começa na apresentação — `reportOf`, a mesma regra dos voos: só se bater com o evento).
+//   · Um evento de DIA INTEIRO (só fica se o texto trouxer horas): as do texto sem a da apresentação, ou as Zulu (`allDayTimes`, como
+//     nos serviços conhecidos); só com a apresentação, começa nela e o fim fica por saber. De VÁRIOS DIAS é um código em CADA dia —
+//     antes ficava só no 1.º, e os outros dias não tinham dúvida nenhuma: com as horas no texto, as mesmas em cada dia (CONVENÇÃO: o
+//     calendário não diz as de cada dia); só com a apresentação, o 1.º dia começa nela e os outros ficam sem horas (o dia todo).
+// Devolve [{ dateISO, code, title, start ('HH:MM' ou null), end, endISO? }] — vazio se o evento não é um código por conhecer.
+export function unknownDaysOf(ev, codes) {
+  if (!ev) return [];
   const title = String(ev.title || '').trim();
   const text = eventText(ev);
-  if (isAllDayNoTime(ev, text)) return null;
-  if (classifyEvent(ev, codes) !== 'other') return null;
+  if (isAllDayNoTime(ev, text)) return [];
+  if (classifyEvent(ev, codes) !== 'other') return [];
   const m = title.match(RE_CODE_SHAPE);
-  if (!m) return null;
-  const tt = text.match(RE_TIMES);
-  const hm = (d) => { const x = new Date(d); return isNaN(+x) ? null : `${pad(x.getHours())}:${pad(x.getMinutes())}`; };
-  const start = tt ? `${pad(+tt[1])}:${tt[2]}` : ev.allDay ? null : hm(ev.startDate);
-  const end = tt ? `${pad(+tt[3])}:${tt[4]}` : ev.allDay ? null : hm(ev.endDate);
-  // Um evento que acaba noutro dia (passa a meia-noite, ou dura vários dias) leva o dia do fim — sem ele, três dias de formação
-  // contavam como um (revisão independente, achado 11). Com as horas escritas no texto não se sabe o dia do fim: fica o do início.
-  const dateISO = isoLocal(new Date(ev.startDate));
-  const endD = !tt && !ev.allDay && ev.endDate ? new Date(ev.endDate) : null;
-  const endISO = endD && !isNaN(+endD) && isoLocal(endD) > dateISO ? isoLocal(endD) : null;
-  return { dateISO, code: m[0], title: title.slice(0, 40), start, end, ...(endISO ? { endISO } : {}) };
+  if (!m) return [];
+  const base = { code: m[0], title: title.slice(0, 40) };
+  const s0 = new Date(ev.startDate), e0 = new Date(ev.endDate);
+  if (isNaN(+s0)) return [];
+  const item = (start, end) => {
+    const dateISO = isoLocal(start);
+    const endISO = end && isoLocal(end) > dateISO ? isoLocal(end) : null;
+    return { dateISO, ...base, start: hhmm(start), end: end ? hhmm(end) : null, ...(endISO ? { endISO } : {}) };
+  };
+  if (!ev.allDay) return [item(reportOf(text, s0) || s0, isNaN(+e0) ? null : e0)];
+  // Dia inteiro: [início, fim) — acaba à meia-noite do dia seguinte ao último.
+  const day0 = new Date(s0); day0.setHours(0, 0, 0, 0);
+  const last = !isNaN(+e0) && +e0 > +day0 ? new Date(+e0 - 1) : day0;
+  const n = Math.max(1, Math.round((+new Date(last.getFullYear(), last.getMonth(), last.getDate()) - +day0) / (24 * H)) + 1);
+  const plus = (d, k) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + k, d.getHours(), d.getMinutes(), 0, 0);
+  const at = allDayTimes(ev, text);
+  const out = [];
+  if (at.start) {
+    const start = reportOf(text, at.start) || at.start;
+    for (let k = 0; k < n; k++) out.push(item(plus(start, k), plus(at.end, k)));
+    return out;
+  }
+  const rep = text.match(RE_REPORT);
+  for (let k = 0; k < n; k++) {
+    const d = plus(day0, k);
+    out.push(k === 0 && rep ? item(atDayTime(d, +rep[1], +rep[2]), null) : { dateISO: isoLocal(d), ...base, start: null, end: null });
+  }
+  return out;
+}
+// O 1.º dia (o que os testes e quem só quer saber "é um código por conhecer?" usam).
+export function unknownOf(ev, codes) {
+  return unknownDaysOf(ev, codes)[0] || null;
 }
 
 // O tipo de um EVENTO: decide o TÍTULO; só um título que não diz nada (sem código nem rota) olha para o local e as notas.

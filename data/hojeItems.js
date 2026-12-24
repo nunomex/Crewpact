@@ -71,10 +71,17 @@ export function restItem(rest, rec, lang) {
     // fim de um serviço certo) · "pelo menos" (conta do fim do evento, se ele for um serviço) · "no máximo" (um evento pelo meio).
     const dd = rest.unkIso ? `${rest.unkIso.slice(8, 10)}/${rest.unkIso.slice(5, 7)}` : '';
     const cp = l('Quem acrescenta o código é a CrewPact: avisa na Escala.', 'CrewPact adds the code: report it in the Roster.');
-    const exact = rest.unkGlued || rest.unkPrev || rest.unkExact || (rest.toCode && !rest.unkWhy);
+    // (Revisão independente, 2026-12-24.) Até um código: exato quando se sabe a hora a que começa (com as duas horas, ou só com a de
+    // início); "pelo menos" quando só se sabe o dia; até um serviço só com a hora dos calços é "no máximo" (a apresentação vem antes).
+    // Quando o número não é nem um mínimo nem um máximo (`unkNoNum`), ou o mínimo é zero, diz-se o motivo sem o número.
+    const exact = rest.unkGlued || rest.unkPrev || rest.unkExact || (rest.toCode && !rest.unkAtLeast && rest.unkWhy !== 'noEnd');
     const qual = exact ? '' : rest.unkAtLeast ? l('pelo menos ', 'at least ') : l('no máximo ', 'at most ');
     const tail = !rest.toCode ? l('antes do report', 'before report') : rest.unkCode ? l(`antes do código ${rest.unkCode}`, `before code ${rest.unkCode}`) : l(`antes do serviço de ${dd}`, `before the duty on ${dd}`);
-    answer = `${l('Incerto', 'Uncertain')} · ${qual}${hhmm(rest.actualMin)} ${tail}`;
+    const noNum = !exact && (rest.unkNoNum || (rest.unkAtLeast && !(rest.actualMin > 0)));
+    const who = rest.unkCode ? l(`código ${rest.unkCode} de ${dd}`, `code ${rest.unkCode} on ${dd}`) : l(`serviço de ${dd}`, `duty on ${dd}`);
+    answer = noNum ? `${l('Incerto', 'Uncertain')} · ${who}${rest.toCode ? '' : ` ${l('antes do report', 'before report')}`}` : `${l('Incerto', 'Uncertain')} · ${qual}${hhmm(rest.actualMin)} ${tail}`;
+    // A convenção diz-se: sem as duas horas, o tempo do código é o que PODE ter ocupado.
+    const conv = rest.unkLoose ? l(' Sem as duas horas, conta-se o tempo que pode ter ocupado (o dia inteiro, ou até ao serviço seguinte ou 24 h): é uma convenção da app.', ' Without both times, the app counts the time it may have taken (the whole day, or until the next duty or 24 h): this is an app convention.') : '';
     const miss = rest.unkWhy === 'noStart' || rest.unkWhy === 'noTimes' || rest.unkWhy === 'noEnd';
     if (miss && rest.toCode) {
       suggestion = l(`A ${dd} a escala tem um serviço ${rest.unkWhy === 'noTimes' ? 'sem horas' : 'sem hora de início'}: não se sabe quando começa, nem se o repouso antes dele chega (ORO.FTL.235). ${rest.unkWhy === 'noTimes' ? 'As horas têm' : 'A hora tem'} de vir do calendário.`, `On ${dd} the roster has a duty ${rest.unkWhy === 'noTimes' ? 'without times' : 'without a start time'}: when it starts is unknown, and so is whether the rest before it is enough (ORO.FTL.235). It has to come from the calendar.`);
@@ -83,13 +90,13 @@ export function restItem(rest, rec, lang) {
         ? l(`A ${dd} a escala tem um serviço sem horas: não se sabe quando foi, nem o repouso antes e depois dele (ORO.FTL.235). As horas têm de vir do calendário.`, `On ${dd} the roster has a duty without times: when it took place is unknown, and so is the rest before and after it (ORO.FTL.235). The times have to come from the calendar.`)
         : l(`A ${dd} a escala tem um serviço sem hora de ${rest.unkWhy === 'noEnd' ? 'fim' : 'início'}: não se sabe quanto durou, nem o repouso mínimo a seguir (ORO.FTL.235). A hora tem de vir do calendário.`, `On ${dd} the roster has a duty without ${rest.unkWhy === 'noEnd' ? 'an end' : 'a start'} time: its length is unknown, and so is the minimum rest after it (ORO.FTL.235). The time has to come from the calendar.`);
     } else if (rest.unkGlued) {
-      suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode}) logo antes do teu último serviço. Se fizer parte dele, o serviço foi mais longo e o repouso mínimo a seguir é maior (ORO.FTL.235). ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode}) right before your last duty. If it is part of it, the duty was longer and the minimum rest after it is longer (ORO.FTL.235). ${cp}`);
+      suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode}) ${rest.unkLoose ? 'que pode ter sido ' : ''}logo antes do teu último serviço. Se fizer parte dele, o serviço foi mais longo e o repouso mínimo a seguir é maior (ORO.FTL.235).${conv} ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode}) ${rest.unkLoose ? 'that may have been ' : ''}right before your last duty. If it is part of it, the duty was longer and the minimum rest after it is longer (ORO.FTL.235).${conv} ${cp}`);
     } else if (rest.unkPrev) {
       suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode}) antes do teu último serviço. Se for um serviço, o repouso entre os dois pode ter sido um repouso reduzido, e então este aumenta pela diferença (CS FTL.1.235(c)(3)). ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode}) before your last duty. If it is a duty, the rest between the two may have been a reduced rest, and this one is then extended by the difference (CS FTL.1.235(c)(3)). ${cp}`);
     } else if (rest.toCode) {
-      suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode}). Se for um voo, o repouso antes dele pode não chegar (ORO.FTL.235). ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode}). If it is a flight, the rest before it may not be enough (ORO.FTL.235). ${cp}`);
+      suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode}). Se for um voo, o repouso antes dele pode não chegar (ORO.FTL.235).${conv} ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode}). If it is a flight, the rest before it may not be enough (ORO.FTL.235).${conv} ${cp}`);
     } else {
-      suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode}). Se for um serviço, muda o repouso que tiveste e o mínimo (ORO.FTL.235). ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode}). If it is a duty, it changes the rest you had and the minimum (ORO.FTL.235). ${cp}`);
+      suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode}). Se for um serviço, muda o repouso que tiveste e o mínimo (ORO.FTL.235).${conv} ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode}). If it is a duty, it changes the rest you had and the minimum (ORO.FTL.235).${conv} ${cp}`);
     }
   } else if (rest.kind === 'placeGap') {
     // O serviço anterior acabou num aeroporto e este parte de outro, sem a viagem na escala: o que se vê é o MÁXIMO do repouso.
@@ -285,7 +292,7 @@ export function buildTodayItems(ctx, lang) {
         'If it is a duty, it counts towards the limits (ORO.FTL.210) and may lengthen today’s flight duty period: positioning after reporting and before operating counts as FDP (ORO.FTL.215(a)). CrewPact adds the code: report it in the Roster.');
     } else if (legal.kind === 'limitUncertain') {
       // Um período do ORO.FTL.210 que só passa o limite no máximo possível: as duas pontas e de onde vem a dúvida.
-      const lim = Math.round((legal.limitMin || 0) / 60), u = legal.unkDays || 0, m = legal.missDays || 0, n = legal.estDays || 0, r = legal.readDays || 0, p = Math.max(0, n - u - m - r), cs = (legal.unkCodes || []).join(', ');
+      const lim = Math.round((legal.limitMin || 0) / 60), u = legal.unkDays || 0, m = legal.missDays || 0, n = legal.estDays || 0, r = legal.readDays || 0, p = Math.max(0, n - u - m - r + (legal.bothDays || 0)), cs = (legal.unkCodes || []).join(', ');   // `bothDays`: os dias que contam por duas razões
       const what = legal.cat === 'voo' ? l('voo', 'flight') : l('serviço', 'duty');
       const prep = legal.windowId === 'year' ? l('no', 'in the') : l('em', 'in');
       answer = `${l('Incerto', 'Uncertain')} — ${what} ${prep} ${winLbl(legal.windowId, legal.days, lang)} ${l('entre', 'between')} ${hhmm(legal.doneMin)} ${l('e', 'and')} ${hhmm(legal.doneMaxMin)} (${l('máx.', 'max')} ${lim === 1000 ? l('1 000', '1,000') : lim} h)`;
@@ -299,8 +306,8 @@ export function buildTodayItems(ctx, lang) {
         ? l(` Há também ${m === 1 ? '1 dia' : `${m} dias`} com um serviço a que faltam horas nesse período: ${m === 1 ? 'conta' : 'contam'}, no máximo, até ao serviço seguinte ou 24 h, ou desde as 00:00 (convenção da app). As horas têm de vir do calendário.`,
           ` That period also has ${m === 1 ? '1 day' : `${m} days`} with a duty missing its times: ${m === 1 ? 'it counts' : 'they count'}, at most, until the next duty or 24 h, or from 00:00 (an app convention). The times have to come from the calendar.`) : '';
       suggestion = u
-        ? l(`Nesse período há ${u === 1 ? '1 dia' : `${u} dias`} com um código que a app não conhece${cs ? ` (${cs})` : ''}: se for ${legal.cat === 'voo' ? 'um voo' : 'serviço'}, conta para o limite (ORO.FTL.210) — no mínimo nada, no máximo a duração do evento. Quem acrescenta o código é a CrewPact: avisa na Escala.`,
-          `That period has ${u === 1 ? '1 day' : `${u} days`} with a code the app does not know${cs ? ` (${cs})` : ''}: if it is ${legal.cat === 'voo' ? 'a flight' : 'duty'}, it counts towards the limit (ORO.FTL.210) — at least nothing, at most the length of the event. CrewPact adds the code: report it in the Roster.`) + also + more + moreRead
+        ? l(`Nesse período há ${u === 1 ? '1 dia' : `${u} dias`} com um código que a app não conhece${cs ? ` (${cs})` : ''}: se for ${legal.cat === 'voo' ? 'um voo' : 'serviço'}, conta para o limite (ORO.FTL.210) — no mínimo nada, no máximo a duração do evento. ${legal.looseDays ? 'Sem as duas horas conta, no máximo, o dia inteiro, ou até ao serviço seguinte ou 24 h depois da hora que tem: é uma convenção da app — a lei não dá um teto ao período de serviço. ' : ''}Quem acrescenta o código é a CrewPact: avisa na Escala.`,
+          `That period has ${u === 1 ? '1 day' : `${u} days`} with a code the app does not know${cs ? ` (${cs})` : ''}: if it is ${legal.cat === 'voo' ? 'a flight' : 'duty'}, it counts towards the limit (ORO.FTL.210) — at least nothing, at most the length of the event. ${legal.looseDays ? 'Without both times it counts, at most, the whole day, or until the next duty or 24 h after the time it has: this is an app convention — the law sets no ceiling on a duty period. ' : ''}CrewPact adds the code: report it in the Roster.`) + also + more + moreRead
         : m
           ? l(`Nesse período há ${m === 1 ? '1 dia' : `${m} dias`} com um serviço a que faltam horas. O que a escala não diz conta, no máximo, até ao serviço seguinte ou 24 h depois de começar (sem fim), ou desde as 00:00 do dia (sem início): é uma convenção da app — a lei não dá um teto ao período de serviço (ORO.FTL.210). As horas têm de vir do calendário.`,
             `That period has ${m === 1 ? '1 day' : `${m} days`} with a duty missing its times. What the roster does not say counts, at most, until the next duty or 24 h after it starts (no end), or from 00:00 that day (no start): this is an app convention — the law sets no ceiling on a duty period (ORO.FTL.210). The times have to come from the calendar.`) + more + moreRead
@@ -340,15 +347,17 @@ export function buildTodayItems(ctx, lang) {
         const uw = `${head.uncCat === 'voo' ? l('voo', 'flight') : l('serviço', 'duty')} ${head.uncWindowId === 'year' ? l('no', 'in the') : l('em', 'in')} ${winLbl(head.uncWindowId, head.uncDays, lang)}`;
         answer += ` · ${l('incerto', 'uncertain')}`;
         // Tudo o que faz o máximo, não só o código (2026-12-23) — pelas mesmas razões do "Dentro dos limites?".
-        const hu = (head.unkCodes || []).length, hMiss = head.missDays || 0, hr = head.readDays || 0, hp = (head.estDays || 0) - (head.unkDays || 0) - hMiss - hr;
+        const hu = (head.unkCodes || []).length, hMiss = head.missDays || 0, hr = head.readDays || 0, hp = (head.estDays || 0) - (head.unkDays || 0) - hMiss - hr + (head.bothDays || 0);
         const others = [hMiss ? l('um serviço a que faltam horas', 'a duty missing its times') : null,
           hr ? l('um tempo em terra que se lê de duas maneiras', 'ground time that can be read two ways') : null,
           hp > 0 || (!hu && !hMiss && !hr) ? l('um serviço sem hora de apresentação', 'a duty without a report time') : null].filter(Boolean);
         const joinO = others.length > 1 ? `${others.slice(0, -1).join(', ')} ${l('e', 'and')} ${others[others.length - 1]}` : others[0] || '';
         const code = hu ? l(`o código ${head.unkCodes.join(', ')}, que a app não conhece`, `code ${head.unkCodes.join(', ')}, which the app does not know`) : '';
         const unsaid = code ? (others.length ? `${code}, ${others.length === 1 ? `${l('e', 'and')} ` : ''}${joinO}` : code) : joinO;
-        suggestion = l(`A folga conta só o que é certo. Há tempo que a escala não diz (${unsaid}): com ele, o ${uw} pode chegar a ${hhmm(head.doneMaxMin)}, acima do limite (ORO.FTL.210).`,
-          `The margin counts only what is certain. The roster leaves some time unsaid (${unsaid}): with it, ${uw} may reach ${hhmm(head.doneMaxMin)}, over the limit (ORO.FTL.210).`);
+        // (Revisão independente, 2026-12-24.) A convenção diz-se também aqui, como no "Dentro dos limites?".
+        const conv = head.looseDays ? l(' Sem as duas horas, o código conta, no máximo, o dia inteiro, ou até ao serviço seguinte ou 24 h depois da hora que tem: é uma convenção da app.', ' Without both times, the code counts, at most, the whole day, or until the next duty or 24 h after the time it has: this is an app convention.') : '';
+        suggestion = l(`A folga conta só o que é certo. Há tempo que a escala não diz (${unsaid}): com ele, o ${uw} pode chegar a ${hhmm(head.doneMaxMin)}, acima do limite (ORO.FTL.210).${conv}`,
+          `The margin counts only what is certain. The roster leaves some time unsaid (${unsaid}): with it, ${uw} may reach ${hhmm(head.doneMaxMin)}, over the limit (ORO.FTL.210).${conv}`);
       } else if (head.status === 'warn') {
         suggestion = l(`Estás a ${Math.round(head.ratio * 100)}% — um serviço longo nesta janela pode ultrapassar o limite.`,
           `You're at ${Math.round(head.ratio * 100)}% — a long duty in this window may exceed the limit.`);
@@ -400,7 +409,7 @@ export function buildTodayItems(ctx, lang) {
   }
 
   // 5 · Quanto recebo? (só AE)
-  const pay = payStatus({ duties, ae, crewCategory, crewContract, crewFleet, aeEvents, serviceStart: ctx.serviceStart, startExact: !!ctx.serviceStartExact, largada: ctx.largada, crewHistory: ctx.crewHistory, lifestyle: ctx.lifestyle, baseAt: ctx.baseAt || null });
+  const pay = payStatus({ duties, ae, crewCategory, crewContract, crewFleet, aeEvents, serviceStart: ctx.serviceStart, startExact: !!ctx.serviceStartExact, largada: ctx.largada, crewHistory: ctx.crewHistory, lifestyle: ctx.lifestyle, baseAt: ctx.baseAt || null, unknown: ctx.unknown || null, postFlightMin: ctx.postFlightMin || 0 });
   if (pay) {
     items.push({
       id: 'pay',

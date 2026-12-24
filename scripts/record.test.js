@@ -127,6 +127,11 @@ eq('245: extra sem horas é ignorado → 1 linha, data limpa', [m3.rows.length, 
   const rest = (unknown) => buildRecordModel({ duties: days, dayLog: {}, unknown }).rows[0].rest;
   eq('um código por conhecer no meio: o repouso fica em aberto', rest(X('2026-07-02', '09:00', '17:00')), '—');
   eq('fora desse repouso não muda nada', [rest(X('2026-07-04', '12:00', '14:00')), rest(X('2026-06-30', '09:00', '17:00')), rest({}), rest(null)], ['68 h', '68 h', '68 h', '68 h']);
+  // … também um código SEM as duas horas (2026-12-24), pelo tempo que pode ter ocupado: o dia inteiro; ou, só com a hora de início,
+  // dessa hora até ao serviço seguinte ou 24 h depois. No dia do voo seguinte pode ser um serviço de madrugada, antes dele.
+  const Zr = (iso, start = null, end = null) => ({ [iso]: [{ code: 'XYZ', title: 'XYZ', start, end }] });
+  eq('um código sem horas no meio: o repouso fica em aberto', [rest(Zr('2026-07-02')), rest(Zr('2026-07-03', '08:00', '08:00')), rest(Zr('2026-07-04'))], ['—', '—', '—']);
+  eq('… antes desse repouso não muda nada', [rest(Zr('2026-06-30')), rest(Zr('2026-06-30', '20:00', '20:00'))], ['68 h', '68 h']);
   eq('o serviço que se assina continua a ser só o que se conhece', buildRecordModel({ duties: days, dayLog: {}, unknown: X('2026-07-02', '09:00', '17:00') }).rows.length, 2);
   // … e o papel di-lo (2026-12-24, com o sim do Nuno): pode faltar um serviço no que se assina. Diz-se o código e o dia; só os do período,
   // só os que já acabaram (como os serviços), e nunca os que estão inteiros dentro de um serviço conhecido.
@@ -187,7 +192,13 @@ eq('245: extra sem horas é ignorado → 1 linha, data limpa', [m3.rows.length, 
   const of = (m, k, id) => m.cumulative[k].find((w) => w.id === id).doneMin;
   eq('7 dias de serviço: 4 h 30 + 6 h 30 + 4 h 30', of(noon, 'duty', '7d'), 930);
   eq('o ano civil de voo: só o voado', of(noon, 'flight', 'year'), 460);
-  eq('num código novo de hoje, a dúvida fica', at('2026-12-23T12:00:00', all, { dayLog: { ...dayLog, '2026-12-23': { ...dayLog['2026-12-23'], servicoMaxMin: 540 + 3600, unkMin: 3600, unkCodes: ['XYZ'] } } }).cumulative.duty.find((w) => w.id === '7d').uncertain, true);
+  // (2026-12-24, revisão independente: um dia local tem 24 h. O teste punha 60 h de código num só dia, que o teto deixa de aceitar —
+  // passa a um código de 15 h por cima de uma semana já carregada: 36 h + 15 h 30 certas, até 66 h 30 com o código.)
+  const heavy = { '2026-12-17': { src: 'duty', servicoMin: 720 }, '2026-12-18': { src: 'duty', servicoMin: 720 }, '2026-12-19': { src: 'duty', servicoMin: 720 } };
+  const withCode = at('2026-12-23T12:00:00', all, { dayLog: { ...heavy, ...dayLog, '2026-12-23': { ...dayLog['2026-12-23'], servicoMaxMin: 540 + 900, unkMin: 900, unkCodes: ['XYZ'] } } }).cumulative.duty.find((w) => w.id === '7d');
+  eq('num código novo de hoje, a dúvida fica', [withCode.uncertain, withCode.doneMin, withCode.doneMaxMin], [true, 3090, 3990]);
+  const tooMuch = at('2026-12-23T12:00:00', all, { dayLog: { ...dayLog, '2026-12-23': { ...dayLog['2026-12-23'], servicoMaxMin: 540 + 3600, unkMin: 3600, unkCodes: ['XYZ'] } } }).cumulative.duty.find((w) => w.id === '7d');
+  eq('… e um dia não leva mais do que 24 h de dúvida (60 h de código num dia não passam o limite sozinhas)', [!!tooMuch.uncertain, tooMuch.doneMin], [false, 930]);
   // O último dia com dois serviços: a data da linha é "2026-12-23 (2/2)" e os acumulados saíam todos a zero.
   const two = buildRecordModel({ duties: { '2026-12-23': all['2026-12-23'] }, dayLog: { '2026-12-23': dayLog['2026-12-23'] }, postFlightMin: 30 });
   eq('o último dia com dois serviços: os acumulados contam', [of(two, 'duty', '7d') > 0, of(two, 'flight', '28d')], [true, 190]);

@@ -3,7 +3,7 @@
 // do PDF em si vive em data/pdf.js (expo-print). O operador continua obrigado aos
 // seus próprios registos: este documento é um apoio individual ao tripulante.
 import { ftlForDuty, restAfterDuty, computeDutyTime, computeFlightTime, dayFtlFromDuties } from '../ftl';
-import { incompleteSpans, unknownOutside, unknownSpans } from '../ftl/unknownCodes';
+import { incompleteSpans, unknownOutside, unknownMaybe, capDayMax } from '../ftl/unknownCodes';
 
 import { BRAND } from './constants';
 import { durHM, durText } from './duration';
@@ -187,7 +187,7 @@ const doneLog = (dayLog, duties, asOf, opts) => {
     const e = done.length ? dayFtlFromDuties(done, { postFlightMin, isPilot, base: pickBase(baseAt, date), date, cabinGapMin, splitAdminMin, duties }) : null;
     if (!e && !cur.unkMin) { delete out[date]; continue; }
     const day = e || { src: 'unknown', servicoMin: 0, servico: 0, vooMin: 0, voo: 0 };
-    out[date] = cur.unkMin ? { ...day, servicoMaxMin: (typeof day.servicoMaxMin === 'number' ? day.servicoMaxMin : day.servicoMin || 0) + cur.unkMin, unkMin: cur.unkMin, unkCodes: cur.unkCodes, ...(cur.unkSpill ? { unkSpill: true } : {}) } : day;
+    out[date] = cur.unkMin ? { ...day, servicoMaxMin: capDayMax(date, typeof day.servicoMaxMin === 'number' ? day.servicoMaxMin : day.servicoMin || 0, cur.unkMin, { nextMin: day.servicoNextMin || 0, sureMin: day.servicoMin || 0, readings: !!day.servicoMaxReadings }), unkMin: cur.unkMin, unkCodes: cur.unkCodes, ...(cur.unkSpill ? { unkSpill: true } : {}), ...(cur.unkLoose ? { unkLoose: true } : {}) } : day;
   }
   return out;
 };
@@ -217,7 +217,8 @@ export const buildRecordModel = ({
     .sort((a, b) => +a.start - +b.start);
   const tl = timeline(allDuties || duties);
   // O que a escala não diz (serviços sem horas e códigos que a app não conhece, que podem ser serviços): como em data/today.js.
-  const holes = [...incompleteSpans(allDuties || duties, { postFlightMin }).filter((u) => u.rest), ...unknownSpans(unknown)];
+  // (2026-12-24: também os códigos sem as duas horas, pelo tempo que podem ter ocupado.)
+  const holes = [...incompleteSpans(allDuties || duties, { postFlightMin }).filter((u) => u.rest), ...unknownMaybe(unknown, allDuties || duties, { postFlightMin })];
   const restAfter = (sv) => {
     const i = tl.findIndex((x) => x.sv === sv);
     if (i < 0 || !tl[i].end || !tl[i + 1]) return '—';

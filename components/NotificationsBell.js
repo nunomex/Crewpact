@@ -62,7 +62,7 @@ export default function NotificationsBell({ variant = 'bell', onReview }) {
     if (aeM && crewAt) {
       const at = crewAt(ym);
       const index = aeM.indexFactor ? aeM.indexFactor(ym) : 1;   // por mês (A-041)
-      const tot = at && at.category ? aeMonthTotal(duties, at.category, at.contract || '12/12', aeM, { ym, index, extras: eventCounts(aeEvents || [], ym, duties, aeM.SICK_FIRST3 !== false), fleet: at.fleet || crewFleet, ...tenureAt(companyHistory, ym, serviceStart, !!serviceStartExact), largada, history: crewHistory, baseAt: homeBaseAt, events: aeEvents || [], lifestyle }) : null;
+      const tot = at && at.category ? aeMonthTotal(duties, at.category, at.contract || '12/12', aeM, { ym, index, extras: eventCounts(aeEvents || [], ym, duties, aeM.SICK_FIRST3 !== false), fleet: at.fleet || crewFleet, ...tenureAt(companyHistory, ym, serviceStart, !!serviceStartExact), largada, history: crewHistory, baseAt: homeBaseAt, events: aeEvents || [], lifestyle, codesBy: codesByDay || null }) : null;   // as pernoitas: só o que é certo (2026-12-24)
       if (tot != null) totalEur = `${tot.toFixed(2).replace('.', ',')} €`;
     }
     const label = (() => { const m = new Date(`${ym}-15T12:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' }); return m.charAt(0).toUpperCase() + m.slice(1); })();

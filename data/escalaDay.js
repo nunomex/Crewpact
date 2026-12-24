@@ -159,12 +159,14 @@ export function monthPillLabel(x) {
 }
 
 // A linha por baixo do título: "13 serviços · 2 pernoitas · 756,00 € per diem". `b` = a negrito; `gain` = o dinheiro, a verde. `perDiem` já
-// vem escrito (com cêntimos); sem acordo não há. Um mês sem serviços diz só isso.
-export function rosterLine({ services = 0, nights = 0, perDiem = null, lang = 'pt' }) {
+// vem escrito (com cêntimos); sem acordo não há. Um mês sem serviços diz só isso. `nightsMax` (2026-12-24) = as pernoitas se um código por
+// conhecer no meio de uma estadia não for um serviço em terra (pilotos; data/perdiem.js · awayNightsRange): diz-se "1 a 3 pernoitas".
+export function rosterLine({ services = 0, nights = 0, nightsMax = null, perDiem = null, lang = 'pt' }) {
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const svc = [{ t: String(services), b: true }, { t: ` ${services === 1 ? l('serviço', 'duty') : l('serviços', 'duties')}` }];
-  if (!services && !nights) return svc;
-  return [...svc, { t: ' · ' }, { t: String(nights), b: true }, { t: ` ${nights === 1 ? l('pernoita', 'night stop') : l('pernoitas', 'night stops')}` },
+  const two = nightsMax != null && nightsMax > nights, last = two ? nightsMax : nights;
+  if (!services && !last) return svc;
+  return [...svc, { t: ' · ' }, { t: String(nights), b: true }, ...(two ? [{ t: l(' a ', ' to ') }, { t: String(nightsMax), b: true }] : []), { t: ` ${last === 1 ? l('pernoita', 'night stop') : l('pernoitas', 'night stops')}` },
     ...(perDiem ? [{ t: ' · ' }, { t: perDiem, gain: true }, { t: ' per diem' }] : [])];
 }
 

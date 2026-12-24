@@ -8,7 +8,7 @@ import { standbySeries, standbyReading, seriesEntry, standbyTypeOf, SB_MAX_OTHER
 import { monthlyAe, aeMonthTotal } from './perdiem';
 import { eventCounts } from './aeEvents';
 import { placeGaps, apsOfSvc } from './placeGap';
-import { unknownSpans, incompleteSpans, hasUnknown, withUnknownAs } from '../ftl/unknownCodes';
+import { unknownMaybe, incompleteSpans, hasUnknown, withUnknownAs, unknownByDay } from '../ftl/unknownCodes';
 
 const hasFtlData = (dayLog) =>
   Object.values(dayLog || {}).some((d) => (d?.voo > 0) || (d?.servico > 0) || (d?.vooMin > 0) || (d?.servicoMin > 0));
@@ -35,7 +35,7 @@ export function legalStatus(ftlSnap = {}, dayLog = {}, ref = new Date()) {
   // Um período do ORO.FTL.210 que só passa o limite no MÁXIMO possível (serviços sem apresentação; códigos que a app não
   // conhece — camada 2, sessão Fable 5.2): nem "dentro" nem "excede" → incerto, com as duas pontas.
   const uncWin = windows.find((w) => w.uncertain);
-  if (uncWin) return { id: 'legal', status: 'warn', kind: 'limitUncertain', cat: uncWin.key, windowId: uncWin.id, days: uncWin.days, doneMin: uncWin.doneMin, doneMaxMin: uncWin.doneMaxMin, limitMin: uncWin.limitMin, estDays: uncWin.estDays || 0, readDays: uncWin.readDays || 0, unkDays: uncWin.unkDays || 0, unkCodes: uncWin.unkCodes || [], missDays: uncWin.missDays || 0, psv: psvData, windows };
+  if (uncWin) return { id: 'legal', status: 'warn', kind: 'limitUncertain', cat: uncWin.key, windowId: uncWin.id, days: uncWin.days, doneMin: uncWin.doneMin, doneMaxMin: uncWin.doneMaxMin, limitMin: uncWin.limitMin, estDays: uncWin.estDays || 0, readDays: uncWin.readDays || 0, unkDays: uncWin.unkDays || 0, unkCodes: uncWin.unkCodes || [], missDays: uncWin.missDays || 0, looseDays: uncWin.looseDays || 0, bothDays: uncWin.bothDays || 0, psv: psvData, windows };
   if (!hasFtlData(dayLog) && !psv) return { id: 'legal', status: 'neutral', kind: 'noData', psv: psvData, windows };
   return { id: 'legal', status: 'ok', kind: 'legal', psv: psvData, windows };
 }
@@ -52,7 +52,7 @@ export function headroomStatus(dayLog = {}, ref = new Date()) {
   const u = w.uncertain ? w : windows.find((x) => x.uncertain) || null;
   const status = w.over ? 'bad' : (u || w.ratio >= 0.85) ? 'warn' : 'ok';
   return {
-    id: 'headroom', status, ...(u && !w.over ? { uncertain: true, uncWindowId: u.id, uncDays: u.days, uncCat: u.key, doneMaxMin: u.doneMaxMin, uncLimitMin: u.limitMin, unkCodes: u.unkCodes || [], unkDays: u.unkDays || 0, missDays: u.missDays || 0, readDays: u.readDays || 0, estDays: u.estDays || 0 } : {}), cat: w.key, windowId: w.id, days: w.days,
+    id: 'headroom', status, ...(u && !w.over ? { uncertain: true, uncWindowId: u.id, uncDays: u.days, uncCat: u.key, doneMaxMin: u.doneMaxMin, uncLimitMin: u.limitMin, unkCodes: u.unkCodes || [], unkDays: u.unkDays || 0, missDays: u.missDays || 0, readDays: u.readDays || 0, estDays: u.estDays || 0, looseDays: u.looseDays || 0, bothDays: u.bothDays || 0 } : {}), cat: w.key, windowId: w.id, days: w.days,
     done: w.done, doneMin: w.doneMin, limit: w.limit, headroom: w.headroomMin / 60, headroomMin: w.headroomMin, overMin: w.overMin, ratio: w.ratio, windows,
   };
 }
@@ -237,7 +237,10 @@ const restServices = (duties = {}, ctx = {}) => {
   svcs.src = { duties, ctx };
   // O tempo que pode ser serviço e a escala não diz (ver unkVerdict): os códigos que a app não conhece e os serviços a que
   // faltam horas que não estão na linha (sem início, sem horas — ftl/unknownCodes.js incompleteSpans).
-  svcs.unk = [...(ctx && ctx.unknown ? unknownSpans(ctx.unknown) : []), ...incompleteSpans(duties, ctx || {}).filter((u) => u.rest)].sort((a, b) => +a.start - +b.start);
+  // (2026-12-24: também os códigos SEM as duas horas — `unknownMaybe`. De um código assim só se sabe o DIA. A leitura "ocupou tudo"
+  // dá o repouso mais pequeno que pode ter havido e a que mais pede a seguir: serve para dizer "certo" (certo nela, certo em
+  // qualquer outra). Não serve para dizer "curto" nem para dar um número: aí o repouso fica incerto e sem número — `unkNoNum`.)
+  svcs.unk = [...(ctx && ctx.unknown ? unknownMaybe(ctx.unknown, duties, ctx || {}) : []), ...incompleteSpans(duties, ctx || {}).filter((u) => u.rest)].sort((a, b) => +a.start - +b.start);
   if (svcs.some((v) => v.callFork)) {
     const alt = buildLine(duties, ctx, true);
     if (alt.length === svcs.length) { svcs.alt = alt; for (let i = 0; i < svcs.length; i++) svcs[i].alt = alt[i]; }
@@ -953,9 +956,18 @@ const minsBetween = (a, b) => Math.round((+b - +a) / 60000);
 //   · Achado 5: o repouso que HOUVE. Um código pelo meio: o que se vê é o máximo. Um serviço CERTO com o fim conhecido (sem hora
 //     de início) pelo meio: o repouso conta do fim dele — é exato (`last`; salvo se o fim pode ser o da madrugada seguinte).
 // O evento que está antes do bloco de `v`, sem outro serviço pelo meio: colado (`glued`) ou o último antes dele (`p`).
+// (Revisão independente, 2026-12-24.) Um código SEM HORAS conta-se desde as 00:00 do seu dia: qualquer serviço que acabasse nesse
+// dia (um noturno da véspera) tirava-o da conta, e o repouso saía certo. Dele só se sabe o dia — pode ter sido depois desse fim:
+// entra a parte que sobra, a contar do fim mais tardio dos outros serviços até ao bloco.
 const unkBeforeBlock = (svcs, v) => {
   const bs = +(v.bStart || v.start);
-  const B = svcs.unk.filter((u) => +u.start < bs && !svcs.some((x) => x.blk !== v.blk && x.end && +x.end > +u.start && +x.end <= bs));
+  const lastEnd = svcs.reduce((m, x) => (x.blk !== v.blk && x.end && +x.end <= bs && +x.end > m ? +x.end : m), 0);
+  const B = [];
+  for (const u of svcs.unk) {
+    if (+u.start >= bs) continue;
+    if (u.loose === 'noTimes') { if (+u.end > lastEnd) B.push(lastEnd > +u.start ? { ...u, start: new Date(lastEnd) } : u); continue; }
+    if (!svcs.some((x) => x.blk !== v.blk && x.end && +x.end > +u.start && +x.end <= bs)) B.push(u);
+  }
   const glued = B.find((u) => +u.end > bs - UNK_GLUE_MIN * 60000) || null;
   const p = glued ? null : B.filter((u) => +u.end <= bs).reduce((m, u) => (!m || +u.end > +m.end ? u : m), null);
   return { bs, glued, p };
@@ -966,7 +978,9 @@ const unkVerdict = (svcs, a, b, st, hiA, nReq = 0) => {
   const U = unk.filter((u) => +u.end > +a.end && +u.start < +b.start);
   if (U.length) {
     const first = U[0], last = U.reduce((m, u) => (+u.end > +m.end ? u : m), U[0]);
-    if (st === 'bad') { if (minsBetween(last.end, b.start) >= REDUCED_REST_AWAY_MIN) return { u: first, last }; }
+    // (Revisão independente, 2026-12-24.) De um código sem as duas horas o fim é o MÁXIMO que pode ter tido: pode ter acabado logo —
+    // mede-se do início dele (antes media-se do fim máximo e dizia-se "Não" de certeza).
+    if (st === 'bad') { const from = Math.max(+a.end, ...U.map((u) => +(u.loose ? u.start : u.end))); if (minsBetween(from, b.start) >= REDUCED_REST_AWAY_MIN) return { u: first, last }; }
     else {
       const nightsOk = !nReq || localNightsIn(a.end, first.start) >= nReq;
       let ok = nightsOk && (!first.fdp || minsBetween(a.end, first.start) >= hiA);
@@ -992,7 +1006,10 @@ const unkVerdict = (svcs, a, b, st, hiA, nReq = 0) => {
 // `unkGlued` (colado antes do serviço) e `unkPrev` (antes dele): o repouso que houve é exato, o que muda é o mínimo;
 // `unkExact`: conta do fim de um serviço certo; `unkAtLeast`: é o mínimo que houve (conta do fim do evento, se ele for um
 // serviço); sem nenhum: é o máximo.
-const unkTag = (u, f = {}) => ({ unkCode: u.code || null, unkIso: u.iso, ...(u.why ? { unkWhy: u.why } : {}), ...(f.glued ? { unkGlued: true } : {}), ...(f.prev ? { unkPrev: true } : {}), ...(f.exact ? { unkExact: true } : {}), ...(f.atLeast ? { unkAtLeast: true } : {}) });
+// `unkLoose` (2026-12-24): o código não tem as duas horas — o tempo dele é o que PODE ter ocupado, e o repouso até ele é "pelo menos".
+// `unkNoNum` (revisão independente, 2026-12-24): o número não é nem um mínimo nem um máximo (um código sem horas pode passar a
+// meia-noite) — diz-se o motivo, sem o número.
+const unkTag = (u, f = {}) => ({ unkCode: u.code || null, unkIso: u.iso, ...(u.why ? { unkWhy: u.why } : {}), ...(u.loose ? { unkLoose: true } : {}), ...(f.glued ? { unkGlued: true } : {}), ...(f.prev ? { unkPrev: true } : {}), ...(f.exact ? { unkExact: true } : {}), ...(f.atLeast ? { unkAtLeast: true } : {}), ...(f.noNum ? { unkNoNum: true } : {}) });
 const unkUnc = (h, lowMin = REDUCED_REST_AWAY_MIN) => ({ status: 'unc', kind: 'unknownCode', requiredMin: Math.min(lowMin, REDUCED_REST_AWAY_MIN), ...unkTag(h.u, h) });
 const withUnknown = (svcs, a, b, out) => {
   if (!svcs.unk || !svcs.unk.length) return out;
@@ -1026,7 +1043,10 @@ const unkAlone = (svcs, b) => {
   // certo com o fim conhecido (sem hora de início): aí é exato.
   const sure = last.why === 'noStart' && !last.amb;
   const actualMin = Math.max(0, minsBetween(last.why === 'noStart' ? last.endLo : ce, b.start));
-  return { ...unkUnc({ u: first, exact: sure, atLeast: !sure && !(last.why === 'noStart') }), actualMin, prevIso: first.iso, nextIso: b.iso };
+  // (Revisão independente, 2026-12-24.) Um código SEM HORAS pode ser um serviço que começa nesse dia e acaba no seguinte: contar das
+  // 24:00 do dia dele não dá um mínimo — diz-se sem número.
+  const noNum = !sure && last.loose === 'noTimes';
+  return { ...unkUnc({ u: first, exact: sure, atLeast: !sure && !noNum && !(last.why === 'noStart'), noNum }), actualMin, prevIso: first.iso, nextIso: b.iso };
 };
 // O código novo primeiro: se há um entre os dois serviços, pode ser ele a viagem que falta (o buraco de sítio).
 const pairBoth = (svcs, a, b) => { const w = withUnknown(svcs, a, b, pairBothRaw(svcs, a, b)); return w.v.kind === 'unknownCode' ? w : withGap(svcs, b, w); };
@@ -1152,11 +1172,18 @@ export function restStatus(duties = {}, todayISO, ref = new Date(), ctx = {}) {
   if (!next) {
     // Sem serviço seguinte, mas com um código que a app não conhece à frente: se for um PSV, o repouso antes dele conta — as
     // horas e, depois de uma rotação com fuso, as noites locais (como o "Repouso até").
-    const u = (svcs.unk || []).find((x) => +x.start > refMs && x.fdp !== false);
-    const p = u ? before(svcs, u.start)[0] || null : null;
-    if (u && p && p.end && +p.end <= +u.start) {
-      const act = minsBetween(p.end, u.start), nR = rotationNightsInfo(svcs, p, null).n;
-      if (act < requirementAfter(svcs, p, null).hiMin || (nR && localNightsIn(p.end, u.start) < nR)) return { id: 'rest', ...unkUnc({ u, atLeast: !!u.why }), status: 'warn', actualMin: act, toCode: true, prevIso: p.iso, nextIso: u.iso };
+    // (Revisão independente, 2026-12-24.) De um código SEM HORAS só se sabe o dia: conta enquanto esse dia não acabar e mede-se até
+    // ao início dele ou, se o último serviço acaba já dentro desse dia, até esse fim (antes desaparecia: "Sem dados suficientes").
+    // "Pelo menos" só quando o INÍCIO não se sabe (sem horas, ou um serviço sem hora de início); um serviço só com a hora dos calços
+    // tem a apresentação antes dela: o que se vê é o máximo.
+    const day = (x) => x.loose === 'noTimes';
+    const u = (svcs.unk || []).find((x) => (day(x) ? +x.end > refMs : +x.start > refMs) && x.fdp !== false);
+    const p = u ? before(svcs, day(u) && +u.start < refMs ? ref : u.start)[0] || null : null;
+    const uStart = u && p && p.end && day(u) && +u.end > +p.end ? new Date(Math.max(+u.start, +p.end)) : (u ? u.start : null);
+    if (u && p && p.end && +p.end <= +uStart) {
+      const act = minsBetween(p.end, uStart), nR = rotationNightsInfo(svcs, p, null).n;
+      const atLeast = u.loose ? day(u) : (u.why === 'noStart' || u.why === 'noTimes');
+      if (act < requirementAfter(svcs, p, null).hiMin || (nR && localNightsIn(p.end, uStart) < nR)) return { id: 'rest', ...unkUnc({ u, atLeast }), status: 'warn', actualMin: act, toCode: true, prevIso: p.iso, nextIso: u.iso };
     }
     return { id: 'rest', status: 'neutral', kind: 'noNext' };
   }
@@ -1349,10 +1376,13 @@ export function recoveryIssues(duties = {}, ctx = {}) {
   const base = recoveryIssuesCore(duties, ctx);
   const unknown = ctx && ctx.unknown;
   if (!hasUnknown(unknown)) return base;
-  const spans = unknownSpans(unknown);
+  const spans = unknownMaybe(unknown, duties, ctx || {});   // também os códigos sem as duas horas (2026-12-24)
   if (!spans.length) return base;
   const key = (x) => `${x.type}|${x.date || ''}|${x.month || ''}`;
-  const reads = ['office', 'flight'].map((kind) => recoveryIssuesCore(withUnknownAs(duties, unknown, kind), ctx));
+  // (Revisão independente, 2026-12-24.) Um código SEM HORAS lido "o dia inteiro" nunca é um início matinal nem passa a meia-noite:
+  // juntam-se as duas leituras que faltavam — começa cedo (05:00) · começa no fim do dia e vai até ao serviço seguinte ou 24 h.
+  const kinds = [['office', null], ['flight', null], ...(spans.some((u) => u.loose === 'noTimes') ? [['flight', 'early'], ['flight', 'late']] : [])];
+  const reads = kinds.map(([kind, noTimes]) => recoveryIssuesCore(withUnknownAs(duties, unknown, kind, { ...(ctx || {}), noTimes }), ctx));
   const sets = reads.map((r) => new Set(r.map(key)));
   const dayN = (iso) => Math.round(+new Date(`${String(iso).slice(0, 10).padEnd(10, '-15').slice(0, 10)}T12:00:00`) / 86400000);
   const near = (x) => { const d = dayN(x.date || `${x.month}-15`); let best = spans[0]; for (const u of spans) if (Math.abs(dayN(u.iso) - d) < Math.abs(dayN(best.iso) - d)) best = u; return best.code; };
@@ -1416,11 +1446,14 @@ export function rosterStatus(rosterChanges) {
 
 // "Quanto recebo?" — total estimado do mês + a decomposição (só companhias AE).
 // `aeEvents` = extras como EVENTOS DATADOS → contados p/ o mês (doença por episódio).
-export function payStatus({ duties = {}, ae, crewCategory, crewContract, crewFleet, aeEvents, now = new Date(), serviceStart = null, startExact = false, largada = null, crewHistory = null, lifestyle = false, baseAt = null } = {}) {
+export function payStatus({ duties = {}, ae, crewCategory, crewContract, crewFleet, aeEvents, now = new Date(), serviceStart = null, startExact = false, largada = null, crewHistory = null, lifestyle = false, baseAt = null, unknown = null, postFlightMin = 0 } = {}) {
   if (!ae || !crewCategory) return null;
   const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  // (2026-12-24) As pernoitas com um código por conhecer: o total leva só o que é certo em todas as leituras, como nos Números
+  // (data/perdiem.js · awayNightsRange); o que pode acrescer vai à parte (`nightStopsMax`).
+  const codesBy = unknown ? unknownByDay(unknown, duties, { postFlightMin }) : null;
   const index = ae.indexFactor ? ae.indexFactor(ym) : 1;   // por mês: o IPC dos pilotos easyJet conta desde 1-fev-2025 (A-041)
-  const more = { serviceStart, startExact, largada, history: crewHistory, events: aeEvents || [], lifestyle, baseAt };   // subsídios, antiguidade (bloco 6)
+  const more = { serviceStart, startExact, largada, history: crewHistory, events: aeEvents || [], lifestyle, baseAt, codesBy };   // subsídios, antiguidade (bloco 6)
   const m = monthlyAe(duties, crewCategory, crewContract || '12/12', ae, { ym, index, fleet: crewFleet, ...more });
   if (!m && ae.hasTableFor && !ae.hasTableFor(crewCategory, ym)) return null;   // sem tabela nesse mês → sem "quanto recebo"
   const base = m ? m.base : ae.monthlyBase(crewCategory, { contract: crewContract || '12/12', index, ym, serviceStart, largada, history: crewHistory });
@@ -1429,11 +1462,11 @@ export function payStatus({ duties = {}, ae, crewCategory, crewContract, crewFle
   return {
     id: 'pay', status: 'neutral', base, total, variable: +(total - base).toFixed(2),
     baseRange: m ? m.baseRange || null : null,   // 9/3 e sazonais sem as datas de atividade: a base do mês é incerta
-    perDiem: m ? m.perDiem : 0, nightStops: m ? m.nightStops : 0, extras: m ? m.extras : 0,
+    perDiem: m ? m.perDiem : 0, nightStops: m ? m.nightStops : 0, nightStopsMax: m && m.nightStopsMax != null ? m.nightStopsMax : null, extras: m ? m.extras : 0,
     positioning: m ? m.positioning || 0 : 0, annual: m ? m.annual || 0 : 0, annualItems: m ? m.annualItems || [] : [],
     manualExtras: +(total - (m ? m.total : base)).toFixed(2),
     variableOnly: +(total - base - (m ? m.annual || 0 : 0)).toFixed(2),
-    meta: m ? { withRoute: m.withRoute, missing: m.missing, count: m.count, officeDays: m.officeDays, adtyDays: m.adtyDays, nightStopDays: m.nightStopDays } : null,
+    meta: m ? { withRoute: m.withRoute, missing: m.missing, count: m.count, officeDays: m.officeDays, adtyDays: m.adtyDays, nightStopDays: m.nightStopDays, nightStopDaysMax: m.nightStopDaysMax || null } : null,
     expired: !!(ae.isAgreementExpired && ae.isAgreementExpired(now)), contract: crewContract || '12/12', ym,
   };
 }

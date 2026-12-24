@@ -22,7 +22,7 @@ import { unknownsText } from './ftlUnknowns';
 import { NONFLIGHT_KINDS } from './calendarParse';
 import { durHM, durText } from './duration';
 import { placeGaps } from './placeGap';
-import { unknownSpans, incompleteSpans, unknownByDay } from '../ftl/unknownCodes';
+import { unknownMaybe, unknownLoose, incompleteSpans, unknownByDay } from '../ftl/unknownCodes';
 import { codeHours } from './codeText';
 
 // A regra de cada aviso (o artigo; onde é o acordo, a cláusula vai no próprio aviso).
@@ -157,7 +157,8 @@ const dutyBetween = (duties, a, b, unk = []) => {
 // `unknown` = os códigos que a app não conhece ({ dia: [{ code, start, end }] }): entre duas noites → dúvida; numa noite ao
 // lado de um PSV noturno com mais de 4 setores → se for um serviço noturno são noites seguidas → incerto ('unknown').
 export const nightSectorIssues = (hypo, date, fdpOpts, baseOf, isTarget, unknown = null) => {
-  const unk = unknown ? unknownSpans(unknown) : [];
+  const unk = unknown ? unknownMaybe(unknown, hypo, fdpOpts || {}) : [];   // também os códigos sem as duas horas (2026-12-24)
+  const unkLate = unknown ? unknownLoose(unknown, hypo, { ...(fdpOpts || {}), noTimes: 'late' }).filter((u) => u.loose === 'noTimes') : [];
   const own = fdpsBetween(hypo, date, date, fdpOpts, baseOf);
   const fdps = own.some((f) => isTarget(f) && f.night) ? fdpsBetween(hypo, addDays(date, -4), addDays(date, 4), fdpOpts, baseOf) : own;
   // Todos os PSV noturnos do alvo (um dia pode ter dois — revisão de 2026-11-08: só se via o 1.º).
@@ -199,11 +200,17 @@ export const nightSectorIssues = (hypo, date, fdpOpts, baseOf, isTarget, unknown
   for (const si of (unk.length ? targets : [])) {
     const f = fdps[si], fk = `${f.iso}|${+f.start}`;
     if (f.sectors <= NIGHT_SECTOR_LIMIT || seen.has(fk)) continue;
-    for (const u of unk) {
-      if (!nightOf(u.start, u.end)) continue;
-      const [x, y] = +u.start >= +f.end ? [f.end, u.start] : (+u.end <= +f.start ? [u.end, f.start] : [null, null]);
-      if (!x || +y - +x > 4 * 86400000) continue;                                     // por cima do próprio PSV, ou longe
-      if (+y - +x >= RECOVERY_MS && localNightsIn(x, y) >= 2) continue;               // separados por uma recuperação
+    // (Revisão independente, 2026-12-24.) De um código SEM HORAS só se sabe o dia: por cima do PSV (no próprio dia, ou no seguinte se o
+    // PSV acaba depois da meia-noite) era saltado. Conta o que sobra de cada lado do PSV, e a leitura "começa ao fim do dia" (`late`).
+    const pieces = (u) => (u.loose !== 'noTimes' ? [[u.start, u.end]] : [[u.start, new Date(Math.min(+u.end, +f.start))], [new Date(Math.max(+u.start, +f.end)), u.end]].filter(([s, e]) => +e > +s));
+    for (const u of [...unk, ...unkLate]) {
+      const hit = pieces(u).find(([s, e]) => {
+        if (!nightOf(s, e)) return false;
+        const [x, y] = +s >= +f.end ? [f.end, s] : (+e <= +f.start ? [e, f.start] : [null, null]);
+        if (!x || +y - +x > 4 * 86400000) return false;                                   // por cima do próprio PSV, ou longe
+        return !(+y - +x >= RECOVERY_MS && localNightsIn(x, y) >= 2);                     // separados por uma recuperação
+      });
+      if (!hit) continue;
       seen.set(fk, { level: 'unc', it: { type: 'nightSectors', date: f.iso, sectors: f.sectors, limit: NIGHT_SECTOR_LIMIT, gapNights: 0, doubt: true, why: 'unknown', unkCode: u.code, rule: SIM_RULES.nightSectors } });
       break;
     }
@@ -354,7 +361,7 @@ export const simulateDuty = (sim, ctx = {}) => {
   for (const w of windows) {
     if (w.over) add('bad', { type: 'limit', key: w.key, id: w.id, days: w.days || null, doneMin: w.doneMin, limitMin: w.limitMin, overMin: w.overMin, from: w.from, to: w.to, rule: R.limit });
     // Com serviços sem apresentação no período, o serviço é um mínimo: excede se o mínimo passa; se só o máximo passa, incerto.
-    else if (w.uncertain) add('unc', { type: 'limitUnc', key: w.key, id: w.id, doneMin: w.doneMin, doneMaxMin: w.doneMaxMin, limitMin: w.limitMin, estDays: w.estDays, readDays: w.readDays || 0, unkDays: w.unkDays || 0, unkCodes: w.unkCodes || [], missDays: w.missDays || 0, from: w.maxFrom, to: w.maxTo, rule: R.limit });
+    else if (w.uncertain) add('unc', { type: 'limitUnc', key: w.key, id: w.id, doneMin: w.doneMin, doneMaxMin: w.doneMaxMin, limitMin: w.limitMin, estDays: w.estDays, readDays: w.readDays || 0, unkDays: w.unkDays || 0, unkCodes: w.unkCodes || [], looseDays: w.looseDays || 0, missDays: w.missDays || 0, bothDays: w.bothDays || 0, from: w.maxFrom, to: w.maxTo, rule: R.limit });
   }
   const tightest = {};
   for (const w of windows) if (!tightest[w.key] || w.ratio > tightest[w.key].ratio) tightest[w.key] = w;
@@ -465,6 +472,8 @@ export const issueText = (it, lang = 'pt', simDate = null) => {
         // O número diz-se pelo que é (data/today.js unkTag): exato, "pelo menos" ou "no máximo".
         if (it.unkGlued) return l(`${who} ${hm(it.actualMin)} — o mínimo é incerto: ${unkWhat(it, 'pt')}, logo antes do serviço anterior; se fizer parte dele, o repouso mínimo é maior (ORO.FTL.235)`, `${who} ${hm(it.actualMin)} — the minimum is uncertain: ${unkWhat(it, 'en')}, right before the previous duty; if it is part of it, the minimum rest is longer (ORO.FTL.235)`);
         if (it.unkPrev) return l(`${who} ${hm(it.actualMin)} — o mínimo é incerto: ${unkWhat(it, 'pt')}, antes do serviço anterior; se for um serviço, o repouso entre os dois pode ter sido reduzido e este aumenta pela diferença (CS FTL.1.235(c)(3))`, `${who} ${hm(it.actualMin)} — the minimum is uncertain: ${unkWhat(it, 'en')}, before the previous duty; if it is a duty, the rest between the two may have been reduced and this one is extended by the difference (CS FTL.1.235(c)(3))`);
+        // (Revisão independente, 2026-12-24.) Sem horas, o número não é um mínimo nem um máximo: diz-se sem ele.
+        if (it.unkNoNum) return l(`${who} — ${unkWhat(it, 'pt')}, sem horas: não se sabe o repouso que houve (ORO.FTL.235)`, `${who} — ${unkWhat(it, 'en')}, without times: the rest you had is unknown (ORO.FTL.235)`);
         const q = it.unkExact ? ['', ''] : it.unkAtLeast ? ['pelo menos ', 'at least '] : ['no máximo ', 'at most '];
         return l(`${who}: ${q[0]}${hm(it.actualMin)} — ${unkWhat(it, 'pt')}; ${it.unkWhy ? 'o mínimo depende dessas horas' : 'se for um serviço, muda o repouso e o mínimo'} (ORO.FTL.235)`, `${who}: ${q[1]}${hm(it.actualMin)} — ${unkWhat(it, 'en')}; ${it.unkWhy ? 'the minimum depends on those times' : 'if it is a duty, the rest and its minimum change'} (ORO.FTL.235)`);
       }
@@ -534,10 +543,11 @@ export const issueText = (it, lang = 'pt', simDate = null) => {
       // CADA DIA DIZ-SE PELO QUE É (2026-12-23): com um código que a app não conhece (camada 2: no mínimo nada, no máximo a duração do
       // evento) · com um serviço a que faltam horas (ponto 3: no máximo o tempo que pode ter ocupado) · com o tempo em terra a ler-se de
       // duas maneiras (um PSV repartido ou dois, a assistência até à apresentação ou não). Só o que sobra é sem hora de apresentação.
-      const u = it.unkDays || 0, m = it.missDays || 0, r = it.readDays || 0, rest = n - u - m - r, cs = (it.unkCodes || []).join(', ');
+      const u = it.unkDays || 0, m = it.missDays || 0, r = it.readDays || 0, rest = n - u - m - r + (it.bothDays || 0), cs = (it.unkCodes || []).join(', ');   // `bothDays`: os dias que contam por duas razões (um código e um serviço a que faltam horas)
       const dias = (k) => l(k === 1 ? '1 dia' : `${k} dias`, k === 1 ? '1 day' : `${k} days`);
       const why = [
-        u ? l(`${dias(u)} com um código que a app não conhece${cs ? ` (${cs})` : ''}`, `${dias(u)} with a code the app does not know${cs ? ` (${cs})` : ''}`) : null,
+        u ? l(`${dias(u)} com um código que a app não conhece${cs ? ` (${cs})` : ''}${it.looseDays ? ' (sem as duas horas, o máximo é uma convenção: o dia inteiro, ou até ao serviço seguinte ou 24 h)' : ''}`,
+          `${dias(u)} with a code the app does not know${cs ? ` (${cs})` : ''}${it.looseDays ? ' (without both times, the maximum is a convention: the whole day, or until the next duty or 24 h)' : ''}`) : null,
         m ? l(`${dias(m)} com um serviço a que faltam horas (o máximo é uma convenção: até ao serviço seguinte ou 24 h, ou desde as 00:00)`, `${dias(m)} with a duty missing its times (the maximum is a convention: until the next duty or 24 h, or from 00:00)`) : null,
         r ? l(`${dias(r)} em que o tempo em terra se lê de duas maneiras (intervalo ou repouso)`, `${dias(r)} whose ground time can be read two ways (break or rest)`) : null,
         rest > 0 ? l('serviços sem hora de apresentação', 'duties without a report time') : null,

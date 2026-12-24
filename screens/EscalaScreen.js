@@ -20,7 +20,7 @@ import { titleFit, TITLE } from '../data/homeCards';
 import { t } from '../data/i18n';
 import { select, success } from '../data/haptics';
 import { AppContext, isoDay } from '../data/appContext';
-import { monthlyAe, serviceMoney, aeIndex, awayNights } from '../data/perdiem';
+import { monthlyAe, serviceMoney, aeIndex, awayNightsRange } from '../data/perdiem';
 import { disruptionsByDuty } from '../data/disruption';
 import { nightStopStation, hotelMapsUrl } from '../data/hotels';
 import { baseCityName } from '../data/countries';
@@ -277,7 +277,11 @@ export default function EscalaScreen({ navigation, route }) {
   // fora pela mesma conta (a estadia inteira, L13).
   const pdM = (ae && catYm) ? monthlyAe(duties, catYm, crewAt(ym).contract || '12/12', ae, { ym, index: aeIndex(ae, ym), fleet: crewAt(ym).fleet, baseAt: homeBaseAt }) : null;
   const perDiemTotal = pdM ? pdM.perDiem : null;
-  const nightCount = awayNights(duties, ym, { throughGround: !!(ae && ae.NIGHTS_ANY_DUTY) }).length;
+  // (2026-12-24) Com um código por conhecer, as pernoitas PAGAS podem ter duas pontas ("1 a 3 pernoitas"), como nos Números: o código
+  // pode ser um serviço em terra, a saída de lá ou o regresso (data/perdiem.js · awayNightsRange). A dúvida é do pagamento dos acordos
+  // da easyJet (pilotos Art. 39.º, cabine Cl. 56.ª): na TAP (paga por dias de calendário) e sem acordo fica a escala conhecida.
+  const nightR = awayNightsRange(duties, ym, { throughGround: !!(ae && ae.NIGHTS_ANY_DUTY), codesBy: ae && ae.NIGHT_STOP_CITE ? (codesByDay || null) : null, baseAt: homeBaseAt });
+  const nightCount = nightR.sure.length, nightMax = nightR.all.length > nightR.sure.length ? nightR.all.length : null;
   const monthHasAbs = Object.keys(dayAbs).some((iso) => iso.startsWith(ym));
 
   const kindLabel = (kind) => (kind === 'flight' ? l('Voo', 'Flight') : t('duties.kind.' + kind, lang));
@@ -456,11 +460,11 @@ export default function EscalaScreen({ navigation, route }) {
   // ── O TOPO: o mês é o título, e o botão que o muda; por baixo, uma linha (a 3 de design/topo-uma-linha-3.html, 2026-12-24) ──
   const { width: winW } = Dimensions.get('window');
   const plural = (n, one, many) => `${n === 1 ? one : many}`;
-  const lineOf = { services: serviceCount, nights: nightCount, perDiem: perDiemTotal != null ? fmtEur(perDiemTotal) : null, lang };
+  const lineOf = { services: serviceCount, nights: nightCount, nightsMax: nightMax, perDiem: perDiemTotal != null ? fmtEur(perDiemTotal) : null, lang };
   const top = {
     title: { ...title, iso: 'month', hint: l('Escolher o mês', 'Choose the month') },
     line: rosterLine(lineOf),
-    lineA11y: `${rosterLine(lineOf).map((p) => p.t).join('').replace(/ · /g, ', ')}${lineOf.perDiem && (serviceCount || nightCount) ? l(' previsto', ', estimated') : ''}`,
+    lineA11y: `${rosterLine(lineOf).map((p) => p.t).join('').replace(/ · /g, ', ')}${lineOf.perDiem && (serviceCount || nightCount || nightMax) ? l(' previsto', ', estimated') : ''}${nightMax ? l('. As pernoitas dependem de um código que a app não conhece', '. The night stops depend on a code the app does not know') : ''}`,
   };
   // O botão da direita é escrito (S1, esboço design/botoes-escritos.html, 2026-11-13): "Sincronizar" com o calendário ligado,
   // "Importar" sem ele — abre a janela do calendário. A contagem do que mudou e falta rever vai no círculo laranja do canto, por isso

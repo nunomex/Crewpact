@@ -14,6 +14,7 @@
 // CONVENÇÕES (a lei não dá um teto ao período de serviço — dizem-se no ecrã): um serviço sem fim conta, no máximo, até ao
 // serviço seguinte da escala ou 24 h depois de começar; um serviço sem início, desde as 00:00 do seu dia (e, se o fim é até ao
 // meio-dia, pode ser o da madrugada seguinte: conta até lá); sem horas, o dia todo.
+// OS CÓDIGOS SEM AS DUAS HORAS (2026-12-24, `unknownLoose`) contam pelas mesmas convenções: antes não entravam em conta nenhuma.
 import { isFdpDuty } from './rules/fdpRules';
 
 const hm = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t == null ? '' : t)); return m ? (+m[1]) * 60 + (+m[2]) : null; };
@@ -49,13 +50,14 @@ export const unknownSpans = (unknown) => {
 
 // O que já conta como período de serviço à volta de um dia (da apresentação — sem ela, dos calços — ao fim; nos voos, o
 // pós-voo). A assistência em casa fica de fora: só conta 25 % (CS FTL.1.225(b)(3)) e o código pode ser um serviço inteiro.
-const knownIntervals = (duties, iso, postFlightMin) => {
+const knownIntervals = (duties, iso, postFlightMin, only = null) => {
   const out = [];
   for (const k of [-1, 0, 1]) {
     const day = isoOf(at(iso, 0, k)), x = duties && duties[day];
     if (!x || x.deleted) continue;
     for (const s of [x, ...(Array.isArray(x.extra) ? x.extra : [])]) {
       if (!s || s.kind === 'reserve' || s.kind === 'standby_home') continue;
+      if (only && !only(s)) continue;
       const st = hm(s.report_time) != null ? hm(s.report_time) : hm(s.block_off != null ? s.block_off : (Array.isArray(s.legs) && s.legs.length ? s.legs[0].off : null));
       const so = hm(s.signOff), on = hm(s.block_on);
       const en = so != null ? so : (on != null ? on + ((s.kind || 'flight') === 'flight' ? (postFlightMin || 0) : 0) : null);
@@ -80,6 +82,44 @@ const minus = (a, b, cuts) => {
   }
   return parts;
 };
+
+// OS CÓDIGOS SEM AS DUAS HORAS (sessão Fable 5.2, 2026-12-24; golden scripts/unknown-codes.test.js, parte 9). Um evento de dia
+// inteiro com "RP 05:40" no texto, ou um evento com o início igual ao fim, tem a forma de um código e pode ser um serviço como os
+// outros — só não se sabe quanto durou. Antes não entrava em conta nenhuma: os limites e o repouso davam por certo um período que
+// podia ter mais um serviço. O tempo que cada um PODE ter ocupado, pelas convenções dos serviços conhecidos a que faltam horas
+// (ver o topo; a lei não dá um teto ao período de serviço, ORO.FTL.105(11)):
+//   · sem hora de início (`loose` 'noTimes') → o dia inteiro em que está (ORO.FTL.105(15): das 00:00 às 24:00). Só com a hora de
+//     fim conta igual: o início não se sabe (a leitura do calendário nunca guarda um código assim);
+//   · com hora de início e sem fim, ou com o fim igual ao início ('noEnd') → dessa hora até ao serviço seguinte da escala, ou
+//     24 h depois.
+// No mínimo não conta nada, como os outros códigos. Devolve [{ iso, code, start, end, fdp: true, loose }], por ordem.
+// (Revisão independente, 2026-12-24.) "O dia inteiro" é a leitura que mais pesa nas SOMAS (o 210). Não é a que mais pesa em tudo:
+// a passagem de um fim tardio para um início matinal depende da HORA a que o serviço começa (CS FTL.1.235(a)(1)), e um serviço que
+// começa nesse dia pode acabar no seguinte. Para as contas que se fazem por leituras (a recuperação), `noTimes` dá as outras duas:
+// 'early' = começa às 05:00 (matinal nos dois tipos de horário) · 'late' = começa no fim do dia e vai até ao serviço seguinte ou 24 h.
+export const unknownLoose = (unknown, duties = {}, { postFlightMin = 0, noTimes = null } = {}) => {
+  const out = [];
+  if (!unknown) return out;
+  for (const iso of Object.keys(unknown)) {
+    if (!ISO_RE.test(iso) || !Array.isArray(unknown[iso])) continue;
+    for (const u of unknown[iso]) {
+      if (!u || unknownSpans({ [iso]: [u] }).length) continue;   // com as duas horas é exato: não entra aqui
+      const s = hm(u.start), code = u.code || '?';
+      const until = (start) => new Date(Math.min(+start + DAY_MS, ...knownIntervals(duties, iso, postFlightMin).map((p) => p[0]).filter((t) => t > +start)));
+      if (s == null) {
+        const start = noTimes === 'early' ? at(iso, 300) : noTimes === 'late' ? at(iso, 1439) : at(iso, 0);
+        out.push({ iso, code, start, end: noTimes === 'late' ? until(start) : at(iso, 0, 1), fdp: true, loose: 'noTimes' });
+        continue;
+      }
+      const start = at(iso, s);
+      out.push({ iso, code, start, end: until(start), fdp: true, loose: 'noEnd' });
+    }
+  }
+  return out.sort((a, b) => +a.start - +b.start);
+};
+// O TEMPO QUE OS CÓDIGOS PODEM TER OCUPADO: os que têm as duas horas, exatos; os outros, pelas convenções (`loose`). É isto que
+// as contas leem (o 210, o repouso, a recuperação, as noites seguidas, o Registo) — `unknownSpans` fica para o que é exato.
+export const unknownMaybe = (unknown, duties = {}, opts = {}) => [...unknownSpans(unknown), ...unknownLoose(unknown, duties, opts)].sort((a, b) => +a.start - +b.start);
 
 // Um evento de mais de 24 h é um serviço POR DIA, como nos códigos que a app conhece (auditoria A-229, data/calendarParse.js
 // mapNonFlightDays); até 24 h fica no dia em que começa, mesmo que passe a meia-noite.
@@ -215,50 +255,101 @@ export const incompleteSpans = (duties = {}, { postFlightMin = 0 } = {}) => {
 };
 
 // O MÁXIMO que os códigos novos e os serviços a que faltam horas podem acrescentar a cada DIA LOCAL (ORO.FTL.105(15): das 00:00
-// às 24:00): { 'AAAA-MM-DD': { min (serviço), codes, voo? (tempo de voo), miss? (serviços a que faltam horas), spill? } } — só os
-// dias com alguma coisa. Um evento que passa a meia-noite reparte-se pelos dois dias (`spill` no 1.º: o resto está no seguinte).
+// às 24:00): { 'AAAA-MM-DD': { min (serviço), codes, voo? (tempo de voo), miss? (serviços a que faltam horas), spill?, loose? (há
+// um código sem as duas horas) } } — só os dias com alguma coisa. Um evento que passa a meia-noite reparte-se pelos dois dias
+// (`spill` no 1.º: o resto está no seguinte).
+// (2026-12-24.) O TEMPO NÃO SE CONTA DUAS VEZES: dois eventos por cima um do outro ocupam, no máximo, a UNIÃO dos dois — antes
+// somavam-se (um código de 8 h e outro sem horas no mesmo dia davam 32 h num dia de 24 h). E o que já conta como serviço tira-se
+// em TODOS os dias de um evento de vários dias (antes só à volta do 1.º).
+// (Revisão independente, 2026-12-24.) O TEMPO DE VOO NÃO É O SERVIÇO: ao serviço que um código pode acrescentar tira-se tudo o que já
+// é serviço (uma assistência no aeroporto conta por inteiro, ORO.FTL.225(c)); ao tempo de VOO só o que já é um voo — por cima de uma
+// assistência no aeroporto, de um escritório ou de uma formação (0 min de voo, ORO.FTL.105(13)) o código pode ser o voo da chamada.
+// E num dia com um código E um serviço a que faltam horas dizem-se as duas razões (`missV`: o máximo de voo vem também desse serviço).
+const knownAround = (duties, start, end, postFlightMin, only = null) => {
+  const out = [];
+  for (let d = new Date(start.getFullYear(), start.getMonth(), start.getDate()); +d <= +end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) out.push(...knownIntervals(duties, isoOf(d), postFlightMin, only));
+  return out;
+};
+const isFlightSvc = (s) => (s.kind || 'flight') === 'flight';
+const unionMin = (list) => {
+  let sum = 0, cs = null, ce = null;
+  for (const [a, b] of [...list].sort((x, y) => x[0] - y[0])) {
+    if (ce != null && a <= ce) { ce = Math.max(ce, b); continue; }
+    if (ce != null) sum += Math.round((ce - cs) / 60000);
+    cs = a; ce = b;
+  }
+  return ce != null ? sum + Math.round((ce - cs) / 60000) : sum;
+};
 export const unknownDayMax = (unknown, duties = {}, { postFlightMin = 0 } = {}) => {
   const acc = {};
   const add = (u, serv, voo, miss) => {
     const seen = new Set();
-    for (const [a, b] of minus(+u.start, +u.end, knownIntervals(duties, u.iso, postFlightMin))) {
-      let t = a;
-      while (t < b) {
-        const d = new Date(t), mid = +new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
-        const stop = Math.min(b, mid), min = Math.round((stop - t) / 60000);
-        if (min > 0) {
-          const k = isoOf(d), o = acc[k] || (acc[k] = { min: 0, codes: [], voo: 0, miss: 0, spill: false });
-          if (serv) o.min += min;
-          if (voo) o.voo += min;
-          if (u.code && !o.codes.includes(u.code)) o.codes.push(u.code);
-          if (miss && serv && !seen.has(k)) { o.miss += 1; seen.add(k); }
-          if (stop < b && (serv || voo)) o.spill = true;
+    const put = (cuts, key) => {
+      for (const [a, b] of minus(+u.start, +u.end, cuts)) {
+        let t = a;
+        while (t < b) {
+          const d = new Date(t), mid = +new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+          const stop = Math.min(b, mid);
+          if (Math.round((stop - t) / 60000) > 0) {
+            const k = isoOf(d), o = acc[k] || (acc[k] = { S: [], V: [], codes: [], miss: 0, missV: false, spill: false, loose: false });
+            o[key].push([t, stop]);
+            if (u.code && !o.codes.includes(u.code)) o.codes.push(u.code);
+            if (u.loose) o.loose = true;
+            if (miss && key === 'S' && !seen.has(k)) { o.miss += 1; seen.add(k); }
+            if (miss && key === 'V') o.missV = true;
+            if (stop < b) o.spill = true;
+          }
+          t = stop;
         }
-        t = stop;
       }
-    }
+    };
+    const all = knownAround(duties, u.start, u.end, postFlightMin);
+    if (serv) put(all, 'S');
+    // Só os CÓDIGOS podem ser um voo por cima de um serviço em terra; dois serviços conhecidos da escala não se sobrepõem.
+    if (voo) put(u.code ? knownAround(duties, u.start, u.end, postFlightMin, isFlightSvc) : all, 'V');
   };
-  for (const u of unknownSpans(unknown)) add(u, true, true, false);
+  for (const u of unknownMaybe(unknown, duties, { postFlightMin })) add(u, true, true, false);
   for (const u of incompleteSpans(duties, { postFlightMin })) if (u.c210 || u.voo) add(u, u.c210, u.voo, true);
   const out = {};
   for (const k of Object.keys(acc).sort()) {
-    const o = acc[k];
-    if (!o.min && !o.voo) continue;
-    out[k] = { min: o.min, codes: o.codes, ...(o.voo ? { voo: o.voo } : {}), ...(o.miss ? { miss: o.miss } : {}), ...(o.spill ? { spill: true } : {}) };
+    const o = acc[k], min = unionMin(o.S), voo = unionMin(o.V);
+    if (!min && !voo) continue;
+    out[k] = { min, codes: o.codes, ...(voo ? { voo } : {}), ...(o.miss ? { miss: o.miss } : {}), ...(o.missV && o.codes.length ? { missV: true } : {}), ...(o.spill ? { spill: true } : {}), ...(o.loose ? { loose: true } : {}) };
   }
   return out;
 };
 
+// UM DIA LOCAL TEM 24 H (revisão independente, 2026-12-24; ORO.FTL.105(15)). O máximo que o registo de um dia já traz (`cur`: um voo sem
+// apresentação conta desde as 00:00; as duas leituras de um dia) pode ser tempo que o código também ocupa — somados, um dia chegava a
+// 38 h. O máximo do dia com mais `addMin` fica, por isso, no comprimento do dia local (23 h ou 25 h nas noites da mudança da hora) mais
+// a parte do serviço que já cai depois da meia-noite (`nextMin`; com duas leituras, também o que elas acrescentam). Um máximo que já
+// passava disso não cresce. Devolve os minutos.
+export const capDayMax = (iso, curMaxMin, addMin, { nextMin = 0, sureMin = 0, readings = false } = {}) => {
+  const len = Math.round((+at(iso, 0, 1) - +at(iso, 0)) / 60000);
+  const cap = len + (nextMin || 0) + (readings ? Math.max(0, curMaxMin - sureMin) : 0);
+  return Math.min(curMaxMin + addMin, Math.max(curMaxMin, cap));
+};
+
 // A escala com os códigos novos LIDOS COMO SERVIÇOS de um tipo (`kind`: 'office' — um serviço em terra; 'flight' — um PSV), para
 // as contas que se fazem com as três leituras (recuperação, noites seguidas). Não se guarda: é só para comparar.
-export const withUnknownAs = (duties = {}, unknown, kind = 'office') => {
-  const spans = unknownSpans(unknown);
+// (2026-12-24.) Também os códigos sem as duas horas, pelo tempo que podem ter ocupado. Essa é a leitura mais pesada só para as
+// SOMAS (as horas de serviço): se nela a soma passa, passa em qualquer outra. Para o que depende da HORA (as noites seguidas, o
+// início cedo ou tarde) uma leitura não chega: quem chama pede as duas pontas (`noTimes`: 'early' e 'late') e junta-as, como a
+// recuperação faz (data/today.js). Um evento de mais de 24 h é um serviço POR DIA (`perDay`) — antes contava só com as horas do
+// 1.º dia (o ponto (d) que as revisões de novembro deixaram por fechar). Um troço de 24 h acaba às 23:59: com o fim igual ao
+// início, quem o lê não sabia se durava um dia ou nada.
+export const withUnknownAs = (duties = {}, unknown, kind = 'office', opts = {}) => {
+  const spans = unknownMaybe(unknown, duties, opts);
   if (!spans.length) return duties;
   const out = { ...duties };
-  for (const u of spans) {
-    const s = { kind, report_time: clk(u.start), block_on: clk(u.end), signOff: clk(u.end), sectors: 0, flight_minutes: 0, unknownCode: u.code };
-    const cur = out[u.iso];
-    out[u.iso] = cur && !cur.deleted ? { ...cur, extra: [...(Array.isArray(cur.extra) ? cur.extra : []), s] } : { ...s };
+  for (const u of spans) for (const p of perDay(u)) {
+    // Um troço que acaba noutro dia a uma hora igual ou posterior à do início (24 h, ou 23 h reais na noite da mudança da hora de março,
+    // que o relógio mostra como 25): escreve-se até um minuto antes da hora de início — "08:00–09:00" lia-se como 1 h.
+    const wrap = isoOf(p.end) > isoOf(p.start) && clk(p.end) >= clk(p.start);
+    const end = wrap ? clk(new Date(p.start.getFullYear(), p.start.getMonth(), p.start.getDate(), p.start.getHours(), p.start.getMinutes() - 1)) : clk(p.end);
+    const s = { kind, report_time: clk(p.start), block_on: end, signOff: end, sectors: 0, flight_minutes: 0, unknownCode: u.code };
+    const cur = out[p.iso];
+    out[p.iso] = cur && !cur.deleted ? { ...cur, extra: [...(Array.isArray(cur.extra) ? cur.extra : []), s] } : { ...s };
   }
   return out;
 };

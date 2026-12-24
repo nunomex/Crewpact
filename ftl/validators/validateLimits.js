@@ -1,6 +1,6 @@
 // Validação dos limites cumulativos (ORO.FTL.210) — serviço + voo, em minutos inteiros.
 import { DUTY_WINDOWS, FLIGHT_WINDOWS } from '../rules/flightTimeRules';
-import { sumWindowDaysMin, sumCalendarYearMin, entryMin, nextMin, dayMin, windowResult, maxExtraIn, maxExtraRange, uncFields, hasMax, maxOf } from '../calculators/cumulativeCalculator';
+import { sumWindowDaysMin, sumCalendarYearMin, entryMin, nextMin, dayMin, windowResult, maxExtraIn, maxExtraRange, uncFields, hasMax, maxOf, missOf } from '../calculators/cumulativeCalculator';
 import { computeFlightTime } from '../calculators/flightTimeCalculator';
 import { isoDay } from '../utils/time';
 
@@ -101,7 +101,8 @@ export const limitsAround = (dayLog = {}, date) => {
       const unkCodes = [];
       for (const e of unkIn) for (const c of e.unkCodes) if (!unkCodes.includes(c)) unkCodes.push(c);
       return { ...out, uncertain: true, doneMaxMin: worst.mx, estDays: worst.ne, readDays: rdg.slice(worst.k, worst.k + N).reduce((a, b) => a + b, 0),
-        unkDays: unkIn.length, unkCodes, missDays: inWin.filter((e) => !(e.unkCodes && e.unkCodes.length) && (e.missN || key === 'voo')).length, maxFrom: isos[worst.k], maxTo: isos[worst.k + N - 1] };
+        unkDays: unkIn.length, unkCodes, looseDays: unkIn.filter((e) => e.unkLoose).length, missDays: inWin.filter((e) => missOf(e, key)).length,
+        ...(unkIn.some((e) => missOf(e, key)) ? { bothDays: unkIn.filter((e) => missOf(e, key)).length } : {}), maxFrom: isos[worst.k], maxTo: isos[worst.k + N - 1] };
     }
     return out;
   };

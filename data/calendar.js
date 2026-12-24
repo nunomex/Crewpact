@@ -6,7 +6,7 @@
 import { ownPrompt } from './ownPrompt';
 import * as Calendar from 'expo-calendar/legacy'; // SDK 57: API antiga (getEventsAsync etc.) vive em /legacy; a nova é orientada a objetos
 import { codesFor } from './rosterCodes';
-import { classifyEvent, mapFlight, mapNonFlightDays, buildDuties, isAllDayNoTime, eventText, isoLocal, RE_ROUTE, RE_TIMES, vacationDatesFromEvent, sickDatesFromEvent, unknownOf } from './calendarParse';
+import { classifyEvent, mapFlight, mapNonFlightDays, buildDuties, isAllDayNoTime, eventText, isoLocal, RE_ROUTE, RE_TIMES, vacationDatesFromEvent, sickDatesFromEvent, unknownDaysOf } from './calendarParse';
 
 // Verifica a permissão SEM pedir (não dispara o prompt do sistema). As leituras de fundo
 // usam isto → nunca interrompem o utilizador. O prompt só acontece no botão "Ligar".
@@ -95,8 +95,9 @@ export async function getNonFlightInRange(start, end, company, calendarId = null
   // Dias SICK → sugeridos como episódio de doença (Art. 48), a par das férias.
   const sicks = [...new Set(events.flatMap((ev) => sickDatesFromEvent(ev, codes)))].sort();
   // Um não-voo de vários dias num só evento dá um serviço por dia (auditoria A-229).
-  // O que a app não conhece (com horas e a forma de um código) não desaparece: fica no dia como "código novo" (unknownOf).
-  return { ok: true, items: events.flatMap((ev) => mapNonFlightDays(ev, codes)), vacations, sicks, unknown: events.map((ev) => unknownOf(ev, codes)).filter(Boolean) };
+  // O que a app não conhece (com a forma de um código) não desaparece: fica no dia como "código novo" — em CADA dia, se o evento
+  // dura vários (unknownDaysOf).
+  return { ok: true, items: events.flatMap((ev) => mapNonFlightDays(ev, codes)), vacations, sicks, unknown: events.flatMap((ev) => unknownDaysOf(ev, codes)) };
 }
 
 // Diagnóstico: TODOS os eventos no intervalo + como o parser os classifica. Para o utilizador

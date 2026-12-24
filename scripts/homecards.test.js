@@ -298,6 +298,22 @@ eq('mês incerto · as duas pontas, nunca um valor inventado', pick(mi, ['t', 'k
 const fechoUnc = homeCards({ ...S.fecho, month: { ...MONTH, unc: { min: 1398.5, max: 1650, why: 'Falta o dia em que entraste na companhia.' } } });
 eq('fecho incerto · "Incerto" no lugar do número', fechoUnc.top.giant, { l1: 'Incerto', unit: null, l2: null, l2Grey: false });
 eq('fecho incerto · as pontas no pé das parcelas', fechoUnc.cards[0].foot, [{ k: 'No mínimo', v: '2 180,00 €' }, { k: 'No máximo', v: '2 431,50 €' }]);
+// Uma parcela em duas pontas diz porquê (2026-12-24): as pernoitas com um código por conhecer no meio da estadia (pilotos). O motivo
+// vai na nota do cartão, antes de "O recibo da companhia manda."; o total de cima continua a ser o certo.
+{
+  const whyN = 'Pernoitas: até mais 90,80 € (2 noites) se o código SBYX não for um serviço em terra (Art. 39.º).';
+  const fn = homeCards({ ...S.fecho, month: { ...MONTH, rows: MONTH.rows.map((r) => (/^Pernoitas/.test(r.k) ? { k: 'Pernoitas · 1 a 3 noites', eur: 45.4, max: 136.2, why: whyN } : r)) } }).cards[0];
+  eq('fecho · as pernoitas em duas pontas', fn.rows.find((r) => /^Pernoitas/.test(r.k)), { k: 'Pernoitas · 1 a 3 noites', v: '45,40 € a 136,20 €', open: null });
+  eq('fecho · o motivo na nota, antes do recibo', fn.note, `${whyN} O recibo da companhia manda.`);
+  eq('fecho · sem intervalo, o motivo não aparece', homeCards({ ...S.fecho, month: { ...MONTH, rows: MONTH.rows.map((r) => (/^Pernoitas/.test(r.k) ? { ...r, max: r.eur, why: whyN } : r)) } }).cards[0].note, 'O recibo da companhia manda.');
+  // (Revisão independente, 2026-12-24.) Com a base incerta E uma parcela em duas pontas, o "No máximo" soma o que a parcela pode acrescer:
+  // antes ficava abaixo do que a própria linha das pernoitas dizia. O total de cima leva só as noites certas (2 431,50 − 136,20 + 45,40).
+  const unc = { min: 1398.5, max: 1650, why: 'Falta o dia em que entraste na companhia.' }, two = MONTH.rows.map((r) => (/^Pernoitas/.test(r.k) ? { k: 'Pernoitas · 1 a 3 noites', eur: 45.4, max: 136.2, why: whyN } : r));
+  eq('fecho incerto com as pernoitas em duas pontas · o máximo soma o que pode acrescer', homeCards({ ...S.fecho, month: { ...MONTH, total: 2340.7, unc, rows: two } }).cards[0].foot, [{ k: 'No mínimo', v: '2 089,20 €' }, { k: 'No máximo', v: '2 431,50 €' }]);
+  eq('… o mesmo com o valor dado pelo ecrã (`up`), que manda', homeCards({ ...S.fecho, month: { ...MONTH, total: 2340.7, unc, rows: two, up: 100 } }).cards[0].foot, [{ k: 'No mínimo', v: '2 089,20 €' }, { k: 'No máximo', v: '2 440,70 €' }]);
+  // Fora do fecho o cartão do mês não tem as parcelas: o ecrã dá-lhe o que pode acrescer.
+  eq('mês incerto fora do fecho · o máximo também o soma', homeCards({ ...S.mesIncerto, month: { ...S.mesIncerto.month, total: 2340.7, up: 90.8 } }).cards.find((c) => c.t === 'lines' && /incerto/.test(c.kind)).rows, [{ k: 'No mínimo', v: '2 089,20 €' }, { k: 'No máximo', v: '2 431,50 €' }]);
+}
 
 // ═══ 14 · Formação — um dia em terra sem ruído de voo ═══
 eq('formação · topo', R.formacao.top, { pill: { text: 'Formação', live: true }, pill2: { text: 'quarta 11', iso: D11 }, what: 'Começa às',

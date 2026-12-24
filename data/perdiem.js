@@ -370,26 +370,132 @@ const dayList = (d) => [d, ...(Array.isArray(d.extra) ? d.extra : [])].filter(Bo
 // `throughGround`: os dias de terra pelo meio (formação, escritório, assistência — sem rota) não quebram a estadia — cabine
 // easyJet, Cl. 56.ª: "por cada noite fora da base, em voo, formação e outras funções". Nos pilotos (Art. 39.º: "entre serviços de
 // voo"; dúvida D15 do pacote) fica como estava: a estadia só até ao dia seguinte com serviço.
-export const awayNights = (duties = {}, ym = null, { throughGround = false } = {}) => {
+// `breaks` (sessão Fable 5.2, 2026-12-24) = os dias com um código que a app não conhece. Lido como um serviço em terra, um deles no meio
+// da estadia é, para os pilotos, "o dia seguinte com serviço" — e a estadia não se presume. Na cabine um serviço em terra não a quebra.
+// O DIA ACABA FORA quando o ÚLTIMO serviço com rota acaba fora (revisão independente, 2026-12-24: bastava UM serviço do dia com a
+// marca — com a ida de manhã e o regresso conhecido à noite pagava-se essa noite e ainda os dias seguintes passados em casa). Um
+// 2.º serviço SEM rota (uma assistência lá fora) não tira a noite; um dia sem rota nenhuma conta pela marca posta à mão.
+const routed = (s) => codesOf(s.route).length >= 2;
+const nightAnchors = (duties, throughGround) => {
   const dates = Object.keys(duties || {}).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && duties[d] && !duties[d].deleted).sort();
   const out = [];
   dates.forEach((date, i) => {
     const list = dayList(duties[date]);
-    if (!list.some((s) => s.nightStop)) return;
-    out.push(date);
-    const withRoute = list.filter((s) => codesOf(s.route).length >= 2);
-    const lastS = withRoute[withRoute.length - 1];
+    const withRoute = list.filter(routed), lastS = withRoute[withRoute.length - 1] || null;
+    if (!(lastS ? lastS.nightStop : list.some((s) => s.nightStop))) return;
     const to = lastS ? codesOf(lastS.route).slice(-1)[0] : null;
-    let j = i + 1;
-    if (throughGround) while (j < dates.length && !dayList(duties[dates[j]]).some((s) => codesOf(s.route).length >= 2)) j++;
-    const nextDate = dates[j];
-    if (!to || !nextDate) return;
-    const firstNext = dayList(duties[nextDate]).find((s) => codesOf(s.route).length >= 2);
-    if (!firstNext || codesOf(firstNext.route)[0] !== to) return;
-    for (let day = isoAdd(date, 1); day < nextDate; day = isoAdd(day, 1)) out.push(day);
+    let j = i + 1;                                   // o dia que decide a estadia: pilotos, o seguinte com serviço; cabine, o seguinte com rota
+    if (throughGround) while (j < dates.length && !dayList(duties[dates[j]]).some(routed)) j++;
+    const nextDate = dates[j] || null, firstNext = nextDate ? dayList(duties[nextDate]).find(routed) : null;
+    let r = i + 1;                                   // o serviço seguinte COM ROTA, haja o que houver pelo meio: diz onde se está
+    while (r < dates.length && !dayList(duties[dates[r]]).some(routed)) r++;
+    const rDate = dates[r] || null, B = rDate ? dayList(duties[rDate]).find(routed) : null;
+    out.push({ date, to, lastS, nextDate, rDate, B, from: B ? codesOf(B.route)[0] : null, presumed: !!(to && firstNext && codesOf(firstNext.route)[0] === to) });
   });
+  return out;
+};
+export const awayNights = (duties = {}, ym = null, { throughGround = false, breaks = null } = {}) => {
+  const out = [];
+  for (const a of nightAnchors(duties, throughGround)) {
+    out.push(a.date);
+    if (!a.presumed) continue;
+    if (!throughGround && breaks && breaks.some((b) => b > a.date && b < a.nextDate)) continue;
+    for (let day = isoAdd(a.date, 1); day < a.nextDate; day = isoAdd(day, 1)) out.push(day);
+  }
   const uniq = [...new Set(out)].sort();
   return ym ? uniq.filter((d) => d.startsWith(ym)) : uniq;
+};
+// AS NOITES PAGAS COM CÓDIGOS POR CONHECER — as duas pontas e o motivo (golden scripts/dinheiro-menos.test.js). "Certo" só o que o é em
+// TODAS as leituras de um código (nada · serviço em terra · voo ou posicionamento); paga-se o certo ("nunca a mais") e diz-se até onde
+// pode ir. `sure` = as noites certas; `all` = as que contam na leitura mais favorável; `why` = o motivo da diferença; `codes` = os
+// códigos que a fazem; `breaks` = os dias deles. Os motivos (pilotos Art. 39.º/44.º e D15 do pacote; cabine Cl. 56.ª):
+//   'ground'   — pilotos: um código num dia do MEIO da estadia, lido como serviço em terra, é "o dia seguinte com serviço": a estadia
+//                não se presume (a regra que já valia para um serviço em terra conhecido). Na cabine um serviço em terra não a quebra.
+//   'return'   — um código no dia da ida, DEPOIS do voo, pode ser o regresso à base: a noite marcada só é certa se o serviço seguinte
+//                com rota parte do sítio onde se dormiu.
+//   'homeBack' — códigos em DOIS ou mais dias de uma estadia podem ser a ida à base e a volta: as noites entre o primeiro e o último
+//                podem ter sido em casa. Um só dia de código não quebra a cadeia (sai-se e volta-se ao mesmo sítio no mesmo dia).
+//   'flight'   — a estadia não se presume porque o serviço seguinte com rota parte de outro sítio (ou não existe), e há um código
+//                depois da noite marcada: pode ser a saída de lá. No máximo contam as noites até à véspera do último desses códigos
+//                — ou até à véspera do serviço seguinte, se esse parte de outro aeroporto que não é a base (o código liga os dois).
+//                Sem a base (`baseAt`) fica o maior dos dois. Pilotos: só sem dias de serviço conhecido pelo meio (D15).
+// O que o código pagaria POR SI se fosse um voo (os setores, o per diem, a noite do próprio dia) não entra aqui: é o aviso geral de
+// que pode faltar um serviço. Um código de vários dias conta por dias. `codesBy` = o mapa de ftl/unknownCodes.js · unknownByDay
+// (dia → [{ code, start, end }], horas 'HH:MM' ou null); `codeDays` = só os dias (sem horas: na dúvida, pode ser depois do voo).
+const svcStartMin = (s) => clockMin(s.block_off) ?? clockMin(s.report_time);
+const svcEndMin = (s) => { const e = clockMin(s.block_on); if (e == null) return null; const a = clockMin(s.report_time) ?? clockMin(s.block_off); return a != null && e < a ? e + 1440 : e; };
+// Pode começar depois de o serviço `s` (do mesmo dia) acabar? Sem hora de início, pode. Um voo que acaba no dia seguinte não deixa.
+const mayAfter = (c, s) => { const cs = clockMin(c.start); if (cs == null) return true; const e = svcEndMin(s); if (e != null) return cs >= e; const a = svcStartMin(s); return a == null || cs >= a; };
+// Pode vir antes da partida do serviço `s` (do mesmo dia)? Sem hora de início, pode.
+const mayBefore = (c, s) => { const cs = clockMin(c.start), a = svcStartMin(s); return cs == null || a == null || cs < a; };
+export const awayNightsRange = (duties = {}, ym = null, { throughGround = false, codeDays = null, codesBy = null, baseAt = null } = {}) => {
+  const C = codesBy || Object.fromEntries([...new Set(codeDays || [])].map((d) => [d, [{ code: null, start: null, end: null }]]));
+  const cDays = Object.keys(C).filter((d) => Array.isArray(C[d]) && C[d].length).sort();
+  const pick = (xs) => (ym ? xs.filter((d) => d.startsWith(ym)) : xs);
+  const anchors = nightAnchors(duties, throughGround);
+  if (!cDays.length || !anchors.length) { const a = awayNights(duties, ym, { throughGround }); return { sure: a, all: a, breaks: [], why: null, codes: [] }; }
+  const baseOn = (d) => (typeof baseAt === 'function' ? baseAt(d) : baseAt) || null;
+  const N = new Map();   // a noite de cada data → { sure, why: os motivos, refs: [dia, código] }
+  const at = (d) => N.get(d) || N.set(d, { sure: false, why: new Set(), refs: [] }).get(d);
+  for (const { date: dA, to, lastS, nextDate, rDate, B, from, presumed } of anchors) {
+    const afterA = lastS ? (C[dA] || []).filter((c) => mayAfter(c, lastS)) : [];
+    const beforeB = B ? (C[rDate] || []).filter((c) => mayBefore(c, B)) : [];
+    const mid = cDays.filter((d) => d > dA && (!rDate || d < rDate));
+    const K = [...(afterA.length ? [dA] : []), ...mid, ...(beforeB.length ? [rDate] : [])];   // os dias de código que podem mexer nesta estadia
+    const of = (d) => (d === dA ? afterA : d === rDate ? beforeB : (C[d] || [])).map((c) => [d, c]);
+    const stay = [dA];
+    if (presumed) for (let d = isoAdd(dA, 1); d < nextDate; d = isoAdd(d, 1)) stay.push(d);
+    const unc = new Map();
+    const mark = (d, why, days) => { const o = unc.get(d) || unc.set(d, { why: new Set(), refs: [] }).get(d); o.why.add(why); o.refs.push(...days.flatMap(of)); };
+    const sameFrom = !!(rDate && to && from === to), ends = K.length ? [...new Set([K[0], K[K.length - 1]])] : [];
+    if (afterA.length && !(sameFrom && K.length === 1)) mark(dA, sameFrom ? 'homeBack' : 'return', sameFrom ? ends : [dA]);
+    if (presumed) {
+      const g = throughGround ? [] : mid.filter((d) => d < nextDate);
+      if (g.length) for (const d of stay) if (d > dA) mark(d, 'ground', g);
+      if (K.length >= 2) for (const d of stay) if (d >= K[0] && d < K[K.length - 1]) mark(d, 'homeBack', ends);
+    }
+    for (const d of stay) { const o = at(d), u = unc.get(d); if (!u) o.sure = true; else { for (const w of u.why) o.why.add(w); o.refs.push(...u.refs); } }
+    if (!presumed && to) {
+      const lim = throughGround ? rDate : nextDate;   // pilotos: até ao dia seguinte com serviço (D15); cabine: até ao seguinte com rota
+      const cand = cDays.filter((d) => d > dA && (!lim || d < lim || (d === lim && (lim !== rDate || beforeB.length > 0))));
+      if (cand.length) {
+        const b = rDate ? baseOn(rDate) : null;
+        const elsewhere = !!rDate && from !== to && (!b || from !== b) && (throughGround || nextDate === rDate);
+        const upTo = elsewhere ? rDate : cand[cand.length - 1];
+        for (let d = isoAdd(dA, 1); d < upTo; d = isoAdd(d, 1)) { const o = at(d); o.why.add('flight'); o.refs.push(...cand.flatMap(of)); }
+      }
+    }
+  }
+  const all = pick([...N.keys()].sort()), sure = all.filter((d) => N.get(d).sure), unc = all.filter((d) => !N.get(d).sure);
+  if (!unc.length) return { sure, all: sure, breaks: [], why: null, codes: [] };
+  const why = ['ground', 'flight', 'return', 'homeBack'].find((w) => unc.every((d) => N.get(d).why.has(w))) || 'mixed';
+  const refs = unc.flatMap((d) => N.get(d).refs).sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : (x[1].start || '99').localeCompare(y[1].start || '99')));
+  return { sure, all, breaks: [...new Set(refs.map((x) => x[0]))], why, codes: [...new Set(refs.map((x) => x[1].code).filter(Boolean))] };
+};
+// A FRASE DA PARCELA "PERNOITAS" (Números): quantas noites se pagam e, com um código por conhecer, quanto pode acrescer e porquê.
+// `eur`/`eurMax` = o valor certo e o das noites todas; `fmt` escreve o dinheiro (com cêntimos); `cite` = o artigo do acordo
+// ({ pt, en }); `why` = o motivo (awayNightsRange; por omissão 'ground'). O "até" dá um teto: a condição diz quando as noites podem
+// contar, não promete o valor (com um código a meio lido como voo, a estadia só fica inteira se ele voltar ao mesmo aeroporto).
+// `part: 'more'` devolve só o que pode acrescer ('' sem dúvida) — para a nota do fecho do mês. Golden: scripts/dinheiro-menos.test.js.
+export const nightsLine = ({ days = 0, daysMax = null, eur = 0, eurMax = null, codes = [], cite = null, lang = 'pt', fmt = (n) => String(n), part = 'all', why = 'ground' } = {}) => {
+  const en = lang === 'en';
+  const n = `${days} ${days === 1 ? (en ? 'night stop' : 'paragem noturna') : (en ? 'night stops' : 'paragens noturnas')}`;
+  if (daysMax == null || !(daysMax > days)) return part === 'more' ? '' : n;
+  const d = daysMax - days, up = +((eurMax || 0) - (eur || 0)).toFixed(2), cs = [...new Set(codes || [])].filter(Boolean);
+  const list = cs.length > 1 ? `${cs.slice(0, -1).join(', ')} ${en ? 'and' : 'e'} ${cs[cs.length - 1]}` : cs[0];
+  const ref = cite ? ` (${en ? cite.en : cite.pt})` : '', many = cs.length > 1;
+  const one = en ? (cs.length ? `code ${list}` : 'the code the app does not know') : `o código ${cs.length ? list : 'que a app não conhece'}`;
+  const all = en ? `codes ${cs.length ? list : 'the app does not know'}` : `os códigos ${cs.length ? list : 'que a app não conhece'}`;
+  const cond = {
+    ground: en ? (many ? `if ${all} are not ground duties` : `if ${one} is not a ground duty`) : (many ? `se ${all} não forem serviços em terra` : `se ${one} não for um serviço em terra`),
+    flight: en ? (many ? `if one of ${all} is a flight or a positioning` : `if ${one} is a flight or a positioning`) : (many ? `se um d${all} for um voo ou um posicionamento` : `se ${one} for um voo ou um posicionamento`),
+    return: en ? (many ? `if ${all} are not your return to base that day` : `if ${one} is not your return to base that day`) : (many ? `se ${all} não forem o teu regresso à base nesse dia` : `se ${one} não for o teu regresso à base nesse dia`),
+    homeBack: en ? `if ${all} are not a trip to base and back` : `se ${all} não forem uma ida à base e a volta`,
+    mixed: en ? (many ? `depending on what ${all} are` : `depending on what ${one} is`) : (many ? `conforme o que ${all} forem` : `conforme o que for ${one}`),
+  };
+  const w = cond[why] ? why : 'ground', sep = w === 'mixed' ? ', ' : ' ';
+  const more = en ? `up to ${fmt(up)} more (${d} ${d === 1 ? 'night' : 'nights'})${sep}${cond[w]}${ref}` : `até mais ${fmt(up)} (${d} ${d === 1 ? 'noite' : 'noites'})${sep}${cond[w]}${ref}`;
+  return part === 'more' ? more : `${n} · ${more}`;
 };
 
 // Estimativa mensal AE (€) a partir das duties (kind + rota). É a PONTE entre o
@@ -412,7 +518,7 @@ export const awayNights = (duties = {}, ym = null, { throughGround = false } = {
 // `baseAt`: a base (código ou função do dia) — na TAP os dias de calendário contam-se na hora da base (tapCalendarDays).
 // `serviceEnd`: o 1.º mês já fora da companhia (o ano da saída: subsídios proporcionais — ae/tables.js, leavingAt).
 // `today` ('AAAA-MM-DD', por omissão hoje): a prestação complementar dos pilotos TAP só é certa num mês já passado.
-export const monthlyAe = (duties = {}, category, contract = '12/12', ae, { ym = null, index = 1, fleet, fullShare, serviceStart = null, startExact = false, serviceEnd = null, largada = null, history = null, events = [], lifestyle = false, baseAt = null, today = null } = {}) => {
+export const monthlyAe = (duties = {}, category, contract = '12/12', ae, { ym = null, index = 1, fleet, fullShare, serviceStart = null, startExact = false, serviceEnd = null, largada = null, history = null, events = [], lifestyle = false, baseAt = null, today = null, codeDays = null, codesBy = null } = {}) => {
   if (!ae || !category || !ae.computeAeMonth) return null;
   if (ym && ae.hasTableFor && !ae.hasTableFor(category, ym)) return null;   // sem tabela nesse mês → o mês não dá € (bloco 5)
   const byDay = !!ae.PER_DIEM_BY_DAY;   // TAP: ajudas de custo por dia de calendário (tapCalendarDays)
@@ -424,6 +530,7 @@ export const monthlyAe = (duties = {}, category, contract = '12/12', ae, { ym = 
   // OFFICE_SECTORS, não OFC4/8 → sem o fallback pagava €0 ao dia de terra da cabine.
   const office4 = ae.OFFICE4_SECTORS || ae.OFFICE_SECTORS || 0;
   const flights = [];                 // arrays de distâncias (NM) por voo → computeAeMonth
+  let nightAll = 0, nightBreaks = [], nightWhy = null, nightCodes = [];   // as pernoitas que dependem de um código por conhecer (ver awayNightsRange)
   let extraSectors = 0, adtyEur = 0, instrEur = 0, withRoute = 0, missing = 0, count = 0, officeDays = 0, adtyDays = 0, instructorDaysAuto = 0, nightStops = 0, ddoDaysAuto = 0, wflyDaysAuto = 0, idoDaysAuto = 0, trainDaysAuto = 0;
   let posMin = 0, posMax = 0, posCount = 0;
   // Duração report→fim de um serviço (volta à meia-noite); null sem horas completas.
@@ -644,10 +751,14 @@ export const monthlyAe = (duties = {}, category, contract = '12/12', ae, { ym = 
       if (ac1 != null && ac2 != null) chefia = r2((tp.flightDays.length * ac1 + tp.stayDays.length * ac2) * ae.CHEFIA_PCT);
     }
   } else {
-    nightStops = awayNights(duties, ym, { throughGround: !!ae.NIGHTS_ANY_DUTY }).length;
+    // (2026-12-24) Com um código que a app não conhece paga-se o que é certo em todas as leituras; o resto diz-se à parte, com o motivo.
+    const nr = awayNightsRange(duties, ym, { throughGround: !!ae.NIGHTS_ANY_DUTY, codeDays, codesBy, baseAt });
+    nightStops = nr.sure.length; nightAll = nr.all.length; nightBreaks = nr.breaks; nightWhy = nr.why; nightCodes = nr.codes;
   }
-  const month = ae.computeAeMonth({ category, contract, duties: flights, nightStops, extraSectors, index, fleet, ym, fullShare, serviceStart, largada, history });
+  const aeArgs = { category, contract, duties: flights, nightStops, extraSectors, index, fleet, ym, fullShare, serviceStart, largada, history };
+  const month = ae.computeAeMonth(aeArgs);
   if (!month) return null;
+  const nightMaxM = nightAll > nightStops ? ae.computeAeMonth({ ...aeArgs, nightStops: nightAll }) : null;   // o mesmo cálculo, com as noites todas
   const sectorEur = month.extras || 0;   // o que os setores nominais pagam (escritório e formação), antes dos acertos
   // O mês da ENTRADA: o vencimento pelos dias desde a entrada (base ÷ 30 × dias, nunca mais do que o mês); sem o dia → incerto,
   // de 1 dia ao mês todo (antes pagava-se sempre o mês todo). Um intervalo que o acordo já desse (KPI da TAP…) escala com ele.
@@ -730,17 +841,18 @@ export const monthlyAe = (duties = {}, category, contract = '12/12', ae, { ym = 
   ].filter((it) => it.eur > 0);
   const cent = r2((month.extras || 0) - extrasItems.reduce((a, it) => a + it.eur, 0));
   if (cent && extrasItems.length) { const big = extrasItems.reduce((a, it) => (it.eur > a.eur ? it : a)); big.eur = r2(big.eur + cent); }
-  return { ...month, extrasItems, withRoute, missing, count, officeDays, adtyDays, instructorDaysAuto, trainDaysAuto, ddoDaysAuto, wflyDaysAuto, idoDaysAuto, nightStopDays: nightStops };
+  return { ...month, extrasItems, withRoute, missing, count, officeDays, adtyDays, instructorDaysAuto, trainDaysAuto, ddoDaysAuto, wflyDaysAuto, idoDaysAuto, nightStopDays: nightStops,
+    ...(nightMaxM ? { nightStopDaysMax: nightAll, nightStopsMax: nightMaxM.nightStops, nightBreaks, nightWhy, nightCodes } : {}) };
 };
 
 // CAMINHO ÚNICO do total mensal AE (€) — usado por Home, Perfil e Cálculos para
 // mostrarem o MESMO número. `monthlyAe.total` já inclui base + abono (cabine, UMA vez)
 // + per-diem + pernoita + escritório/ADTY; somamos só os EXTRAS manuais do mês.
 // extras = mapa de contadores { <id>: n }. Devolve número (€), ou null sem ae/categoria.
-export const aeMonthTotal = (duties = {}, category, contract = '12/12', ae, { ym = null, index = 1, extras = {}, fleet, fullShare, serviceStart = null, startExact = false, serviceEnd = null, largada = null, history = null, events = [], lifestyle = false, baseAt = null } = {}) => {
+export const aeMonthTotal = (duties = {}, category, contract = '12/12', ae, { ym = null, index = 1, extras = {}, fleet, fullShare, serviceStart = null, startExact = false, serviceEnd = null, largada = null, history = null, events = [], lifestyle = false, baseAt = null, codeDays = null, codesBy = null } = {}) => {
   if (!ae || !category) return null;
   if (ym && ae.hasTableFor && !ae.hasTableFor(category, ym)) return null;   // sem tabela nesse mês → sem €
-  const m = monthlyAe(duties, category, contract, ae, { ym, index, fleet, fullShare, serviceStart, startExact, serviceEnd, largada, history, events, lifestyle, baseAt });
+  const m = monthlyAe(duties, category, contract, ae, { ym, index, fleet, fullShare, serviceStart, startExact, serviceEnd, largada, history, events, lifestyle, baseAt, codeDays, codesBy });
   const baseTotal = m ? m.total : (ae.monthlyBase ? (ae.monthlyBase(category, { contract, index, ym, fullShare, serviceStart, largada, history }) || 0) : 0);
   const xt = ae.monthExtras ? ae.monthExtras(category, extras, { index, ym, contract, fullShare }) : null;
   return +(baseTotal + (xt ? xt.total : 0)).toFixed(2);

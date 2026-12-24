@@ -14,6 +14,11 @@ const path = require('path');
 
 // d = dias a contar de hoje; from/to = horas; toD = o dia do fim, quando não é o mesmo; sem horas = dia inteiro · k = o ficheiro (1 se não disser)
 const EVENTS = [
+  // uma estadia em Madrid já feita, com um código SEM horas no meio (2026-12-24): as pernoitas do piloto ficam em duas pontas ("1 a 3";
+  // Art. 39.º) e veem-se nos Números, que só andam até ao mês de hoje; o código, sem as duas horas, conta no máximo o dia inteiro
+  { d: -6, title: 'EZY9921 LIS-MAD', from: '15:00', to: '16:20', notes: 'RP 14:00' },
+  { d: -5, title: 'XGND', notes: 'RP 10:00' },
+  { d: -3, title: 'EZY9922 MAD-LIS', from: '10:00', to: '11:20', notes: 'RP 09:00' },
   // dois dias já feitos (as horas de 7 dias, o repouso até amanhã)
   { d: -2, title: 'EZY9901 LIS-FNC', from: '06:40', to: '08:20', notes: 'RP 05:40' },
   { d: -2, title: 'EZY9902 FNC-LIS', from: '09:00', to: '10:35' },

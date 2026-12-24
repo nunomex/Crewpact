@@ -368,9 +368,100 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        - **O Perfil** lê agora o nome e o número pelo mesmo caminho dos Relatórios (`data/secureStorage.js`); hoje davam no mesmo.
        - **Onde está:** `ftl/unknownCodes.js` (`unknownWithout`; `scripts/unknown-codes.test.js`, 119) · `data/simulation.js` · `data/simSheet.js` (`test:simsheet`, 113)
          · `data/arrivalBoard.js` (`test:arrival`, 78) · `data/ftlRecord.js` (`doneCodes`, `dutiesCsv`; `test:record`, 74) · `data/dataExport.js` (golden, 35).
-     - **Por fazer, visto agora** (o código por conhecer ainda não chega a estes sítios):
-       o PDF importado; os códigos sem horas nos limites de 7, 14 e 28 dias, as horas de voo que faltam no ano e as pernoitas pagas (são contas: Fable 5.2,
-       sessão própria).
+     - **As três contas dos códigos por conhecer (sessão Fable 5.2, 2026-12-24; "vamos a esses calculos", do Nuno). NO CÓDIGO, POR VER NO IPHONE.**
+       Golden primeiro em tudo. No fim, revisão independente (4 revisores e 4 verificadores, Opus): cerca de 30 achados confirmados, corrigidos nesta
+       mesma sessão; o que não se corrigiu está em "Por fechar", mais abaixo. Regra de sempre: "certo" e "curto" só o que o é em TODAS as leituras de
+       um código (nada · serviço em terra · voo); o resto diz-se com as duas pontas e o motivo.
+       - **1 · Os códigos sem as duas horas contam nos limites e no repouso.** Um código só com o início, com o início igual ao fim, ou sem horas
+         não entrava em conta nenhuma: os 7, 14 e 28 dias, o repouso e a recuperação davam por certo um período que podia ter mais um serviço. Agora
+         conta, **só no máximo**, o tempo que pode ter ocupado: sem hora de início, o dia local inteiro (ORO.FTL.105(15)); com início e sem fim, dessa
+         hora até ao serviço seguinte da escala, ou 24 h depois. **É convenção da app** (a lei não dá teto ao período de serviço, ORO.FTL.105(11)), e
+         as frases dizem-no. No mínimo não conta nada.
+         - O tempo do código junta-se ao dos serviços conhecidos sem contar duas vezes (a união, `unknownDayMax`); um dia local nunca leva mais do que as
+           suas 24 h de dúvida (`capDayMax`); e o **tempo de voo separa-se do de serviço**: um código dentro de uma assistência no aeroporto não
+           acrescenta serviço (ORO.FTL.225(c): já conta por inteiro), mas pode acrescentar voo (ORO.FTL.210(b)).
+         - O repouso e a recuperação fazem-se **por leituras**. "O dia inteiro" é o que mais pesa nas somas, mas a passagem de um fim tardio para um
+           início matinal depende da hora a que o serviço começa (CS FTL.1.235(a)(1)): um código sem horas lê-se também "de manhã cedo" e "ao fim do
+           dia". Quando o número não é nem um mínimo nem um máximo, a resposta diz o motivo sem número ("Incerto · código ZZ de 02/07 antes do report").
+           "Pelo menos" só quando o início não se sabe; até um serviço só com a hora dos calços é "no máximo". As noites seguidas com 4 ou mais
+           setores também contam com um código sem horas.
+         - **A leitura do calendário** (`unknownDaysOf`, `data/calendarParse.js`): um evento COM horas usa as suas (e não as que estejam escritas no
+           texto); um de dia inteiro usa as do texto; só com "RP 05:40" começa nessa hora e não tem fim; as horas em Zulu leem-se; e um evento de dia
+           inteiro de **vários dias** fica em CADA dia (ficava só no 1.º).
+         - Um dia com as DUAS razões (um código e um serviço a que faltam horas) conta nas duas, e a frase não o esconde.
+       - **2 · As 900 h do ano civil** (ORO.FTL.210(b)(2): "in any calendar year"). A folha "Voo" dos Números dizia "faltam N h" pelas horas certas,
+         mesmo com um código que pode ser um voo. Agora o que falta vem do motor (`flightYearWindow`), como os outros limites: se só o máximo possível
+         passa as 900 h, diz "incerto · até", com o motivo por baixo. Os Números abrem no ano em curso (com a escala de janeiro já lida abriam no
+         seguinte), e o VoiceOver lê o que falta e o motivo (`Field` ganhou `a11y`).
+       - **3 · As pernoitas pagas** (`awayNightsRange` e `nightsLine`, `data/perdiem.js`). Paga-se o que é certo em todas as leituras do código e
+         diz-se até onde pode ir, com o motivo. Pilotos: Art. 39.º e 44.º (a dúvida D15 do pacote do advogado continua aberta); cabine: Cl. 56.ª, que
+         passa a ser citada na frase. Os motivos:
+         - *serviço em terra* (só pilotos): um código num dia do meio de uma estadia é "o dia seguinte com serviço", e a estadia não se presume → "1 a 3".
+         - *o regresso no mesmo dia*: um código DEPOIS do voo, no dia da ida, pode ser a volta à base. A noite marcada só é certa se o serviço seguinte
+           com rota parte de onde se dormiu → "0 a 1". **Antes pagava-se como certa.**
+         - *a ida à base e a volta*: códigos em dois ou mais DIAS de uma estadia; as noites entre o primeiro e o último saem do certo (cabine: "2 a 3").
+           **Antes pagavam-se.** Um só dia de código não quebra a cadeia.
+         - *um voo ou um posicionamento*: a estadia não se presume (o serviço seguinte parte de outro sítio, ou não existe) e há um código depois da
+           noite marcada, que pode ser a saída de lá. No máximo contam as noites até à véspera dele, ou até à véspera do serviço seguinte se esse parte
+           de outro aeroporto que não é a base → "1 a 3" (dizia "1", como certo). Sem a base no perfil fica o maior dos dois.
+         - O que o código pagaria POR SI se fosse um voo (setores, per diem, a noite do próprio dia) não entra: é o aviso geral de que pode faltar um serviço.
+         - **Um erro antigo, que pagava a mais (corrigido):** com a ida de manhã e o regresso CONHECIDO à noite do mesmo dia, pagava-se essa noite e ainda
+           os dias seguintes passados em casa (no caso da revisão, 4 noites: 364,80 € a um FO, 184,00 € a um FA). Conta agora o ÚLTIMO serviço com rota do dia.
+         - **O "no máximo" do mês** (com a base incerta) soma o que as parcelas podem acrescer, igual no Início e nos Números (`data/moneyRange.js`).
+           Faltavam-lhe as pernoitas em dúvida e, já de antes, o posicionamento da cabine e os subsídios em duas pontas.
+         - **O oráculo das leituras** (no golden, `scripts/dinheiro-menos.test.js`): em escalas ao acaso, cada código é trocado por tudo o que pode
+           ser (nada, serviço em terra, voo para qualquer sítio, ida e volta) e a conta de sempre (`awayNights`) corre sobre cada leitura. O "certo"
+           tem de ser pago em todas, e cada noite em dúvida nalguma. Não olha para os motivos: é a regra "nunca a mais" posta à prova por fora.
+           No teste, 300 escalas; fora dele correu em 3 500 (cerca de 295 mil leituras) sem uma falha. A conta de antes falha em 368 de 1 200.
+         - A linha da Escala diz as duas pontas só com acordo da easyJet; na TAP (paga por dias de calendário) e sem acordo fica a escala conhecida.
+           No fecho da TAP, o rótulo volta a contar as noites fora.
+       - **Testes antigos mudados de propósito (dito ao Nuno):** em `test:unknown`, "máximo por dia local" e a leitura "serviço em terra" passam a
+         contar o código sem horas; em `test:record`, "num código novo de hoje, a dúvida fica" punha 60 h de código num só dia, que o teto das 24 h
+         já não aceita (passou a 15 h por cima de uma semana carregada, mais um teste do teto).
+       - **Verificado:** as 52 suites passaram com o código final e a exportação para iOS passou antes dos últimos acertos de comentários e de testes (2026-12-24). Ensaio no computador com os ecrãs verdadeiros e uma escala inventada: os
+         Números (mês e ano), a Escala, o fecho do mês e a folha "Voo" do ano, a 390 e a 375, em português e em inglês; de noite só um caso (375, em
+         inglês); nenhum texto cortado. Dos motivos das pernoitas viram-se três no ecrã (serviço em terra, o regresso no mesmo dia, a ida à base e a
+         volta); o do voo ou posicionamento só passou nos testes. O calendário de teste (`docs/kit-teste/`, gerado para 23/12, com uma estadia em
+         Madrid de 17 a 20 de dezembro e o `XGND` a 18) passou pelo caminho da leitura numa sonda: 12 dias novos, o piloto vê "2 a 4 pernoitas" em
+         dezembro e a cabine "4 pernoitas". **Não visto:** iPhone, VoiceOver, letra do sistema no máximo; a folha "Voo" incerta do ano não se vê com
+         o calendário de teste. `test:vigencia` avisa, sem bloquear, que o Reg. 83/2014 e a CS-FTL.1 foram reverificados há mais de 6 meses.
+       - **Onde está:** `ftl/unknownCodes.js` (`unknownLoose`, `unknownMaybe`, `unknownDayMax`, `capDayMax`, `knownAround`; `test:unknown`, 230) ·
+         `data/calendarParse.js` (`unknownDaysOf`; `test:calendar`, 83) · `ftl/index.js` · `ftl/calculators/` (`cumulativeCalculator` com `missOf`,
+         `recoveryCalculator`, `flightTimeCalculator` com `flightYearWindow`) · `ftl/validators/validateLimits.js` · `data/today.js` · `data/hojeItems.js` ·
+         `data/simulation.js` (128) · `data/ftlRecord.js` (`test:record`, 77) · `data/perdiem.js` (`nightAnchors`, `awayNightsRange`, `nightsLine`;
+         `test:dinheiro-menos`, 372) · `data/moneyRange.js` (novo) · `data/stats.js` (`test:stats`, 233) · `data/homeCards.js` (`test:homecards`, 868) ·
+         `data/escalaDay.js` (`test:escala`, 169) · `ae/easyjetSnpvac.js` e `ae/easyjetSpac.js` (`NIGHT_STOP_CITE`) · os ecrãs da Escala, do Início e dos
+         Números · `components/Field.js` · `components/NotificationsBell.js`.
+       - **Por fechar** (anotado, não corrigido):
+         - os códigos CONHECIDOS num evento de dia inteiro de vários dias contam só o 1.º dia (`mapNonFlightDays`), o mesmo limite que se corrigiu nos
+           desconhecidos;
+         - nos dias que já passaram, uma leitura nova com horas diferentes do mesmo código pode deixá-lo em duplicado (`mergeUnknown`; a união não conta
+           o tempo duas vezes);
+         - um código todo dentro de um serviço em terra entra no motivo das 900 h, mas a Escala não o mostra (mostrá-lo punha "código novo" em cada
+           subevento de um dia de formação: decidir com o Nuno se algum dia aparecer);
+         - a resposta "Pernoita: Sim" dada à mão num serviço não fecha a dúvida do regresso no mesmo dia: a marca não se distingue da que vem da leitura
+           da escala (precisava de um campo novo, também na conta);
+         - o Registo de carreira usa as noites fora da escala conhecida, sem a dúvida dos códigos;
+         - **para a vez da TAP:** `tapCalendarDays` não lê os códigos; o per diem e os extras da TAP também têm máximo (`perDiemMax`, `extrasMax`) e não
+           entram no "no máximo" do mês.
+     - **A seguir: a tabela dos códigos da easyJet** (a lista de siglas que o Nuno colou a 2026-12-24, feita dos acordos de 2023 e 2024). Só os
+       códigos de escala interessam (cerca de 30 em 300). A app já lê SBY, ADTY, ASBY, HSBY, D/O, LVE, GDO, WD/O, SICK, SEP, CRM, DG, LPC, OPC, DH e
+       POS. São novos (hoje caem em "código novo"): ESBY, LSBY, EMED, OLAD, OLAC, UNN, UNNU, WDO (sem barra), DDO, IDO, WFLY, LATE, NSO, UNCT, RFSD,
+       DECL, UNFT, RCON, SOC e EXPD. Três dúvidas que só um tripulante fecha: se SBY, ESBY e LSBY são em casa ou no aeroporto (a app lê hoje o SBY
+       sozinho como assistência no aeroporto, e os acordos não têm ESBY nem LSBY); em que eventos aparecem LATE, NSO, UNCT, RFSD, DECL e RCON; e como
+       vem escrito o título de cada um. É a peça dos pontos 1, 2, 5 e 6 da sessão Fable, "à espera dos códigos da easyJet".
+     - **POR CORRIGIR, visto ao medir o calendário de teste (erro antigo, não desta volta): a recuperação com DOIS códigos por conhecer em dias
+       diferentes.** `recoveryIssues` (`data/today.js`) lê os códigos todos como nada, ou todos como um serviço; falta a leitura em que UM é serviço
+       e o outro não. No calendário de teste: se o `XGND` (18/12) não for um serviço e o `SBYX` (25/12) for, passam mais de 168 h entre
+       recuperações a 27/12 (ORO.FTL.235(d)) e a app não o diz. Só com o `SBYX` por conhecer diz "incerto"; com os dois, cala-se: a leitura
+       "todos são serviço" tira a recuperação de 17 a 20/12, de onde as 168 h se contam. É um falso "sem aviso", contra a regra de só dar por
+       certo o que o é em todas as leituras. **Como corrigir:** o teste primeiro; uma leitura por dia de código (só esse é serviço) e o seu
+       complemento, que fecham todos os casos até 3 dias de código; medir o custo no telemóvel antes de alargar; revisão independente no fim.
+       **No mesmo bloco, um oráculo para o repouso e a recuperação**, como o das pernoitas: as correções do repouso feitas depois da revisão
+       (códigos sem horas, `data/today.js`, `data/hojeItems.js`, `data/simulation.js`) têm testes dirigidos, mas não passaram por outro par.
+       Quando ficar feito, o Início do guião passa a mostrar a recuperação incerta a 27/12 (acertar a parte 4 de `docs/verificacao-iphone.md`).
+       A sonda que o mostra: `D:\PROJECTOS\CrewPact-temp\sessao\pern\kit3.js` (temporária).
+     - **Por fazer, visto agora:** o PDF importado com códigos novos (só no dev build).
      - **Onde está:** `data/menuDock.js` (a lista; golden `test:menu`, 350) · `components/TabBar.js` · `data/reportBoard.js` (`test:reports`, 79) ·
        `data/ftlRecord.js` (`test:record`, 72; `codesInDoubt` serve a página e o papel) · `ftl/unknownCodes.js` (`unknownOutside`; `test:unknown`, 88;
        `test:incomplete`, 49) · `data/remoteCodes.js` (o que já se avisou) · `screens/RelatoriosScreen.js`.
@@ -490,7 +581,9 @@ O que mudou, ponto a ponto (o enunciado de cada um está no bloco "SESSÃO FABLE
   e na importação; um VOO sem rota pelo meio também é uma viagem para sítio desconhecido: deixou de dar "falta um posicionamento?").
 - **Ponto 9 · a camada 2 dos códigos novos** (`ftl/unknownCodes.js`, suite nova `npm run test:unknown`). Um código que a app não
   conhece conta com as duas pontas em TODAS as contas: serviço em 7/14/28 dias — no mínimo nada, no máximo a duração fora do que
-  já é serviço; **tempo de voo** (28 dias, ano civil, 12 meses) — idem, porque pode ser um voo; o repouso à volta dele — "certo" e
+  já é serviço; **tempo de voo** (28 dias, ano civil, 12 meses) — no mínimo nada, no máximo a duração do código, porque pode ser um voo
+  (desde 2026-12-24 conta-se à parte do serviço: dentro de uma assistência no aeroporto o código não acrescenta serviço, mas pode
+  acrescentar voo); o repouso à volta dele — "certo" e
   "curto" só quando o são em todas as leituras (longe dos dois serviços: antes dele o mínimo do anterior, depois dele o mais que
   um serviço com a sua duração pode pedir — a duração ou 14 h, mais 4 h de prolongamento); a recuperação (três leituras: nada ·
   serviço em terra · PSV) e as noites seguidas. O "Dentro dos limites?" ganhou o **"Incerto — serviço em 7 dias entre 58 h e 66 h

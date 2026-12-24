@@ -21,7 +21,7 @@ Module._extensions['.js'] = function (m, filename) {
   m._compile(transform(fs.readFileSync(filename, 'utf8'), filename), filename);
 };
 
-const { classify, mapFlight, mapNonFlight, isAllDayNoTime, vacationDatesFromEvent, sickDatesFromEvent, unknownOf } = require(path.resolve('data/calendarParse.js'));
+const { classify, mapFlight, mapNonFlight, isAllDayNoTime, vacationDatesFromEvent, sickDatesFromEvent, unknownOf, unknownDaysOf } = require(path.resolve('data/calendarParse.js'));
 const { codesFor, withRemoteCodes, setRemoteCodes } = require(path.resolve('data/rosterCodes.js'));
 const codes = codesFor('easyjet');
 
@@ -131,6 +131,34 @@ eq('dia inteiro sem horas → fora (o filtro do pessoal)', unknownOf(ev('ZZZ', {
 eq('um voo conhecido não é "código novo"', unknownOf(ev('EJU7625 LIS-FNC 06:40-08:15'), codes), null);
 eq('um standby conhecido não é "código novo"', unknownOf(ev('ADTY 0600-1400 LIS'), codes), null);
 eq('uma folga conhecida não é "código novo"', unknownOf(ev('GDO'), codes), null);
+
+// ── AS HORAS DE UM CÓDIGO POR CONHECER (revisão independente das contas, 2026-12-24). As do PRÓPRIO evento mandam, como nos serviços
+// em terra que a app conhece (mapNonFlight); as notas falam de tudo. Num dia inteiro valem as do texto, sem a da apresentação. ──
+{
+  const U = (title, o) => unknownOf(ev(title, o), codes);
+  const hrs = (x) => x && [x.dateISO, x.start, x.end, x.endISO || null];
+  const real = { start: '2026-07-01T06:40:00', end: '2026-07-01T18:15:00' };
+  eq('evento com horas: mandam as do evento, e começa na apresentação escrita ("RP 05:40 06:40-18:15" dava 05:40–06:40, 1 h exata)', hrs(U('XQTZ', { ...real, notes: 'RP 05:40 06:40-18:15' })), ['2026-07-01', '05:40', '18:15', null]);
+  eq('evento com horas: dois números soltos nas notas não são horas ("TEL 2100 1234")', hrs(U('XQTZ', { ...real, notes: 'TEL 2100 1234' })), ['2026-07-01', '06:40', '18:15', null]);
+  eq('evento com horas: uma apresentação que não bate com o evento (mais de 6 h antes) não se usa', hrs(U('XQTZ', { ...real, notes: 'RP 23:00' })), ['2026-07-01', '06:40', '18:15', null]);
+  eq('evento de vários dias com as horas escritas no título: o dia em que acaba vem do evento', hrs(U('XQTZ 09:00-17:00', { start: '2026-07-05T09:00:00', end: '2026-07-07T17:00:00' })), ['2026-07-05', '09:00', '17:00', '2026-07-07']);
+  const day = (n) => `2026-07-0${n}T00:00:00`;
+  const AD = (title, notes, a = 1, b = 2) => unknownDaysOf(ev(title, { allDay: true, start: day(a), end: day(b), notes }), codes).map(hrs);
+  eq('dia inteiro com as horas e a apresentação nas notas: 05:40–18:15', AD('XQTZ', 'RP 05:40 06:40-18:15'), [['2026-07-01', '05:40', '18:15', null]]);
+  eq('dia inteiro só com as horas', AD('XQTZ 0640-1815', ''), [['2026-07-01', '06:40', '18:15', null]]);
+  eq('dia inteiro só com a apresentação: começa nela e o fim fica por saber (antes perdia a hora)', AD('XQTZ', 'RP 22:00'), [['2026-07-01', '22:00', null, null]]);
+  eq('dia inteiro com horas que passam a meia-noite: o fim é do dia seguinte', AD('XQTZ 2200-0630', ''), [['2026-07-01', '22:00', '06:30', '2026-07-02']]);
+  // As horas Zulu passam ao relógio do dispositivo pelo instante, como nos serviços conhecidos (allDayTimes).
+  const z = (h, m, d = 1) => { const t = new Date(Date.UTC(2026, 6, d, h, m)); return [`2026-07-0${t.getDate()}`, `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`]; };
+  const zs = z(22, 0), ze = z(6, 0, 2);
+  eq('dia inteiro com horas Zulu "(2200Z-0600Z)": não perde as duas horas', AD('XQTZ', '(2200Z-0600Z)'), [[zs[0], zs[1], ze[1], ze[0] > zs[0] ? ze[0] : null]]);
+  // UM DIA INTEIRO DE VÁRIOS DIAS: um código em CADA dia (antes só no 1.º — os outros dias ficavam sem dúvida nenhuma).
+  eq('dia inteiro de 3 dias com as horas no título: as mesmas horas em cada dia (convenção)', AD('ZZX9 09:00-17:00', '', 1, 4), [['2026-07-01', '09:00', '17:00', null], ['2026-07-02', '09:00', '17:00', null], ['2026-07-03', '09:00', '17:00', null]]);
+  eq('dia inteiro de 3 dias só com a apresentação: o 1.º dia começa nela; os outros não têm horas', AD('ZZX9', 'RP 08:00', 1, 4), [['2026-07-01', '08:00', null, null], ['2026-07-02', null, null, null], ['2026-07-03', null, null, null]]);
+  eq('um evento com horas continua a ser um só código (o dia do fim vai em endISO)', unknownDaysOf(ev('TRN4 LIS', { start: '2026-07-01T08:00:00', end: '2026-07-03T17:00:00' }), codes).length, 1);
+  eq('unknownOf = o 1.º dia de unknownDaysOf', U('ZZX9 09:00-17:00', { allDay: true, start: day(1), end: day(4) }), unknownDaysOf(ev('ZZX9 09:00-17:00', { allDay: true, start: day(1), end: day(4) }), codes)[0]);
+  eq('o que não é código continua de fora (lista vazia)', [unknownDaysOf(ev('Dentista'), codes), unknownDaysOf(ev('GDO'), codes), unknownDaysOf(null, codes)], [[], [], []]);
+}
 
 // ── OS CÓDIGOS DO SUPABASE (2026-11-16): a tabela `roster_codes` (só leitura para a app) junta códigos aos que a app traz — nunca os
 // tira. Cada linha é um código como vem na escala (não uma fórmula: o ponto é um ponto) e um tipo; só os da companhia; um tipo que

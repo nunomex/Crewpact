@@ -373,6 +373,9 @@ const nomOf = (cat, index = 1, T = tableAt()) => ((T && T.NOMINAL_SECTOR[cat]) |
 const baOf = (cat, T = tableAt()) => (T && T.BASE_ANNUAL[cat]) || 0;
 const withT = (ym, fn) => { const T = tableAt(ym); return T ? fn(T) : null; };   // sem tabela nesse mês → null (não há valor)
 
+// O artigo das paragens noturnas, igual nos dois textos (BTE 40/2023 e BTE 29/2026): "por cada paragem noturna fora da base, entre
+// serviços de voo". Lê-o a frase das pernoitas quando um código por conhecer deixa a estadia em dúvida (data/perdiem.js · nightsLine).
+export const NIGHT_STOP_CITE = { pt: 'Art. 39.º', en: 'Art. 39' };
 export const nightStop  = (cat, index = 1, ym) => withT(ym, (T) => r2(T.NIGHT_STOP_SECTORS * nomOf(cat, index, T)));  // Art. 39 — €/paragem
 // Dia de férias (Anexo I.3): até 31-mar-2024 € fixos por categoria (o SO sem valor → null); depois 2 setores nominais.
 export const vacDay     = (cat, index = 1, ym) => withT(ym, (T) => {

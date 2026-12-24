@@ -32,7 +32,7 @@ const pil = R('ae/easyjetSpac.js');
 const tapC = R('ae/tapSnpvac.js');
 const tapP = R('ae/tapSpac.js');
 const { eventCounts } = R('data/aeEvents.js');
-const { monthlyAe, serviceMoney, awayNights } = R('data/perdiem.js');
+const { monthlyAe, serviceMoney, awayNights, awayNightsRange, aeMonthTotal, nightsLine } = R('data/perdiem.js');
 const { yearStats, monthStats } = R('data/stats.js');
 const { evaluateDisruption } = R('data/disruption.js');
 const { dutyFromActivity } = R('data/rosterImport.js');
@@ -608,6 +608,254 @@ has('Art. 44.º (posicionamento com paragens noturnas)', PIL, 'O pagamento de po
   // Os Números citam a regra do acordo (revisão de 2026-11-08: diziam "mais de um mês, CT" com a Cl. 86.ª a decidir).
   eq('cabine easyJet: a nota curta dos Números cita a Cl. 86.ª', (nat(sick('2025-01-01', 31)).suspShort || {}).pt, 'baixa de mais de 30 dias (Cl. 86.ª, n.º 2)');
   eq('fonte: Cl. 86.ª, n.º 2 literal', fs.readFileSync(path.resolve('fontes/ae-easyjet/easyjet-snpvac-2024.txt'), 'utf8').replace(/\s+/g, ' ').includes('não imputá- vel ao funcionário for superior a 30 (trinta) dias, o contrato de trabalho é suspenso') || fs.readFileSync(path.resolve('fontes/ae-easyjet/easyjet-snpvac-2024.txt'), 'utf8').replace(/\s+/g, ' ').includes('for superior a 30 (trinta) dias, o contrato de trabalho é suspenso'), true);
+}
+// ═══ As pernoitas pagas com um código por conhecer no meio da estadia (sessão Fable 5.2, 2026-12-24) ═══════════════════════════
+// Pilotos (Art. 39.º: "por cada paragem noturna fora da base, entre serviços de voo"; dúvida D15 do pacote): a app só presume a
+// estadia até ao dia seguinte com serviço. Um código que a app não conhece num dia do meio pode ser um serviço em terra — e aí a
+// estadia não se presume. Antes contavam-se as noites todas como certas. Paga-se o que é certo ("nunca a mais") e diz-se até
+// onde pode ir. Cabine (Cl. 56.ª: "em voo, formação e outras funções"): um serviço em terra não quebra a estadia — nada muda.
+has('Art. 39.º de 2026 (cada paragem noturna, entre serviços de voo)', src('ae-easyjet/easyjet-spac-2026.txt'), 'pagamento por cada paragem noturna fora da base, entre serviços de voo');
+{
+  const stay = { '2024-05-10': { route: 'LIS-BER', nightStop: true }, '2024-05-13': { route: 'BER-LIS' } };   // as noites de 10, 11 e 12
+  eq('pilotos, sem códigos: 3 noites', awayNights(stay, '2024-05').length, 3);
+  eq('pilotos, um código a 11: só a noite marcada é certa', awayNights(stay, '2024-05', { breaks: ['2024-05-11'] }), ['2024-05-10']);
+  eq('pilotos, um código a 12: idem', awayNights(stay, '2024-05', { breaks: ['2024-05-12'] }), ['2024-05-10']);
+  eq('pilotos: o código no dia da ida, no do regresso ou fora da estadia não muda nada',
+    [['2024-05-10'], ['2024-05-13'], ['2024-05-09', '2024-05-14']].map((b) => awayNights(stay, '2024-05', { breaks: b }).length), [3, 3, 3]);
+  eq('cabine: o código no meio não quebra a estadia', awayNights(stay, '2024-05', { throughGround: true, breaks: ['2024-05-11'] }).length, 3);
+  const Rg = awayNightsRange(stay, '2024-05', { codeDays: ['2024-05-11', '2024-05-20'] });
+  eq('as duas pontas, e o dia do código que as faz', [Rg.sure.length, Rg.all.length, Rg.breaks], [1, 3, ['2024-05-11']]);
+  eq('sem códigos, ou na cabine, as duas pontas são iguais', [awayNightsRange(stay, '2024-05', {}).breaks, awayNightsRange(stay, '2024-05', { throughGround: true, codeDays: ['2024-05-11'] }).sure.length], [[], 3]);
+  const m0 = monthlyAe(stay, 'CPT', '12/12', pil, { ym: '2024-05' });
+  const m1 = monthlyAe(stay, 'CPT', '12/12', pil, { ym: '2024-05', codeDays: ['2024-05-11'] });
+  eq('CPT, maio de 2024, sem códigos: 3 × 157,50', [m0.nightStops, m0.nightStopDays, m0.nightStopDaysMax || null], [472.5, 3, null]);
+  eq('CPT, com o código a 11: paga-se 1 noite; podem ser 3', [m1.nightStops, m1.nightStopDays, m1.nightStopDaysMax, m1.nightStopsMax, m1.nightBreaks], [157.5, 1, 3, 472.5, ['2024-05-11']]);
+  eq('… e o total do mês leva só o que é certo', +(m0.total - m1.total).toFixed(2), 315);
+  const c1 = monthlyAe({ '2026-03-10': { route: 'LIS-BER', nightStop: true }, '2026-03-13': { route: 'BER-LIS' } }, 'FA', '12/12', cab, { ym: '2026-03', codeDays: ['2026-03-11'] });
+  eq('cabine FA, com o código a 11: 3 × 46,00, sem dúvida', [c1.nightStops, c1.nightStopDays, c1.nightStopDaysMax || null], [138, 3, null]);
+  // A cruzar o mês: fora a 30 de abril, o código a 1 de maio, o regresso a 3 → abril tem a noite marcada (certa); as 2 de maio dependem do código.
+  const x = { '2024-04-30': { route: 'LIS-BER', nightStop: true }, '2024-05-03': { route: 'BER-LIS' } }, cd = { codeDays: ['2024-05-01'] };
+  eq('a cruzar o mês', [((m) => [m.nightStopDays, m.nightStopDaysMax || null])(monthlyAe(x, 'CPT', '12/12', pil, { ym: '2024-04', ...cd })),
+    ((m) => [m.nightStopDays, m.nightStopDaysMax, m.nightStops, m.nightStopsMax])(monthlyAe(x, 'CPT', '12/12', pil, { ym: '2024-05', ...cd }))], [[1, null], [0, 2, 0, 315]]);
+  eq('o total do mês pelo caminho único é o mesmo', [aeMonthTotal(stay, 'CPT', '12/12', pil, { ym: '2024-05' }), aeMonthTotal(stay, 'CPT', '12/12', pil, { ym: '2024-05', codeDays: ['2024-05-11'] })], [m0.total, m1.total]);
+  // "Quanto recebo?" (data/today.js · payStatus) dá o mesmo total que os Números: só as noites certas, com o máximo à parte.
+  const { payStatus } = R('data/today.js');
+  const ps = (unknown) => payStatus({ duties: stay, ae: pil, crewCategory: 'CPT', crewContract: '12/12', aeEvents: [], now: new Date('2024-05-20T12:00:00'), unknown });
+  const p0 = ps(null), p1 = ps({ '2024-05-11': [{ code: 'SBYX', title: 'SBYX', start: '09:00', end: '17:00' }] });
+  eq('"Quanto recebo?": o total leva só as noites certas, e diz o máximo', [p0.nightStops, p0.nightStopsMax, p1.nightStops, p1.nightStopsMax, p1.meta.nightStopDays, p1.meta.nightStopDaysMax, +(p0.total - p1.total).toFixed(2)], [472.5, null, 157.5, 472.5, 1, 3, 315]);
+  // A frase da parcela "Pernoitas" (Números): quantas se pagam e, com a dúvida, quanto pode acrescer e porquê. O artigo vem do acordo.
+  has('Art. 39.º de 2023 é o das paragens noturnas', PIL, 'Artigo 39.º Paragens noturnas');
+  has('Art. 39.º de 2026 é o das paragens noturnas', src('ae-easyjet/easyjet-spac-2026.txt'), 'Artigo 39.º Paragens noturnas');
+  eq('o acordo dos pilotos diz o artigo das paragens noturnas', pil.NIGHT_STOP_CITE, { pt: 'Art. 39.º', en: 'Art. 39' });   // o da cabine também (Cl. 56.ª): ver o bloco seguinte
+  const fe = (n) => `${n.toFixed(2).replace('.', ',')} €`, cite = pil.NIGHT_STOP_CITE;
+  eq('frase: sem dúvida, só as noites', [nightsLine({ days: 3 }), nightsLine({ days: 1 }), nightsLine({ days: 0, lang: 'en' }), nightsLine({ days: 1, lang: 'en' })], ['3 paragens noturnas', '1 paragem noturna', '0 night stops', '1 night stop']);
+  eq('frase: com um código no meio da estadia', nightsLine({ days: 1, daysMax: 3, eur: 157.5, eurMax: 472.5, codes: ['SBYX'], cite, fmt: fe }),
+    '1 paragem noturna · até mais 315,00 € (2 noites) se o código SBYX não for um serviço em terra (Art. 39.º)');
+  eq('frase: dois códigos; uma noite a mais', nightsLine({ days: 0, daysMax: 1, eur: 0, eurMax: 157.5, codes: ['SBYX', 'ZZ', 'SBYX'], cite, fmt: fe }),
+    '0 paragens noturnas · até mais 157,50 € (1 noite) se os códigos SBYX e ZZ não forem serviços em terra (Art. 39.º)');
+  eq('frase: em inglês', nightsLine({ days: 1, daysMax: 3, eur: 157.5, eurMax: 472.5, codes: ['SBYX'], cite, lang: 'en', fmt: (n) => `€${n.toFixed(2)}` }),
+    '1 night stop · up to €315.00 more (2 nights) if code SBYX is not a ground duty (Art. 39)');
+  eq('frase: em inglês, dois códigos e uma noite', nightsLine({ days: 2, daysMax: 3, eur: 20, eurMax: 30, codes: ['A1', 'B2'], lang: 'en', fmt: (n) => `€${n.toFixed(2)}` }),
+    '2 night stops · up to €10.00 more (1 night) if codes A1 and B2 are not ground duties');
+  eq('frase: sem o nome do código nem o artigo', nightsLine({ days: 1, daysMax: 2, eur: 10, eurMax: 20, fmt: fe }), '1 paragem noturna · até mais 10,00 € (1 noite) se o código que a app não conhece não for um serviço em terra');
+  eq('frase: o máximo igual ao certo não diz nada a mais', nightsLine({ days: 2, daysMax: 2, eur: 20, eurMax: 20, codes: ['X'], fmt: fe }), '2 paragens noturnas');
+  eq('frase: só o que pode acrescer (a nota do fecho do mês)', [nightsLine({ days: 1, daysMax: 3, eur: 157.5, eurMax: 472.5, codes: ['SBYX'], cite, fmt: fe, part: 'more' }), nightsLine({ days: 2, part: 'more' })],
+    ['até mais 315,00 € (2 noites) se o código SBYX não for um serviço em terra (Art. 39.º)', '']);
+}
+// ═══ As pernoitas: o código pode ser um VOO (revisão independente, 2026-12-24) ═══════════════════════════════════════════════════
+// A conta de cima só lia o código como serviço em terra. Lido como voo ou posicionamento, um código pode: (P1) ser a saída do sítio
+// onde se dormiu — e as noites até lá contam; (P2) ser o regresso à base no próprio dia da ida — e a noite marcada não existe;
+// (P5) com outro, noutro dia, ser uma ida à base e a volta — e as noites entre os dois dormem-se em casa. "Certo" só o que o é em
+// todas as leituras (nada · serviço em terra · voo); o resto diz-se à parte, com o motivo. Vale para pilotos e cabine.
+// E um erro antigo: com o regresso CONHECIDO num 2.º serviço do mesmo dia pagava-se a noite, e ainda os dias seguintes em casa.
+has('Cl. 56.ª da cabine: por cada noite fora da base', CAB, 'por cada noite fora da base, em voo, formação e outras funções');
+has('Art. 44.º dos pilotos (2026): posicionamentos com paragens noturnas', src('ae-easyjet/easyjet-spac-2026.txt'), 'posicionamentos com paragens noturnas');
+{
+  const Z = (code, start = null, end = null) => ({ code, title: code, start, end });
+  const cb = (o) => ({ codesBy: Object.fromEntries(Object.entries(o).map(([d, v]) => [`2026-06-${d}`, v])) });
+  const D = (o) => Object.fromEntries(Object.entries(o).map(([d, v]) => [`2026-06-${d}`, v]));
+  const rg = (duties, opt = {}, ym = '2026-06') => { const r = awayNightsRange(duties, ym, opt); return [r.sure.length, r.all.length, r.why || null, r.codes || null]; };
+  const CABINE = { throughGround: true };
+  const out10 = { route: 'LIS-BER', report_time: '06:00', block_off: '07:00', block_on: '10:00', nightStop: true };
+
+  // ── O regresso CONHECIDO no mesmo dia (já vinha de trás: pagava 4 noites) ──
+  const back = D({ 10: { ...out10, extra: [{ route: 'BER-LIS', report_time: '20:00', block_off: '20:30', block_on: '23:50', nightStop: false }] }, 14: { route: 'LIS-FNC-LIS' } });
+  eq('o regresso conhecido no mesmo dia: nenhuma noite (pilotos e cabine)', [awayNights(back, '2026-06'), awayNights(back, '2026-06', CABINE)], [[], []]);
+  eq('… chega de manhã e volta a sair: a noite conta', awayNights(D({ 10: { route: 'BER-LIS', report_time: '06:00', block_on: '09:00', extra: [{ route: 'LIS-MAD', report_time: '15:00', block_on: '17:00', nightStop: true }] } }), '2026-06'), ['2026-06-10']);
+  eq('… um 2.º serviço sem rota (uma assistência lá fora) não tira a noite', awayNights(D({ 10: { ...out10, extra: [{ kind: 'standby_airport', report_time: '12:00' }] }, 11: { route: 'BER-LIS' } }), '2026-06'), ['2026-06-10']);
+  eq('… um dia sem rota marcado à mão continua a contar', awayNights(D({ 10: { kind: 'training', nightStop: true } }), '2026-06'), ['2026-06-10']);
+
+  // ── P2: o código no dia da ida, depois do voo, pode ser o regresso à base ──
+  const p2 = D({ 10: out10, 11: { route: 'LIS-FNC-LIS', report_time: '06:00', block_off: '07:00', block_on: '12:00' } });
+  const aft = cb({ 10: [Z('ZZ', '15:00', '19:00')] });
+  eq('P2 pilotos: um código depois do voo, no mesmo dia → 0 a 1', rg(p2, aft), [0, 1, 'return', ['ZZ']]);
+  eq('P2 cabine: o mesmo', rg(p2, { ...CABINE, ...aft }), [0, 1, 'return', ['ZZ']]);
+  eq('P2: sem horas, ou só com o início depois do voo, também', [rg(p2, cb({ 10: [Z('ZZ')] })), rg(p2, cb({ 10: [Z('ZZ', '15:00')] }))], [[0, 1, 'return', ['ZZ']], [0, 1, 'return', ['ZZ']]]);
+  eq('P2: antes do voo, ou a começar antes de o voo acabar, não pode ser o regresso → certo', [rg(p2, cb({ 10: [Z('ZZ', '04:00', '05:00')] })), rg(p2, cb({ 10: [Z('ZZ', '09:00')] }))], [[1, 1, null, []], [1, 1, null, []]]);
+  eq('P2: só os dias, sem os nomes (como chegam de fora): na dúvida, pode ser depois', rg(p2, { codeDays: ['2026-06-10'] }), [0, 1, 'return', []]);
+  eq('P2: se o serviço seguinte parte de onde se dormiu, a noite é certa', rg(D({ 10: out10, 11: { route: 'BER-LIS', report_time: '06:00', block_off: '07:00', block_on: '10:00' } }), aft), [1, 1, null, []]);
+  eq('P2: sem serviço seguinte não se sabe → 0 a 1', rg(D({ 10: out10 }), aft), [0, 1, 'return', ['ZZ']]);
+  const p2c = D({ 10: out10, 11: { kind: 'office', report_time: '09:00' }, 12: { route: 'BER-LIS' } });
+  eq('P2: um dia em terra pelo meio e o regresso dali — a noite marcada é certa (pilotos 1; cabine as 2)', [rg(p2c, aft), rg(p2c, { ...CABINE, ...aft })], [[1, 1, null, []], [2, 2, null, []]]);
+  const p2d = D({ 10: out10, 12: { route: 'BER-LIS', report_time: '10:00', block_off: '11:00', block_on: '14:00' } }), two10 = cb({ 10: [Z('ZZ', '15:00', '19:00')], 11: [Z('YY', '09:00', '12:00')] });
+  eq('P2 + outro código no dia seguinte: podem ser a ida a casa e a volta', [rg(p2d, two10), rg(p2d, { ...CABINE, ...two10 })], [[0, 2, 'mixed', ['ZZ', 'YY']], [1, 2, 'homeBack', ['ZZ', 'YY']]]);
+  eq('um voo que acaba depois da meia-noite: o código desse dia não vem depois dele', rg(D({ 10: { route: 'LIS-BER', report_time: '21:00', block_off: '22:00', block_on: '01:30', nightStop: true }, 12: { route: 'LIS-FNC-LIS' } }), cb({ 10: [Z('ZZ', '23:00', '23:30')] })), [1, 1, null, []]);
+
+  // ── P1: o código pode ser a saída do sítio onde se dormiu ──
+  const p1 = D({ 10: { route: 'LIS-BER', nightStop: true }, 15: { route: 'LIS-FNC-LIS', report_time: '14:00', block_off: '15:00', block_on: '20:00' } });
+  const c13 = cb({ 13: [Z('ZZ', '09:00', '12:00')] }), LIS = { baseAt: 'LIS' };
+  eq('P1 pilotos: o código a 13 pode ser o regresso → 1 a 3', rg(p1, { ...c13, ...LIS }), [1, 3, 'flight', ['ZZ']]);
+  eq('P1 cabine: o mesmo', rg(p1, { ...CABINE, ...c13, ...LIS }), [1, 3, 'flight', ['ZZ']]);
+  eq('P1: a base dada como função do dia', rg(p1, { ...c13, baseAt: (d) => (d >= '2026-06-01' ? 'LIS' : 'OPO') }), [1, 3, 'flight', ['ZZ']]);
+  eq('P1: dois códigos — até à véspera do último', rg(p1, { ...cb({ 11: [Z('YY')], 13: [Z('ZZ', '09:00', '12:00')] }), ...LIS }), [1, 3, 'flight', ['YY', 'ZZ']]);
+  eq('P1: o código no dia do serviço seguinte, antes dele, conta; depois dele não', [rg(p1, { ...cb({ 15: [Z('ZZ', '06:00', '09:00')] }), ...LIS }), rg(p1, { ...cb({ 15: [Z('ZZ', '21:00', '23:00')] }), ...LIS })], [[1, 5, 'flight', ['ZZ']], [1, 1, null, []]]);
+  eq('P1: o serviço seguinte parte de OUTRO aeroporto fora da base → até à véspera dele', rg(D({ 10: { route: 'LIS-BER', nightStop: true }, 13: { route: 'MAD-LIS' } }), { ...cb({ 11: [Z('ZZ')] }), ...LIS }), [1, 3, 'flight', ['ZZ']]);
+  eq('P1: sem serviço seguinte → até à véspera do código', rg(D({ 10: { route: 'LIS-BER', nightStop: true } }), { ...c13, ...LIS }), [1, 3, 'flight', ['ZZ']]);
+  eq('P1: sem a base, o máximo é o maior dos dois (até à véspera do serviço seguinte)', rg(p1, c13), [1, 5, 'flight', ['ZZ']]);
+  const p1g = D({ 10: { route: 'LIS-BER', nightStop: true }, 12: { kind: 'office', report_time: '09:00' }, 15: { route: 'LIS-FNC-LIS' } });
+  eq('P1: com um dia de serviço em terra antes do código — pilotos não presumem (Art. 39.º, D15); a cabine sim (Cl. 56.ª)', [rg(p1g, { ...c13, ...LIS }), rg(p1g, { ...CABINE, ...c13, ...LIS })], [[1, 1, null, []], [1, 3, 'flight', ['ZZ']]]);
+  eq('P1: um código antes da ida, ou depois do serviço seguinte, não muda nada', rg(p1, { ...cb({ '09': [Z('AA')], 16: [Z('BB')] }), ...LIS }), [1, 1, null, []]);
+
+  // ── P5: dois códigos em dias diferentes, no meio de uma estadia, podem ser a ida a casa e a volta ──
+  const stay6 = D({ 10: { route: 'LIS-BER', nightStop: true }, 13: { route: 'BER-LIS', report_time: '10:00', block_off: '11:00', block_on: '14:00' } });
+  const two = cb({ 11: [Z('AA', '09:00', '12:00')], 12: [Z('BB', '18:00', '21:00')] });
+  eq('P5 cabine: dois códigos em dias diferentes → 2 a 3', rg(stay6, { ...CABINE, ...two }), [2, 3, 'homeBack', ['AA', 'BB']]);
+  eq('P5 cabine: os dois no mesmo dia, ou um só, não mudam nada', [rg(stay6, { ...CABINE, ...cb({ 11: [Z('AA', '09:00', '12:00'), Z('BB', '18:00', '21:00')] }) }), rg(stay6, { ...CABINE, ...cb({ 11: [Z('AA')] }) })], [[3, 3, null, []], [3, 3, null, []]]);
+  eq('P5 cabine: o 2.º código no dia do regresso, antes dele', rg(stay6, { ...CABINE, ...cb({ 11: [Z('AA')], 13: [Z('CC', '05:00', '06:00')] }) }), [1, 3, 'homeBack', ['AA', 'CC']]);
+  eq('P5 cabine: o 2.º código no dia do regresso, mas DEPOIS dele, não conta', rg(stay6, { ...CABINE, ...cb({ 11: [Z('AA')], 13: [Z('CC', '16:00', '18:00')] }) }), [3, 3, null, []]);
+  eq('pilotos, os mesmos dois códigos: só a noite marcada é certa (o motivo de sempre)', rg(stay6, two), [1, 3, 'ground', ['AA', 'BB']]);
+  eq('um código de vários dias conta por dias', rg(stay6, { ...CABINE, ...cb({ 11: [Z('TRIP', '15:00', '00:00')], 12: [Z('TRIP', '00:00', '10:00')] }) }), [2, 3, 'homeBack', ['TRIP']]);
+
+  // ── As três contas nunca se contradizem: certo ⊆ escala conhecida ⊆ máximo; sem códigos são iguais ──
+  let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  const AP = ['LIS', 'BER', 'MAD'], hh = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  let bad = 0, same = 0, doubt = 0;
+  for (let k = 0; k < 4000; k++) {
+    const duties = {}, codes = {};
+    for (let d = 1; d <= 12; d++) {
+      const iso = `2026-06-${String(d).padStart(2, '0')}`;
+      if (rnd(3) === 0) { const a = AP[rnd(3)], b = AP[rnd(3)], rep = 300 + rnd(600); duties[iso] = rnd(5) === 0 ? { kind: 'office', report_time: hh(rep) } : { route: `${a}-${b}`, report_time: hh(rep), block_off: hh(rep + 60), block_on: hh(Math.min(rep + 200, 1439)), nightStop: b !== 'LIS' }; }
+      if (rnd(4) === 0) { const s = rnd(1300); codes[iso] = [rnd(3) === 0 ? Z('Q' + d) : Z('Q' + d, hh(s), hh(Math.min(s + 120, 1439)))]; }
+    }
+    for (const tg of [false, true]) {
+      const known = awayNights(duties, '2026-06', { throughGround: tg }), r = awayNightsRange(duties, '2026-06', { throughGround: tg, codesBy: codes, baseAt: 'LIS' }), r0 = awayNightsRange(duties, '2026-06', { throughGround: tg, codesBy: {}, baseAt: 'LIS' });
+      if (!r.sure.every((x) => known.includes(x)) || !known.every((x) => r.all.includes(x)) || !!r.why !== (r.all.length > r.sure.length)) bad++;
+      if (JSON.stringify([r0.sure, r0.all]) === JSON.stringify([known, known])) same++;
+      if (r.why) doubt++;
+    }
+  }
+  eq('4000 escalas ao acaso: certo ⊆ escala conhecida ⊆ máximo, e o motivo aparece só com dúvida', bad, 0);
+  eq('… sem códigos as três contas são iguais', same, 8000);
+  eq('… e há casos com dúvida no ensaio (não é um teste vazio)', doubt > 300, true);
+  // ── O ORÁCULO DAS LEITURAS (2026-12-24): o "certo" tem de ser pago em TODAS as leituras coerentes de cada código — nada · serviço em
+  // terra · voo para qualquer sítio · ida e volta — calculadas com a própria awayNights sobre a escala "lida" (o código trocado por um
+  // serviço concreto). Coerente = não põe a partir de outro sítio um serviço conhecido que partia de onde se estava. É a regra "nunca
+  // a mais", posta à prova sem olhar para os motivos. A contraprova: a escala conhecida dada como certa (a conta de antes) falha.
+  {
+    let s2 = 7; const r01 = () => { s2 = (s2 * 1664525 + 1013904223) % 4294967296; return s2 / 4294967296; }, one = (xs) => xs[Math.floor(r01() * xs.length)];
+    const BASE = 'LIS', APS = ['LIS', 'MAD', 'OPO'], dOf = (i) => `2026-06-${String(1 + i).padStart(2, '0')}`;
+    const fl = (route, rep = '09:00', off = '10:00', on = '13:00') => { const c = route.split('-'); return { kind: 'flight', route, report_time: rep, block_off: off, block_on: on, sectors: c.length - 1, nightStop: c[c.length - 1] !== BASE }; };
+    const gr = () => ({ kind: 'office', report_time: '09:00', block_on: '17:00', sectors: 0 });
+    const svcs = (D) => (D ? [D, ...(Array.isArray(D.extra) ? D.extra : [])].slice().sort((a, b) => a.report_time.localeCompare(b.report_time)) : []);
+    const gen = () => {   // uma escala de 9 a 14 dias (voos, dois voos num dia, terra, buracos de sítio) e 1 a 3 dias com um código
+      const days = 9 + Math.floor(r01() * 6), duties = {}; let pos = BASE;
+      for (let i = 0; i < days; i++) {
+        const r = r01(), d = dOf(i);
+        if (r < 0.42) continue;
+        if (r < 0.52) { duties[d] = { duty_date: d, ...gr() }; continue; }
+        const from = r01() < 0.85 ? pos : one(APS), to = one(APS.filter((a) => a !== from));
+        if (r01() < 0.18) { const to2 = one(APS.filter((a) => a !== to)); duties[d] = { duty_date: d, ...fl(`${from}-${to}`, '06:00', '07:00', '09:00'), extra: [fl(`${to}-${to2}`, '14:00', '15:00', '17:00')] }; pos = to2; }
+        else { duties[d] = { duty_date: d, ...fl(`${from}-${to}`) }; pos = to; }
+      }
+      const C = {}, n = 1 + Math.floor(r01() * 3);
+      for (let k = 0; k < n; k++) { const d = dOf(Math.floor(r01() * days)); if (C[d]) continue; C[d] = [{ code: 'X' + k, start: one([null, null, '05:00', '23:00']), end: null }]; }
+      return { duties, C };
+    };
+    // a escala lida: cada código → [o quê, para onde, antes ou depois dos serviços do dia]; devolve também os "buracos" (serviços conhecidos que não partem de onde se está)
+    const walk = (duties, C, choice) => {
+      const dates = [...new Set([...Object.keys(duties), ...Object.keys(C)])].sort(), out = {}, holes = new Set(); let pos = BASE;
+      for (const d of dates) {
+        const cs = C[d] || [], list = [];
+        const mk = (c) => { const [what, y] = choice[`${d}|${c.code}`]; if (what === 'none') return null; if (what === 'ground') return gr(); if (what === 'rt') return fl(`${pos}-${pos === BASE ? 'MAD' : BASE}-${pos}`); return y === pos ? undefined : fl(`${pos}-${y}`); };
+        const put = (c, rep, off, on) => { const s = mk(c); if (s === undefined) return false; if (s) { Object.assign(s, { report_time: rep, block_off: off, block_on: on }); list.push(s); if (s.route) pos = s.route.split('-').pop(); } return true; };
+        for (const c of cs.filter((x) => choice[`${d}|${x.code}`][2] === 'before')) if (!put(c, '00:01', '00:02', '00:30')) return null;
+        svcs(duties[d]).forEach((s, i) => { if (s.route) { if (s.route.split('-')[0] !== pos) holes.add(`${d}|${i}`); pos = s.route.split('-').pop(); } list.push({ ...s, extra: undefined }); });
+        for (const c of cs.filter((x) => choice[`${d}|${x.code}`][2] !== 'before')) if (!put(c, '23:30', '23:31', '23:50')) return null;
+        if (list.length) out[d] = { duty_date: d, ...list[0], extra: list.slice(1) };
+      }
+      return { duties: out, holes };
+    };
+    const run = (n, old) => {
+      let bad = 0, reads = 0, unc = 0, unreach = 0;
+      for (let t = 0; t < n; t++) {
+        const { duties, C } = gen(), codes = Object.entries(C).flatMap(([d, cs]) => cs.map((c) => [d, c]));
+        const opts = codes.map(([d, c]) => { const orders = !svcs(duties[d]).length ? ['after'] : c.start === '05:00' ? ['before'] : c.start === '23:00' ? ['after'] : ['before', 'after'];
+          return orders.flatMap((o) => [['none', null, o], ['ground', null, o], ['rt', null, o], ...[...APS, 'ZZZ'].map((y) => ['fly', y, o])]); });
+        const base0 = walk(duties, C, Object.fromEntries(codes.map(([d, c]) => [`${d}|${c.code}`, ['none', null, 'after']])));
+        for (const tg of [false, true]) {
+          const r = awayNightsRange(duties, null, { throughGround: tg, codesBy: C, baseAt: BASE });
+          const sure = old ? awayNights(duties, null, { throughGround: tg }) : r.sure, seen = new Set(), idx = opts.map(() => 0);
+          for (let failed = false; !failed;) {
+            const L = walk(duties, C, Object.fromEntries(codes.map(([d, c], i) => [`${d}|${c.code}`, opts[i][idx[i]]])));
+            if (L && [...L.holes].every((h) => base0.holes.has(h))) {
+              reads++; const nl = new Set(awayNights(L.duties, null, { throughGround: tg })); for (const x of nl) seen.add(x);
+              if (sure.some((x) => !nl.has(x))) { bad++; failed = true; }
+            }
+            let i = 0; while (i < idx.length && ++idx[i] >= opts[i].length) idx[i++] = 0;
+            if (i >= idx.length) break;
+          }
+          if (!old) for (const x of r.all) if (!r.sure.includes(x)) { unc++; if (!seen.has(x)) unreach++; }
+        }
+      }
+      return { bad, reads, unc, unreach };
+    };
+    const o = run(300, false), o0 = run(120, true);
+    eq('oráculo: em 300 escalas, o "certo" paga-se em TODAS as leituras de cada código (pilotos e cabine)', o.bad, 0);
+    eq('… e não é um teste vazio: mais de 20 000 leituras e mais de 300 noites em dúvida', o.reads > 20000 && o.unc > 300, true);
+    eq('… cada noite em dúvida paga-se nalguma leitura (o "até" é um teto que se atinge)', o.unreach, 0);
+    eq('… a contraprova: a escala conhecida dada como certa (a conta de antes) falha', o0.bad > 30, true);
+  }
+
+  // ── Em dinheiro (o total do mês leva só o que é certo) ──
+  const mm = (duties, cat, ae, opt = {}) => { const m = monthlyAe(duties, cat, '12/12', ae, { ym: '2026-06', ...opt }); return [m.nightStopDays, m.nightStopDaysMax || null, m.nightStops, m.nightStopsMax != null ? m.nightStopsMax : null, m.nightWhy || null, m.nightCodes || null]; };
+  eq('regresso conhecido no mesmo dia: 0,00 € (FO e FA)', [mm(back, 'FO', pil)[2], mm(back, 'FA', cab)[2]], [0, 0]);
+  eq('P1, FO: 91,20 € certos, até 273,60 €', mm(p1, 'FO', pil, { ...c13, ...LIS }), [1, 3, 91.2, 273.6, 'flight', ['ZZ']]);
+  eq('P1, FA: 46,00 € certos, até 138,00 €', mm(p1, 'FA', cab, { ...c13, ...LIS }), [1, 3, 46, 138, 'flight', ['ZZ']]);
+  eq('P2, FO: 0,00 € certos, até 91,20 €', mm(p2, 'FO', pil, aft), [0, 1, 0, 91.2, 'return', ['ZZ']]);
+  eq('P2, FA: 0,00 € certos, até 46,00 €', mm(p2, 'FA', cab, aft), [0, 1, 0, 46, 'return', ['ZZ']]);
+  eq('P5, FA: 92,00 € certos, até 138,00 €', mm(stay6, 'FA', cab, two), [2, 3, 92, 138, 'homeBack', ['AA', 'BB']]);
+  eq('os dias sozinhos (codeDays) continuam a servir', mm(stay6, 'FO', pil, { codeDays: ['2026-06-11'] }), [1, 3, 91.2, 273.6, 'ground', []]);
+  const t0 = monthlyAe(p2, 'FO', '12/12', pil, { ym: '2026-06' }), t1 = monthlyAe(p2, 'FO', '12/12', pil, { ym: '2026-06', ...aft });
+  eq('P2: o total do mês desce a noite que deixou de ser certa', +(t0.total - t1.total).toFixed(2), 91.2);
+  eq('o caminho único do total recebe o mesmo mapa', aeMonthTotal(p2, 'FO', '12/12', pil, { ym: '2026-06', ...aft }), t1.total);
+
+  // ── A frase diz o motivo de cada caso; a cabine passa a citar a sua cláusula ──
+  eq('os dois acordos dizem o artigo das pernoitas', [pil.NIGHT_STOP_CITE, cab.NIGHT_STOP_CITE], [{ pt: 'Art. 39.º', en: 'Art. 39' }, { pt: 'Cl. 56.ª', en: 'Cl. 56' }]);
+  const fe = (n) => `${n.toFixed(2).replace('.', ',')} €`, fen = (n) => `€${n.toFixed(2)}`, cite = pil.NIGHT_STOP_CITE, cc = cab.NIGHT_STOP_CITE;
+  eq('frase: o código pode ser um voo', nightsLine({ days: 1, daysMax: 3, eur: 91.2, eurMax: 273.6, codes: ['ZZ'], cite, fmt: fe, why: 'flight' }), '1 paragem noturna · até mais 182,40 € (2 noites) se o código ZZ for um voo ou um posicionamento (Art. 39.º)');
+  eq('frase: … com dois códigos', nightsLine({ days: 1, daysMax: 3, eur: 46, eurMax: 138, codes: ['YY', 'ZZ'], cite: cc, fmt: fe, why: 'flight' }), '1 paragem noturna · até mais 92,00 € (2 noites) se um dos códigos YY e ZZ for um voo ou um posicionamento (Cl. 56.ª)');
+  eq('frase: o código pode ser o regresso no mesmo dia', nightsLine({ days: 0, daysMax: 1, eur: 0, eurMax: 91.2, codes: ['ZZ'], cite, fmt: fe, why: 'return' }), '0 paragens noturnas · até mais 91,20 € (1 noite) se o código ZZ não for o teu regresso à base nesse dia (Art. 39.º)');
+  eq('frase: dois códigos podem ser a ida a casa e a volta', nightsLine({ days: 2, daysMax: 3, eur: 92, eurMax: 138, codes: ['AA', 'BB'], cite: cc, fmt: fe, why: 'homeBack' }), '2 paragens noturnas · até mais 46,00 € (1 noite) se os códigos AA e BB não forem uma ida à base e a volta (Cl. 56.ª)');
+  eq('frase: vários motivos no mesmo mês', nightsLine({ days: 0, daysMax: 2, eur: 0, eurMax: 182.4, codes: ['ZZ', 'YY'], cite, fmt: fe, why: 'mixed' }), '0 paragens noturnas · até mais 182,40 € (2 noites), conforme o que os códigos ZZ e YY forem (Art. 39.º)');
+  eq('frase: sem os nomes dos códigos', [nightsLine({ days: 0, daysMax: 1, eur: 0, eurMax: 10, fmt: fe, why: 'return' }), nightsLine({ days: 1, daysMax: 2, eur: 10, eurMax: 20, fmt: fe, why: 'flight' }), nightsLine({ days: 1, daysMax: 2, eur: 10, eurMax: 20, fmt: fe, why: 'homeBack' }), nightsLine({ days: 1, daysMax: 2, eur: 10, eurMax: 20, fmt: fe, why: 'mixed' })],
+    ['0 paragens noturnas · até mais 10,00 € (1 noite) se o código que a app não conhece não for o teu regresso à base nesse dia', '1 paragem noturna · até mais 10,00 € (1 noite) se o código que a app não conhece for um voo ou um posicionamento',
+      '1 paragem noturna · até mais 10,00 € (1 noite) se os códigos que a app não conhece não forem uma ida à base e a volta', '1 paragem noturna · até mais 10,00 € (1 noite), conforme o que for o código que a app não conhece']);
+  eq('frase: em inglês, os quatro motivos', [nightsLine({ days: 1, daysMax: 3, eur: 91.2, eurMax: 273.6, codes: ['ZZ'], cite, lang: 'en', fmt: fen, why: 'flight' }), nightsLine({ days: 0, daysMax: 1, eur: 0, eurMax: 91.2, codes: ['ZZ'], cite, lang: 'en', fmt: fen, why: 'return' }),
+    nightsLine({ days: 2, daysMax: 3, eur: 92, eurMax: 138, codes: ['AA', 'BB'], cite: cc, lang: 'en', fmt: fen, why: 'homeBack' }), nightsLine({ days: 0, daysMax: 2, eur: 0, eurMax: 182.4, codes: ['ZZ', 'YY'], cite, lang: 'en', fmt: fen, why: 'mixed' })],
+    ['1 night stop · up to €182.40 more (2 nights) if code ZZ is a flight or a positioning (Art. 39)', '0 night stops · up to €91.20 more (1 night) if code ZZ is not your return to base that day (Art. 39)',
+      '2 night stops · up to €46.00 more (1 night) if codes AA and BB are not a trip to base and back (Cl. 56)', '0 night stops · up to €182.40 more (2 nights), depending on what codes ZZ and YY are (Art. 39)']);
+  // ── O total entre dois valores (base incerta) soma ao máximo o que as parcelas podem acrescer (data/moneyRange.js) ──
+  const { monthUps, totalRange } = R('data/moneyRange.js');
+  eq('o que as parcelas podem acrescer: pernoitas + posicionamento + subsídios', monthUps({ nightStops: 91.2, nightStopsMax: 273.6, positioning: 16, positioningMax: 30, annualItems: [{ eur: 100, max: 150 }, { eur: 50 }, { eur: 10, max: 10 }] }), 246.4);
+  eq('… sem máximos, nada', [monthUps({ nightStops: 91.2, positioning: 16, positioningMax: 0, annualItems: [] }), monthUps(null)], [0, 0]);
+  eq('as duas pontas do total', [totalRange(1000, 400, { min: 100, max: 400 }, 0), totalRange(1000, 400, { min: 100, max: 400 }, 182.4), totalRange(1000, 400, { min: 400, max: 100 }, 10)], [{ min: 700, max: 1000 }, { min: 700, max: 1182.4 }, { min: 700, max: 1010 }]);
+  // O mês da entrada sem o dia (base incerta), estadia de 10 a 13 com um código a 11: o máximo é o do mesmo mês sem o código.
+  const stayJ = D({ 10: { route: 'LIS-BER', nightStop: true }, 13: { route: 'BER-LIS' } }), ent = { ym: '2026-06', serviceStart: '2026-06', startExact: false };
+  const e0 = monthlyAe(stayJ, 'FO', '12/12', pil, ent), e1 = monthlyAe(stayJ, 'FO', '12/12', pil, { ...ent, ...cb({ 11: [Z('SBYX', '09:00', '17:00')] }) });
+  eq('base incerta + código no meio da estadia: há as duas dúvidas (e os subsídios do mês da entrada também têm duas pontas)', [!!e0.baseRange, !!e1.baseRange, e1.nightStopDays, e1.nightStopDaysMax, monthUps(e0) > 0, +(monthUps(e1) - monthUps(e0)).toFixed(2)], [true, true, 1, 3, true, 182.4]);
+  eq('… e o máximo do total é o do mês sem o código (antes faltavam 182,40 €)', totalRange(e1.total, e1.base, e1.baseRange, monthUps(e1)).max, totalRange(e0.total, e0.base, e0.baseRange, monthUps(e0)).max);
+  eq('… o mínimo desce as noites que deixaram de ser certas', +(totalRange(e0.total, e0.base, e0.baseRange, monthUps(e0)).min - totalRange(e1.total, e1.base, e1.baseRange, monthUps(e1)).min).toFixed(2), 182.4);
+  eq('frase: só o que pode acrescer, com o motivo novo', nightsLine({ days: 1, daysMax: 3, eur: 91.2, eurMax: 273.6, codes: ['ZZ'], cite, fmt: fe, why: 'flight', part: 'more' }), 'até mais 182,40 € (2 noites) se o código ZZ for um voo ou um posicionamento (Art. 39.º)');
 }
 console.log(`\nDinheiro a menos (bloco 6): ${pass} ✓ · ${fail} ✗`);
 if (fail) { console.log(fails.join('\n')); process.exit(1); }

@@ -20,7 +20,8 @@ import { calErrWarn, recordWarn, rdpWarn, rdpDetail, readResult } from '../data/
 import { stateVoice } from '../data/stateVoice';
 import { getUpcomingFlight } from '../data/calendar';
 import { catLabel } from '../data/extras';
-import { serviceMoney, aeIndex, annualLabel } from '../data/perdiem';
+import { serviceMoney, aeIndex, annualLabel, nightsLine } from '../data/perdiem';
+import { monthUps } from '../data/moneyRange';
 import { isLongHaulCompany } from '../data/capabilities';
 import { computeDutyTime, computeFlightTime, computeDuty, ftlForDuty, liveFdpVerdict, splitFromLegs } from '../ftl';
 import { restUntilAfter } from '../data/today';
@@ -713,9 +714,9 @@ export default function HomeScreen({ navigation }) {
   const monthSplitNow = useMemo(() => {
     if (!ae || !crewCategory) return null;   // fecho (título) + o cartão do mês em todos os estados
     try {
-      return monthSplit(duties, { ym: todayISO.slice(0, 7), ae, category: crewCategory, contract: crewContract || '12/12', crewHistory, fleet: crewFleet, postFlightMin, events: aeEvents, todayISO, serviceStart, startExact: serviceStartExact, largada, lifestyle, baseAt: homeBaseAt });
+      return monthSplit(duties, { unknown: rosterUnknown, ym: todayISO.slice(0, 7), ae, category: crewCategory, contract: crewContract || '12/12', crewHistory, fleet: crewFleet, postFlightMin, events: aeEvents, todayISO, serviceStart, startExact: serviceStartExact, largada, lifestyle, baseAt: homeBaseAt });
     } catch { return null; }
-  }, [homeState, duties, ae, crewCategory, crewContract, crewHistory, crewFleet, postFlightMin, aeEvents, todayISO, serviceStart, serviceStartExact, largada, lifestyle, homeBaseAt]);
+  }, [homeState, duties, rosterUnknown, ae, crewCategory, crewContract, crewHistory, crewFleet, postFlightMin, aeEvents, todayISO, serviceStart, serviceStartExact, largada, lifestyle, homeBaseAt]);   // os códigos: as pernoitas certas (2026-12-24)
   const monthName = new Date().toLocaleDateString(locale, { month: 'long' });
   const monthCap = monthName.charAt(0).toUpperCase() + monthName.slice(1);
   // O que está DENTRO dos "Extras" do fecho (Nuno, 2026-11-04): a MESMA função do total (ae.monthExtras sobre os
@@ -954,13 +955,17 @@ export default function HomeScreen({ navigation }) {
   };
   const monthF = monthAe ? (() => {
     const ext = (monthAe.extras || 0) + (monthAe.events || 0) + (monthAe.cash || 0);
-    const nN = monthNightStops;
-    return { name: monthCap, total: monthMoney, base: monthAe.base || 0, rest: monthSplitNow ? monthSplitNow.rest : null,
+    // (2026-12-24) As noites que se pagam; com um código por conhecer, as duas pontas e o motivo. Na TAP paga-se por dias de
+    // calendário: o rótulo continua a contar as noites fora (a escala conhecida).
+    const nN = (ae && ae.PER_DIEM_BY_DAY) || monthAe.nightStopDays == null ? monthNightStops : monthAe.nightStopDays, nMax = monthAe.nightStopDaysMax || null;
+    const nWhy = nMax ? nightsLine({ days: nN, daysMax: nMax, eur: monthAe.nightStops, eurMax: monthAe.nightStopsMax, codes: monthAe.nightCodes, cite: ae && ae.NIGHT_STOP_CITE, lang, fmt: (n) => eur(n), part: 'more', why: monthAe.nightWhy }) : '';
+    return { name: monthCap, total: monthMoney, base: monthAe.base || 0, rest: monthSplitNow ? monthSplitNow.rest : null, up: monthUps(monthAe),   // `up`: o que as parcelas podem acrescer ao "No máximo" (data/moneyRange.js)
       unc: monthUnc ? { min: monthUnc.min, max: monthUnc.max, why: UNC_WHY[monthUnc.reason] || l('Faltam as datas de atividade do teu contrato.', 'Your contract’s activity dates are missing.'), fix: monthUnc.reason === 'admission' ? 'profile' : null } : null,
       rows: homeState !== 'fecho' ? [] : [
         { k: l('Base', 'Base'), eur: monthAe.base || 0 },
         monthAe.perDiem ? { k: 'Per-diem', eur: monthAe.perDiem } : null,
-        monthAe.nightStops ? { k: nN ? l(`Pernoitas · ${nN} ${nN === 1 ? 'noite' : 'noites'}`, `Night stops · ${nN}`) : l('Pernoitas', 'Night stops'), eur: monthAe.nightStops } : null,
+        (monthAe.nightStops || nMax) ? { k: nMax ? l(`Pernoitas · ${nN} a ${nMax} ${nMax === 1 ? 'noite' : 'noites'}`, `Night stops · ${nN} to ${nMax}`) : nN ? l(`Pernoitas · ${nN} ${nN === 1 ? 'noite' : 'noites'}`, `Night stops · ${nN}`) : l('Pernoitas', 'Night stops'),
+          eur: monthAe.nightStops || 0, max: nMax ? monthAe.nightStopsMax : null, why: nWhy ? l(`Pernoitas: ${nWhy}.`, `Night stops: ${nWhy}.`) : null } : null,
         monthAe.positioning ? { k: l('Posicionamento', 'Positioning'), eur: monthAe.positioning, max: monthAe.positioningMax || null } : null,
         ...(monthAe.annualItems || []).map((it) => ({ k: annualLabel(it, lang), eur: it.eur, max: it.max || null })),
         ext ? { k: 'Extras', eur: ext, open: extrasItem ? { to: 'item', id: 'extras' } : null } : null,

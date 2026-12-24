@@ -33,3 +33,15 @@ export const computeFlightTime = (dayLog = {}, ref = new Date()) => {
     return worst ? { ...out, ...uncFields(worst.mx, worst.m) } : out;
   });
 };
+
+// O ANO CIVIL DE UM ANO QUALQUER (ORO.FTL.210(b)(2): 900 h de tempo de voo "in any calendar year") — os Números, vista do ano, folha
+// "Voo" (sessão Fable 5.2, 2026-12-24). A folha dizia "faltam N h" pelas horas certas, mesmo com um código que pode ser um voo:
+// é o MESMO período que `computeFlightTime` dá para o ano em curso, com a mesma regra — o que excede de certeza vem primeiro; se só o
+// máximo possível passa as 900 h, incerto, com as duas pontas e de onde vem a dúvida; senão, o que falta pelo que é certo.
+export const flightYearWindow = (dayLog = {}, year = new Date().getFullYear()) => {
+  const w = FLIGHT_WINDOWS.find((x) => x.kind === 'calendarYear');
+  const out = windowResult(w, 'voo', sumCalendarYearMin(dayLog, 'voo', new Date(+year, 6, 1)));
+  if (out.over) return out;
+  const m = maxExtraRange(dayLog, `${+year}-01-01`, `${+year}-12-31`, 'voo'), mx = out.doneMin + m.x;
+  return m.est && mx > out.limitMin ? { ...out, ...uncFields(mx, m) } : out;
+};
