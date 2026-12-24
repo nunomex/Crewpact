@@ -11,7 +11,7 @@ import { select, warning, success } from '../data/haptics';
 import { AppContext, isoDay, toZulu } from '../data/appContext';
 import { ftlForDuty, fatigueFromDuty } from '../ftl';
 import { unknownsText } from '../data/ftlUnknowns';
-import { serviceLimits } from '../data/serviceLimits';
+import { limitLine, serviceLimits, servicePsv } from '../data/serviceLimits';
 import { roleEurFor, serviceMoney } from '../data/perdiem';
 import { nightStopStation, hotelMapsUrl, hotelTelUrl } from '../data/hotels';
 import HotelSheet from '../components/HotelSheet';
@@ -122,7 +122,15 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
     return l(`Da escala: ${hh(r.standbyH)} de assistência ${where(r.type)}${since}, até à apresentação — ${red} (${cite(r.type)}).`, `From the roster: ${hh(r.standbyH)} of standby ${where(r.type)}${since}, until report — it ${red} (${cite(r.type)}).`);
   })();
   // Não é PSV (standby em casa, formação, escritório, standby de aeroporto com alojamento) → nunca "excede" o Quadro 2.
-  const over = !(d && d.isFdp) ? false : !!(d.fdp && (d.discretion ? d.discretion.over : d.fdp.over));
+  // Quando este serviço partilha o PSV com outro do dia (assistência no aeroporto antes do voo, serviço repartido), os números e o veredicto são
+  // os do período inteiro, como no Início (data/serviceLimits.js · servicePsv, 2026-12-24).
+  const joint = hasEnd ? servicePsv({ duties, iso: date, idx, ctx: { baseAt: ctxAll.homeBaseAt, postFlightMin: ctxAll.postFlightMin || 0, isPilot: isPilotD, cabinGapMin: gapD, splitAdminMin: ctxAll.splitAdminMin } }) : null;
+  const jp = joint ? joint.psv : null;
+  const F = !d || !d.fdp ? null : jp ? { act: clkMin(jp.result), lo: clkMin(jp.max), hi: clkMin(jp.maxHi || jp.max), maxStr: jp.max, hiStr: jp.maxHi || jp.max, exact: jp.exact !== false, latest: jp.latest, latestNext: !!jp.latestNextDay,
+    excess: jp.excess, uncertain: !!jp.uncertain, unknowns: jp.unknowns || [], ext: !!jp.extended, extRefused: jp.extRefused || null }
+    : { act: d.fdp.actualFdpMin, lo: d.fdp.maxFdpMin, hi: d.fdp.exact === false && d.fdp.maxHiMin != null ? d.fdp.maxHiMin : d.fdp.maxFdpMin, maxStr: d.fdp.maxFdpStr, hiStr: d.fdp.maxHiStr, exact: d.fdp.exact !== false,
+      latest: d.latestOnBlockStr, latestNext: !!d.latestOnBlockNextDay, excess: d.fdp.excessStr, uncertain: !!d.fdp.uncertain, unknowns: d.fdp.unknowns || [], ext: !!d.extUsed, extRefused: d.extRefused || null };
+  const over = !(d && d.isFdp) ? false : jp ? !!jp.over : !!(d.fdp && (d.discretion ? d.discretion.over : d.fdp.over));
   const spD = duty.special || {};
   const sbAccD = !!d && !d.isFdp;   // não é PSV → sem teto, sem calços, "Duração" em vez de "FDP realizado"
 
@@ -171,7 +179,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
   // COMPLETAR (data/dutyComplete.js): só as linhas que contam para este tripulante e este serviço; as que faltam para a lei
   // decidir (`need`, o motor disse "incerto" por esse facto) vêm primeiro e sobem a secção para logo a seguir ao FTL.
   const rows = completeRows(duty, { isPilot: isPilotD, ae, category: catD, instructorRated: !!ctxAll.instructorRated,
-    unknowns: (d && d.fdp && d.fdp.unknowns) || [], uncertain: !!(d && d.fdp && d.fdp.uncertain), extRefused: d ? d.extRefused : null, date, standbyRoster: (d && d.standbyBefore && d.standbyBefore.roster) || null,
+    unknowns: F ? F.unknowns : [], uncertain: !!(F && F.uncertain), extRefused: F ? F.extRefused : null, date, standbyRoster: (d && d.standbyBefore && d.standbyBefore.roster) || null,
     legsBroken: d ? d.legsBroken || null : null, canSplit: !(idx > 0), postFlightMin: ctxAll.postFlightMin || 0 });
   const needRows = rows.filter((r) => r.need);
   const money = (ae && catD) ? serviceMoney(ae, catD, duty, { date, fleet: crewAt(date).fleet, daySvcs: [duty, ...(Array.isArray(duty.extra) ? duty.extra : [])], baseAt: ctxAll.homeBaseAt, duties }) : null;
@@ -214,18 +222,10 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
   const dayCodes = (ctxAll.codesByDay || {})[date] || [];
   const SL = serviceLimits({ duties, iso: date, svc: duty, ftl: d, codes: dayCodes, unknown: ctxAll.rosterUnknown || {}, over: over || aeOver,
     ctx: { baseAt: ctxAll.homeBaseAt, postFlightMin: ctxAll.postFlightMin || 0, isPilot: isPilotD }, lang });
-  // Pílula de estado FTL (verde dentro / vermelho excede / neutra sem dados de fim).
-  const statusPill = (!d || !hasEnd)
-    ? { tone: 'neutral', txt: l('sem dados de fim', 'no end data') }
-    : aeOver
-      ? { tone: 'red', txt: l('Excede o limite do acordo', 'Exceeds the agreement limit') }
-    : over
-      ? { tone: 'red', txt: l('Excede o limite FTL', 'Exceeds FTL limit') }
-    : SL.doubt
-      ? { tone: 'unc', txt: SL.doubt.txt }
-    : (d && d.isFdp && d.fdp && d.fdp.uncertain)
-      ? { tone: 'unc', txt: needRows.length ? (needRows.length === 1 ? l('Incerto · falta 1 dado', 'Uncertain · 1 fact missing') : l(`Incerto · faltam ${needRows.length} dados`, `Uncertain · ${needRows.length} facts missing`)) : l('Incerto', 'Uncertain') }
-      : { tone: 'ok', txt: l('Dentro do limite FTL', 'Within FTL limit') };
+  // O estado numa frase (limitLine): diz só o que se conferiu — o PSV. A assistência em casa acima de 16 h vem do registo do dia.
+  const dayPsv = ((ctxAll.dayLog || {})[date] || {}).psv || null;
+  const statusPill = limitLine({ hasEnd: !!d && hasEnd, isFdp: !!(d && d.isFdp), over, aeOver, sbOver: !!(dayPsv && dayPsv.sbOver) && (kind === 'standby_home' || !!(isFlight && d && d.standbyBefore && (d.standbyBefore.roster || d.standbyBefore.declared))),
+    doubt: SL.doubt, uncertain: !!(d && d.isFdp && F && F.uncertain), needs: needRows.length, lang });
 
   // Fadiga — o mapa das cores (§14): é um RISCO estimado, não um limite da lei → nunca vermelho. Alta = laranja forte (fundo +
   // ponto + texto), elevada = só o ponto laranja, baixa = sem cor (cockpit escuro). A palavra diz sempre o nível.
@@ -368,10 +368,9 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
     postFlightMin: ctxAll.postFlightMin || 0, lang, locale, fmtEur: fmtEur0 })[0];
   // ── B9 · O PSV numa barra: o valor com o máximo pequeno ("3:10 /13:00"), a barra a tinta e o que falta — nunca percentagem.
   // Quando a lei não fecha o máximo (duas pontas), dizem-se as duas; passa o limite = vermelho (o mapa: só quando passa). ──
-  const psv = (d && d.isFdp && d.fdp && !sbAccD && (aeStricter || d.fdp.maxFdpMin != null)) ? (() => {
-    const lo = aeStricter ? aeOnBlockMax : d.fdp.maxFdpMin;
-    const hi = aeStricter ? aeOnBlockMax : (d.fdp.exact === false && d.fdp.maxHiMin != null ? d.fdp.maxHiMin : lo);
-    const act = hasEnd ? d.fdp.actualFdpMin : null;
+  const psv = (d && d.isFdp && d.fdp && !sbAccD && (aeStricter || F.lo != null)) ? (() => {
+    const lo = aeStricter ? aeOnBlockMax : F.lo, hi = aeStricter ? aeOnBlockMax : F.hi;
+    const act = hasEnd ? F.act : null;
     return { lo, hi, act, two: hi !== lo, over: !!(over || aeOver) };
   })() : null;
   const psvBar = psv ? (
@@ -396,12 +395,12 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
     </View>
   ) : null;
   // O estado FTL numa linha (o mapa das cores: dentro sem cor; passa a vermelho com o ✕/alerta; incerto neutro tracejado).
-  const stCol = statusPill.tone === 'red' ? PELE.red : statusPill.tone === 'warn' ? PELE.warnText : C3.ink;
-  const statusRow = (
-    <View style={[s.stRow, statusPill.tone === 'unc' ? [s.stUnc, { borderColor: C3.round }] : null]}>
-      {statusPill.tone === 'ok' ? <View style={[s.stIc, { borderColor: C3.ink }]}><Icon name="check" size={11} color={C3.ink} /></View>
+  const stCol = !statusPill ? C3.ink : statusPill.tone === 'red' ? PELE.red : statusPill.tone === 'warn' ? PELE.warnText : C3.ink;
+  const statusRow = !statusPill && !duty.dirty ? null : (
+    <View style={[s.stRow, statusPill && statusPill.tone === 'unc' ? [s.stUnc, { borderColor: C3.round }] : null]}>
+      {!statusPill ? null : statusPill.tone === 'ok' ? <View style={[s.stIc, { borderColor: C3.ink }]}><Icon name="check" size={11} color={C3.ink} /></View>
         : (statusPill.tone === 'red' || statusPill.tone === 'warn') ? <Icon name="alert" size={16} color={stCol} /> : null}
-      <Text style={[TXT3.lineVal, s.flex1, { color: stCol }]}>{statusPill.txt}</Text>
+      <Text style={[TXT3.lineVal, s.flex1, { color: stCol }]}>{statusPill ? statusPill.txt : ''}</Text>
       {duty.dirty ? <View style={s.pendRow}><View style={[s.pendDot, { backgroundColor: C3.alert }]} /><Text style={[TXT3.cardSub, { color: C3.tabSub }]}>{t('duties.pending', lang)}</Text></View> : null}
     </View>
   );
@@ -419,29 +418,32 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
             aeStricter
               ? { k: l('Calços até às', 'On-blocks by'), v: `${fmtClock(aeFdp.latestOnBlock)}${aeFdp.latestOnBlock - (dayNum(date) * 1440) >= 1440 ? ' (+1)' : ''}`,
                   node: aeTagged(`${fmtClock(aeFdp.latestOnBlock)}${aeFdp.latestOnBlock - (dayNum(date) * 1440) >= 1440 ? ' (+1)' : ''}`), prova: aePsvProva }
-              : (!sbAccD && d.latestOnBlockStr) && { k: d.fdp.exact === false && !SL.doubt ? l('Calços até às (garantido)', 'On-blocks by (guaranteed)') : l('Calços até às', 'On-blocks by'), v: `${d.latestOnBlockStr}${d.latestOnBlockNextDay ? ' (+1)' : ''}`, prova: provaFor('psvMax', provaCtx) },
-            psv && !aeStricter && { k: l('PSV máximo', 'FDP max'), v: d.fdp.exact === false ? `${durText(d.fdp.maxFdpStr)}–${durText(d.fdp.maxHiStr)}` : durText(d.fdp.maxFdpStr), prova: provaFor('psvMax', provaCtx) },
+              : (!sbAccD && F.latest) && { k: !F.exact && !SL.doubt ? l('Calços até às (garantido)', 'On-blocks by (guaranteed)') : l('Calços até às', 'On-blocks by'), v: `${F.latest}${F.latestNext ? ' (+1)' : ''}`, prova: provaFor('psvMax', provaCtx) },
+            (psv && joint) && { k: l('Um só PSV', 'One single FDP'), note: joint.why === 'airport'
+              ? l(`Conta desde as ${jp.start}, a apresentação no aeroporto para a assistência (ORO.FTL.225(d)).`, `It counts from ${jp.start}, the airport report for the standby (ORO.FTL.225(d)).`)
+              : l('Conta com os outros serviços do dia: entre eles não há um repouso mínimo (ORO.FTL.105(12) · CS FTL.1.220).', 'It counts with the day’s other duties: there is no minimum rest between them (ORO.FTL.105(12) · CS FTL.1.220).') },
+            psv && !aeStricter && { k: l('PSV máximo', 'FDP max'), v: !F.exact ? `${durText(F.maxStr)}–${durText(F.hiStr)}` : durText(F.maxStr), prova: provaFor('psvMax', provaCtx) },
             aeOver && { k: l('Excesso (acordo)', 'Excess (agreement)'), v: fmtDur(aeFdp.value - aeFdp.limit), color: PELE.red },
             aeNext && { k: l('Próxima saída de calços', 'Next off-blocks'), v: `${fmtClock(aeNext.at)}${Math.floor(aeNext.at / 1440) > dayNum(date) ? ' (+1)' : ''}`,
               node: aeTagged(`${fmtClock(aeNext.at)}${Math.floor(aeNext.at / 1440) > dayNum(date) ? ' (+1)' : ''}`), prova: aeRestProva },
-            sbAccD && { k: l('PSV', 'FDP'), v: kind === 'standby_airport' ? l('não se aplica — standby (225)', 'not applicable — standby (225)')
-              : l('não se aplica — sem setores (ORO.FTL.105(12))', 'not applicable — no sectors (ORO.FTL.105(12))') },
+            sbAccD && { k: l('Sem PSV', 'No FDP'), note: kind === 'standby_airport' ? l('É assistência com alojamento, por isso não há máximo de PSV a conferir (CS FTL.1.225).', 'It is standby with accommodation, so there is no FDP maximum to check (CS FTL.1.225).')
+              : l('Não tem setores, por isso não há máximo de PSV a conferir (ORO.FTL.105(12)).', 'It has no sectors, so there is no FDP maximum to check (ORO.FTL.105(12)).') },
             (sbAccD && hasEnd && d.fdp && d.fdp.actualFdpStr) && { k: l('Duração', 'Duration'), v: durText(d.fdp.actualFdpStr) },
             (spD.discretion && d.discretion) && { k: l('Discrição 205(f)', 'Discretion 205(f)'),
               v: d.discretion.over
                 ? l(`ACIMA da margem (máx c/ discrição ${durText(d.discretion.maxStr)})`, `BEYOND the margin (max w/ discretion ${durText(d.discretion.maxStr)})`)
                 : l(`usada — dentro da margem (até ${durText(d.discretion.maxStr)}) · reportável`, `used — within the margin (up to ${durText(d.discretion.maxStr)}) · reportable`),
               color: d.discretion.over ? PELE.red : PELE.warnText },
-            (over && d.fdp.excessStr) && { k: l('Excesso', 'Excess'), v: durText(d.fdp.excessStr), color: PELE.red },
+            (over && F.excess) && { k: l('Excesso', 'Excess'), v: durText(F.excess), color: PELE.red },
             (!sbAccD && d.acclim && d.acclim.letter && d.acclim.letter !== 'in') && { k: l('Aclimatação (Quadro 1)', 'Acclimatisation (Table 1)'),
               v: d.acclim.letter === 'X' ? l('X — desconhecida · Quadro 3', 'X — unknown · Table 3')
                 : d.acclim.letter === 'D' ? l('D — à hora local · Quadro 2', 'D — to local time · Table 2')
                 : l('B — à hora da base · Quadro 2', 'B — to home-base time · Table 2') },
-            (!sbAccD && d.extUsed && !over) && { k: l('Prolongamento (205(d))', 'Extension (205(d))'), v: l('planeado · repouso a seguir +2 h (ou +4 h)', 'planned · next rest +2 h (or +4 h)') },
-            (!sbAccD && over && d.extRefused === '2in7') && { k: l('Prolongamento (205(d))', 'Extension (205(d))'), v: l('3.º em 7 dias — o limite é 2', '3rd in 7 days — the limit is 2'), color: PELE.red },
+            (!sbAccD && F.ext && !over) && { k: l('Prolongamento (205(d))', 'Extension (205(d))'), v: l('planeado · repouso a seguir +2 h (ou +4 h)', 'planned · next rest +2 h (or +4 h)') },
+            (!sbAccD && over && F.extRefused === '2in7') && { k: l('Prolongamento (205(d))', 'Extension (205(d))'), v: l('3.º em 7 dias — o limite é 2', '3rd in 7 days — the limit is 2'), color: PELE.red },
             (!sbAccD && sbNote) && { k: l('Assistência antes do voo', 'Standby before the flight'), note: sbNote },
-            (!sbAccD && !over && d.fdp.uncertain) && { k: l('Incerto', 'Uncertain'), note: l(`Falta ${unknownsText(d.fdp.unknowns, 'pt')}.`, `Missing: ${unknownsText(d.fdp.unknowns, 'en')}.`) },
-            (!sbAccD && (over || (!d.fdp.uncertain && psv && psv.two)) && d.fdp.exact === false && (d.fdp.unknowns || []).length > 0) && { k: l('Dois máximos', 'Two maximums'), note: l(`Falta ${unknownsText(d.fdp.unknowns, 'pt')}.`, `Missing: ${unknownsText(d.fdp.unknowns, 'en')}.`) },
+            (!sbAccD && !over && F.uncertain) && { k: l('Incerto', 'Uncertain'), note: l(`Falta ${unknownsText(F.unknowns, 'pt')}.`, `Missing: ${unknownsText(F.unknowns, 'en')}.`) },
+            (!sbAccD && (over || (!F.uncertain && psv && psv.two)) && !F.exact && F.unknowns.length > 0) && { k: l('Dois máximos', 'Two maximums'), note: l(`Falta ${unknownsText(F.unknowns, 'pt')}.`, `Missing: ${unknownsText(F.unknowns, 'en')}.`) },
             (hasEnd && SL.rest) && { k: l('Repouso mínimo depois', 'Min rest after'), v: SL.rest.text, prova: provaFor('repouso', provaCtx) },
             (hasEnd && SL.rest && SL.rest.note) && { k: l('Porque não é certo', 'Why it is not certain'), note: SL.rest.note },
             fat && { k: l('Fadiga', 'Fatigue'), node: fatPill },
@@ -514,18 +516,19 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
   ) : null;
   // O pagamento: as parcelas (a verde o que se ganha) e o total com os cêntimos pequenos (A1) — só quando nada é um intervalo.
   const [payI, payC] = Number(payTotal).toFixed(2).split('.');
-  const payment = (
+  const payRows = [
+    (perDiem != null) && { k: l('Per diem (AE)', 'Per diem'), v: `+${fmtEur0(perDiem)}`, color: MONEY.gain, prova: provaFor('perDiem', provaCtx) },
+    (svcEur != null) && { k: svcEur.lbl, v: svcEur.max > svcEur.eur ? `+${fmtEur0(svcEur.eur)} ${l('a', 'to')} ${fmtEur0(svcEur.max)}` : `+${fmtEur0(svcEur.eur)}`, color: MONEY.gain },
+    (posEur != null) && { k: l('Posicionamento', 'Positioning'), v: posEur.max > posEur.eur ? `+${fmtEur0(posEur.eur)} ${l('a', 'to')} ${fmtEur0(posEur.max)}` : `+${fmtEur0(posEur.eur)}`, color: MONEY.gain },
+    duty.sectors && { k: l('Setores', 'Sectors'), v: String(duty.sectors) },
+    duty.nightStop && { k: l('Paragem noturna', 'Night stop'), v: nsEur != null ? `+${fmtEur0(nsEur)}` : l('Sim', 'Yes'), color: nsEur != null ? MONEY.gain : null, prova: provaFor('pernoita', provaCtx) },
+    roleMoney,
+    duty.dayOffWorked && { k: l('Folga publicada trabalhada', 'Worked published day off'), v: String(duty.dayOffWorked).toUpperCase().replace('+', ' + ') },
+    duty.kind === 'office' && duty.officeType === 'ofc8' && { k: l('Dia de escritório', 'Office day'), v: l('Dia inteiro (OFC8) · 3 setores', 'Full day (OFC8) · 3 sectors') },
+  ].filter(Boolean);
+  const payment = !payRows.length ? null : (   // um serviço em terra sem prestação no acordo mostrava um cartão vazio
     <Card kind={l('Pagamento · estimado', 'Pay · estimated')}>
-      <Panel rows={[
-        (perDiem != null) && { k: l('Per diem (AE)', 'Per diem'), v: `+${fmtEur0(perDiem)}`, color: MONEY.gain, prova: provaFor('perDiem', provaCtx) },
-        (svcEur != null) && { k: svcEur.lbl, v: svcEur.max > svcEur.eur ? `+${fmtEur0(svcEur.eur)} ${l('a', 'to')} ${fmtEur0(svcEur.max)}` : `+${fmtEur0(svcEur.eur)}`, color: MONEY.gain },
-        (posEur != null) && { k: l('Posicionamento', 'Positioning'), v: posEur.max > posEur.eur ? `+${fmtEur0(posEur.eur)} ${l('a', 'to')} ${fmtEur0(posEur.max)}` : `+${fmtEur0(posEur.eur)}`, color: MONEY.gain },
-        duty.sectors && { k: l('Setores', 'Sectors'), v: String(duty.sectors) },
-        duty.nightStop && { k: l('Paragem noturna', 'Night stop'), v: nsEur != null ? `+${fmtEur0(nsEur)}` : l('Sim', 'Yes'), color: nsEur != null ? MONEY.gain : null, prova: provaFor('pernoita', provaCtx) },
-        roleMoney,
-        duty.dayOffWorked && { k: l('Folga publicada trabalhada', 'Worked published day off'), v: String(duty.dayOffWorked).toUpperCase().replace('+', ' + ') },
-        duty.kind === 'office' && duty.officeType === 'ofc8' && { k: l('Dia de escritório', 'Office day'), v: l('Dia inteiro (OFC8) · 3 setores', 'Full day (OFC8) · 3 sectors') },
-      ]} />
+      <Panel rows={payRows} />
       {(payTotal > 0 && !ranged) ? (
         <View style={[s.totRow, { borderTopColor: C3.ink }]}>
           <Text style={[TXT3.lineVal, s.flex1, { color: C3.ink }]}>{l('Este serviço', 'This duty')}</Text>
@@ -545,7 +548,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
         const rr = ftlForDuty(sv, { postFlightMin: ctxAll.postFlightMin || 0, isPilot: isPilotD, base: baseD, date, cabinGapMin: gapD, splitAdminMin: ctxAll.splitAdminMin });
         const fl = !sv.kind || sv.kind === 'flight';
         const lbl = fl ? (String(sv.route || '').replace(/-/g, ' → ') || l('Voo', 'Flight')) : t('duties.kind.' + sv.kind, lang);
-        const psvX = (rr && rr.isFdp && rr.fdp.actualFdpStr) ? durText(rr.fdp.actualFdpStr) : null;   // só PSV de quem tem setores
+        const psvX = (!joint && rr && rr.isFdp && rr.fdp.actualFdpStr) ? durText(rr.fdp.actualFdpStr) : null;   // só PSV de quem tem setores
         return (
           <TouchableOpacity key={`x${i}`} style={s.b7} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={lbl}
             onPress={() => { select(); if (onOpenService) onOpenService(i + 1); }}>

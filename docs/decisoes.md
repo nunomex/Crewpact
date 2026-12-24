@@ -284,7 +284,18 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        - **O cartão laranja "Para a lei decidir, falta 1 dado" (sim do Nuno, 2026-12-24; NO CÓDIGO, POR VER NO IPHONE):** só aparece quando o limite é mesmo
          incerto (`ctx.uncertain`, `data/dutyComplete.js`; golden `test:dutycomplete`, 58). As horas de calços que faltam pedem-se sempre. Num voo da cabine com
          dois máximos, dentro ou fora do limite, o motivo fica numa linha sem cor: "Falta a hora de apresentação dos pilotos (ORO.FTL.205(c))".
-       - **Visto e por fazer:** "Dentro do limite FTL" na folha olha só ao PSV desse serviço, não aos 7, 14 e 28 dias.
+       - **O PSV da folha é o do período inteiro (2026-12-24; "continua com a correção", do Nuno). NO CÓDIGO, POR VER NO IPHONE.** A folha fazia a conta só do
+         serviço aberto. Com uma assistência no aeroporto antes do voo, ou dois serviços sem repouso no meio, dizia "Dentro do limite FTL" num dia que o Início dá
+         como acima. Agora usa a conta do Início (`servicePsv`, que lê os blocos do `dayFtlFromDuties`) e uma linha "Um só PSV" diz porquê e desde que horas
+         (ORO.FTL.225(d); ORO.FTL.105(12); CS FTL.1.220). As contas do motor não mudaram.
+         - **Conferido:** 12 000 dias inventados com um a três serviços: a folha e o Início discordavam em 1319 e agora em nenhum.
+         - **A frase diz só o que se conferiu:** "PSV dentro do limite", como no Início. Os 7, 14 e 28 dias dizem-se no Início e nos Números (`limitLine`).
+         - **Um standby em casa acima de 16 h** (CS FTL.1.225(b)(1)) diz-se a vermelho também na folha; só o Início e a Simulação o diziam.
+         - **Sem PSV** (formação, escritório, standby em casa) já não diz "Dentro do limite": uma linha explica porque não há máximo a conferir.
+         - **Dois erros de desenho, corrigidos:** nesses serviços a palavra "PSV" ficava tapada pelo texto ao lado, e o cartão do pagamento aparecia vazio quando o
+           acordo não paga nada por esse dia.
+         - **Onde está:** `data/serviceLimits.js` (golden `scripts/servicelimits.test.js`, 90) · `screens/DutyDetailScreen.js`.
+         - **Visto e por fazer:** a fadiga na folha ainda se estima só com o serviço aberto, não com o período inteiro.
      - **Os lembretes e o sino contam com os códigos novos (2026-12-24; pedido do Nuno). NO CÓDIGO, POR VER NO IPHONE** (o sino vê-se na Expo Go; os
        lembretes só no dev build, `docs/dev-build.md` ponto 1).
        - **O sino:** "Código novo · SBYX", com o dia e as horas, neutro; tocar abre a Escala nesse dia. O "Mês fechado" diz os códigos que podem faltar nas

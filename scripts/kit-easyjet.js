@@ -49,6 +49,10 @@ const EVENTS = [
   // férias e doença (dias inteiros)
   { d: 18, title: 'LVE', toD: 20 },
   { d: 22, title: 'SICK', toD: 23 },
+  // assistência no aeroporto e um voo a seguir: é um só PSV desde as 05:00 (ORO.FTL.225(d)), e passa o máximo
+  { d: 26, title: 'ADTY LIS', from: '05:00', to: '09:00', notes: 'RP 05:00' },
+  { d: 26, title: 'EZY9919 LIS-LGW', from: '10:00', to: '12:40', notes: 'RP 09:00' },
+  { d: 26, title: 'EZY9920 LGW-LIS', from: '16:50', to: '19:30' },
 ];
 
 const pad = (n) => String(n).padStart(2, '0');

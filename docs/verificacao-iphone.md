@@ -32,6 +32,7 @@ As respostas entre aspas vieram do motor da app, com o calendário deste guião.
 | +15, +16 | 7 e 8 jan | repouso curto entre os dois |
 | +18 a +20 | 10 a 12 jan | férias |
 | +22, +23 | 14 e 15 jan | doença |
+| +26 | 18 jan | `ADTY` (assistência no aeroporto) 05:00–09:00 e, a seguir, LIS → LGW → LIS até às 19:30 |
 
 ---
 
@@ -42,12 +43,12 @@ Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar
 - [ ] **1.1** A janela "Rever a escala" abre. Os dias vêm no quadradinho, com o número ao centro, e há uma linha com o mês quando se
       passa de dezembro para janeiro. Se a conta já tinha serviços de outro calendário de teste, vêm em "Deixaram de aparecer":
       toca neles para os apagar.
-- [ ] **1.2** Em "Novos" estão 9 dias. Levam o "!" os dias 24, 26, 27 e 30 de dezembro e 7 e 8 de janeiro.
+- [ ] **1.2** Em "Novos" estão 10 dias. Levam o "!" os dias 24, 26, 27 e 30 de dezembro e 7, 8 e 18 de janeiro.
 - [ ] **1.3** 26/12: "incerto — repouso antes: no máximo 40 h 20 — a 25/12 a escala tem um código que a app não conhece (SBYX)…".
 - [ ] **1.4** 27/12: "incerto — parte de LIS, mas o serviço de 26/12 acabou em OPO — falta um posicionamento na escala?".
 - [ ] **1.5** 7/1: "repouso antes de 8/1 10 h 20 de 12 h". 8/1: "repouso antes 10 h 20 de 12 h".
 - [ ] **1.6** "Também no calendário" sugere 3 dias de férias e 2 de doença.
-- [ ] **1.7** "O que a app leu do calendário" abre e fecha: 13 voos, 2 em terra, 4 de fora. O "Dentista" está de fora.
+- [ ] **1.7** "O que a app leu do calendário" abre e fecha: 15 voos, 3 em terra, 4 de fora. O "Dentista" está de fora.
       **Decide:** as férias e a doença também contam como "de fora", apesar de a app as ter lido. Fica assim?
 - [ ] **1.8** Confirma. Os serviços entram e o "Fechar" escrito cabe ao lado do título.
 
@@ -63,9 +64,12 @@ Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar
 - [ ] **2.4b** "O que quer dizer cada sinal? Ver no meu mês": um dos balões explica o anel cinzento e aponta para esse dia.
 - [ ] **2.4c** Toca num serviço que tenha um código novo no mesmo dia: a folha diz "Incerto · 1 código por conhecer" e o que falta, o repouso diz "ou mais", e a régua mostra o
       código a cinzento. Num voo da véspera de um código novo, o limite continua certo e só o repouso diz "ou mais", com o motivo por baixo. Diz o mesmo que o Início?
-- [ ] **2.4d** Toca num voo da cabine sem códigos novos: com "Dentro do limite FTL" já não há cartão laranja "Para a lei decidir". Se o máximo tiver dois valores, uma linha
+- [ ] **2.4d** Toca num voo da cabine sem códigos novos: com "PSV dentro do limite" já não há cartão laranja "Para a lei decidir". Se o máximo tiver dois valores, uma linha
       sem cor diz "Falta a hora de apresentação dos pilotos". O cartão laranja só volta quando o limite diz "Incerto".
 - [ ] **2.4e** Perfil → "Notificações": há "Código novo · SBYX" (ou "2 códigos novos") com o dia. Ao tocar, a janela fecha e a Escala abre nesse dia.
+- [ ] **2.4f** 18/1, toca no voo: a folha diz "Excede o limite FTL" e, na linha "Um só PSV", que o período conta desde as 05:00, a hora da assistência no aeroporto:
+      14 h 30 para um máximo de 12 h. Toca também na assistência: diz o mesmo. Antes, a folha contava só o voo e dizia que estava dentro.
+- [ ] **2.4g** 28/12, o escritório: a linha "Sem PSV" lê-se inteira e não há um cartão de pagamento vazio.
 - [ ] **2.5** Toca nesse cartão → "Avisar a CrewPact" → "Enviar". Agradece, e o cartão passa a "avisaste a CrewPact".
       Isto escreve uma linha verdadeira na tabela `code_reports`; apaga-a no painel do Supabase no fim.
 - [ ] **2.6** Toca num serviço: a folha sobe com o Detalhe inteiro. "Fechar" e puxar para baixo voltam ao mês.

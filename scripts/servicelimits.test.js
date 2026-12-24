@@ -22,7 +22,7 @@ Module._extensions['.js'] = function (m, filename) {
   m._compile(transform(fs.readFileSync(filename, 'utf8'), filename), filename);
 };
 
-const { serviceLimits } = require(path.resolve('data/serviceLimits.js'));
+const { serviceLimits, servicePsv, limitLine } = require(path.resolve('data/serviceLimits.js'));
 const { ftlForDuty } = require(path.resolve('ftl/index.js'));
 const { restUntilAfter } = require(path.resolve('data/today.js'));
 const { unknownByDay } = require(path.resolve('ftl/unknownCodes.js'));
@@ -35,6 +35,34 @@ const F = (rep, on, route = 'LIS-FNC-LIS', x = {}) => ({ kind: 'flight', report_
 const U = (code, start, end) => ({ code, title: code, start, end });
 const DAY = '2026-12-24';
 const C = { baseAt: () => 'LIS', postFlightMin: 30, isPilot: false };
+// ── O PSV É O DO PERÍODO INTEIRO (2026-12-24): a folha fazia a conta só do serviço aberto e dizia "Dentro do limite" com o dia acima. ──
+{ const S = (kind, a, b, x = {}) => ({ kind, report_time: a, block_on: b, sectors: 0, flight_minutes: 0, ...x });
+  const V = (duties, idx = 0, x = {}) => servicePsv({ duties, iso: DAY, idx, ctx: { ...C, cabinGapMin: 0, splitAdminMin: 0, ...x } });
+  const p = (r) => (r ? [r.psv.result, r.psv.max, !!r.psv.over, r.why] : null);
+  const ap = { [DAY]: { ...S('standby_airport', '05:00', '09:00'), extra: [F('09:00', '21:30')] } };
+  eq('assistência no aeroporto e um voo: o PSV conta desde a assistência (ORO.FTL.225(d))', p(V(ap, 1)), ['16:30', '12:00', true, 'airport']);
+  eq('… e a folha da assistência diz o mesmo', p(V(ap, 0)), ['16:30', '12:00', true, 'airport']);
+  eq('… e diz a hora a que começou', V(ap, 1).psv.start, '05:00');
+  eq('um voo sozinho: o PSV é o dele', p(V({ [DAY]: F('06:00', '14:00') })), null);
+  const split = { [DAY]: { ...F('06:00', '10:00'), extra: [F('14:00', '18:00')] } };
+  eq('dois voos com 4 h em terra são um só PSV', p(V(split, 0)).slice(3), ['split']);
+  eq('… visto do segundo, os números são os mesmos', V(split, 0).psv.result === V(split, 1).psv.result, true);
+  const twoAp = { [DAY]: { ...S('standby_airport', '02:45', '09:55'), extra: [S('standby_airport', '09:55', '17:25')] } };   // o motor funde-as numa só
+  eq('duas assistências seguidas no aeroporto: as duas folhas dizem o mesmo', [p(V(twoAp, 0)), p(V(twoAp, 1))].map((x) => x && [x[0], x[2], x[3]]), [['14:40', true, 'airport'], ['14:40', true, 'airport']]);
+  eq('dois voos com um repouso no meio são dois PSV', p(V({ [DAY]: { ...F('00:30', '04:00'), extra: [F('18:00', '22:00')] } }, 1)), null);
+  eq('um dia apagado, ou um serviço que não existe', [V({ [DAY]: { ...F('06:00', '14:00'), deleted: true } }), V({ [DAY]: F('06:00', '14:00') }, 3)], [null, null]);
+}
+// ── A FRASE DO LIMITE: diz o que se conferiu, e mais nada. ──
+{ const L = (x, lang = 'pt') => { const r = limitLine({ hasEnd: true, isFdp: true, lang, ...x }); return r ? [r.tone, r.txt] : null; };
+  eq('dentro: só o PSV se conferiu, e diz-se', [L({}), L({}, 'en')], [['ok', 'PSV dentro do limite'], ['ok', 'FDP within the limit']]);
+  eq('sem PSV não há limite a dar por certo: a frase não aparece (a linha do PSV diz porquê)', L({ isFdp: false }), null);
+  eq('acima', [L({ over: true }), L({ over: true, aeOver: true })], [['red', 'Excede o limite FTL'], ['red', 'Excede o limite do acordo']]);
+  eq('assistência em casa acima de 16 h (CS FTL.1.225(b)(1)), com ou sem PSV', [L({ sbOver: true }), L({ sbOver: true, isFdp: false }, 'en')], [['red', 'Standby acima de 16 h'], ['red', 'Standby over 16 h']]);
+  eq('o PSV acima vem antes da assistência; a assistência antes do incerto', [L({ over: true, sbOver: true })[1], L({ sbOver: true, doubt: { txt: 'Incerto · 1 código por conhecer' } })[1]], ['Excede o limite FTL', 'Standby acima de 16 h']);
+  eq('incerto', [L({ doubt: { txt: 'Incerto · 1 código por conhecer' }, uncertain: true }), L({ uncertain: true, needs: 1 }), L({ uncertain: true, needs: 2 }), L({ uncertain: true })],
+    [['unc', 'Incerto · 1 código por conhecer'], ['unc', 'Incerto · falta 1 dado'], ['unc', 'Incerto · faltam 2 dados'], ['unc', 'Incerto']]);
+  eq('sem a hora de fim, nada se afirma', limitLine({ hasEnd: false, isFdp: true, over: true, lang: 'pt' }), { tone: 'neutral', txt: 'sem dados de fim' });
+}
 const at = (duties, unknown = {}, { iso = DAY, idx = 0, lang = 'pt' } = {}) => {
   const svc = idx ? duties[iso].extra[idx - 1] : duties[iso];
   const d = ftlForDuty(svc, { postFlightMin: 30, isPilot: false, base: 'LIS', date: iso, cabinGapMin: 0, splitAdminMin: 0, duties });
