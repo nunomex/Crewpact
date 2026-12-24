@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
-import { supabase } from './supabase';
-import { setPendingReset, clearPendingReset } from './pendingReset';
+import { supabase, dropSession, endOnServer } from './supabase';
+import { setNoRestore, clearNoRestore, hasNoRestore } from './noRestore';
+import { closeSession } from './openSession';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as WebBrowser from 'expo-web-browser';
 import { makeRedirectUri } from 'expo-auth-session';
@@ -48,9 +49,9 @@ export const mapUser = (u) => ({
 // ─── Mensagens bilingues ──────────────────────────────────────────────────────
 const M = {
   pt: {
-    invalidCreds: 'Email ou palavra-passe incorretos.', notConfirmed: 'Confirma o teu e-mail antes de entrar.',
+    invalidCreds: 'Email ou palavra-passe incorretos.', wrongPw: 'Essa palavra-passe não está certa.', notConfirmed: 'Confirma o teu e-mail antes de entrar.',
     registered: 'Este email já está registado.', pwShort: 'A palavra-passe é demasiado curta.',
-    expired: 'O código expirou. Pede um novo.', otp: 'Código incorreto. Verifica os dígitos.',
+    expired: 'Esse código não está certo ou já expirou. Vê o último e-mail.', otp: 'Código incorreto. Verifica os dígitos.',
     rate: 'Demasiadas tentativas. Aguarda uns minutos.', network: 'Sem ligação à internet. Verifica a rede.',
     loginOffline: 'Precisas de internet para iniciar sessão. Depois de entrares uma vez, a app funciona offline.',
     generic: 'Ocorreu um erro. Tenta novamente.', confirmEmail: 'Confirma o teu e-mail para ativar a conta.',
@@ -63,9 +64,9 @@ const M = {
     wait: 'Aguarda um minuto antes de pedir outro código.',
   },
   en: {
-    invalidCreds: 'Incorrect email or password.', notConfirmed: 'Confirm your email before signing in.',
+    invalidCreds: 'Incorrect email or password.', wrongPw: 'That password is not right.', notConfirmed: 'Confirm your email before signing in.',
     registered: 'This email is already registered.', pwShort: 'The password is too short.',
-    expired: 'The code has expired. Request a new one.', otp: 'Incorrect code. Check the digits.',
+    expired: 'That code is wrong or has expired. Check the latest email.', otp: 'Incorrect code. Check the digits.',
     rate: 'Too many attempts. Wait a few minutes.', network: 'No internet connection. Check your network.',
     loginOffline: 'You need internet to sign in. After signing in once, the app works offline.',
     generic: 'An error occurred. Please try again.', confirmEmail: 'Confirm your email to activate the account.',
@@ -83,15 +84,15 @@ const m = (key, lang) => (M[lang] || M.pt)[key];
 // Falha de rede (fetch sem ligação). Em RN surge como "Network request failed" (message),
 // mas alguns wrappers escondem-na no NOME da classe (ex. FunctionsFetchError, cuja message
 // é "Failed to send a request…") ou no erro original aninhado (error.context). Cobre os 3.
-const isNetworkError = (error) => {
+export const isNetworkError = (error) => {
   if (!error) return false;
   const hay = `${error.message || ''} ${error.name || ''} ${error.context?.message || ''}`;
   return /network|fetch/i.test(hay);
 };
 
 // ─── Translate Supabase error messages ───────────────────────────────────────
-// Preferir o `error.code` (estável) ao texto da mensagem (varia). Distingue OTP EXPIRADO
-// de OTP ERRADO (o código dá isso; a mensagem não fiável). Fallback = match por texto.
+// Preferir o `error.code` (estável) ao texto da mensagem (varia). O Supabase responde `otp_expired`
+// tanto ao código errado como ao expirado: a mensagem cobre os dois. Fallback = match por texto.
 const CODE_MAP = {
   invalid_credentials: 'invalidCreds',
   email_not_confirmed: 'notConfirmed',
@@ -148,6 +149,11 @@ export const validateName = (name, lang = 'pt') => {
 };
 
 // ─── Auth actions (async, Supabase) ──────────────────────────────────────────
+// Entrou: esta sessão é para restaurar (tira a marca de quem saiu ou deixou uma recuperação a meio — data/noRestore.js).
+const entered = async (u) => { await clearNoRestore(); return { ok: true, user: u ? mapUser(u) : null }; };
+// Sair da conta neste telemóvel, com ou sem rede (e nunca com o `signOut` da biblioteca: porquê, em data/openSession.js).
+export const endSession = () => closeSession({ mark: setNoRestore, drop: dropSession, tell: endOnServer });
+
 export const login = async (email, password, lang = 'pt') => {
   const { data, error } = await supabase.auth.signInWithPassword({
     email: email.trim().toLowerCase(),
@@ -158,7 +164,7 @@ export const login = async (email, password, lang = 'pt') => {
     if (isNetworkError(error)) return { ok: false, error: m('loginOffline', lang) };
     return { ok: false, error: mapError(error, lang) };
   }
-  return { ok: true, user: mapUser(data.user) };
+  return entered(data.user);
 };
 
 // ─── Login social (Apple · Google) ───────────────────────────────────────────
@@ -192,7 +198,7 @@ export const loginWithApple = async (lang = 'pt') => {
       const { data: upd } = await supabase.auth.updateUser({ data: { name: full } }).catch(() => ({ data: null }));
       if (upd?.user) u = upd.user;
     }
-    return { ok: true, user: mapUser(u) };
+    return entered(u);
   } catch (e) {
     if (e?.code === 'ERR_REQUEST_CANCELED') return { ok: false, canceled: true };
     return { ok: false, error: isNetworkError(e) ? m('network', lang) : m('generic', lang) };
@@ -220,7 +226,7 @@ export const loginWithGoogle = async (lang = 'pt') => {
     if (errorCode || !params.code) return { ok: false, error: m('generic', lang) };
     const { data: sess, error: sErr } = await supabase.auth.exchangeCodeForSession(params.code);
     if (sErr || !sess?.user) return { ok: false, error: sErr ? mapError(sErr, lang) : m('generic', lang) };
-    return { ok: true, user: mapUser(sess.user) };
+    return entered(sess.user);
   } catch (e) {
     return { ok: false, error: isNetworkError(e) ? m('network', lang) : m('generic', lang) };
   }
@@ -249,7 +255,7 @@ export const verifyEmailCode = async (email, token, lang = 'pt') => {
     if (!again.error) { data = again.data; error = null; }
   }
   if (error) return { ok: false, error: isNetworkError(error) ? m('network', lang) : mapError(error, lang) };
-  return { ok: true, user: data.user ? mapUser(data.user) : null };
+  return entered(data.user);
 };
 
 // Prova de posse para ações sensíveis (apagar conta · mudar e-mail · mudar palavra-passe): a
@@ -276,13 +282,14 @@ export const requestPasswordReset = async (email, lang = 'pt') => {
 };
 
 export const verifyResetCode = async (email, token, lang = 'pt') => {
-  await setPendingReset();   // ANTES: a sessão de recuperação que nasce aqui nunca deve ser restaurada sozinha
+  const had = await hasNoRestore();
+  await setNoRestore();   // ANTES: a sessão de recuperação que nasce aqui nunca deve ser restaurada sozinha
   const { error } = await supabase.auth.verifyOtp({
     email: email.trim().toLowerCase(),
     token,
     type: 'recovery',
   });
-  if (error) { await clearPendingReset(); return { ok: false, error: mapError(error, lang) }; }
+  if (error) { if (!had) await clearNoRestore(); return { ok: false, error: mapError(error, lang) }; }   // a marca de quem saiu fica
   return { ok: true };
 };
 
@@ -297,8 +304,7 @@ export const resetPassword = async (_email, _token, newPw, lang = 'pt') => {
   // After verifyOtp the user is authenticated — updateUser works directly
   const { error } = await supabase.auth.updateUser({ password: newPw });
   if (error) return { ok: false, error: mapError(error, lang) };
-  await clearPendingReset();   // recuperação CONCLUÍDA — o próximo login é com a password nova
-  await supabase.auth.signOut();
+  await endSession();   // recuperação CONCLUÍDA — o próximo login é com a password nova
   return { ok: true };
 };
 
@@ -332,7 +338,7 @@ export const deleteAccount = async (lang = 'pt') => {
   } catch (e) {
     return { ok: false, error: isNetworkError(e) ? m('network', lang) : m('generic', lang) };
   }
-  await supabase.auth.signOut().catch(() => {});   // desloga (a conta continua a existir, agendada)
+  await endSession();   // desloga (a conta continua a existir, agendada)
   return { ok: true, scheduledAt };
 };
 
@@ -341,7 +347,8 @@ export const deleteAccount = async (lang = 'pt') => {
 export const reactivateAccount = async (lang = 'pt') => {
   try {
     const { data, error } = await supabase.functions.invoke('reactivate-account', { method: 'POST' });
-    if (error) return { ok: false, error: isNetworkError(error) ? m('network', lang) : m('generic', lang) };
+    // 410 = o prazo já passou: o ecrã deixa de oferecer "manter" (golden test:lock)
+    if (error) return { ok: false, expired: error.context?.status === 410, error: isNetworkError(error) ? m('network', lang) : m('generic', lang) };
     if (!data?.ok) return { ok: false, error: m('generic', lang) };
   } catch (e) {
     return { ok: false, error: isNetworkError(e) ? m('network', lang) : m('generic', lang) };
@@ -364,8 +371,9 @@ export const reauthenticate = async (email, password, lang = 'pt') => {
     email: (email || '').trim().toLowerCase(), password,
   });
   if (error) {
-    if (isNetworkError(error)) return { ok: false, error: m('loginOffline', lang) };
-    return { ok: false, error: mapError(error, lang) };
+    // aqui já se está dentro da conta e só se escreveu a palavra-passe: nada de "email ou palavra-passe" nem de "iniciar sessão"
+    if (isNetworkError(error)) return { ok: false, error: m('network', lang) };
+    return { ok: false, error: error.code === 'invalid_credentials' || /invalid login credentials/i.test(error.message || '') ? m('wrongPw', lang) : mapError(error, lang) };
   }
   return { ok: true };
 };

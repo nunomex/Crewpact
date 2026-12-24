@@ -6,7 +6,7 @@ ponto de situação consolidado a partir de 2 de novembro de 2026.
 
 ---
 
-## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-23)
+## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-24)
 
 **ONDE FICÁMOS (2026-12-23, 2.ª conversa):** o Nuno escolheu **a B** (a primeira vez, no aspeto do Início) e **a 1** (rever uma mudança por
 cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`: os cartões ficam) e aprovou esta ordem:
@@ -177,7 +177,7 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
      - **Onde se decide:** o que a folha pergunta e as frases dos meses, `data/companyBoard.js`; as contas dos períodos, `data/crewHistory.js`
        (`jobsOf` · `addJob` · `fixJob` · `removeJob`); golden `test:company` (113, a 50.ª suite). A folha: `components/CompanySheet.js`. As
        respostas são as mesmas peças da primeira vez (`components/ProfileAnswers.js`, `components/CalendarList.js`).
-     - **Saíram** `OnboardingScreen` e `OptCard`. A `Porta` fica só para o bloqueio, o Face ID, o reativar e a faixa de `Pagina`.
+     - **Saíram** `OnboardingScreen` e `OptCard`. A `Porta` ficou só para o bloqueio, o Face ID e o reativar, e acabou a 2026-12-24 (abaixo).
      - **Erros antigos, corrigidos (golden primeiro).** Três eram de dinheiro: (1) com uma só companhia, corrigir a entrada para mais cedo deixava
        esses meses "antes da admissão", sem salário; (2) com um vínculo mudado, a entrada na companhia era a do último vínculo, e corrigi-la
        apagava o antigo; (3) passar de cabine a piloto na mesma companhia reescrevia a entrada, e o subsídio de férias dos meses
@@ -222,20 +222,49 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        histórico: os meses antes da easyJet ficam sem salário, como antes da admissão. Se a escala lida for de outra companhia, a app não a propõe.
      - **Verificado no computador:** a lista na primeira vez (390×844 e 375×667, cabe inteira) e na página "Companhia", em português e inglês, de dia
        e de noite; tocar numa fechada não a escolhe; uma conta que já é da Ryanair vê o visto na sua, com a easyJet por escolher.
-   - **O botão, segunda volta: a 2 nos Relatórios. ESCOLHIDA pelo Nuno (2026-12-23), por construir.** O Nuno voltou à ideia 2 ("achei interessante"). Revista página a
-     página, a 1 e a 2 só diferem em duas. **Nos Relatórios a 2 é melhor:** o círculo "PDF" não diz que papel faz (o Processo de carreira também é
-     PDF); a lista diz os três pelo nome, e a página passa a mostrar os serviços que vão assinados. Custa um toque, uma vez por mês. **Na Família
-     fica a 1:** envia-se quase sempre a última chegada, e a lista punha um toque a mais em cada dia de voo. A regra: a lista só onde há coisas
-     diferentes para escolher.
-   - **Bloqueio, Face ID e conta por apagar: a A nos três (`design/bloqueio-3.html`). ESCOLHIDA pelo Nuno (2026-12-23), por construir.** São os três últimos ecrãs da
-     `Porta`. A A nos três: o bloqueio com o desenho do Início e os cartões fechados num monte (o círculo do menu passa a "Abrir", e os
-     cartões abrem-se para o sítio) · o Face ID numa folha por cima do Início · a conta por apagar com os dias em grande, como nas Validades.
-     - **Nas três ideias do bloqueio:** a capa que tapa a app no multitarefas (`obscured`, `App.js`) fica com o mesmo desenho; cancelar o Face ID
-       (`user_cancel`) deixa de abanar e de dizer que falhou; "Sair da conta" passa para a página da palavra-passe.
-     - **A saber ao construir a A:** a app tem de estar montada por baixo só depois de o Face ID dar certo, e a capa sai por cima dela. A cor do
-       arranque (`app.json`, preta) acerta-se com o dev build, senão continua a haver um clarão.
-     - **Medido** a 390, em português, de dia e de noite, com o Face ID a falhar e na página da palavra-passe: nada cortado, contraste ≥ 5,0.
-     - Se no iPhone o botão "Abrir" não se perceber logo, a alternativa é a B (o botão largo, por extenso).
+   - **O botão, segunda volta: a 2 nos Relatórios (escolha do Nuno, 2026-12-23). NO CÓDIGO (2026-12-24), POR VER NO IPHONE.** Página a página, a 1 e a 2 só
+     diferem em duas. Nos Relatórios a 2 é melhor: "PDF" não dizia que papel fazia (o Processo de carreira também é PDF). Na Família fica a 1: envia-se
+     quase sempre a última chegada, e a lista punha um toque a mais em cada dia de voo. A regra: a lista só onde há coisas diferentes para escolher.
+     - **O que se vê:** o círculo diz "Fazer" e sobe dele uma lista com os três papéis pelo nome; a página mostra, um a um, os serviços que vão no papel.
+     - **Fora do esboço, decidido ao construir:** num ano, a página mostra os meses; tocar num serviço abre a folha dele; a linha "Mudanças da escala" saiu
+       (abre-se do Perfil) e fica só o cartão laranja, quando há o que reclamar.
+     - **O Processo de carreira diz "registos desde janeiro de 2025"**, o primeiro mês que a app conhece, e não a data de entrada na companhia: o papel só leva o
+       que está na app. Mudou uma frase já decidida e um golden antigo (`test:reports`).
+     - **A tabela para o Excel:** as colunas separam-se conforme a região do telemóvel (";" em Portugal; com vírgulas ia tudo para uma coluna só). Entram o
+       tipo e a rota, e "1 de 2" em vez de "1/2", que o Excel lê como 1 de fevereiro.
+     - **Erros antigos corrigidos (golden primeiro):** o Registo 245 afirmava o repouso à volta de um código que a app não conhece (agora "—"); na madrugada do
+       dia 1 não se dizia que faltava o voo de ontem; dois toques seguidos pediam o PDF duas vezes.
+     - **EM ABERTO:** com um código por conhecer no período, nem a página nem o PDF o dizem; no PDF só aparece "—" no repouso. Pode faltar um serviço num papel que
+       se assina. Falta escrever a frase.
+     - **Onde está:** `data/menuDock.js` (a lista; golden `test:menu`, 350) · `components/TabBar.js` · `data/reportBoard.js` (`test:reports`, 61) ·
+       `data/ftlRecord.js` (`test:record`, 56) · `screens/RelatoriosScreen.js`.
+   - **Bloqueio, Face ID e conta por apagar: a A nos três (`design/bloqueio-3.html`, escolha do Nuno, 2026-12-23). NO CÓDIGO (2026-12-24), POR VER NO IPHONE.** Eram
+     os últimos ecrãs da `Porta` (a placa de tinta), que acabou, com a `Pagina` e o `BiometricOfferScreen`. Se no iPhone o "Abrir" não se perceber logo,
+     passa-se à B do bloqueio (o botão largo, por extenso).
+     - **O bloqueio** (`screens/LockScreen.js`): o desenho do Início com três cartões iguais fechados num monte. O círculo do menu diz "Abrir", a cápsula "Outra
+       forma", e ao abrir os cartões vão para os sítios. É a mesma capa no multitarefas, e tapa também as folhas abertas. As peças são as do menu
+       (`components/MenuPieces.js`). Com a porta fechada, nada da app está montado por baixo.
+     - **Outra forma** (`components/LockProof.js`): a palavra-passe ou um código por e-mail. "Sair da conta" está aqui e pergunta antes.
+     - **Ligar o Face ID** (`components/FaceOffer.js`): uma folha por cima do Início, uma vez por conta, na 2.ª abertura.
+     - **A conta por apagar** (`screens/ReactivateScreen.js` · `data/deletionBoard.js`): os dias em grande, em dias do calendário; no último, a hora.
+     - **As regras:** `data/lockDoor.js` (que capa se vê, o que quer dizer cada resposta do iPhone, as palavras). A sessão: `data/openSession.js` ·
+       `data/noRestore.js`. Golden `test:lock` (126, a 51.ª suite).
+     - **Frases mudadas face ao esboço:** "usa outra forma" e não "usa a palavra-passe" (quem entrou com um código não a tem); sem o bloqueio ligado, a capa do
+       multitarefas não promete que só tu vês.
+     - **Erros antigos corrigidos (golden primeiro).** Face ID: cancelar contava como falha e abanava; a capa tapava o próprio pedido do iPhone e as autorizações; a
+       pergunta repetia-se a quem o ligou no Perfil. Bloqueio: a Simulação e a faixa "sem ligação" ficavam por cima; depois de sair, o bloqueio e as
+       mudanças por rever passavam para a conta seguinte. Sem rede: passada uma hora, a app ficava quase um minuto à espera e podia pedir para entrar; quem
+       tinha a conta por apagar era posto fora; sair da conta não saía. Conta por apagar: os dias contavam-se em blocos de 24 horas. Um código errado
+       dizia "expirou".
+     - **Sair é sair, com ou sem rede:** apaga-se a sessão do telemóvel e só depois se avisa o servidor. O "sair" da biblioteca espera pela rede, até 30 s, e
+       apagava a sessão de quem entrasse a seguir (reproduzido com a biblioteca verdadeira; o porquê está em `data/openSession.js`). Sem rede, a sessão
+       antiga fica por terminar no servidor até expirar, mas já não está no telemóvel.
+     - **Limites conhecidos:** em `docs/dev-build.md`, ponto do Face ID.
+     - **Revisão independente:** 21 achados, 20 confirmados e corrigidos; o outro (um toque numa notificação que se perde ao trancar) está no dev build.
+     - **Verificado (também para os Relatórios):** 51 suites, guardião e exportação iOS verdes. No computador, com a app inteira e dados inventados: abrir, falhar,
+       cancelar, outra forma, sair, entrar com outra conta, mais de 5 minutos fora, folha aberta no multitarefas, sem rede e com a rede presa, conta por
+       apagar, a lista, os PDF e a tabela; 390 e 375, português e inglês, dia e noite: nada cortado, contraste ≥ 4,5. **Não testado:** o iPhone, o
+       VoiceOver, a letra do sistema no máximo e a tabela num Excel verdadeiro.
    - **A pasta `supabase/.temp` saiu do git (2026-12-23, com o "sim" do Nuno).** São notas que a ferramenta do Supabase escreve sozinha (a versão
      mais recente dela e a que projeto está ligada); a app não as usa. Ficam no PC e no `.gitignore`. Noutro PC, `npx supabase link` volta a criá-las.
 

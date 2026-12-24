@@ -38,7 +38,7 @@ Guião: `docs/verificacao-device.md` §1–§3. Antes de começar, no dashboard 
 desligar "Secure email change" + colar `supabase/email-change-address.html`.
 - [ ] §1 Reset de palavra-passe: OTP, cooldown 30 s, reenviar, código errado, mudar e-mail, entrar.
 - [ ] §2 Apagar conta (CONTA DESCARTÁVEL): re-auth password + APAGAR → popup com data → login → ecrã de
-      reativação → Reativar com a escala intacta.
+      reativação → Manter a minha conta, com a escala intacta (`docs/verificacao-iphone.md` 7.18).
 - [ ] §3 Mudar e-mail: password → e-mail novo → código de 6 dígitos no e-mail NOVO → confirmar.
 - [ ] Fechadura biométrica: código do telemóvel + escape por password + desligar (Face ID real = dev build).
 - [ ] Criar conta → OTP → onboarding das 6 perguntas obrigatórias → estado 0 do Início.
@@ -46,7 +46,7 @@ desligar "Secure email change" + colar `supabase/email-change-address.html`.
 - [ ] Mensagens de erro: sem rede · password errada · OTP expirado — nenhuma em inglês, nenhuma silenciosa.
 - [ ] **Quem vê o quê, com duas contas de teste:** a conta B não vê a escala, o perfil nem as partilhas da conta A;
       um link de partilha da família expira às 24 h; apagar a conta A não mexe na B.
-- [ ] **Sem rede (modo avião):** a app abre, mostra a escala e os cálculos FTL/AE; o que precisa de rede
+- [ ] **Sem rede (modo avião), também mais de uma hora depois da última utilização:** a app abre logo, mostra a escala e os cálculos FTL/AE; o que precisa de rede
       (meteo, voo ao vivo, sync) diz-o com texto claro, sem rodar para sempre; ao voltar a rede, sincroniza.
 - [ ] **Permissões do telemóvel:** calendário, notificações e localização — pedir na hora certa, com texto
       em português; recusar cada uma não parte a app e diz como ligar depois nas Definições.

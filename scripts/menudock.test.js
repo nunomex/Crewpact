@@ -8,6 +8,7 @@
  *             para fazer o botão sai, e o nome dela ocupa a largura.
  *   Parte 5 — a linha por baixo do nome.
  *   Parte 6 — o movimento: a meio da dobra há sempre alguma coisa escrita nas cápsulas.
+ *   Parte 7 — a lista que sobe do círculo, onde há coisas DIFERENTES para fazer (a ideia 2 do mesmo esboço, só nos Relatórios).
  * Executar:  node scripts/menudock.test.js   (ou: npm run test:menu)
  */
 const path = require('path');
@@ -79,7 +80,7 @@ const press = () => {};
 eq('Validades · Juntar', (({ icon, label, hint }) => ({ icon, label, hint }))(at('Validades', { press }).action), { icon: 'plus', label: 'Juntar', hint: 'Juntar um documento' });
 eq('Companhia · Juntar', (({ icon, label, hint }) => ({ icon, label, hint }))(at('Companhia', { press }).action), { icon: 'plus', label: 'Juntar', hint: 'Juntar uma companhia ou uma função' });
 eq('Companhia · o nome', (({ title, sub, icon }) => ({ title, sub, icon }))(at('Companhia', { sub: 'easyJet', press }).page), { title: 'Companhia', sub: 'easyJet', icon: 'plane' });
-eq('as palavras', ['Validades', 'Hoteis', 'Familia', 'Relatorios', 'Disrupcao', 'Estabilidade', 'Biblioteca'].map((n) => at(n, { press }).action.label), ['Juntar', 'Juntar', 'Enviar', 'PDF', 'Prova', 'Prova', 'Procurar']);
+eq('as palavras', ['Validades', 'Hoteis', 'Familia', 'Relatorios', 'Disrupcao', 'Estabilidade', 'Biblioteca'].map((n) => at(n, { press }).action.label), ['Juntar', 'Juntar', 'Enviar', 'Fazer', 'Prova', 'Prova', 'Procurar']);
 eq('em inglês', ['Validades', 'Familia', 'Disrupcao', 'Biblioteca'].map((n) => at(n, { press }, 'en').action.label), ['Add', 'Send', 'Proof', 'Search']);
 yes('o toque é o da página', at('Validades', { press }).action.press === press);
 // Dentro de uma página o Simular nunca aparece: ou é a ação dela, ou o botão sai.
@@ -127,6 +128,28 @@ yes('no círculo, a palavra nova só entra depois de a outra sair', M.FADE.into[
   yes('… e acaba de entrar antes de ela desaparecer', M.FADE.back[1] <= 1 - M.FADE.shell[0]); }
 eq('abrir 300, voltar 240, movimentos reduzidos 150', [M.MOVE.open, M.MOVE.close, M.MOVE.calm], [300, 240, 150]);
 yes('voltar é mais rápido do que abrir', M.MOVE.close < M.MOVE.open);
+
+// ═══ 7 · A LISTA ═══
+// Escolhida pelo Nuno a 2026-12-23 só para os Relatórios: há três papéis diferentes e "PDF" não dizia qual. No resto, um toque faz logo.
+const it = (key, fn = press) => ({ key, icon: 'doc', title: `papel ${key}`, sub: null, press: fn });
+const papeis = [it('a'), it('b'), it('c')], rel = (reg) => at('Relatorios', reg);
+eq('três papéis: o círculo abre a lista, não faz nada sozinho', (({ label, hint, list, press: p2 }) => [label, hint, list.map((x) => x.title), p2])(rel({ list: papeis }).action), ['Fazer', 'Fazer um papel', ['papel a', 'papel b', 'papel c'], null]);
+yes('um só: faz logo, sem lista', (({ list, press: p2 }) => list === null && p2 === press)(rel({ list: [it('a')] }).action));
+eq('nenhum: o botão sai', [btn(rel({ list: [] })), btn(rel({ list: null })), btn(rel({}))], ['sem botão', 'sem botão', 'sem botão']);
+eq('sem lista, a ação é a da página', at('Validades', { press }).action.list, null);
+eq('enquanto se faz um papel, o círculo fica à espera', [rel({ list: papeis, busy: true }).action.busy, rel({ list: papeis }).action.busy, at('Validades', { press }).action.busy], [true, false, false]);
+{ // a lista só onde há coisas diferentes para escolher: outra página que a queira passa por aqui (e por uma escolha do Nuno)
+  const usa = fs.readdirSync('screens').filter((x) => /useMenuPage\(\{[^;]*[,{]\s*list\s*[:,}]/.test(fs.readFileSync(`screens/${x}`, 'utf8')));
+  eq('só os Relatórios têm lista', usa, ['RelatoriosScreen.js']); }
+for (const w of [320, 375, 390, 430]) for (const inset of [0, 34]) {
+  const b = M.listBox(w, M.menuBottom(inset), 3), d = M.dock(w), c = d.act.left + M.DOCK.h / 2;   // c = o centro do círculo
+  yes(`${w}/${inset} · cabe, com 12 de margem de cada lado`, b.right === 12 && w - b.right - b.width >= 12, String(b.width));
+  yes(`${w}/${inset} · acaba 8 acima do círculo`, b.bottom - (M.menuBottom(inset) + M.DOCK.h) === 8);
+  yes(`${w}/${inset} · cresce a partir do centro do círculo`, Math.abs((w - b.right - b.width / 2) + b.dx - c) < 0.01 && Math.abs(b.dy - (b.height / 2 + 8 + M.DOCK.h / 2)) < 0.01);
+}
+eq('três linhas de 56, com 6 à volta', [M.listBox(390, 22, 3).height, M.listBox(390, 22, 3).width], [180, 292]);
+yes('cada linha tem 44 ou mais', M.LIST.row >= 44);
+yes('a lista sai mais depressa do que entra, e abre em menos de 300', M.LIST_MOVE.shrink < M.LIST_MOVE.grow && M.LIST_MOVE.hide < M.LIST_MOVE.show && M.LIST_MOVE.grow < 300);
 
 console.log(`${fail ? '✗' : '✓'} menu: ${ok} certos, ${fail} errados`);
 process.exit(fail ? 1 : 0);

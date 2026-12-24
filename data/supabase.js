@@ -88,3 +88,25 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON, {
     flowType: 'pkce',
   },
 });
+
+// A sessão guardada neste telemóvel, sem passar pela rede: é com ela que a app abre quando a rede não responde (data/openSession.js).
+export async function savedSession() {
+  try {
+    const s = JSON.parse((await sessionStorage.getItem(supabase.auth.storageKey)) || 'null');
+    return s && s.refresh_token && s.user && s.user.id ? s : null;
+  } catch { return null; }
+}
+
+// Tira a sessão deste telemóvel, sem perguntar nada à rede, e devolve a que lá estava (data/openSession.js · closeSession).
+export async function dropSession() {
+  const left = await savedSession(), key = supabase.auth.storageKey;
+  await sessionStorage.removeItem(key);
+  await sessionStorage.removeItem(`${key}-code-verifier`);
+  return left;
+}
+
+// Diz ao servidor que a sessão acabou: o mesmo pedido que a biblioteca faz ao sair. Com o token no fim (sem rede há mais de uma hora) ele já
+// não o aceitava: a chave que o renovaria só existia neste telemóvel, e já saiu dele.
+export async function endOnServer(left) {
+  if (left.expires_at * 1000 - Date.now() > 90 * 1000) await supabase.auth.admin.signOut(left.access_token);
+}

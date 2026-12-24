@@ -13,7 +13,6 @@ import useDark from './hooks/useDark';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import AsyncStorage from './data/secureStorage';   // wrapper de cifra-em-repouso (flag OFF por agora = passthrough)
@@ -25,13 +24,13 @@ import { BarlowCondensed_500Medium, BarlowCondensed_600SemiBold, BarlowCondensed
 import { HankenGrotesk_500Medium, HankenGrotesk_600SemiBold, HankenGrotesk_700Bold, HankenGrotesk_800ExtraBold } from '@expo-google-fonts/hanken-grotesk';
 import { Caveat_600SemiBold } from '@expo-google-fonts/caveat';   // a VOZ manuscrita (o bilhete pessoal do Início — escolha final do user)
 import { getLocales } from 'expo-localization';
-import * as LocalAuthentication from 'expo-local-authentication';
-import { TYPE, PELE, PELE_DAY, PELE_DARK, PELE_FONT } from './data/constants';
+import { PELE, PELE_DAY, PELE_DARK } from './data/constants';
 import { AppContext, isoDay } from './data/appContext';
 import { t } from './data/i18n';
-import { supabase } from './data/supabase';
-import { hasPendingReset, clearPendingReset } from './data/pendingReset';
-import { mapUser, updateProfile } from './data/auth';
+import { supabase, savedSession } from './data/supabase';
+import { startSession, soon, NET_WAIT_MS } from './data/openSession';
+import { hasNoRestore } from './data/noRestore';
+import { mapUser, updateProfile, isNetworkError, endSession } from './data/auth';
 import { fetchProfile, fetchAirlines, fetchBases, fetchCountries } from './data/db';
 import { getAeForProfile, aeStatus as aeStatusFor } from './ae';
 import { capabilitiesFor, resolvePostFlight, resolveVacationDays } from './data/capabilities';
@@ -51,6 +50,9 @@ import { legZulu } from './data/zulu';
 import { storedMatchesReal } from './data/flightStatus';
 import { hotelSetCurrent, hotelUpdateAt, hotelAddAsCurrent, hotelMakeCurrent, hotelRemoveAt } from './data/hotels';
 import { lawfulValidities } from './data/validities';
+
+// Nenhuma mudança da escala por rever (o ponto de partida, e o que fica quando alguém sai da conta).
+const NO_CHANGES = { changed: [], conflict: [], added: [], removed: [], counts: { changed: 0, conflict: 0, added: 0, removed: 0, total: 0 } };
 
 // ── Caixa-negra de crashes (setup sem adb): um erro FATAL de JS fica gravado ANTES de a app
 // morrer e é mostrado num Alert na reabertura seguinte (efeito no App). Sem isto, "a app vai
@@ -74,7 +76,6 @@ import { sameAccount }    from './data/firstRun';
 import { readClaims }     from './data/changesBoard';
 import LockScreen         from './screens/LockScreen';
 import ReactivateScreen   from './screens/ReactivateScreen';
-import BiometricOfferScreen from './screens/BiometricOfferScreen';
 import HomeScreen         from './screens/HomeScreen';
 import EscalaScreen       from './screens/EscalaScreen';
 import InfoScreen         from './screens/InfoScreen';   // PORT pele: aba FTL/AE → INFO (incremental)
@@ -92,6 +93,10 @@ import EstabilidadeScreen from './screens/EstabilidadeScreen';
 import TabBar             from './components/TabBar';   // a navegação: barra convencional polida (padrão "melhores apps")
 import OfflineBanner      from './components/OfflineBanner';
 import Toast              from './components/Toast';
+import FaceOffer          from './components/FaceOffer';
+import { hasBiometrics }  from './data/biometrics';
+import { asking }         from './data/ownPrompt';
+import { doorOf, hides, mustLock } from './data/lockDoor';
 import SimulationSheet    from './components/SimulationSheet';
 
 // Segura o splash nativo no arranque e esconde-o assim que a app está pronta
@@ -108,10 +113,6 @@ const Stack = createStackNavigator();
 // ciclo de require App ↔ screens (que enchia os logs de WARN). São importados
 // acima (uso interno) e reexportados aqui para compatibilidade.
 export { AppContext, isoDay };
-
-// Bloqueio biometria/PIN (opt-in): re-tranca a app ao voltar de segundo plano
-// se já passaram 5 min — para reaberturas rápidas (ver a escala) não chatear.
-const LOCK_TIMEOUT_MS = 5 * 60 * 1000;
 
 // Lê a preferência de bloqueio POR-UTILIZADOR (`cp_lock_<uid>`). Se não houver chave per-uid mas
 // existir o global LEGADO (`cp_lock`, de builds antigos onde a preferência era única no device),
@@ -221,7 +222,6 @@ export default function App() {
     HankenGrotesk_500Medium, HankenGrotesk_600SemiBold, HankenGrotesk_700Bold, HankenGrotesk_800ExtraBold,
     Caveat_600SemiBold });
   const fontsReady = fontsLoaded || !!fontError; // erro a carregar → arranca na mesma (fonte do sistema)
-  const suppressAuth = useRef(false);
   const hydrated = useRef(false);
 
   // Profile filled during onboarding (pre-populated from user object if available)
@@ -288,6 +288,7 @@ export default function App() {
   // seguinte (design/primeira-vez.html). Vive em memória: fechar a app acaba com ela.
   const firstRunToday = useRef(false);
   const [obscured, setObscured]         = useState(false);  // app em 2.º plano → tapa o conteúdo (app switcher)
+  const [opening, setOpening]           = useState(false);  // desbloqueou: a capa sai quando a app por baixo estiver pronta
   const lockHydrated = useRef(false);
   const bgAt = useRef(null); // timestamp de ida a segundo plano (para o timeout de re-bloqueio)
 
@@ -305,7 +306,7 @@ export default function App() {
   const dutiesRef             = useRef({});
   useEffect(() => { dutiesRef.current = duties; }, [duties]);
   // Fase 4 — Alterações de escala detetadas (calendário vs guardado). { changed, added, counts }.
-  const [rosterChanges, setRosterChanges] = useState({ changed: [], conflict: [], added: [], removed: [], counts: { changed: 0, conflict: 0, added: 0, removed: 0, total: 0 } });
+  const [rosterChanges, setRosterChanges] = useState(NO_CHANGES);
   // Voo ao vivo — registo ATRASADO face às horas reais. Advisory; a app NUNCA escreve as horas
   // na duty (a fonte é a escala oficial, sincronizada pelo calendário). Mapa por dia:
   // { 'YYYY-MM-DD': { flightNo, realArrZ, schedArrZ, at } }. Persistido (sobrevive ao fecho);
@@ -355,7 +356,8 @@ export default function App() {
     setSimulateOpen(false);
     navRef.navigate(r.root, r.screen ? { screen: r.screen, ...(r.params ? { params: r.params } : {}), ...(r.initial === false ? { initial: false } : {}) } : undefined);
   };
-  useEffect(() => onReminderTap((data) => { const r = notifRoute(data); if (r) { pendingTap.current = r; goTap(); } }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const cameByTap = useRef(false);   // veio por uma notificação: hoje não se pergunta pelo Face ID por cima do que veio ver
+  useEffect(() => onReminderTap((data) => { const r = notifRoute(data); if (r) { cameByTap.current = true; pendingTap.current = r; goTap(); } }), []); // eslint-disable-line react-hooks/exhaustive-deps
   // passadas as portas (entrar, desbloquear, a entrada), a navegação aparece: vai-se então ao sítio que ficou à espera
   useEffect(() => {
     if (!pendingTap.current) return undefined;
@@ -541,41 +543,37 @@ export default function App() {
     setOnboarded(false);
     setProfile({ company: null });
     firstRunToday.current = false;
-    setLocked(false); // sai do estado trancado — o próximo login começa destrancado
+    setLocked(false); setOpening(false); // sai do estado trancado — o próximo login começa destrancado
+    setLockEnabled(false);   // e o bloqueio é desta conta: a seguinte lê o seu (loadLockPref)
     clearWakeUp();    // o lembrete para acordar (Início, véspera) é da pessoa que sai — vai com ela
-    // Termina a sessão no servidor em segundo plano (não bloqueia a navegação).
-    supabase.auth.signOut().catch(() => {});
+    // Tira a sessão do telemóvel e avisa o servidor em segundo plano: não espera pela rede (data/openSession.js · closeSession).
+    endSession();
     // Os favoritos/notificações ficam guardados por utilizador no telemóvel;
     // limpamos apenas o estado em memória (o efeito de user?.id trata disso).
   };
 
-  // Offline-first: a sessão é persistida (persistSession: true). No arranque,
-  // getSession() lê a sessão guardada localmente (sem rede) e restaura-a — sem
-  // novo login. O listener reage a logout / expiração (SIGNED_OUT) e à recuperação
+  // Offline-first: a sessão é persistida (persistSession: true). No arranque restaura-se a que está
+  // guardada no telemóvel, sem novo login e sem ficar preso à rede (data/openSession.js): um token
+  // com mais de uma hora renova-se em segundo plano. O listener reage a logout / expiração (SIGNED_OUT) e à recuperação
   // de palavra-passe. Ler também a preferência de bloqueio (cp_lock) aqui evita
   // a corrida com o gate: se há sessão restaurada e o bloqueio está ativo, trancar.
   useEffect(() => {
     (async () => {
       try {
-        let { data: { session } } = await supabase.auth.getSession();
-        // Recuperação de password ABANDONADA (verifyResetCode criou sessão, resetPassword nunca
-        // correu): NUNCA restaurar essa sessão — sai e limpa a marca (auditoria 2026-09-03).
-        if (session?.user && await hasPendingReset()) {
-          await supabase.auth.signOut().catch(() => {});
-          session = null;
-        }
-        await clearPendingReset();
+        const net = await soon(() => NetInfo.fetch(), null, 300);
+        const ms = net && net.isConnected === false ? 0 : NET_WAIT_MS;   // sem rede (o avião) não há por que esperar
+        // A de quem saiu, ou deixou a recuperação da palavra-passe a meio, NUNCA se restaura (data/noRestore.js).
+        const session = await startSession({ ask: () => supabase.auth.getSession(), saved: savedSession, marked: hasNoRestore, close: endSession, ms });
         if (session?.user) {
           let u = session.user;
           // Se a sessão persistida traz marca de eliminação, VALIDA no servidor (o JWT local pode
           // estar stale: reativou mas o refresh falhou → getUser traz a marca já limpa; ou o cron já
           // apagou a conta → getUser dá erro → sai limpo p/ o login, sem cair no gate de reativação).
           if (u.app_metadata?.deletion_scheduled_at) {
-            try {
-              const { data, error } = await supabase.auth.getUser();
-              if (error) { await supabase.auth.signOut().catch(() => {}); u = null; }
-              else if (data?.user) u = data.user;
-            } catch { /* offline → mantém o local (conservador: mostra o gate, revalida quando houver rede) */ }
+            // sem rede não há resposta: mantém o local (conservador: mostra a conta por apagar, revalida quando houver rede)
+            const r = await soon(() => supabase.auth.getUser(), null, ms);
+            if (r && r.error && !isNetworkError(r.error)) { await endSession(); u = null; }
+            else if (r && r.data?.user) u = r.data.user;
           }
           if (u) {
             // Preferência de bloqueio POR-UTILIZADOR (migra-e-limpa o global legado — ver loadLockPref).
@@ -595,13 +593,13 @@ export default function App() {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'PASSWORD_RECOVERY') return;
-      if (suppressAuth.current) return;
       // Sign-in navigation is handled directly in the login handler so we control
-      // the flow; here we only react to a sign-out (logout / password reset).
+      // the flow; here we only react to the server refusing the session (signing out in the app never
+      // goes through here — data/openSession.js · closeSession).
       if (event === 'SIGNED_OUT') {
         setUser(null);
         setOnboarded(false);
-        setLocked(false);
+        setLocked(false); setOpening(false);
         setLockEnabled(false); // limpa a preferência em memória → o próximo login não herda a de outra conta
       }
     });
@@ -625,31 +623,28 @@ export default function App() {
     })();
   }, [user?.id]);
 
-  // Face ID/PIN — oferta pós-1.º login (padrão Apple/bancos): deteta se o device consegue biometria
-  // (hardware + configurado) e carrega, POR-UTILIZADOR, se já foi oferecido. Só se oferece uma vez.
-  useEffect(() => {
-    (async () => {
-      try { const [hw, en] = await Promise.all([LocalAuthentication.hasHardwareAsync(), LocalAuthentication.isEnrolledAsync()]); setBioAvailable(!!(hw && en)); }
-      catch { setBioAvailable(false); }
-    })();
-  }, []);
+  // Ligar o Face ID (components/FaceOffer.js): vê se o telemóvel o tem configurado e, POR-UTILIZADOR, se já se perguntou. Só se
+  // pergunta uma vez.
+  useEffect(() => { hasBiometrics().then(setBioAvailable); }, []);
   useEffect(() => {
     if (!user?.id) { setLockOffered(null); return; }
     AsyncStorage.getItem(`cp_lock_offered_${user.id}`).then((v) => setLockOffered(v === '1')).catch(() => setLockOffered(false));
   }, [user?.id]);
   const markOffered = () => { setLockOffered(true); if (user?.id) AsyncStorage.setItem(`cp_lock_offered_${user.id}`, '1').catch(() => {}); };
+  // Quem o ligou no Perfil já respondeu: se o desligar, a app não volta a perguntar.
+  useEffect(() => { if (lockEnabled && lockOffered === false) markOffered(); }, [lockEnabled, lockOffered]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Segundo plano: (1) privacidade — tapa o conteúdo enquanto não está 'active' para não aparecer
-  // na pré-visualização do multitarefas (padrão banca); (2) re-bloqueia ao voltar se passou o
-  // timeout e o bloqueio está ativo. Reaberturas rápidas (< 5 min) não pedem desbloqueio.
+  // Segundo plano: (1) privacidade — tapa a app enquanto não está à frente, para não se ver no multitarefas (menos quando a janela do
+  // iPhone foi a própria app que a abriu: o Face ID, uma autorização — data/ownPrompt.js); (2) volta a bloquear se passaram mais de
+  // 5 min. As regras são as de data/lockDoor.js (golden test:lock).
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         setObscured(false);
-        if (lockEnabled && bgAt.current && (Date.now() - bgAt.current > LOCK_TIMEOUT_MS)) setLocked(true);
+        if (mustLock({ lockOn: lockEnabled, awayAt: bgAt.current, now: Date.now() })) { setLocked(true); setSimulateOpen(false); }
         bgAt.current = null;
-      } else {
-        setObscured(true); // 'background' / 'inactive'
+      } else if (hides(state, asking())) {
+        setObscured(true);
         if (bgAt.current == null) bgAt.current = Date.now();
       }
     });
@@ -695,7 +690,7 @@ export default function App() {
   // Carregam quando o utilizador entra; ficam gravados para esse utilizador.
   useEffect(() => {
     hydrated.current = false;
-    if (!user?.id) { setReadNotifIds(new Set()); setDayLog({}); setValidities([]); setRemindersOn(false); setCalendarId(null); setCalendarName(null); cancelAllReminders(); setLoadedUserId(null); return; }
+    if (!user?.id) { setReadNotifIds(new Set()); setDayLog({}); setValidities([]); setRemindersOn(false); setCalendarId(null); setCalendarName(null); setRosterChanges(NO_CHANGES); cancelAllReminders(); setLoadedUserId(null); return; }
     let cancelled = false;
     (async () => {
       try {
@@ -763,7 +758,9 @@ export default function App() {
         }
         // Perfil: tabela `profiles` (servidor) → cache local → metadata do Auth.
         const localProfile = pf ? JSON.parse(pf) : null;
-        let resolved = await fetchProfile(user.id);
+        // Com a companhia já guardada neste telemóvel (ou na conta), não se fica preso a uma rede má: abre-se com o que há.
+        const known = !!((localProfile && localProfile.company) || user.company);
+        let resolved = known ? await soon(() => fetchProfile(user.id), null, onlineRef.current ? NET_WAIT_MS : 0) : await fetchProfile(user.id);
         if (cancelled) return;
         if (!resolved) resolved = localProfile;
         if (!resolved && user.company) resolved = { company: user.company, crewType: user.crewType || 'cabin' };
@@ -1152,7 +1149,6 @@ export default function App() {
 
   const ctx = {
     user, setUser: handleSetUser, logout,
-    suppressAuth,
     profile, setProfile,
     airlines, bases, countries, company, crewType, isPilot, cabinGapMin, splitAdminMin, crewCategory, crewContract, crewFleet, postFlightMin, postFlightSource, vacationDaysYear, vacationSource, employment, aeCovered: aeCoveredOverride, covered, crewHistory, crewAt, companyHistory, baseHistory, companyAt, aeAt, homeBaseAt, serviceStart, serviceStartExact, largada, serviceYears, base, baseObj, lifestyle, instructorRated, ae, caps, aeStatus,
     aeExtras, setAeExtras,
@@ -1161,7 +1157,7 @@ export default function App() {
     rosterLog, addRosterLog, rosterUnknown, saveRosterUnknown,
     validities: lawValidities, rawValidities: validities, addValidity, updateValidity, removeValidity,
     remindersOn, toggleReminders,
-    lockEnabled, setLockEnabled, locked, setLocked,
+    lockEnabled, setLockEnabled,
     lang, setLang,
     readNotifIds, setReadNotifIds,
     ftlSnap, updateFtlSnap,
@@ -1177,6 +1173,14 @@ export default function App() {
     online,
   };
 
+  // ── A porta (screens/LockScreen.js): UMA capa por cima de tudo, para o bloqueio, para o abrir e para o multitarefas ──
+  const below = !!user && (!!user.deletionAt || loadedUserId === user.id);   // já há um ecrã verdadeiro para mostrar por baixo
+  const door = doorOf({ user: !!user, lockOn: lockEnabled, locked, opening, hidden: obscured });
+  const shut = door === 'locked' || door === 'opening';
+  // Ligar o Face ID: uma vez por conta, por cima do Início, na abertura a seguir à primeira (nunca com a porta fechada).
+  const askLock = below && !shut && splashHidden && onboarded && !user.deletionAt && !lockEnabled && lockOffered === false
+    && bioAvailable === true && !firstRunToday.current && !cameByTap.current;
+
   // ── Render flow: Splash → Login → Onboarding → Main ──
   const renderScreen = () => {
     if (authLoading) return (
@@ -1187,10 +1191,8 @@ export default function App() {
     // O criar-conta vive DENTRO do LoginScreen desde 2026-07-09 (conta primeiro → código →
     // sessão); a primeira vez e a mudança de companhia vêm depois do login (gate `onboarded` abaixo).
     if (!user)       return <LoginScreen />;
-    // Bloqueio biometria/PIN (opt-in): com sessão restaurada/timeout, exige
-    // desbloqueio antes de mostrar qualquer dado. Camada por cima — não toca no
-    // onboarding nem no fluxo de perfil.
-    if (lockEnabled && locked) return <LockScreen />;
+    // Com a porta fechada nada da app se monta: a capa (LockScreen, no fim) está por cima do vazio.
+    if (lockEnabled && locked) return <View style={{ flex: 1, backgroundColor: PELE.paper }} />;
     // Conta AGENDADA para eliminação (período de graça): entrou (dentro do prazo, ou no lag antes do
     // cron correr) → oferece REATIVAR ou continuar a eliminação (sair). Camada por cima da app.
     if (user.deletionAt) {
@@ -1209,11 +1211,6 @@ export default function App() {
     if (!onboarded) {
       firstRunToday.current = true;
       return <FirstRunScreen />;
-    }
-    // Oferta de Face ID/PIN — uma vez, após o 1.º login, se o device tem biometria e ainda não decidiu.
-    // Quem acabou de entrar pela primeira vez vê primeiro a app: a pergunta fica para a próxima abertura.
-    if (!lockEnabled && lockOffered === false && bioAvailable === true && !firstRunToday.current) {
-      return <BiometricOfferScreen lang={lang} onEnable={() => { setLockEnabled(true); markOffered(); }} onSkip={markOffered} />;
     }
     return <RootNav />;
   };
@@ -1245,18 +1242,10 @@ export default function App() {
           {renderScreen()}
         </NavigationContainer>
         <OfflineBanner />
-        {onboarded ? <SimulationFlow visible={simulateOpen} onClose={() => setSimulateOpen(false)} /> : null}
+        {onboarded ? <SimulationFlow visible={simulateOpen && !shut} onClose={() => setSimulateOpen(false)} /> : null}
         <Toast toast={toast} lang={lang} onHide={() => setToast(null)} />
-        {/* Privacidade no multitarefas: tapa o conteúdo quando a app sai de 'active' (padrão banca).
-            pointerEvents:none → nunca prende o utilizador; some assim que volta a 'active'. */}
-        {obscured && user ? (
-          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: PELE.paper, alignItems: 'center', justifyContent: 'center' }}>
-            <View style={{ width: 64, height: 64, borderRadius: 999, backgroundColor: PELE.ink, alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
-              <Ionicons name="lock-closed" size={26} color={PELE.onInk} />
-            </View>
-            <Text style={{ fontSize: TYPE.hero, fontFamily: PELE_FONT.display, letterSpacing: -0.5, color: PELE.ink }}>CrewPact</Text>
-          </View>
-        ) : null}
+        <FaceOffer visible={askLock} lang={lang} onEnable={() => { setLockEnabled(true); markOffered(); }} onSkip={markOffered} />
+        <LockScreen mode={door} lockOn={lockEnabled} seen={splashHidden} ready={below} onOpen={() => { setOpening(true); setLocked(false); }} onGone={() => setOpening(false)} />
       </AppContext.Provider>
     </SafeAreaProvider>
   );

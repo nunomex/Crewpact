@@ -3,7 +3,7 @@
 // do PDF em si vive em data/pdf.js (expo-print). O operador continua obrigado aos
 // seus próprios registos: este documento é um apoio individual ao tripulante.
 import { ftlForDuty, restAfterDuty, computeDutyTime, computeFlightTime, dayFtlFromDuties } from '../ftl';
-import { incompleteSpans } from '../ftl/unknownCodes';
+import { incompleteSpans, unknownSpans } from '../ftl/unknownCodes';
 
 import { BRAND } from './constants';
 import { durHM, durText } from './duration';
@@ -136,13 +136,21 @@ export const doneDuties = (duties, { asOf, postFlightMin = 0, isPilot = false, b
   return out;
 };
 
-// A escala em tabela: uma linha por serviço, a data mais recente em cima.
-export const dutiesCsv = (list) => {
-  const days = new Map();
+// A escala em tabela: uma linha por serviço, a data mais recente em cima. Onde a vírgula é a das casas decimais (Portugal), o Excel separa as
+// colunas com ";", e com vírgulas punha tudo numa coluna só (2026-12-24): conta a região do telemóvel (`decimal`; sem se saber, a língua da
+// app). "1 de 2" e não "1/2", que ele lê como uma data. A rota vem do calendário: o que parta a tabela vai entre aspas, e um texto que
+// comece como uma conta não pode virar fórmula.
+const CSV = {
+  pt: ['data', 'serviço do dia', 'tipo', 'rota', 'apresentação', 'calços fora', 'calços dentro', 'setores', 'minutos de voo'],
+  en: ['date', 'duty of the day', 'type', 'route', 'report', 'off-block', 'on-block', 'sectors', 'flight minutes'],
+};
+const csvCell = (v) => { const x = String(v).replace(/^(?=[=+\-@\t\r])/, "'"); return /[;,"\r\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
+export const dutiesCsv = (list, { lang = 'pt', kindLabel = (k) => k, decimal = null } = {}) => {
+  const en = lang === 'en', sep = (decimal ? decimal === ',' : !en) ? ';' : ',', days = new Map();
   for (const x of list || []) days.set(x.date, [...(days.get(x.date) || []), x]);
-  const rows = [...days.values()].reverse().flat();
-  return ['duty_date,service,report_time,block_off,block_on,sectors,flight_minutes',
-    ...rows.map(({ date, sv, idx, n }) => [date, n > 1 ? `${idx + 1}/${n}` : '', sv.report_time || '', sv.block_off || '', sv.block_on || '', sv.sectors || 0, sv.flight_minutes || 0].join(','))].join('\n');
+  const rows = [...days.values()].reverse().flat().map(({ date, sv, idx, n }) => [date, n > 1 ? `${idx + 1} ${en ? 'of' : 'de'} ${n}` : '', kindLabel(sv.kind || 'flight'), sv.route || '',
+    sv.report_time || '', sv.block_off || '', sv.block_on || '', sv.sectors || 0, sv.flight_minutes || 0]);
+  return [CSV[en ? 'en' : 'pt'], ...rows].map((r) => r.map(csvCell).join(sep)).join('\n');
 };
 
 // Os acumulados (ORO.FTL.210) somam o dia inteiro e o ano civil inteiro: com `asOf`, tiram-se os dias por vir e refaz-se o dia que vai a
@@ -169,7 +177,7 @@ const doneLog = (dayLog, duties, asOf, opts) => {
 // (PSV/serviço/repouso) — fonte única de verdade.
 export const buildRecordModel = ({
   duties = {}, dayLog = {}, name = '', crewId = '', operator = '', email = '', generatedAt = null,
-  postFlightMin = 0, isPilot = false, baseAt = null, allDuties = null, cabinGapMin, splitAdminMin, rosterLog = null, asOf = null,
+  postFlightMin = 0, isPilot = false, baseAt = null, allDuties = null, cabinGapMin, splitAdminMin, rosterLog = null, asOf = null, unknown = null,
 } = {}) => {
   // As correções das horas depois do voo (o arquivo, ver hourCorrections): vão com a linha do serviço que ficou com essas horas.
   const fixes = rosterLog ? hourCorrections(rosterLog) : {};
@@ -187,12 +195,13 @@ export const buildRecordModel = ({
     .flatMap(([date, d]) => svcOf(d).map((sv) => (sv.report_time ? { sv, start: at(date, sv.report_time), end: endOf(date, sv, { postFlightMin, isPilot, base: baseOf(date) }) } : null)).filter(Boolean))
     .sort((a, b) => +a.start - +b.start);
   const tl = timeline(allDuties || duties);
-  const holes = incompleteSpans(allDuties || duties, { postFlightMin }).filter((u) => u.rest);
+  // O que a escala não diz (serviços sem horas e códigos que a app não conhece, que podem ser serviços): como em data/today.js.
+  const holes = [...incompleteSpans(allDuties || duties, { postFlightMin }).filter((u) => u.rest), ...unknownSpans(unknown)];
   const restAfter = (sv) => {
     const i = tl.findIndex((x) => x.sv === sv);
     if (i < 0 || !tl[i].end || !tl[i + 1]) return '—';
     if (asOf && +tl[i + 1].start > +asOf) return '—';   // o repouso ainda não acabou: não é um registo
-    // Um serviço a que faltam horas pelo meio (não está na linha: sem início, sem horas) — o repouso não se afirma por cima dele.
+    // Pelo meio há um serviço a que faltam horas ou um código por conhecer: o repouso não se afirma por cima dele.
     if (holes.some((u) => +u.start < +tl[i + 1].start && +u.end > +tl[i].end)) return '—';
     const m = Math.round((+tl[i + 1].start - +tl[i].end) / 60000);
     return m >= 0 ? durHM(m) : '—';   // (D1, data/duration.js: as durações com "h"; os dois pontos só nas horas do relógio)

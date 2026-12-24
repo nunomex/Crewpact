@@ -1,20 +1,23 @@
-// CrewPact · OS RELATÓRIOS (a opção A "o mês em cima" de design/relatorios-3.html, escolhida pelo Nuno a 2026-12-23; antes, quatro cartões
-// iguais com o seletor Mês/Ano por cima). O topo é o das abas (components/HomeCards.js · HomeTop): o registo de tempos do período, que se
-// escolhe numa pílula; faz-se com o círculo do menu, "PDF", e a página não o repete (a ideia 1 de design/botao-menu-3.html). Na folha
-// branca: o que está por reclamar (laranja, só quando há), a tabela do mesmo período e, à parte, os que não dependem
-// dele. O que se diz decide-o data/reportBoard.js (puro, com teste), com a mesma lista de serviços
-// do Registo e da tabela (data/ftlRecord.js · doneServices): só os que já se fizeram. Imagens do Nuno: 3441 (o período numa pílula) ·
-// 3407 e 3439 (o ano em meses) · 3417 (a folha com campos). Mobbin: Venmo e Lightyear (o extrato: tipo, período, PDF) · Canva (a folha).
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+// CrewPact · OS RELATÓRIOS (a opção A "o mês em cima" de design/relatorios-3.html, com a ideia 2 de design/botao-menu-3.html, escolhidas
+// pelo Nuno a 2026-12-23; antes, quatro cartões iguais com o seletor Mês/Ano por cima). O topo é o das abas (components/HomeCards.js ·
+// HomeTop): o registo de tempos do período, que se escolhe numa pílula. A página é para ler: o que está por reclamar (laranja, só quando
+// há) e os serviços que vão no papel, um a um (num ano, os meses). Os três papéis fazem-se na lista do botão do menu, "Fazer".
+// O que se diz decide-o data/reportBoard.js (puro, com teste), com a mesma lista de serviços do Registo e da tabela (data/ftlRecord.js ·
+// doneServices): só os que já se fizeram. As mudanças da escala sem nada por reclamar abrem-se do Perfil. Imagens do Nuno: 3441 (o
+// período numa pílula) · 3407 e 3439 (o ano em meses) · 3417 (a folha com campos). Mobbin: Venmo e Lightyear (o extrato: tipo, período,
+// PDF) · Canva (a folha) · Ladder (a lista que sobe do botão redondo).
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, Share, Keyboard, AppState, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { getLocales } from 'expo-localization';
 import AsyncStorage from '../data/secureStorage';
 import Icon from '../components/Icon';
 import IconButton from '../components/IconButton';
 import PillButton from '../components/PillButton';
 import PeriodSheet from '../components/PeriodSheet';
 import RecordIdentitySheet from '../components/RecordIdentitySheet';
+import ServiceSheet from '../components/ServiceSheet';
 import { HomeTop } from '../components/HomeCards';
 import { topGiant } from '../data/homeCards';
 import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
@@ -40,7 +43,7 @@ const C = CARD.auto;
 const MAX = 1.3;
 
 export default function RelatoriosScreen({ navigation }) {
-  const { lang, duties, dayLog, user, company, notify, rosterLog, isPilot, ae, aeAt, crewAt, crewCategory, crewHistory, companyHistory, baseHistory, airlines, bases, serviceStart, base, postFlightMin, homeBaseAt, cabinGapMin, splitAdminMin, aeEvents, claims: said } = useContext(AppContext);
+  const { lang, duties, dayLog, user, company, notify, rosterLog, isPilot, ae, aeAt, crewAt, crewCategory, crewHistory, companyHistory, baseHistory, airlines, bases, serviceStart, base, postFlightMin, rosterUnknown, homeBaseAt, cabinGapMin, splitAdminMin, aeEvents, claims: said } = useContext(AppContext);
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const lg = lang === 'en' ? 'en' : 'pt';
   const locale = lang === 'en' ? 'en-GB' : 'pt-PT';
@@ -54,8 +57,12 @@ export default function RelatoriosScreen({ navigation }) {
   const [period, setPeriod] = useState(null);            // null = o de abertura (o último mês completo)
   const [pickOpen, setPickOpen] = useState(false);
   const data = { duties, now, lang: lg, postFlightMin: postFlightMin || 0, isPilot, baseAt: homeBaseAt };
-  const b = useMemo(() => reportBoard({ ...data, period, serviceStart }), [duties, now, lg, period, serviceStart, postFlightMin, isPilot, homeBaseAt]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const kindLabel = (k) => t(`duties.kind.${k}`, lang);
+  const b = useMemo(() => reportBoard({ ...data, period, kindLabel }), [duties, now, lg, period, postFlightMin, isPilot, homeBaseAt]);   // eslint-disable-line react-hooks/exhaustive-deps
   const range = b.period ? periodRange(b.period) : null;
+  const scroll = useRef(null);
+  const pickPeriod = (id) => { setPeriod(id); scroll.current?.scrollTo({ y: 0, animated: false }); };
+  const [svc, setSvc] = useState(null);                  // a folha do serviço em que se tocou, por cima da página (F1)
 
   // SNC/RDP — só quando o acordo os modela (easyJet). Cada caso pelo acordo e pela categoria DO SEU mês (linha do tempo do contrato).
   const hasDisruption = !!(ae && ae.SNC_EUR != null);
@@ -82,15 +89,16 @@ export default function RelatoriosScreen({ navigation }) {
   // Enquanto `busy` (e ~600 ms depois de fechar), os cartões ficam surdos.
   const [busy, setBusy] = useState(false);
   const open = (what) => { if (busy) return; select(); setNow(new Date()); setRecFor(what); setRecOpen(true); };
-  const making = l('a fazer…', 'making it…');
-  // O círculo do menu: "PDF", o registo do período em cima; sem serviços feitos, o botão sai. Enquanto se faz, diz-se no nome da página.
-  useMenuPage({ sub: busy && recFor === '245' ? making : b.can ? null : l('sem serviços feitos', 'no duties done yet'), press: b.can ? () => open('245') : null });
+  // O círculo do menu: "Fazer", com os três papéis na lista; sem serviços feitos, sai. Enquanto se faz um, diz-se no nome da página.
+  useMenuPage({ sub: busy ? l('a fazer…', 'making it…') : b.can ? null : l('sem serviços feitos', 'no duties done yet'), busy,
+    list: b.papers.map((x) => ({ ...x, press: () => (x.key === 'csv' ? onCsv() : open(x.key)) })) });
 
   const makeRecord = async () => {
     const model = buildRecordModel({
       duties: Object.fromEntries(Object.entries(duties || {}).filter(([d]) => d >= range.start && d < range.end)), dayLog, rosterLog,   // o arquivo das mudanças: as correções das horas vão com a linha
       // Serviço até ao sign-off/pós-voo e o repouso que houve até ao serviço seguinte, mesmo fora do período (A-168). Só o que já se fez.
       asOf: now, postFlightMin: postFlightMin || 0, isPilot, cabinGapMin, splitAdminMin, baseAt: homeBaseAt, allDuties: duties,
+      unknown: rosterUnknown,   // um código que a app não conhece pode ser um serviço: o repouso à volta dele não se afirma
       name: recForm.name, crewId: recForm.crewId, operator: company?.name || '', email: user?.email || '',
       generatedAt: new Date().toLocaleString(locale),
     });
@@ -116,6 +124,7 @@ export default function RelatoriosScreen({ navigation }) {
     notify && notify(l('Processo gerado', 'Record generated'));
   };
   const onGenerate = () => {
+    if (busy) return;   // um segundo toque com a folha ainda a sair
     if (user?.id) AsyncStorage.setItem(`cp_record_${user.id}`, JSON.stringify(recForm)).catch(() => {});
     // O teclado e a folha têm de fechar ANTES de o print/share apresentar (o iOS trava com transições sobrepostas — 2026-07-10).
     Keyboard.dismiss();
@@ -129,7 +138,7 @@ export default function RelatoriosScreen({ navigation }) {
   const onCsv = async () => {
     if (busy) return;
     select(); setRecFor('csv'); setBusy(true);
-    const csv = dutiesCsv(doneServices({ ...data, ...range, asOf: now }).list), file = csvName(b.period, lg);
+    const csv = dutiesCsv(doneServices({ ...data, ...range, asOf: now }).list, { lang: lg, kindLabel, decimal: getLocales()[0]?.decimalSeparator }), file = csvName(b.period, lg);
     try {
       // FICHEIRO .csv real, que abre direto no Excel/Numbers. BOM UTF-8 para os acentos não partirem no Excel. Apaga-se depois.
       const uri = `${FileSystem.cacheDirectory}${file}`;
@@ -146,23 +155,33 @@ export default function RelatoriosScreen({ navigation }) {
   const go = (screen, params) => { if (busy) return; select(); navigation.navigate(screen, params); };
 
   const RECORD = l('Registo de tempos', 'Times record'), CAREER = l('Processo de carreira', 'Career record');
-  // Um cartão: o nome, uma linha, e o tipo do ficheiro (ou a seta, quando leva a outro ecrã).
-  const card = ({ key, title, sub, tag, onPress, hint, hot }) => (
-    <TouchableOpacity key={key || title} style={[s.card, { backgroundColor: hot ? C.alert : C.neutral }]} onPress={onPress} activeOpacity={0.7}
-      accessibilityRole="button" accessibilityLabel={[title, sub, tag].filter(Boolean).join(', ')} accessibilityHint={hint} accessibilityState={{ busy: busy && !!tag }}>
+  // Um cartão que leva a outro ecrã: o nome e uma linha.
+  const card = ({ key, title, sub, onPress, hint, hot }) => (
+    <TouchableOpacity key={key} style={[s.card, { backgroundColor: hot ? C.alert : C.neutral }]} onPress={onPress} activeOpacity={0.7}
+      accessibilityRole="button" accessibilityLabel={`${title}, ${sub}`} accessibilityHint={hint}>
       {hot ? <View style={s.mark}><Text style={[TXT3.badge, { color: CARD.onCard }]} allowFontScaling={false}>!</Text></View> : null}
       <View style={s.names}>
         <Text style={[TXT3.slimTitle, { color: hot ? CARD.onCard : C.ink }]} maxFontSizeMultiplier={MAX}>{title}</Text>
         <Text style={[TXT3.slimSub, { color: hot ? CARD.onCardSub : C.neutralSub }]} maxFontSizeMultiplier={MAX}>{sub}</Text>
       </View>
-      {tag ? <View style={[s.tag, { backgroundColor: C.round }]}><Text style={[TXT3.act, { color: C.ink }]} allowFontScaling={false}>{tag}</Text></View>
-        : <Icon name="chevron" size={13} color={hot ? CARD.onCard : C.tabSub} />}
+      <Icon name="chevron" size={13} color={hot ? CARD.onCard : C.tabSub} />
+    </TouchableOpacity>
+  );
+  // Um serviço do papel (tocar abre a folha dele, para se corrigir o que estiver mal) ou, num ano, um mês (tocar mostra-o).
+  const row = (r, i) => (
+    <TouchableOpacity key={r.key} style={[s.row, i ? s.rule : null]} activeOpacity={0.7} onPress={() => { if (busy) return; select(); if (r.ym) pickPeriod(r.ym); else setSvc({ iso: r.iso, idx: r.idx }); }}
+      accessibilityRole="button" accessibilityLabel={r.say} accessibilityHint={r.ym ? l('Mostra os serviços desse mês', 'Shows that month’s duties') : l('Abre o serviço', 'Opens the duty')}>
+      {r.day ? <Text style={[TXT3.slimTitle, s.day, { color: C.ink }]} maxFontSizeMultiplier={MAX}>{r.day}</Text> : null}
+      <View style={s.names}>
+        <Text style={[TXT3.lineVal, { color: C.ink }]} maxFontSizeMultiplier={MAX}>{r.title}</Text>
+        <Text style={[TXT3.cardSub, { color: C.neutralSub }]} maxFontSizeMultiplier={MAX}>{r.sub}</Text>
+      </View>
+      {r.val ? <Text style={[TXT3.lineVal, { color: C.ink }]} maxFontSizeMultiplier={MAX}>{r.val}</Text> : null}
     </TouchableOpacity>
   );
 
   const back = <IconButton icon="back" onPress={() => navigation.goBack()} label={l('Voltar', 'Back')} style={{ backgroundColor: C.round }} />;
   const pill = b.pill ? <PillButton label={b.pill} chevron ink={C.ink} onPress={() => { select(); setPickOpen(true); }} hint={l('Escolher o período', 'Choose the period')} /> : null;
-  const quiet = (hasDisruption && !claims.length) || (hasStability && !signals);
   return (
     <SafeAreaView style={[s.safe, { backgroundColor: C.desk }]} edges={['top']}>
       <StatusBar style="auto" />
@@ -175,34 +194,34 @@ export default function RelatoriosScreen({ navigation }) {
         </View>
       )}
       <View style={[s.sheet, { backgroundColor: C.sheet }]}>
-        <ScrollView style={s.flex} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
+        <ScrollView ref={scroll} style={s.flex} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
           {claims.map((c) => card({ key: `c${c.ym}`, title: c.title, sub: c.sub, hot: !c.done, onPress: () => go('Disrupcao', { ym: c.ym }), hint: l('Abre os casos desse mês', 'Opens that month’s cases') }))}
           {signals ? card({ key: 'sinais', title: l(signals === 1 ? '1 sinal fora dos limites' : `${signals} sinais fora dos limites`, signals === 1 ? '1 flag outside the limits' : `${signals} flags outside the limits`),
             sub: l('estabilidade do planeamento', 'roster stability'), hot: true, onPress: () => go('Estabilidade') }) : null}
           {b.can ? (
             <>
-              {card({ title: l('Escala em tabela', 'Roster as a table'), sub: busy && recFor === 'csv' ? making : l('uma linha por serviço, para o Excel', 'one row per duty, for Excel'), tag: 'CSV', onPress: onCsv })}
+              <View style={s.heading} accessible accessibilityRole="header" accessibilityLabel={b.head.what}>
+                <Text style={[TXT3.pill, s.flex, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{b.head.what}</Text>
+                <Text style={[TXT3.cardSub, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{b.head.unit}</Text>
+              </View>
+              <View style={[s.list, { backgroundColor: C.neutral }]}>{b.rows.map(row)}</View>
               {b.note ? <Text style={[TXT3.cardSub, s.note]} maxFontSizeMultiplier={MAX}>{b.note}</Text> : null}
             </>
           ) : (
             <View style={s.empty}>
               <Text style={[TXT3.slimTitle, { color: C.ink }]} maxFontSizeMultiplier={MAX}>{l('Ainda sem serviços feitos', 'No duties done yet')}</Text>
-              <Text style={[TXT3.cardSub, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{l('Quando acabares o primeiro, o registo de tempos e a tabela aparecem aqui.', 'Once you finish the first one, the times record and the table show up here.')}</Text>
+              <Text style={[TXT3.cardSub, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{l('Quando acabares o primeiro, ele aparece aqui, e o botão do menu passa a fazer os papéis.', 'Once you finish the first one, it shows up here and the menu button makes the documents.')}</Text>
             </View>
           )}
-          {b.career || quiet ? <Text style={[TXT3.pill, s.heading]} accessibilityRole="header" maxFontSizeMultiplier={MAX}>{b.can ? l('Não depende do mês', 'Not tied to the month') : l('Também aqui', 'Also here')}</Text> : null}
-          {b.career ? card({ title: CAREER, sub: busy && recFor === 'career' ? making : b.career, tag: 'PDF', onPress: () => open('career') }) : null}
-          {/* Sem nada em aberto, o ecrã dos casos continua a abrir-se daqui (a prova de um caso já registado faz-se lá). Não se diz "nada por
-              reclamar": o aviso só olha para o mês corrente, o anterior e o que está à vista. */}
-          {hasDisruption && !claims.length ? card({ title: l('Mudanças da escala', 'Roster changes'), sub: isPilot ? l('SNC, mês a mês', 'SNC, month by month') : l('SNC e RDP, mês a mês', 'SNC and RDP, month by month'), onPress: () => go('Disrupcao', b.period && b.period.length === 7 ? { ym: b.period } : undefined) }) : null}
-          {hasStability && !signals ? card({ title: l('Estabilidade do planeamento', 'Roster stability'), sub: l('os limites do acordo, mês a mês', 'the agreement’s limits, month by month'), onPress: () => go('Estabilidade') }) : null}
+          {hasStability && !signals ? card({ key: 'estabilidade', title: l('Estabilidade do planeamento', 'Roster stability'), sub: l('os limites do acordo, mês a mês', 'the agreement’s limits, month by month'), onPress: () => go('Estabilidade') }) : null}
           <Text style={[TXT3.cardSub, s.note]} maxFontSizeMultiplier={MAX}>
             {l(`Tudo é feito no teu telemóvel. A ${company?.name || 'companhia'} mantém os registos oficiais dela.`, `Everything is made on your phone. ${company?.name || 'Your airline'} keeps its own official records.`)}
           </Text>
         </ScrollView>
       </View>
-      <PeriodSheet visible={pickOpen} onClose={() => setPickOpen(false)} lang={lang} year={(b.period || '').slice(0, 4)} onPick={setPeriod}
+      <PeriodSheet visible={pickOpen} onClose={() => setPickOpen(false)} lang={lang} year={(b.period || '').slice(0, 4)} onPick={pickPeriod}
         list={(year) => reportPeriods({ ...data, year, period: b.period })} />
+      <ServiceSheet svc={svc} onClose={() => setSvc(null)} navigation={navigation} onPick={(i) => setSvc((c) => (c ? { ...c, idx: i } : c))} />
       {/* A identidade dos documentos (nome + nº de tripulante) — pedida ao gerar, guardada; uma peça só (2026-11-14). */}
       <RecordIdentitySheet visible={recOpen} onClose={() => setRecOpen(false)} form={recForm} setForm={setRecForm} onGenerate={onGenerate} lang={lang}
         title={recFor === 'career' ? CAREER : RECORD} sub={recFor === 'career' ? b.career : b.line} cta={l('Fazer o PDF', 'Make the PDF')}
@@ -222,8 +241,11 @@ const s = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: 66, borderRadius: RADIUS.xl, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.md },
   names: { flex: 1, minWidth: 0, gap: SPACE.xxs },
   mark: { width: 24, height: 24, borderRadius: RADIUS.pill, backgroundColor: CARD.dur, alignItems: 'center', justifyContent: 'center' },
-  tag: { height: 32, paddingHorizontal: SPACE.lg, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center' },
-  heading: { color: C.tabSub, paddingHorizontal: SPACE.lg, paddingTop: SPACE.sm },
+  heading: { flexDirection: 'row', alignItems: 'baseline', gap: SPACE.sm, paddingHorizontal: SPACE.lg, paddingTop: SPACE.xs },
+  list: { borderRadius: RADIUS.xl, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: 52, paddingVertical: SPACE.s },
+  rule: { borderTopWidth: 1, borderTopColor: CARD.rule },
+  day: { minWidth: 22, textAlign: 'right' },
   note: { color: C.tabSub, paddingHorizontal: SPACE.lg },
   empty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.tabSub, borderRadius: RADIUS.xxl, padding: SPACE.lg, gap: SPACE.sm, marginTop: SPACE.xs },
 });

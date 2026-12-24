@@ -84,11 +84,10 @@ secundários, nunca se empilham mais de 2.
 | `PillButton` | "Fechar" das janelas · os botões escritos do topo ("Sincronizar", "Notificações") | pílula de contorno 38, contorno 1,5, `TXT3.pill`, toque 44, contagem num círculo laranja no canto (C1 + S1, 2026-11-13). `WideButton` = a ação larga no fundo de uma janela |
 | `MarkRow` | as linhas das janelas 3.0 (notificações, calendário) | o quadradinho de 36 pelo mapa B (laranja "!" · vermelho "✕" · neutro com ícone) + título + linha de baixo + hora ou seta |
 | `SheetHeader` | cabeçalho de folhas e páginas modais | rótulo (ponto amarelo) + título `TXT.titleLg` + "Fechar" escrito à direita; ‹ opcional à esquerda; `card` = o das janelas 3.0 (sem rótulo, título `TXT3.month`). Não recriar à mão |
-| `Porta` | o bloqueio, a oferta do Face ID e reativar a conta (a entrada e a primeira vez são a `Entrada`; "Mudar de companhia" é uma página, 2026-12-23) | placa de tinta com a marca + folha de papel com o passo; ‹ e `footer` (ação larga) como no §10; a placa encolhe para faixa com o teclado; `progress` = "Configuração · 2 de 6" + barra amarela na faixa. **Nunca** num ecrã com barra de abas (§11) |
+| `MenuPieces` | as peças soltas do menu: a cápsula (`Piece`), a cara do círculo (`Face`), o nome da página (`PageFace`), o véu | o menu (`TabBar`) e a porta (`LockScreen`) usam as MESMAS, no mesmo sítio ao ponto: é por isso que a app se abre sem nada saltar. `usePress` = o toque; `useShake` = abanar, só quando algo falhou mesmo (2026-12-24) |
 | `MonthYearWheel` | escolher mês e ano (antiguidade, promoção) | roda de 2 colunas; `monthsAhead` (0 = nunca no futuro); `start` = onde abre enquanto não há valor; o valor só nasce quando a pessoa mexe; ajustável no VoiceOver |
 | `AnswerList` / `CalendarList` | escolher uma resposta sobre quem és (primeira vez, Companhia) ou o calendário da escala | a MESMA lista em todo o lado, dentro da folha: código · nome · apoio · ✓. O que está à vista mas não se escolhe fica num cartão à parte, com o título ("Em breve"): linhas de 40 em vez de 56, letra `line` em `tabSub`, sem argola (`components/ProfileAnswers.js`, `components/CalendarList.js`; 2026-12-23, no lugar do `OptCard`) |
 | `AeLimitsSection` / `AeLimitSheet` | limites do acordo de empresa (Números) | lista agrupada pelo resultado (Excede · Incerto · Dentro) com uma frase por regra; a folha fecha SEMPRE com o resumo da app, a citação literal do BTE (cláusula e página), a fonte oficial e "como a app conta". Nunca "legal" (esboço `design/limites-ae.html`) |
-| `Pagina` | página de definição empilhada (Perfil) | ‹ em cima à esquerda · título · explicação · conteúdo · UMA ação no fundo (quando há) — à Flighty |
 | `Toast` | `notify(title, sub, kind, action?)` global | toasts locais proibidos; `action={label,onPress}` = pílula "Desfazer" (5 s, kind `del`) — ver motion §7. Título `TXT3.act` (14), apoio `cardSub` (13) até três linhas: ao tirar ou apagar, o apoio diz o que muda |
 | `ConfirmDialog` / `CenterDialog` | confirmação / conteúdo centrado | convenção: `Alert` nativo DENTRO de Modal; `ConfirmDialog` fora. **Fronteira do desfazer (2026-07-15): local = apaga-já + toast "Desfazer" (5 s); servidor-irreversível (conta·link família·sessão) = confirmação honesta.** |
 | `Skeleton`, `CountUp`, `useEnter` | loading / números / entrada | todos respeitam reduce-motion |
@@ -258,13 +257,13 @@ Cada ecrã migrado vê-se no iPhone antes de fechar — passar de 12,5 para 13 m
   lista grande ou ecrã de partilha (formulário de serviço, importar, calendário, notificações, partilhas,
   Simulação). Ocupa o ecrã, **fecha com ✕ à direita**.
 - Ecrã empilhado (navegação) — detalhe que pertence a uma aba (DutyDetail, Validades, Hotéis): ‹ à esquerda.
-- **Porta (`components/Porta.js`, 2026-11-02, opção A+B do Nuno)** — só **antes da app**: placa de tinta
-  em cima (a marca; nas edições muda só o papel `onDark`) e folha de papel por baixo com o passo.
-  `plate`: `half` (entrada, Face ID) · `tall` (bloqueio, o ecrã de todos os dias) · `band` (reativar).
-  Com o teclado aberto a placa encolhe para uma faixa. **Regra:** se o ecrã tem barra de abas, não tem
-  placa — a placa nunca entra na revisão das abas. Não é um céu: o céu a ecrã inteiro foi recusado em
-  julho (mata o tinta/amarelo, contraste variável, decoração). Esboço: `design/login-v4.html`.
-  **Desde 2026-12-23 fica só no bloqueio, no Face ID, em reativar e em "Mudar de companhia"**, até à vez deles.
+- **A porta (`screens/LockScreen.js`, 2026-12-24, a A de `design/bloqueio-3.html`, escolha do Nuno)** — a app fechada tem o desenho do Início: o
+  título e uma frase no topo, a folha branca com três cartões iguais fechados num monte (não dizem nada da escala) e o menu, com a cápsula "Outra
+  forma" e o círculo a dizer "Abrir". Ao abrir, as palavras saem primeiro, os cartões vão para os seus sítios e a capa esbate-se. Regras: (1) por
+  baixo da porta não há nada da app montado; (2) cancelar o Face ID não é falhar: só abana e muda de título quando o iPhone não reconheceu; (3) a
+  capa do multitarefas é a mesma, sem se tocar; tapa também as folhas abertas (no iPhone vai para a janela, `FullWindowOverlay`) e não aparece por
+  cima de uma janela do iPhone que a própria app abriu; (4) "Sair da conta" está na página da outra forma, nunca na porta, e pergunta antes; (5)
+  nada da app fica por cima da porta (a faixa "sem ligação", os avisos). A placa de tinta (`Porta`, 2026-11-02) e a faixa de `Pagina` acabaram.
 - **A entrada (`components/Entrada.js`, 2026-12-23, a B de `design/primeira-vez.html` no aspeto do Início, escolha do Nuno)** — entrar e a
   primeira vez: o fundo do Início, a fila com "CrewPact", ‹ ou uma ação escrita à esquerda e uma pílula de contorno à direita ("Exemplo",
   "3 de 3"), o título 34, a folha branca de raio 32 com o passo e UMA ação larga no fundo. Regras: (1) os avisos e os erros ficam no
@@ -327,6 +326,7 @@ O que muda em relação à §2 ("branco · preto · amarelo, plana, hairline"):
   - **Numa página:** o círculo com o ícone da aba (volta a ela), a cápsula da página (ícone, nome em `TXT3.menu`, uma linha) e o círculo de tinta com **a ação do sítio**, sempre com o nome escrito. Uma página nova diz a sua linha e o seu toque com `useMenuPage`; o nome, o ícone e a ação vão a `data/menuDock.js` (o `test:menu` falha se uma rota não tiver nome).
   - **O círculo nunca faz nada de definitivo ao primeiro toque:** abre uma folha ou põe o cursor. O que grava logo fica escrito na página.
   - **Uma coisa por página** (a 1 de `design/botao-menu-3.html`, escolhida pelo Nuno a 2026-12-23; por ver no iPhone): o círculo faz logo o principal e a página **não o repete** num botão ou num cartão; o resto fica nas linhas dela. Sem nada para fazer (`press: null`), o círculo sai e a cápsula do nome vai até à margem. O Simular é só das quatro abas. Falta a Biblioteca (desenho antigo), que ainda tem o campo de procura.
+  - **Uma lista só onde há coisas diferentes para fazer** (a 2 do mesmo esboço, escolhida pelo Nuno; no código a 2026-12-24, por ver no iPhone). Hoje são só os Relatórios: o círculo diz "Fazer", sobe dele uma lista com os três papéis pelo nome e uma linha cada, a página escurece e o círculo passa a "Fechar". O de todos os meses fica em baixo, ao pé do polegar. Tocar fora fecha. Uma página com uma ação principal clara não leva lista.
   - **O movimento:** 300 ms a abrir, 240 a voltar, com a curva das folhas do iPhone (`bezier(.32,.72,0,1)`); a pastilha da aba aberta passa por cima das outras e tapa-as, as letras nunca se cruzam. O círculo que sai esbate-se no primeiro terço, com a palavra que tinha; o que volta aparece já com a palavra certa. Movimentos reduzidos: as peças mudam logo de sítio e só a letra se esbate. Sem vidro nem desfoque.
   - **O fundo dos ecrãs** acaba acima do menu com `useTabBarSpace`.
 - **Regras de conteúdo** (estão escritas no esboço): nada se repete entre o topo e os cartões · o selo entre duas horas é
@@ -478,7 +478,7 @@ vermelhos da 2.0 revistos um a um, e o amarelo da marca (`BRAND.signal/marker`) 
 `CARD.auto`, `BRAND`, `MONEY`. No iOS cada cor viva é uma `DynamicColorIOS` — o próprio iOS troca o claro pelo escuro quando o iPhone
 muda, também nas folhas de estilo fixas. Fora do iOS (o Android ainda não está montado; os testes) a viva é a do dia.
 **A paleta em bruto só com motivo**, e o guardião tranca-o: o Início e a barra de abas (pelo gancho `useDark()`, `hooks/useDark.js`:
-animam e comparam cores), o que é sempre igual nos dois modos (o balão das guias, o aviso, a placa da Porta, o poster do ano, que vai
+animam e comparam cores), o que é sempre igual nos dois modos (o balão das guias, o aviso, o poster do ano, que vai
 como imagem), e a navegação (a carteira das Validades saiu a 2026-12-23). As barras de estado: `style="auto"`.
 
 **As regras da noite (todas medidas pelo guardião, de dia e de noite):**

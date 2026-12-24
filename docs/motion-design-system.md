@@ -81,7 +81,7 @@ Regra: o háptico acompanha a **AÇÃO do utilizador ou o desfecho** — nunca o
 
 Onde o movimento existe hoje — atualizar quando se adiciona/remove:
 
-- `components/TabBar.js` — o menu em peças soltas (2026-12-23, com o Reanimated; medidas e tempos em `data/menuDock.js`): ao entrar numa página, a cápsula das abas encolhe até ser um círculo enquanto se abre a da página, 300 a abrir e 240 a voltar, `bezier(.32,.72,0,1)`; tocar a meio inverte a partir de onde está · a palavra do círculo de tinta troca por esbatimento · numa página sem nada para fazer, o círculo sai no primeiro terço (`FADE.gone`) e a cápsula do nome vai até à margem; volta entre 45 % e 85 % do tempo (`FADE.back`), já com a palavra certa · háptico tap/select · reduce = as peças mudam logo de sítio e só a letra se esbate (150)
+- `components/TabBar.js` — o menu em peças soltas (2026-12-23, com o Reanimated; medidas e tempos em `data/menuDock.js`): ao entrar numa página, a cápsula das abas encolhe até ser um círculo enquanto se abre a da página, 300 a abrir e 240 a voltar, `bezier(.32,.72,0,1)`; tocar a meio inverte a partir de onde está · a palavra do círculo de tinta troca por esbatimento · numa página sem nada para fazer, o círculo sai no primeiro terço (`FADE.gone`) e a cápsula do nome vai até à margem; volta entre 45 % e 85 % do tempo (`FADE.back`), já com a palavra certa · a lista (2026-12-24, só nos Relatórios) nasce do centro do círculo, 90 % → 100 % em 220 e a sair em 144, com a página a escurecer; tocar a meio inverte · háptico tap/select · reduce = as peças mudam logo de sítio e só a letra se esbate (150)
 - `hooks/useEnter.js` — entrada de ecrã (opacity+translate, 820, reduce-aware)
 - `hooks/useCountUp.js` + `components/CountUp.js` — números a contar (reduce-aware)
 - `components/PeleSheet.js` — folha: fade 180 + spring; saída 200/240; teclado 220/200; arrasto PanResponder (reduce = fade sem deslocação)
@@ -91,7 +91,8 @@ Onde o movimento existe hoje — atualizar quando se adiciona/remove:
 - `components/DutyFormSheet.js` — cascata de secções 820 (constantes do useEnter; reduce-aware)
 - `screens/LoginScreen.js` — shake de erro + troca de painel 130 in(cubic) / 200 out(cubic) (reduce = corte)
 - `screens/CompanhiaScreen.js` — sem movimento próprio (2026-12-23); a folha é a `PeleSheet`
-- `screens/LockScreen.js` — entrada 240 + fade 150 no DESBLOQUEIO (sem corte seco p/ a app) + shake no falhanço (reduce-aware)
+- `screens/LockScreen.js` — ao abrir (2026-12-24, com o Reanimated; tempos em `data/lockDoor.js` · `OPEN`): as palavras saem em 104, os cartões vão para os sítios em 260 com `bezier(.32,.72,0,1)`, e a capa esbate-se em 195 depois de 130 · a frase troca com um piscar de 120 · abana só quando o iPhone não reconheceu (`useShake`) · a capa sai por um relógio, não pelo fim da animação · reduce = as palavras saem em 60 e a capa esbate-se em 150, nada se desloca
+- `components/LockProof.js` — entra da direita (28 px + fade) 260 a entrar, 180 a sair, `bezier(.23,1,.32,1)` (reduce = só o fade)
 - `screens/EscalaScreen.js` — swipe de mês: kick 110 + spring-back (gesto — persiste em reduce)
 - `screens/ValidadesScreen.js` — sem movimento próprio desde 2026-12-23 (a carteira saiu); a folha é a `PeleSheet`
 - `screens/StatsScreen.js` — GrowBar 800 / MonthBar 700 (reduce-aware)

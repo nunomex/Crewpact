@@ -1,157 +1,217 @@
-// BLOQUEIO — PORTA (2026-11-02, esboço `design/login-v4.html`, opção A+B): o ecrã que mais se vê,
-// por isso é onde a marca ganha espaço — placa de tinta ALTA com a marca, folha curta com uma frase
-// e a ação larga no fundo ("Desbloquear com Face ID"). "Sair da conta" fica no canto da placa.
-// A lógica auditada está intacta — fechadura LOCAL sobre a sessão (não faz login no servidor):
-// 1) auto-pede biometria ao abrir; 2) retry com o NOME certo do sensor (Face ID/Touch ID);
-// 3) fallback nativo para o código do telemóvel; 4) escape por PROVA DE POSSE → desbloqueia a
-// MESMA sessão, sem logout. 2026-11-02: o escape aceita palavra-passe OU código por e-mail
-// (ProofField) — antes só a palavra-passe, e quem entrou só com código ficava sem esta saída.
-import React, { useContext, useEffect, useState, useCallback, useRef } from 'react';
-import { Text, TouchableOpacity, StyleSheet, Platform, Animated, Easing } from 'react-native';
-import * as LocalAuthentication from 'expo-local-authentication';
+// A PORTA DA APP (2026-12-24) — a A "a app tapada" de design/bloqueio-3.html, escolhida pelo Nuno: o desenho do Início com os cartões
+// fechados num monte, sempre igual (não diz nada da escala). O círculo do menu passa a "Abrir", no sítio onde o polegar já carrega, e ao
+// abrir os cartões vão para os seus lugares. Imagens do Nuno: 3412 (os círculos soltos) e 3416 (um só botão redondo). Substitui a
+// placa de tinta de novembro. UMA capa para três momentos, por cima de tudo (App.js decide qual, com data/lockDoor.js · doorOf):
+//   • 'locked'  — pede o Face ID logo ao aparecer; cancelar não é falhar; por baixo não há nada da app montado;
+//   • 'opening' — a app já está por baixo a montar-se; quando está pronta (`ready`) os cartões abrem-se e a capa sai;
+//   • 'cover'   — a app no multitarefas: o mesmo desenho, sem se poder tocar. Uma folha aberta (Modal) fica por cima do que a app desenha:
+//                 no iPhone, para a tapar também, a capa vai para a própria janela (FullWindowOverlay). Nos outros dois não há folhas.
+// É uma fechadura LOCAL sobre a sessão (não faz login no servidor). A outra forma de abrir é components/LockProof.js.
+//
+// O movimento (Reanimated: a app monta-se por baixo ao mesmo tempo): os cartões andam 260 ms com a curva das folhas do iPhone; o título
+// sai logo, e o fundo e o menu esbatem-se a partir de meio. Quem tira a capa é um relógio, não o fim da animação: se ela não correr, a app
+// abre na mesma. Com os movimentos reduzidos, só se esbate.
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, AppState, Platform, useWindowDimensions } from 'react-native';
+import { FullWindowOverlay } from 'react-native-screens';
+import Animated, { useSharedValue, useAnimatedStyle, withDelay, withTiming, Easing, ReduceMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Icon from '../components/Icon';
+import LockProof from '../components/LockProof';
+import { say } from '../components/Entrada';
+import { Piece, Face, PageFace, MenuVeil, usePress, useShake, run, SHEET, POP } from '../components/MenuPieces';
 import { AppContext } from '../data/appContext';
-import { proveOwnership } from '../data/auth';
+import { askOwner, readSensor, lastSensor } from '../data/biometrics';
+import { lockWords, pile, OPEN } from '../data/lockDoor';
+import { DOCK, dock, menuBottom } from '../data/menuDock';
+import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
 import { t } from '../data/i18n';
-import { PELE, PELE_NIGHT, PELE_FONT, TXT, SPACE } from '../data/constants';
-import { success, warning } from '../data/haptics';
+import { success, tap, warning } from '../data/haptics';
 import useReduceMotion from '../hooks/useReduceMotion';
-import Porta, { portaTxt as P } from '../components/Porta';
-import PrimaryButton from '../components/PrimaryButton';
-import ProofField, { PROOF0, proofReady } from '../components/ProofField';
+import useDark, { cardsFor } from '../hooks/useDark';
 
-export default function LockScreen() {
-  const { setLocked, logout, lang, user } = useContext(AppContext);
-  const l = (pt, en) => (lang === 'en' ? en : pt);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr]   = useState(false);
-  // Véu pelo JS (não nativo) de propósito: dentro da Porta, um valor nativo preso deixaria o ecrã
-  // invisível (o bug do login, device 2026-11-02).
-  // Movimento (reduce-aware): fade de entrada · fade curto no DESBLOQUEIO (em vez de
-  // corte seco para a app) · shake no falhanço (o mesmo gesto do Login/macOS).
-  const reduce = useReduceMotion();
-  const veil  = useRef(new Animated.Value(0)).current;
-  const shake = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduce) { veil.setValue(1); return; }
-    Animated.timing(veil, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
-  }, [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
-  const doShake = () => {
-    warning();
-    if (reduce) return;
-    Animated.sequence([
-      Animated.timing(shake, { toValue: 8,  duration: 55, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: -8, duration: 55, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: 5,  duration: 45, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: 0,  duration: 40, useNativeDriver: true }),
-    ]).start();
-  };
-  const unlock = () => {
-    success();
-    if (reduce) { setLocked(false); return; }
-    Animated.timing(veil, { toValue: 0, duration: 150, easing: Easing.in(Easing.cubic), useNativeDriver: false }).start(() => setLocked(false));
-  };
-  // Sensor real do device → nome/ícone certos (Face ID vs Touch ID; genérico no Android).
-  const [sensor, setSensor] = useState({ name: null, icon: 'lock' });
-  // Escape por prova de posse (quando a biometria falha) — não força logout.
-  const [showPw, setShowPw]   = useState(false);
-  const [proof, setProof]     = useState(PROOF0);
-  const [pwErr, setPwErr]     = useState('');
-  const [pwBusy, setPwBusy]   = useState(false);
+const TOP = 267;              // onde começa a folha do Início num dia de voo
+const TINT = [0.26, 0.13, 0]; // o de trás é o mais escuro
+const SWAP = 60;              // as palavras trocam-se a meio de um piscar de 120 ms
+const SLOW = 500;             // a partir daqui diz-se que está a abrir
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const types = await LocalAuthentication.supportedAuthenticationTypesAsync();
-        const facial = types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION);
-        const name = Platform.OS === 'ios'
-          ? (facial ? 'Face ID' : 'Touch ID')
-          : (facial ? (lang === 'en' ? 'face unlock' : 'reconhecimento facial') : (lang === 'en' ? 'fingerprint' : 'impressão digital'));
-        setSensor({ name, icon: facial ? 'faceid' : 'lock' });
-      } catch { /* mantém o genérico */ }
-    })();
-  }, [lang]);
+export default function LockScreen({ mode, ...rest }) {
+  if (!mode) return null;
+  const door = <Door mode={mode} {...rest} />;
+  return mode === 'cover' && Platform.OS === 'ios' ? <FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>{door}</FullWindowOverlay> : door;
+}
 
-  const authenticate = useCallback(async () => {
-    if (busy) return;
-    setBusy(true); setErr(false);
-    try {
-      const res = await LocalAuthentication.authenticateAsync({
-        promptMessage: t('lock.prompt', lang),
-        cancelLabel: t('common.cancel', lang),
-        disableDeviceFallback: false, // permite o código do telemóvel como alternativa (Secure Enclave)
-      });
-      if (res.success) { unlock(); return; }
-      setErr(true); doShake();
-    } catch { setErr(true); doShake(); } finally { setBusy(false); }
-  }, [busy, lang, setLocked, reduce]);
-
-  // Tenta autenticar logo ao abrir o ecrã (uma vez).
-  useEffect(() => { authenticate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Escape: prova de posse (palavra-passe OU código ao e-mail) → desbloqueia a MESMA sessão.
-  const submitProof = async () => {
-    if (pwBusy || !proofReady(proof)) return;
-    setPwBusy(true); setPwErr('');
-    const res = await proveOwnership(user?.email, proof, lang);
-    setPwBusy(false);
-    if (!res.ok) { setPwErr(res.error); doShake(); return; }
-    unlock();
-  };
-  const toFace = () => { setShowPw(false); setProof(PROOF0); setPwErr(''); };
-
-  const unlockLabel = sensor.name ? `${t('lock.unlockWith', lang)} ${sensor.name}` : t('lock.unlock', lang);
-
-  const corner = (
-    <TouchableOpacity onPress={logout} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button">
-      <Text style={s.logout}>{l('Sair da conta', 'Sign out')}</Text>
-    </TouchableOpacity>
-  );
-
-  const footer = !showPw ? (
-    <>
-      <PrimaryButton glyph={sensor.icon} label={unlockLabel} onPress={authenticate} loading={busy} />
-      <TouchableOpacity onPress={() => { setShowPw(true); setErr(false); }} hitSlop={{ top: 8, bottom: 8, left: 0, right: 0 }} style={s.alt} accessibilityRole="button">
-        <Text style={[P.link, P.center]}>{l('Usar a palavra-passe ou um código', 'Use your password or a code')}</Text>
-      </TouchableOpacity>
-    </>
-  ) : (
-    <>
-      <PrimaryButton label={t('lock.unlock', lang)} onPress={submitProof} loading={pwBusy} disabled={!proofReady(proof)} />
-      <TouchableOpacity onPress={toFace} hitSlop={{ top: 8, bottom: 8, left: 0, right: 0 }} style={s.alt} accessibilityRole="button">
-        <Text style={[P.link, P.center]}>{unlockLabel}</Text>
-      </TouchableOpacity>
-    </>
-  );
-
+function PileCard({ c, i, open, bg }) {
+  const move = useAnimatedStyle(() => ({ transform: [{ translateY: c.move * open.value }] }), [c.move]);
   return (
-    <Animated.View style={[s.flex, { opacity: veil }]}>
-      <Porta plate={showPw ? 'half' : 'tall'} corner={corner} footer={footer}>
-        <Animated.View style={{ transform: [{ translateX: shake }] }}>
-          {!showPw ? (
-            <>
-              <Text style={P.body}>{l('Bloqueada para proteger a tua escala e o teu salário.', 'Locked to protect your roster and your pay.')}</Text>
-              {err ? <Text style={P.err}>{t('lock.failed', lang)}</Text> : null}
-            </>
-          ) : (
-            <>
-              <Text style={P.title} accessibilityRole="header">{l('Confirma que és tu', 'Confirm it is you')}</Text>
-              <ProofField email={user?.email} value={proof} onChange={(v) => { setProof(v); setPwErr(''); }} lang={lang} disabled={pwBusy}
-                styles={{ fieldLabel: P.label, pwInputRow: s.pwRow, pwInput: s.pwInput, pwEye: s.pwEye, emErr: P.err }} />
-              {pwErr ? <Text style={P.err}>{pwErr}</Text> : null}
-            </>
-          )}
-        </Animated.View>
-      </Porta>
+    <Animated.View style={[s.card, { top: c.top, height: c.h, backgroundColor: bg }, move]}>
+      <View style={[s.fill, s.tint, { backgroundColor: `rgba(127,127,122,${TINT[i]})` }]} />
     </Animated.View>
   );
 }
 
+// A página da outra forma entra da direita, por cima da porta, e sai mais depressa do que entrou.
+function Side({ on, reduce, onGone, children }) {
+  const v = useSharedValue(0);
+  useEffect(() => {
+    run(v, on ? 1 : 0, on ? 260 : 180, POP);
+    if (on) return undefined;
+    const id = setTimeout(onGone, 200);
+    return () => clearTimeout(id);
+  }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
+  const st = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ translateX: reduce ? 0 : 28 * (1 - v.value) }] }), [reduce]);
+  return <Animated.View style={[s.fill, st]} pointerEvents={on ? 'auto' : 'none'} accessibilityViewIsModal={on}>{children}</Animated.View>;
+}
+
+function Door({ mode, lockOn, seen, ready, onOpen, onGone }) {
+  const insets = useSafeAreaInsets();
+  const { width: winW, height: winH } = useWindowDimensions();
+  const { lang, user, logout } = useContext(AppContext);
+  const l = (pt, en) => (lang === 'en' ? en : pt);
+  const AL = l('pt-PT', 'en-GB');
+  const reduce = useReduceMotion();
+  const night = useDark(), C = cardsFor(night);
+  const locked = mode === 'locked', opening = mode === 'opening';
+  const solid = locked || (opening && !ready);   // por baixo ainda não há nada: é a porta que se toca e que o VoiceOver lê
+
+  const [sensor, setSensor] = useState(() => lastSensor(lang));
+  useEffect(() => { let on = true; readSensor(lang).then((x) => { if (on) setSensor(x); }); return () => { on = false; }; }, [lang]);
+
+  // ── Pedir o Face ID ──
+  const [said, setSaid] = useState(null);      // o que a última tentativa disse (data/lockDoor.js · verdict)
+  const [alt, setAlt] = useState(null);        // a página da outra forma: 'in' · 'out' · null
+  const { style: shaken, shake } = useShake(reduce);
+  const busy = useRef(false), back = useRef(false), again = useRef(false), alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
+  const ask = async () => {
+    if (busy.current) return;
+    if (AppState.currentState === 'background') { back.current = true; return; }   // pede-se quando a app voltar à frente
+    busy.current = true; setSaid(null);
+    const v = await askOwner(t('lock.prompt', lang), lang);
+    busy.current = false;
+    if (!alive.current || v === 'cancel') return;
+    if (v === 'away') {   // não estava à frente: pede-se outra vez quando estiver (e, se já está, uma vez só, para não andar às voltas)
+      if (AppState.currentState !== 'active') back.current = true;
+      else if (!again.current) { again.current = true; setTimeout(() => { if (alive.current) latest.current(); }, 300); }
+      return;
+    }
+    if (v === 'ok') { success(); onOpen(); return; }
+    setSaid(v);
+    const w = lockWords({ lockOn, said: v, sensor, lang });
+    say(`${w.title}. ${w.sub}`);
+    if (v !== 'none') { warning(); shake(); }
+  };
+  const latest = useRef(ask); latest.current = ask;
+  const proving = useRef(false); proving.current = !!alt;
+  useEffect(() => { if (locked && seen) latest.current(); }, [locked, seen]);   // só depois de o arranque sair da frente
+  // Saiu da app com a porta fechada e voltou: pede outra vez (o pedido anterior morreu com a saída).
+  useEffect(() => {
+    if (!locked) return undefined;
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'background') { back.current = true; again.current = false; }
+      else if (st === 'active' && back.current) { back.current = false; if (!proving.current) latest.current(); }
+    });
+    return () => sub.remove();
+  }, [locked]);
+
+  // Já desbloqueada, mas a app por baixo ainda não está pronta: ao fim de meio segundo diz-se (e fica dito até a capa sair).
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!opening) { setSlow(false); return undefined; }
+    if (ready) return undefined;
+    const id = setTimeout(() => { setSlow(true); const w = lockWords({ lockOn, sensor, lang, slow: true }); say(`${w.title}. ${w.sub}`); }, SLOW);
+    return () => clearTimeout(id);
+  }, [opening, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── As palavras: trocam-se com um piscar ──
+  const words = lockWords({ lockOn, said, sensor, lang, slow });
+  const [shown, setShown] = useState(words);
+  const vis = useSharedValue(1);
+  const text = `${words.title}|${words.sub}`;
+  useEffect(() => {
+    if (`${shown.title}|${shown.sub}` === text) return undefined;
+    run(vis, 0, SWAP);
+    const id = setTimeout(() => { setShown(words); run(vis, 1, SWAP); }, SWAP);
+    return () => clearTimeout(id);
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Abrir ──
+  const open = useSharedValue(0), lay = useSharedValue(1), top = useSharedValue(1);
+  const leaving = opening && ready;
+  useEffect(() => {
+    if (!leaving) { open.value = 0; lay.value = 1; top.value = 1; return undefined; }   // fechada, ou voltou a tapar a meio: inteira
+    const wait = reduce ? SWAP : OPEN.wait, fade = reduce ? OPEN.calm : OPEN.fade;   // as palavras saem primeiro, para os dois títulos não se lerem um por cima do outro
+    if (!reduce) run(open, 1, OPEN.move, SHEET);
+    run(top, 0, reduce ? SWAP : OPEN.words);
+    lay.value = withDelay(wait, withTiming(0, { duration: fade, easing: Easing.linear, reduceMotion: ReduceMotion.Never }), ReduceMotion.Never);
+    const id = setTimeout(onGone, wait + fade + 40);
+    return () => clearTimeout(id);
+  }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const layAt = useAnimatedStyle(() => ({ opacity: lay.value }));
+  const topAt = useAnimatedStyle(() => ({ opacity: top.value * vis.value }));
+  const inkAt = useAnimatedStyle(() => ({ opacity: top.value }));   // o cadeado e o que está escrito no menu saem logo, com o título
+  const pL = usePress(reduce), pR = usePress(reduce);
+  const g = dock(winW), bottom = menuBottom(insets.bottom);
+  const edge = { borderWidth: StyleSheet.hairlineWidth, borderColor: CARD.rule };
+  // já aberta, à espera da app: não se pede o Face ID outra vez
+  const other = () => { if (!locked) return; tap(); setAlt('in'); };
+  const round = () => { if (!locked) return; tap(); if (said === 'none') setAlt('in'); else latest.current(); };
+
+  return (
+    <View style={[s.fill, s.over]} pointerEvents={solid ? 'auto' : 'none'} accessibilityViewIsModal={solid}
+      accessibilityElementsHidden={!solid} importantForAccessibility={solid ? 'yes' : 'no-hide-descendants'}>
+      <Animated.View style={[s.fill, { backgroundColor: C.desk, paddingTop: insets.top }, layAt]}>
+        <View style={s.top}>
+          <Animated.View style={topAt}>
+            <Animated.View style={[s.titleRow, shaken]}>
+              <Text style={[TXT3.stateTitle, { color: C.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15}
+                accessibilityRole="header" accessibilityLanguage={AL}>{shown.title}</Text>
+            </Animated.View>
+            <Text style={[TXT3.what, { color: C.soft }]} maxFontSizeMultiplier={1.3} accessibilityLanguage={AL}>{shown.sub}</Text>
+          </Animated.View>
+          <Animated.View style={[s.lock, { backgroundColor: C.round }, inkAt]}><Icon name="lock" size={34} color={C.ink} /></Animated.View>
+        </View>
+        <View style={[s.sheet, { backgroundColor: C.sheet }]}>
+          {pile(winH - insets.top - TOP).map((c, i) => <PileCard key={i} c={c} i={i} open={open} bg={C.neutral} />)}
+        </View>
+      </Animated.View>
+      {lockOn ? (
+        <Animated.View style={[s.fill, layAt]} pointerEvents="box-none">
+          <MenuVeil C={C} height={bottom + DOCK.h + SPACE.lg} />
+          <Piece bg={C.raised} edge={edge} move={{ bottom, left: g.tabs.left, width: g.tabs.width }} press={pL.sv}>
+            <Pressable style={s.flex} onPress={other} onPressIn={pL.down} onPressOut={pL.up} accessibilityRole="button" accessibilityLanguage={AL} accessibilityLabel={`${words.other.title}: ${words.other.sub}`}>
+              <Animated.View style={[s.wayIn, inkAt]}><PageFace icon="mail" title={words.other.title} sub={words.other.sub} C={C} disc={night ? C.tabOn : C.neutral} /></Animated.View>
+            </Pressable>
+          </Piece>
+          <Animated.View style={[s.fill, shaken]} pointerEvents="box-none">
+            <Piece bg={C.ink} move={{ bottom, left: g.act.left, width: DOCK.h }} press={pR.sv}>
+              <Pressable style={s.flex} onPress={round} onPressIn={pR.down} onPressOut={pR.up} accessibilityRole="button" accessibilityLanguage={AL} accessibilityLabel={words.say} accessibilityState={{ busy: slow }}>
+                <Face icon={said === 'none' ? 'lock' : sensor.icon} label={words.act} ink={C.sheet} busy={slow} anim={inkAt} />
+              </Pressable>
+            </Piece>
+          </Animated.View>
+        </Animated.View>
+      ) : null}
+      {alt ? (
+        <Side on={alt === 'in' && locked} reduce={reduce} onGone={() => setAlt(null)}>
+          <LockProof email={user && user.email} lang={lang} onBack={() => setAlt('out')} onOpen={() => { success(); onOpen(); }} onLogout={logout} />
+        </Side>
+      ) : null}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
-  flex:    { flex: 1 },
-  logout:  { ...TXT.label, color: PELE_NIGHT.grey },
-  alt:     { alignSelf: 'center', paddingVertical: SPACE.xs },
-  // Campo da palavra-passe do ProofField = o mesmo campo-pílula do login.
-  pwRow:   { flexDirection: 'row', alignItems: 'center', backgroundColor: PELE.soft, borderWidth: 1.5, borderColor: PELE.line, borderRadius: 999, paddingHorizontal: SPACE.lgPlus, height: 50 },
-  pwInput: { flex: 1, fontSize: 15, fontFamily: PELE_FONT.body, color: PELE.ink },
-  pwEye:   { padding: SPACE.xs },
+  fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+  over: { zIndex: 300 },   // acima da faixa "sem ligação" (200) e do aviso (100): ser o último a desenhar-se não chega
+  flex: { flex: 1 },
+  top: { height: TOP, paddingHorizontal: SPACE.lgPlus },
+  // o título no mesmo sítio, ao ponto, do estado no Início (components/HomeCards.js · pills)
+  titleRow: { flexDirection: 'row', alignItems: 'center', paddingTop: SPACE.sm, paddingBottom: SPACE.lg, minHeight: 44 + SPACE.sm + SPACE.lg },
+  lock: { width: 76, height: 76, borderRadius: RADIUS.pill, marginTop: SPACE.lgPlus, alignItems: 'center', justifyContent: 'center' },
+  sheet: { flex: 1, borderTopLeftRadius: RADIUS.sheet, borderTopRightRadius: RADIUS.sheet, overflow: 'hidden' },
+  card: { position: 'absolute', left: SPACE.md, right: SPACE.md, borderRadius: RADIUS.xxl },
+  tint: { borderRadius: RADIUS.xxl },
+  wayIn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, paddingLeft: SPACE.sm, paddingRight: SPACE.md },
 });

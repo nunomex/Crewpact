@@ -33,6 +33,7 @@ _Antes: dashboard Supabase → Auth → Emails → Templates → colar `supabase
       ✓ 2026-11-02: **Mudar palavra-passe** e **Apagar conta** por código (sem ecrã vermelho). Falta: **Mudar e-mail** por código.
 
 ### 0b · Layout novo da entrada — a Porta (2026-11-02, esboço `design/login-v4.html`)
+_**HISTÓRICO:** a `Porta` acabou. A entrada vê-se em `docs/verificacao-iphone.md`, parte 10; o bloqueio, o Face ID e a conta por apagar, em 7.10 a 7.20._
 _Fecha a sessão (Perfil → Terminar sessão) para ver a entrada. Usa a conta de teste._
 - [ ] **Entrada:** placa preta em cima com CREWPACT; folha branca por baixo com "Qual é o teu e-mail?", o e-mail
       em letra grande sem caixa, a linha do escudo verde e "Entrar com palavra-passe". A barra de cima (hora,

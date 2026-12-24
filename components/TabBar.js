@@ -5,7 +5,9 @@
 //   • NUMA PÁGINA: a cápsula das abas encolhe até ser um círculo com o ícone da aba (tocar volta a ela) e, ao mesmo tempo, abre-se a da
 //     página, com o ícone, o nome e uma linha; o círculo de tinta passa a ser a AÇÃO DESSE SÍTIO, com o nome escrito;
 //   • NUMA PÁGINA SEM NADA PARA FAZER (as definições, a Família sem voos): o círculo sai e a cápsula do nome toma-lhe o lugar, até à
-//     margem. Uma coisa por página: a ideia 1 de design/botao-menu-3.html, escolhida pelo Nuno a 2026-12-23.
+//     margem. Uma coisa por página: a ideia 1 de design/botao-menu-3.html, escolhida pelo Nuno a 2026-12-23;
+//   • ONDE HÁ COISAS DIFERENTES PARA FAZER (os três papéis dos Relatórios): do círculo sobe uma lista que as diz pelo nome, a página
+//     escurece e o círculo passa a "Fechar" (a ideia 2 do mesmo esboço; no Mobbin, a lista que sobe do botão redondo na Ladder).
 // O que vai para onde, as medidas e os tempos: data/menuDock.js (golden test:menu). O que cada página diz de si: hooks/useMenuPage.js.
 // Porque falharam as duas cápsulas de novembro (uma lia-se como mais um cartão, a outra estava apertada) e o que muda aqui: as peças são
 // brancas com sombra, levantadas de um esbatimento da folha, e cada aba tem 72 pontos (o Simular saiu para um círculo à parte).
@@ -13,16 +15,16 @@
 // O movimento (Reanimated, para não parar enquanto a página nova se monta): duas medidas da mesma dobra. `f` leva a curva das folhas do
 // iPhone e manda nas larguras, nas posições e no que é das abas; `q` anda por igual no tempo e manda no que é da página. 300 ms a abrir, 240 a
 // voltar; tocar a meio inverte a partir de onde está. Com os movimentos reduzidos as peças mudam logo de sítio e só a letra se esbate.
-// Sem o desfoque do vídeo: na Expo Go não é garantido.
-import React, { useContext, useEffect, useRef } from 'react';
-import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+// Sem o desfoque do vídeo: na Expo Go não é garantido. A lista nasce do centro do círculo (90 % → 100 %, 220 ms, a sair em 144).
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions, AccessibilityInfo } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withDelay, interpolate, Extrapolation, Easing, ReduceMotion } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from './Icon';
+import { MENU_MAX as MAX, SHEET, POP, run as go, Piece, Face, PageFace, MenuVeil, usePress } from './MenuPieces';
 import { AppContext } from '../data/appContext';
 import { PELE, CARD, TXT3, SPACE, RADIUS, SHADOW } from '../data/constants';
-import { DOCK, MOVE, FADE, TAB_ROOT, dock, menuBottom, menuOf } from '../data/menuDock';
+import { DOCK, MOVE, FADE, LIST, LIST_MOVE, TAB_ROOT, dock, listBox, menuBottom, menuOf } from '../data/menuDock';
 import { t } from '../data/i18n';
 import { select, tap } from '../data/haptics';
 import { useMenuPages } from '../hooks/useMenuPage';
@@ -33,20 +35,11 @@ const ICON = { 'Início': 'home', 'Escala': 'cal', 'Estatísticas': 'stats', 'Pe
 const H = DOCK.h;
 const TAB_H = H - 2 * DOCK.pad;
 const ICON_DROP = 8;      // o ícone da aba desce para o centro do círculo quando o nome sai (metade do nome e da folga)
-const MAX = 1.2;          // a letra do sistema cresce até aqui: a peça tem altura fixa
+const MAX_LIST = 1.3;     // a lista não: as linhas crescem com a letra
 const CLAMP = Extrapolation.CLAMP;
-const go = (sv, to, ms, easing) => { sv.value = withTiming(to, { duration: ms, easing, reduceMotion: ReduceMotion.Never }); };
-const SHEET = Easing.bezier(0.32, 0.72, 0, 1);
-
-// Uma peça: por fora a sombra (que não pode ser cortada), por dentro a cápsula que corta o que lá vai.
-function Piece({ bg, edge, move, press, children, ...rest }) {
-  const st = useAnimatedStyle(() => ({ transform: [{ scale: press ? press.value : 1 }] }));
-  return (
-    <Animated.View style={[s.piece, SHADOW.sm, { backgroundColor: bg }, move, st]} {...rest}>
-      <View style={[s.clip, edge]}>{children}</View>
-    </Animated.View>
-  );
-}
+const DIM = 'rgba(10,10,8,0.42)';   // o mesmo das folhas (components/PeleSheet.js)
+// O VoiceOver vai para onde a coisa apareceu (e volta ao botão quando a lista se fecha sem escolher).
+const focusOn = (ref) => AccessibilityInfo.isScreenReaderEnabled().then((on) => { if (on && ref.current) AccessibilityInfo.sendAccessibilityEvent(ref.current, 'focus'); }).catch(() => {});
 
 // Uma aba dentro da cápsula. Ao dobrar, as outras saem para a esquerda e a aberta passa por cima delas, com a pastilha a tapá-las, até
 // ficar só com o ícone ao centro do círculo.
@@ -78,19 +71,31 @@ function TabItem({ i, on, w, f, C, thumb, lbl, back, ic, badge, folded, AL, onPr
   );
 }
 
-// Uma das duas caras do círculo de tinta: o ícone e a palavra.
-function Face({ icon, label, ink, anim }) {
+// A lista por cima do círculo: um disco com o ícone, o nome e uma linha. A de todos os dias fica em baixo, mais perto do polegar.
+function MenuList({ box, items, C, disc, AL, grow, show, firstRef, onPick }) {
+  const move = useAnimatedStyle(() => {
+    const k = (1 - LIST.from) * (1 - grow.value);
+    return { opacity: show.value, transform: [{ translateX: box.dx * k }, { translateY: box.dy * k }, { scale: 1 - k }] };
+  }, [box.dx, box.dy]);
   return (
-    <Animated.View style={[s.face, anim]} pointerEvents="none">
-      <Icon name={icon} size={20} color={ink} />
-      <Text numberOfLines={1} maxFontSizeMultiplier={MAX} adjustsFontSizeToFit minimumFontScale={0.8} style={[TXT3.tab, s.lbl, { color: ink }]}>{label}</Text>
+    <Animated.View style={[s.list, SHADOW.md, { right: box.right, bottom: box.bottom, width: box.width, backgroundColor: C.raised }, move]}>
+      {items.map((x, i) => (
+        <Pressable key={x.key} ref={i ? undefined : firstRef} onPress={() => onPick(x)} style={({ pressed }) => [s.item, pressed ? [s.itemOn, { backgroundColor: disc }] : null]}
+          accessibilityRole="button" accessibilityLanguage={AL} accessibilityLabel={[x.title, x.sub].filter(Boolean).join(', ')}>
+          <View style={[s.disc, { backgroundColor: disc }]}><Icon name={x.icon} size={20} color={C.ink} /></View>
+          <View style={s.words}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={MAX_LIST} adjustsFontSizeToFit minimumFontScale={0.8} style={[TXT3.menu, { color: C.ink }]}>{x.title}</Text>
+            {x.sub ? <Text maxFontSizeMultiplier={MAX_LIST} style={[TXT3.cardSub, { color: C.tabSub }]}>{x.sub}</Text> : null}
+          </View>
+        </Pressable>
+      ))}
     </Animated.View>
   );
 }
 
 export default function TabBar({ state, navigation }) {
   const insets = useSafeAreaInsets();
-  const { width: winW } = useWindowDimensions();
+  const { width: winW, height: winH } = useWindowDimensions();
   const { lang, rosterChanges, openSimulation } = useContext(AppContext);
   const reduce = useReduceMotion();
   const l = (pt, en) => (lang === 'en' ? en : pt);
@@ -148,14 +153,32 @@ export default function TabBar({ state, navigation }) {
     opacity: interpolate(q.value, FADE.shell, [0, 1], CLAMP),
   }), [act.left, pg.left, pg.width, so.width]);
   const actMove = useAnimatedStyle(() => ({ opacity: 1 - gone.value }));
+
+  // A lista: 'up' aberta, 'out' a sair, null fora. Tocar a meio inverte a partir de onde está.
+  const [phase, setPhase] = useState(null);
+  const up = phase === 'up';
+  const grow = useSharedValue(0), show = useSharedValue(0);
+  const firstRef = useRef(null), roundRef = useRef(null), items = useRef([]);
+  if (m.action && m.action.list) items.current = m.action.list;
+  const listed = !!(m.action && m.action.list), pageId = m.page ? m.page.id : null;
+  useEffect(() => {
+    if (!phase) return undefined;
+    const ms = up ? [LIST_MOVE.grow, LIST_MOVE.show] : [LIST_MOVE.shrink, LIST_MOVE.hide];
+    go(grow, up || reduce ? 1 : 0, reduce ? 0 : ms[0], POP);
+    go(show, up ? 1 : 0, reduce ? MOVE.calm : ms[1], Easing.linear);
+    const id = setTimeout(() => { if (up) focusOn(firstRef); else setPhase(null); }, (reduce ? MOVE.calm : ms[0]) + 20);
+    return () => clearTimeout(id);
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPhase((x) => (x === 'up' ? 'out' : x)); }, [pageId, listed]);   // a página mudou por baixo dela (uma notificação)
+  const shut = () => { tap(); setPhase('out'); focusOn(roundRef); };
+  const pick = (x) => { tap(); setPhase('out'); x.press(); };
+  const dim = useAnimatedStyle(() => ({ opacity: show.value }));
   const pageIn = useAnimatedStyle(() => ({ opacity: interpolate(q.value, FADE.page, [0, 1], CLAMP) }));
   const face1 = useAnimatedStyle(() => ({ opacity: interpolate(own.value, FADE.out, [1, 0], CLAMP) }));
-  const face2 = useAnimatedStyle(() => ({ opacity: interpolate(own.value, FADE.into, [0, 1], CLAMP) }));
+  const face2 = useAnimatedStyle(() => ({ opacity: interpolate(own.value, FADE.into, [0, 1], CLAMP) * interpolate(show.value, FADE.out, [1, 0], CLAMP) }));
+  const face3 = useAnimatedStyle(() => ({ opacity: interpolate(show.value, FADE.into, [0, 1], CLAMP) }));
 
-  // Os redondos encolhem um pouco ao toque.
-  const pressL = useSharedValue(1), pressR = useSharedValue(1);
-  const down = (sv) => { if (!reduce) go(sv, 0.96, 120, Easing.out(Easing.cubic)); };
-  const up = (sv) => { if (!reduce) go(sv, 1, 160, Easing.out(Easing.cubic)); };
+  const pL = usePress(reduce), pR = usePress(reduce);
 
   // Rótulos reais (a rota fica, o rótulo traduz): Estatísticas mostra Números.
   const lblFor = (name) => name === 'Estatísticas' ? l('Números', 'Numbers')
@@ -173,38 +196,50 @@ export default function TabBar({ state, navigation }) {
     const st = route.state;
     if (!st || !st.index) navigation.navigate(route.name, { screen: TAB_ROOT[route.name] });
   };
-  const run = () => { if (m.action) { tap(); m.action.press(); } else if (!folded && openSimulation) { tap(); openSimulation(); } };
+  const run = () => {
+    if (up) { shut(); return; }
+    if (!m.action) { if (!folded && openSimulation) { tap(); openSimulation(); } return; }
+    if (m.action.busy) return;
+    tap();
+    if (m.action.list) setPhase('up'); else m.action.press();
+  };
 
-  const bottom = menuBottom(insets.bottom);
-  const actLbl = m.action ? m.action.hint : l('Simular', 'Simulate');
+  const bottom = menuBottom(insets.bottom), rest = bottom + H + SPACE.lg;
+  const disc = night ? C.tabOn : C.neutral;
+  const actLbl = up ? l('Fechar', 'Close') : m.action ? m.action.hint : l('Simular', 'Simulate');
+  // Com a lista aberta o menu ocupa o ecrã todo: tocar fora fecha, e o VoiceOver só vê a lista e o "Fechar".
   return (
-    <View style={[s.dock, { height: bottom + H + SPACE.lg }]} pointerEvents="box-none">
-      <LinearGradient colors={[`${C.sheet}00`, `${C.sheet}F5`, C.sheet]} locations={[0, 0.3, 0.5]} style={s.veil} pointerEvents="none" />
-      <Piece bg={C.raised} edge={edge} move={[{ bottom }, s.over, tabsMove]} press={pressL} accessibilityRole={folded ? undefined : 'tablist'}>
+    <View style={[s.dock, { height: phase ? winH : rest }]} pointerEvents="box-none" accessibilityViewIsModal={up} onAccessibilityEscape={up ? shut : undefined}>
+      <MenuVeil C={C} height={rest} />
+      <Piece bg={C.raised} edge={edge} move={[{ bottom }, s.over, tabsMove]} press={pL.sv} accessibilityRole={folded ? undefined : 'tablist'} accessibilityElementsHidden={up}>
         {state.routes.map((r, i) => {
           const on = state.index === i, lbl = lblFor(r.name);
           return (
             <TabItem key={r.key} i={i} on={on} w={g.tab} f={f} C={C} thumb={thumb} lbl={lbl} back={l(`Voltar: ${lbl}`, `Back: ${lbl}`)} ic={ICON[r.name]}
-              badge={r.name === 'Escala' && escPending} folded={folded} AL={AL} onPress={() => press(r, on)} onPressIn={() => down(pressL)} onPressOut={() => up(pressL)} />
+              badge={r.name === 'Escala' && escPending} folded={folded} AL={AL} onPress={() => press(r, on)} onPressIn={pL.down} onPressOut={pL.up} />
           );
         })}
       </Piece>
-      <Piece bg={C.raised} edge={edge} move={[{ bottom }, pageMove]} pointerEvents={folded ? 'auto' : 'none'} accessibilityElementsHidden={!folded} importantForAccessibility={folded ? 'auto' : 'no-hide-descendants'}>
+      <Piece bg={C.raised} edge={edge} move={[{ bottom }, pageMove]} pointerEvents={folded ? 'auto' : 'none'} accessibilityElementsHidden={!folded || up} importantForAccessibility={folded && !up ? 'auto' : 'no-hide-descendants'}>
         {page ? (
           <Animated.View style={[s.page, { width: broad ? so.width : pg.width }, pageIn]} accessible accessibilityRole="header" accessibilityLanguage={AL} accessibilityLabel={[page.title, page.sub].filter(Boolean).join(', ')}>
-            <View style={[s.disc, { backgroundColor: night ? C.tabOn : C.neutral }]}><Icon name={page.icon} size={21} color={C.ink} /></View>
-            <View style={s.words}>
-              <Text numberOfLines={1} maxFontSizeMultiplier={MAX} adjustsFontSizeToFit minimumFontScale={0.8} style={[TXT3.menu, { color: C.ink }]}>{page.title}</Text>
-              {page.sub ? <Text numberOfLines={1} maxFontSizeMultiplier={MAX} adjustsFontSizeToFit minimumFontScale={0.85} style={[TXT3.cardSub, { color: C.tabSub }]}>{page.sub}</Text> : null}
-            </View>
+            <PageFace icon={page.icon} title={page.title} sub={page.sub} C={C} disc={disc} />
           </Animated.View>
         ) : null}
       </Piece>
-      <Piece bg={C.ink} move={[{ bottom, left: act.left, width: H }, actMove]} press={pressR} pointerEvents={solo ? 'none' : 'auto'} accessibilityElementsHidden={solo} importantForAccessibility={solo ? 'no-hide-descendants' : 'auto'}>
-        <Pressable style={s.round} onPress={run} onPressIn={() => down(pressR)} onPressOut={() => up(pressR)}
-          accessibilityRole="button" accessibilityLanguage={AL} accessibilityLabel={actLbl} accessibilityHint={m.action ? undefined : l('Abre a simulação', 'Opens the simulation')}>
+      {phase ? (
+        <>
+          <Animated.View style={[s.dim, { height: winH }, dim]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Pressable style={s.round} onPress={shut} /></Animated.View>
+          <MenuList box={listBox(winW, bottom, items.current.length)} items={items.current} C={C} disc={disc} AL={AL} grow={grow} show={show} firstRef={firstRef} onPick={pick} />
+        </>
+      ) : null}
+      <Piece bg={C.ink} move={[{ bottom, left: act.left, width: H }, s.front, actMove]} press={pR.sv} pointerEvents={solo ? 'none' : 'auto'} accessibilityElementsHidden={solo} importantForAccessibility={solo ? 'no-hide-descendants' : 'auto'}>
+        <Pressable ref={roundRef} style={s.round} onPress={run} onPressIn={pR.down} onPressOut={pR.up}
+          accessibilityRole="button" accessibilityLanguage={AL} accessibilityLabel={actLbl} accessibilityHint={m.action ? undefined : l('Abre a simulação', 'Opens the simulation')}
+          accessibilityState={m.action ? { busy: m.action.busy, ...(listed ? { expanded: up } : {}) } : undefined}>
           <Face icon="gauge" label={l('Simular', 'Simulate')} ink={C.sheet} anim={face1} />
           {action ? <Face icon={action.icon} label={action.label} ink={C.sheet} anim={face2} /> : null}
+          {phase ? <Face icon="close" label={l('Fechar', 'Close')} ink={C.sheet} anim={face3} /> : null}
         </Pressable>
       </Piece>
     </View>
@@ -214,10 +249,12 @@ export default function TabBar({ state, navigation }) {
 const s = StyleSheet.create({
   // Por cima da página (não em layout): o conteúdo desliza por baixo e acaba acima das peças (hooks/useTabBarSpace.js).
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  veil: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
-  piece: { position: 'absolute', height: H, borderRadius: RADIUS.pill },
   over: { zIndex: 1 },   // a cápsula das abas passa por cima da que nasce; a aba aberta, por cima das outras
-  clip: { flex: 1, borderRadius: RADIUS.pill, overflow: 'hidden' },
+  dim: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 2, backgroundColor: DIM },   // tapa a página e as cápsulas, não a lista nem o círculo
+  front: { zIndex: 3 },
+  list: { position: 'absolute', zIndex: 3, borderRadius: RADIUS.sheet, padding: LIST.pad },
+  item: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: LIST.row, paddingLeft: SPACE.s, paddingRight: SPACE.md, paddingVertical: SPACE.xs, borderRadius: RADIUS.xxl },
+  itemOn: { transform: [{ scale: 0.98 }] },
   tab: { position: 'absolute', top: DOCK.pad, left: 0, height: TAB_H },
   mark: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: RADIUS.pill },
   tabIn: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -228,5 +265,4 @@ const s = StyleSheet.create({
   disc: { width: 44, height: 44, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1, minWidth: 0 },
   round: { flex: 1 },
-  face: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
 });

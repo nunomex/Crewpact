@@ -165,17 +165,18 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.1s** O menu novo, nas quatro abas: a cápsula com os quatro nomes e o círculo "Simular". Lê-se como menu, ou parece mais um cartão? As abas têm espaço para o dedo?
 - [ ] **7.1t** Perfil → Validades: a cápsula encolhe para um círculo, abre-se "Validades · N documentos" e o círculo preto passa a "Juntar". O movimento é fluido? Toca no
   círculo da esquerda: volta ao Perfil e as abas reaparecem.
-- [ ] **7.1u** O círculo preto em cada página: Hotéis "Juntar", Família "Enviar", Biblioteca "Procurar" (o teclado abre), Relatórios "PDF", Relatórios → Mudanças da escala "Prova" (com um caso à espera). Nenhum faz nada definitivo ao primeiro toque.
+- [ ] **7.1u** O círculo preto em cada página: Hotéis "Juntar", Família "Enviar", Biblioteca "Procurar" (o teclado abre), Relatórios "Fazer" (sobe uma lista), Mudanças da escala "Prova" (com um caso à espera). Nenhum faz nada definitivo ao primeiro toque.
 - [ ] **7.1v** Desliza até ao fundo em cada aba e em cada página: a última linha fica toda acima do menu. Repete de noite.
 - [ ] **7.1w** Definições do iPhone → Acessibilidade → Movimento → Reduzir movimento: o menu muda sem deslizar. Com o VoiceOver, o círculo da esquerda diz "Voltar: Perfil" e as abas escondidas não se ouvem.
 - [ ] **7.1x** Põe a letra do iPhone no máximo: os nomes no menu não ficam cortados.
-- [ ] **7.1y** Perfil → Relatórios: abre no último mês completo, com os serviços, as horas de voo e os setores. Toca na pílula do mês: a folha
+- [ ] **7.1y** Perfil → Relatórios: abre no último mês completo, com os serviços, as horas de voo e os setores, e por baixo os serviços um a um. Toca na pílula do mês: a folha
       "Que período?" abre, escolhe outro mês e os números mudam. Toca em 2025, no fim da lista: aparecem os meses desse ano.
-- [ ] **7.1z** Toca no círculo "PDF": a folha pede o nome e o número (usa um nome inventado). "Fazer o PDF" abre a partilha do iPhone. Abre o
+- [ ] **7.1z** Toca no círculo "Fazer" e escolhe "Registo de tempos": a folha pede o nome e o número (usa um nome inventado). "Fazer o PDF" abre a partilha do iPhone. Abre o
       ficheiro: os serviços, as horas e os acumulados são os do ecrã. Fecha a partilha: nenhum cartão abre sozinho por baixo.
 - [ ] **7.1aa** Escolhe o mês a decorrer: diz "até hoje", e uma frase diz quantos serviços ainda não fizeste. No PDF não aparece nenhum deles.
-- [ ] **7.1ab** "Escala em tabela": o ficheiro abre no Numbers ou no Excel com uma coluna por campo? Se vier tudo numa coluna só, aponta-o.
-- [ ] **7.1ac** Com uma SNC por reclamar, o cartão laranja está em cima e abre "Mudanças da escala" nesse caso. Sem nenhuma, há uma linha "Mudanças da escala".
+- [ ] **7.1ab** "Fazer" → "Escala em tabela": o ficheiro abre no Numbers ou no Excel com uma coluna por campo (data, serviço do dia, tipo, rota, horas)?
+      Se vier tudo numa coluna só, aponta-o, e diz que região tem o telemóvel e em que programa abriste.
+- [ ] **7.1ac** Com uma SNC por reclamar, o cartão laranja está em cima e abre "Mudanças da escala" nesse caso. Sem nenhuma, os Relatórios não falam delas: abrem-se do Perfil.
 - [ ] **7.1ad** "Mudanças da escala": o topo diz quanto há por reclamar e o caso mais recente está aberto a laranja, com o que estava riscado e o que passou a ser. Percebe-se sem explicação?
 - [ ] **7.1ae** "Confirmar" → responde "Não" às duas: a folha não salta e "Fazer a prova" acende. Faz o PDF (nome inventado): leva só aquele caso, e num
       SNC não fala do RDF. Fecha a partilha: o cartão diz "prova feita hoje" e onde se entrega.
@@ -191,7 +192,8 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
       gravou e as respostas continuam lá.
 - [ ] **7.1al** Perfil → "O teu trabalho": não há botão preto e o nome da página vai até à margem. Volta ao Perfil: o "Simular" reaparece. O movimento é limpo
       nos dois sentidos, ou o botão parece piscar?
-- [ ] **7.1am** Relatórios: o registo de tempos já não tem cartão, faz-se no "PDF" do menu. Encontras-lo sem pensar? O mesmo nas Mudanças da escala: o cartão laranja
+- [ ] **7.1am** Relatórios: os três papéis fazem-se no "Fazer" do menu. Encontra-los sem pensar? A lista sobe do botão, tocar fora fecha-a, e tocar num serviço da
+      página abre a folha dele. Nas Mudanças da escala, o cartão laranja
       diz "falta confirmares" e abre-se ao tocar nele ou na "Prova".
 - [ ] **7.1an** Em Mudanças da escala, com um só caso: responde "Sim" a uma pergunta e tira-o da lista. O botão "Prova" sai; toca em "Desfazer" e ele volta.
 - [ ] **7.1ao** "O teu trabalho" → "Mudar ou corrigir" → "Juntar" → "Companhia": a easyJet escolhe-se; a Hi Fly, a Ryanair, a Jet2, a Volotea e a Wizz estão em "Em
@@ -205,6 +207,31 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.7** Letra do sistema no máximo: os títulos das folhas partem em duas linhas e o "Fechar" fica no sítio.
 - [ ] **7.8** Movimentos reduzidos ligados: nada desliza, e nenhum conteúdo desaparece.
 - [ ] **7.9** VoiceOver na Simulação: ao mudar as horas, ouve-se o veredicto novo uma vez.
+
+### A app fechada (2026-12-24)
+
+Na Expo Go não há Face ID: onde aqui se lê "Face ID", o iPhone pede o código do telemóvel.
+
+- [ ] **7.10** Perfil → liga o Face ID. Fecha a app de todo e abre-a: "Bloqueada", três cartões fechados num monte, "Outra forma" e o círculo "Abrir". O iPhone
+      pede logo o código. Percebe-se que está fechada e como se abre? (Se o "Abrir" não se perceber logo, há a B, com o botão por extenso.)
+- [ ] **7.11** Escreve o código: as palavras saem, os cartões vão para os sítios e aparece a app. É fluido, sem saltos? (Um instante escuro antes de tudo já se
+      conhece: acerta-se na versão instalada.)
+- [ ] **7.12** Fecha e abre outra vez, e cancela o pedido: nada abana e continua "Bloqueada". "Abrir" volta a pedir.
+- [ ] **7.13** "Outra forma": uma palavra-passe errada diz "Essa palavra-passe não está certa."; a certa abre a app. Repete com "Recebe um código por e-mail": ao
+      6.º dígito entra sozinho. Pede o código, volta à porta e entra outra vez em "Outra forma": diz "Escreve o código que te enviámos", sem mandar outro.
+      "Sair da conta" está aqui, no fundo, e pergunta antes de sair.
+- [ ] **7.14** Com a app aberta, desliza para o multitarefas: vê-se o ecrã fechado e não a tua escala. Volta logo: não pede nada. Repete com uma folha
+      aberta (toca num serviço): a folha também fica tapada. **Este é o que só o iPhone confirma.**
+- [ ] **7.15** Abre a Simulação e deixa a app mais de 5 minutos. Ao voltar está bloqueada; depois de abrir, estás no ecrã onde estavas, com a Simulação fechada.
+- [ ] **7.16** Mais de uma hora depois de usares a app, liga o modo de avião e abre-a: abre logo, com a tua escala. (Antes ficava quase um minuto à espera e podia
+      pedir-te para entrares.) Com o bloqueio ligado, a faixa "sem ligação" não aparece por cima do ecrã fechado.
+- [ ] **7.17** Ainda em modo de avião: Perfil → "A tua conta" → "Terminar sessão". Fecha a app e abre-a: fica no ecrã de entrar. Liga a rede e entra: a escala está lá.
+- [ ] **7.18** Só com uma conta descartável: Perfil → "A tua conta" → "Apagar conta", e entra outra vez. Vês os dias que faltam em grande, o que acontece se não
+      fizeres nada (laranja) e se a mantiveres. "Manter a minha conta" abre a app com tudo no sítio.
+- [ ] **7.19** No ecrã fechado, com o VoiceOver, ouve-se "Bloqueada", "Outra forma" e "Abrir com…", e nada do que está por baixo. Com a letra no máximo nada fica
+      cortado, e de noite os cartões do monte distinguem-se do fundo.
+- [ ] **7.20** Só com duas contas de teste: com o bloqueio ligado na primeira, sai da conta e entra com a segunda. Não aparece o ecrã fechado, nem mudanças da
+      escala da primeira por rever.
 
 ---
 
@@ -231,7 +258,7 @@ Só valem se tiveres feito o 3.11.
 
 - [ ] **9.1** Importa o ficheiro 1. Depois, no Calendário, muda o último voo de **ontem** (`EZY9904`) para **14:20–15:40**,
       sincroniza e confirma.
-- [ ] **9.2** Perfil → Relatórios → o cartão laranja (ou "Mudanças da escala"): o selo "RDP · incerto" e o valor com "até", fora do total.
+- [ ] **9.2** Perfil → "Mudanças da escala": o selo "RDP · incerto" e o valor com "até", fora do total.
 - [ ] **9.3** Auditoria do mês: "até X €", com a frase de a correção ter sido vista depois do dia do serviço.
 - [ ] **9.4** Escala: num dia com uma SNC registada, o cartão dela tem "A prova da mudança · Fazer o PDF". Tocar abre "Mudanças da escala" nesse caso,
       e o ‹ volta ao dia. (Também existe para pilotos.)
@@ -254,8 +281,9 @@ Refeita a 23/12 (a opção B): 5 ecrãs, no aspeto do Início.
 - [ ] **10.6** Com o calendário do guião: "Confirma quem és" já traz easyJet e Lisboa, com o visto. Falta dizer piloto ou cabine, a
       categoria, o contrato e a data. O "Guardar e entrar" só acende com tudo respondido.
 - [ ] **10.7** Ao entrar, os serviços, as férias e a doença já estão na Escala, sem mais nenhuma confirmação.
-- [ ] **10.8** Não há boas-vindas nem Face ID nesta abertura. Fecha a app e volta a abri-la: a oferta do
-      bloqueio aparece agora (na Expo Go, com o código do telemóvel em vez do Face ID).
+- [ ] **10.8** Não há boas-vindas nem Face ID nesta abertura. Fecha a app e volta a abri-la: por cima do
+      Início sobe uma folha, "Abrir com o Face ID?". Toca em "Ligar" e cancela o pedido do iPhone: a folha fica, sem dizer que falhou.
+      Liga-o ou toca em "Agora não"; não volta a perguntar. (Na Expo Go, o iPhone pede o código do telemóvel em vez da cara.)
 - [ ] **10.9** Noutra conta, "Agora não": respondes a tudo à mão e entras. O Início mostra "Liga a escala".
 - [ ] **10.10** Perfil: em cima diz "O teu perfil". Escreve o nome em "A tua conta" e confirma que a categoria e o contrato continuam certos (era um erro).
 - [ ] **10.11** Com o VoiceOver ligado, cada passo novo diz o título, e um erro é lido.

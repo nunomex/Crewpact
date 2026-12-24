@@ -19,7 +19,7 @@ import useReduceMotion from '../hooks/useReduceMotion';
 const C = CARD.auto;
 const MAX = 1.3;
 // O VoiceOver não dá por um passo que troca nem por um aviso que aparece: diz-se em voz alta, à vez.
-const say = (text) => { if (AccessibilityInfo.announceForAccessibilityWithOptions) AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true }); else AccessibilityInfo.announceForAccessibility?.(text); };
+export const say = (text) => { if (AccessibilityInfo.announceForAccessibilityWithOptions) AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true }); else AccessibilityInfo.announceForAccessibility?.(text); };
 
 export default function Entrada({ left = null, onBack, backLabel = 'Voltar', pill = null, title, sub = null, footer = null, stepKey, slide = null, children }) {
   const insets = useSafeAreaInsets();

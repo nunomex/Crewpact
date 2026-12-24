@@ -10,6 +10,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { validityLabel, reminderDate, isNoExpiryType } from './validities';
 import AsyncStorage from './secureStorage';
+import { ownPrompt } from './ownPrompt';
 
 // Expo Go (SDK 53+): o expo-notifications está AMPUTADO e imprime avisos logo no require —
 // aqui os lembretes ficam no-op TOTAL (nem se carrega o módulo). Só no dev build há nativo.
@@ -56,7 +57,7 @@ export async function requestRemindersPermission() {
   try {
     const cur = await n.getPermissionsAsync();
     let granted = cur.granted || cur.status === 'granted';
-    if (!granted) { const req = await n.requestPermissionsAsync(); granted = req.granted || req.status === 'granted'; }
+    if (!granted) { const req = await ownPrompt(() => n.requestPermissionsAsync()); granted = req.granted || req.status === 'granted'; }
     if (granted) await ensureChannel();
     return granted;
   } catch { return false; }

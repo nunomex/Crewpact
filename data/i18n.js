@@ -561,23 +561,10 @@ export const STRINGS = {
     'onb.saveErr': 'Erro ao guardar. Tenta novamente.',
 
     // Bloqueio (biometria/PIN)
-    'lock.title': 'Bloqueio (biometria/PIN)',
-    'lock.on': 'Ligado',
-    'lock.off': 'Desligado',
-    'lock.hint': 'Pede biometria ou o código do telemóvel ao abrir a app. Funciona sem internet.',
-    'lock.prompt': 'Desbloquear o CrewPact',
-    'lock.enablePrompt': 'Confirma para ativar o bloqueio',
-    'lock.sub': 'App bloqueada',
-    'lock.unlock': 'Desbloquear',
-    'lock.failed': 'Não foi possível autenticar. Tenta novamente.',
+    'lock.prompt': 'Abrir a CrewPact',
+    'lock.enablePrompt': 'Confirma que és tu',
     'lock.naTitle': 'Bloqueio indisponível',
     'lock.naMsg': 'Este dispositivo não tem biometria nem código configurado.',
-    'lock.unlockWith': 'Desbloquear com',
-    'lock.usePassword': 'Entrar com a palavra-passe',
-    'lock.offerTitle': 'Entrar mais rápido',
-    'lock.offerSub': 'Usa {name} para entrares sem escrever a palavra-passe de cada vez. Fica guardada em segurança.',
-    'lock.offerEnable': 'Ativar {name}',
-    'lock.offerLater': 'Agora não',
 
     // Duties (registo da escala)
     'duties.eyebrow': 'REGISTO DE ATIVIDADE',
@@ -983,23 +970,10 @@ export const STRINGS = {
     'onb.saveErr': 'Error saving. Please try again.',
 
     // Lock (biometrics/PIN)
-    'lock.title': 'Lock (biometrics/PIN)',
-    'lock.on': 'On',
-    'lock.off': 'Off',
-    'lock.hint': 'Asks for biometrics or your device passcode when you open the app. Works offline.',
-    'lock.prompt': 'Unlock CrewPact',
-    'lock.enablePrompt': 'Confirm to enable the lock',
-    'lock.sub': 'App locked',
-    'lock.unlock': 'Unlock',
-    'lock.failed': 'Could not authenticate. Try again.',
+    'lock.prompt': 'Open CrewPact',
+    'lock.enablePrompt': 'Confirm it is you',
     'lock.naTitle': 'Lock unavailable',
     'lock.naMsg': 'This device has no biometrics or passcode set up.',
-    'lock.unlockWith': 'Unlock with',
-    'lock.usePassword': 'Sign in with password',
-    'lock.offerTitle': 'Sign in faster',
-    'lock.offerSub': 'Use {name} to sign in without typing your password every time. It stays stored securely.',
-    'lock.offerEnable': 'Enable {name}',
-    'lock.offerLater': 'Not now',
 
     // Duties (roster log)
     'duties.eyebrow': 'ACTIVITY LOG',

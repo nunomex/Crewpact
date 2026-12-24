@@ -4,12 +4,12 @@
 // metadados da conta (best-effort). Também aqui: as condições que decidem que linhas existem.
 import { useContext } from 'react';
 import { Alert } from 'react-native';
-import * as LocalAuthentication from 'expo-local-authentication';
 import { AppContext } from '../data/appContext';
 import { updateProfile } from '../data/auth';
 import { addCrewChange, currentCrew, resolveCrew, addBaseChange, resolveBase, companyStartYm, moveEmploymentStart, addEmploymentChange, resolveCompany } from '../data/crewHistory';
 import { t } from '../data/i18n';
 import { success } from '../data/haptics';
+import { askOwner, hasBiometrics } from '../data/biometrics';
 
 export const currentYmNow = () => {
   const d = new Date();
@@ -116,16 +116,13 @@ export default function usePerfilActions() {
   const toggleLock = async (next) => {
     if (next === lockEnabled) return;
     if (!next) { setLockEnabled(false); return; }
-    try {
-      const [hasHw, enrolled] = await Promise.all([LocalAuthentication.hasHardwareAsync(), LocalAuthentication.isEnrolledAsync()]);
-      if (!hasHw || !enrolled) { Alert.alert(t('lock.naTitle', lang), t('lock.naMsg', lang)); return; }
-      const res = await LocalAuthentication.authenticateAsync({
-        promptMessage: t('lock.enablePrompt', lang), cancelLabel: t('common.cancel', lang), disableDeviceFallback: false,
-      });
-      if (!res.success) return;
-      setLockEnabled(true);
-      success();
-    } catch { Alert.alert(t('lock.naTitle', lang), t('lock.naMsg', lang)); }
+    const missing = () => Alert.alert(t('lock.naTitle', lang), t('lock.naMsg', lang));
+    try { if (!(await hasBiometrics())) { missing(); return; } } catch { missing(); return; }
+    const said = await askOwner(t('lock.enablePrompt', lang), lang);
+    if (said === 'none') missing();
+    if (said !== 'ok') return;
+    setLockEnabled(true);
+    success();
   };
 
   return {

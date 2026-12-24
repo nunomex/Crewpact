@@ -1,14 +1,17 @@
 // CrewPact · OS RELATÓRIOS, O MÊS EM CIMA (a opção A de design/relatorios-3.html, escolhida pelo Nuno a 2026-12-23). Módulo PURO (sem
 // React Native), golden em scripts/reports.test.js (npm run test:reports). Decide:
 //   · o período: abre no último mês completo (é o que se assina); a folha lista só os meses com serviços feitos;
-//   · o topo: que papel é (o Registo, que o círculo do menu faz) e o que lá vai. Os serviços são os do Registo e da tabela
-//     (data/ftlRecord.js · doneServices): o ecrã e o PDF não podem dizer números diferentes;
+//   · o topo: de que mês é o registo e o que lá vai. Os serviços são os do Registo e da tabela (data/ftlRecord.js · doneServices): o
+//     ecrã e o PDF não podem dizer números diferentes;
+//   · os serviços, um a um, com as horas que vão no papel (a ideia 2 de design/botao-menu-3.html, escolhida pelo Nuno a 2026-12-23);
+//     num ano são os meses, e cada um leva ao seu;
+//   · os três papéis, que se escolhem na lista do botão do menu. O de todos os meses fica em baixo, ao pé do polegar;
 //   · o que está por reclamar (SNC/RDP), um cartão por mês;
 //   · a carreira, que não depende do mês.
 import { doneServices } from './ftlRecord';
 import { durHM } from './duration';
 import { dm, monOf } from './hotelBoard';
-import { wdCase } from './escalaDay';
+import { wdCase, wdLong } from './escalaDay';
 import { claimState, euros } from './changesBoard';
 
 const L = (lang) => (pt, en) => (lang === 'en' ? en : pt);
@@ -46,7 +49,8 @@ const tally = ({ duties, now, postFlightMin = 0, isPilot = false, baseAt = null 
   for (const { date, sv } of doneServices({ duties, asOf: now, postFlightMin, isPilot, baseAt }).list) {
     for (const id of [date.slice(0, 7), date.slice(0, 4)]) { add(id, 'n', 1); add(id, 'flight', sv.flight_minutes || 0); add(id, 'sectors', sv.sectors || 0); }
   }
-  for (const id of new Set([ymOf(now), String(now.getFullYear())])) add(id, 'ahead', doneServices({ duties, ...periodRange(id), asOf: now, postFlightMin, isPilot, baseAt }).ahead);
+  const eve = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);   // de madrugada, o voo de ontem ainda vai no ar
+  for (const id of new Set([now, eve].flatMap((d) => [ymOf(d), String(d.getFullYear())]))) add(id, 'ahead', doneServices({ duties, ...periodRange(id), asOf: now, postFlightMin, isPilot, baseAt }).ahead);
   return by;
 };
 
@@ -76,22 +80,49 @@ export function reportPeriods({ year, period, lang = 'pt', now, ...data }) {
   };
 }
 
-export function reportBoard({ duties, now, lang = 'pt', period = null, postFlightMin = 0, isPilot = false, baseAt = null, serviceStart = null }) {
+// Um serviço como vai no papel: a apresentação e os calços da escala, sem contas (num voo que acaba noutro fuso, são as horas de cada
+// sítio, como no Registo). O número à direita são as horas de voo; em terra não há nenhum.
+const serviceRow = ({ date, sv, idx }, { duties, l, lang, kindLabel }) => {
+  const aps = String(sv.route || '').split(/\s*(?:-|–|—|→|>|\/)\s*/).map((x) => x.trim()).filter(Boolean), kind = sv.kind || 'flight', name = kindLabel(kind);
+  const title = aps.length ? aps.join(' · ') : name;
+  const from = sv.report_time || sv.block_off, to = sv.block_on;
+  const at = from && to ? `${from} ${l('a', 'to')} ${to}` : from || to || l('sem horas na escala', 'no times in the roster');
+  const sub = aps.length && kind !== 'flight' ? `${name}, ${at}` : at, val = sv.flight_minutes > 0 ? durHM(sv.flight_minutes) : null;
+  const d = duties[date], day = String(+date.slice(8)), mon = monthOf(date, lang);
+  return {
+    key: `${date}-${idx}`, iso: date, idx: [d, ...(Array.isArray(d.extra) ? d.extra : [])].indexOf(sv),   // o serviço, como a folha dele o conta
+    day, title, sub, val,
+    say: [wdLong(date, lang), l(`${day} de ${mon}`, `${day} ${mon}`), aps.length ? aps.join(' ') : title, sub, val ? `${val} ${l('de voo', 'flying')}` : null].filter(Boolean).join(', '),
+  };
+};
+
+export function reportBoard({ duties, now, lang = 'pt', period = null, postFlightMin = 0, isPilot = false, baseAt = null, kindLabel = (k) => k }) {
   const l = L(lang), data = { duties, now, postFlightMin, isPilot, baseAt };
   const by = tally(data);
   const id = period && by[period] && by[period].n ? period : openingPeriod(by, now);
-  // A carreira: todos os serviços feitos, desde o início de serviço ou, sem ele, desde o primeiro.
+  // A carreira: todos os serviços feitos que a app tem, desde o primeiro (o início de serviço vem dentro do documento, no Percurso).
   const years = Object.keys(by).filter((k) => isYear(k) && by[k].n);
-  const first = Object.keys(by).filter((k) => !isYear(k) && by[k].n).sort()[0];
-  const from = String(serviceStart || first || '').slice(0, 7);
+  const from = Object.keys(by).filter((k) => !isYear(k) && by[k].n).sort()[0] || '2000-01';
   const h = Math.floor(years.reduce((t, k) => t + by[k].flight, 0) / 60);
-  const career = years.length ? l(`desde ${monthOf(from, 'pt')} de ${from.slice(0, 4)} · ${group(h, ' ')} h registadas`, `since ${monthOf(from, 'en')} ${from.slice(0, 4)} · ${group(h, ',')} h logged`) : null;
-  if (!id) return { period: null, top: null, can: false, lead: l('Os papéis fazem-se com os serviços que já fizeste.', 'Documents are made from the duties you have done.'), pill: null, note: null, line: null, short: null, career };
+  const since = l(`desde ${monthOf(from, 'pt')} de ${from.slice(0, 4)}`, `since ${monthOf(from, 'en')} ${from.slice(0, 4)}`);
+  const career = years.length ? `${since} · ${l(`${group(h, ' ')} h registadas`, `${group(h, ',')} h logged`)}` : null;
+  if (!id) return { period: null, top: null, can: false, rows: [], head: null, papers: [], lead: l('Os papéis fazem-se com os serviços que já fizeste.', 'Documents are made from the duties you have done.'), pill: null, note: null, line: null, short: null, career };
   const t = by[id], say = sayPeriod(id, now, lang), thisYear = id.slice(0, 4) === String(now.getFullYear());
+  const months = () => Object.keys(by).filter((k) => !isYear(k) && k.slice(0, 4) === id && by[k].n).sort().reverse().map((k) => {
+    const title = cap(k === ymOf(now) ? sayPeriod(k, now, lang) : monthOf(k, lang)), sub = plural(by[k].n, l), val = hours(by[k].flight);
+    return { key: k, ym: k, title, sub, val, say: `${title}, ${sub}, ${val} ${l('de voo', 'flying')}` };
+  });
   return {
     period: id, can: true, lead: null, career,
+    rows: isYear(id) ? months() : doneServices({ ...data, ...periodRange(id), asOf: now }).list.map((x) => serviceRow(x, { duties, l, lang, kindLabel })),
+    head: { what: isYear(id) ? l('Mês a mês', 'Month by month') : l('Os serviços que vais assinar', 'The duties you’ll sign for'), unit: l('voo', 'flying') },
+    papers: [
+      { key: 'career', icon: 'rank', title: l('Processo de carreira', 'Career record'), sub: l(`registos ${since}, em PDF`, `records ${since}, as a PDF`) },
+      { key: 'csv', icon: 'stats', title: l('Escala em tabela', 'Roster as a table'), sub: l('para o Excel', 'for Excel') },
+      { key: '245', icon: 'doc', title: l('Registo de tempos', 'Times record'), sub: l('para assinares, em PDF', 'for you to sign, as a PDF') },
+    ],
     top: {
-      what: l(`Registo de tempos de ${say}`, `Times record for ${say}`),   // o papel que o círculo do menu faz
+      what: l(`Registo de tempos de ${say}`, `Times record for ${say}`),
       giant: { l1: String(t.n), unit: t.n === 1 ? l('serviço', 'duty') : l('serviços', 'duties') },
       facts: [{ v: hours(t.flight), l: l('de voo', 'flying') }, { v: String(t.sectors), l: t.sectors === 1 ? l('setor', 'sector') : l('setores', 'sectors') }],
     },

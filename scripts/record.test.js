@@ -121,6 +121,13 @@ eq('245: extra sem horas é ignorado → 1 linha, data limpa', [m3.rows.length, 
   const m = buildRecordModel({ duties: { '2026-07-01': A, '2026-07-02': B, '2026-07-04': C4 }, dayLog: {} });
   eq('revisão 2/7: o serviço sem horas tem linha; o repouso antes dele fica em aberto', [m.rows.length, m.rows[0].rest, m.rows[1].report, m.rows[1].duty, m.rows[1].rest], [3, '—', '—', '—', '—']);
   eq('revisão 2/7: sem ele, o repouso é o que houve', buildRecordModel({ duties: { '2026-07-01': A, '2026-07-04': C4 }, dayLog: {} }).rows[0].rest, '68 h');
+  // Um código que a app não conhece pode ser um serviço (2026-12-24): o repouso à volta dele também não se afirma. O PDF dizia "68 h" por
+  // cima dele, e as outras contas da app (data/today.js) já o davam como incerto.
+  const X = (iso, start, end) => ({ [iso]: [{ code: 'XYZ', title: 'XYZ', start, end }] }), days = { '2026-07-01': A, '2026-07-04': C4 };
+  const rest = (unknown) => buildRecordModel({ duties: days, dayLog: {}, unknown }).rows[0].rest;
+  eq('um código por conhecer no meio: o repouso fica em aberto', rest(X('2026-07-02', '09:00', '17:00')), '—');
+  eq('fora desse repouso não muda nada', [rest(X('2026-07-04', '12:00', '14:00')), rest(X('2026-06-30', '09:00', '17:00')), rest({}), rest(null)], ['68 h', '68 h', '68 h', '68 h']);
+  eq('o serviço que se assina continua a ser só o que se conhece', buildRecordModel({ duties: days, dayLog: {}, unknown: X('2026-07-02', '09:00', '17:00') }).rows.length, 2);
 }
 
 // ── SÓ O QUE JÁ ACONTECEU (2026-12-23) ──
@@ -165,9 +172,21 @@ eq('245: extra sem horas é ignorado → 1 linha, data limpa', [m3.rows.length, 
   eq('a lista: feitos e por fazer', [ds.list.map((x) => [x.date, x.idx, x.n]), ds.ahead], [[['2026-12-20', 0, 1], ['2026-12-21', 0, 1], ['2026-12-23', 0, 1]], 2]);
   eq('o período corta', doneServices({ duties: all, start: '2026-12-21', end: '2026-12-22', asOf: new Date('2026-12-23T12:00:00') }).list.length, 1);
   eq('um dia apagado ou de reserva não é um serviço do registo', doneServices({ duties: { '2026-12-01': { ...all['2026-12-20'], deleted: true }, '2026-12-02': { kind: 'reserve' } }, asOf: new Date('2026-12-23T12:00:00') }), { list: [], ahead: 0 });
-  eq('a tabela: uma linha por serviço feito, a mais recente em cima', dutiesCsv(doneServices({ duties: all, asOf: new Date('2026-12-23T22:30:00'), postFlightMin: 30 }).list), [
-    'duty_date,service,report_time,block_off,block_on,sectors,flight_minutes',
-    '2026-12-23,1/2,05:00,06:00,09:00,2,100', '2026-12-23,2/2,18:00,19:00,22:00,2,90', '2026-12-21,,20:00,21:00,02:00,2,240', '2026-12-20,,06:00,07:00,10:00,2,120'].join('\n'));
+  // A tabela (2026-12-24): o Excel em português separa as colunas com ";" (a vírgula é a das casas decimais) e punha tudo numa coluna só; os
+  // títulos eram os nomes internos da app; um dia em terra não dizia o que era; e "1/2" virava 1 de fevereiro.
+  const kind = (k) => ({ flight: 'Voo', training: 'Formação', standby_home: 'Standby Casa' }[k] || k);
+  const table = (duties, lang, when = '2026-12-23T22:30:00') => dutiesCsv(doneServices({ duties, asOf: new Date(when), postFlightMin: 30 }).list, { lang, kindLabel: kind }).split('\n');
+  eq('a tabela: uma linha por serviço feito, a mais recente em cima', table(all, 'pt'), [
+    'data;serviço do dia;tipo;rota;apresentação;calços fora;calços dentro;setores;minutos de voo',
+    '2026-12-23;1 de 2;Voo;;05:00;06:00;09:00;2;100', '2026-12-23;2 de 2;Voo;;18:00;19:00;22:00;2;90', '2026-12-21;;Voo;;20:00;21:00;02:00;2;240', '2026-12-20;;Voo;;06:00;07:00;10:00;2;120']);
+  const land = { '2026-12-20': { ...F('06:00', '07:00', '10:00', 120), route: 'LIS-FNC-LIS' }, '2026-12-21': { kind: 'training', report_time: '09:00', block_on: '17:00' }, '2026-12-22': { kind: 'standby_home' } };
+  eq('a rota e o tipo de cada serviço; o que a escala não diz fica vazio', table(land, 'pt').slice(1), ['2026-12-22;;Standby Casa;;;;;0;0', '2026-12-21;;Formação;;09:00;;17:00;0;0', '2026-12-20;;Voo;LIS-FNC-LIS;06:00;07:00;10:00;2;120']);
+  eq('em inglês, com vírgulas', table(land, 'en').filter((x, i) => i === 0 || i === 3), ['date,duty of the day,type,route,report,off-block,on-block,sectors,flight minutes', '2026-12-20,,Voo,LIS-FNC-LIS,06:00,07:00,10:00,2,120']);
+  const head = (lang, decimal, duties = land) => dutiesCsv(doneServices({ duties, asOf: new Date('2026-12-23T22:30:00') }).list, { lang, kindLabel: kind, decimal }).split('\n')[0].replace(/[^;,]/g, '')[0];
+  eq('o separador é o do Excel da região do telemóvel, seja qual for a língua da app; sem se saber a região, o da língua',
+    [head('en', ','), head('pt', '.'), head('pt', ','), head('en', '.'), head('pt', null), head('en', null)], [';', ',', ';', ',', ';', ',']);
+  eq('em inglês, dois serviços no dia', table(all, 'en').slice(1, 3).map((x) => x.split(',')[1]), ['1 of 2', '2 of 2']);
+  eq('um texto com o separador, aspas ou um sinal de conta não parte a tabela nem vira fórmula', table({ '2026-12-20': { ...F('06:00', '07:00', '10:00', 120), route: 'LIS;"X"' }, '2026-12-21': { ...F('06:00', '07:00', '10:00', 120), route: '=1+1' } }, 'pt').slice(1).map((x) => x.split('06:00')[0]), ["2026-12-21;;Voo;'=1+1;", '2026-12-20;;Voo;"LIS;""X""";']);
   // O mapa dos dias só com o que se fez (o Processo de carreira, que também se assina).
   const dd = doneDuties(all, { asOf: new Date('2026-12-23T12:00:00'), postFlightMin: 30 });
   eq('os dias feitos', [Object.keys(dd), dd['2026-12-23'].extra, dd['2026-12-20'] === all['2026-12-20']], [['2026-12-20', '2026-12-21', '2026-12-23'], [], true]);

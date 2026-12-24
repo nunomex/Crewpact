@@ -9,9 +9,8 @@ import { View, Text, TouchableOpacity, StyleSheet, Platform, Animated, ActivityI
 import { Ionicons } from '@expo/vector-icons';   // só os logótipos Google/Apple do login social (dev build)
 import StrengthBar from '../components/StrengthBar';
 import OTPInput from '../components/OTPInput';
-import Icon from '../components/Icon';
 import Entrada, { Folds, StepNote, entradaTxt as E, useKeyboardOpen, useSlide } from '../components/Entrada';
-import { FieldInput } from '../components/Field';
+import { FieldInput, PasswordInput } from '../components/Field';
 import { WideButton } from '../components/PillButton';
 import { HomeCards } from '../components/HomeCards';
 import useDark, { cardsFor } from '../hooks/useDark';
@@ -29,23 +28,9 @@ import { AppContext } from '../data/appContext';
 
 const C = CARD.auto;
 
-// A palavra-passe: o campo da app com o olho à direita.
-const PwInput = React.forwardRef(function PwInput({ lang, ...props }, ref) {
-  const [show, setShow] = useState(false);
-  return (
-    <FieldInput ref={ref} {...props} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false}
-      right={(
-        <TouchableOpacity onPress={() => setShow((v) => !v)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button"
-          accessibilityLabel={show ? (lang === 'en' ? 'Hide password' : 'Esconder a palavra-passe') : (lang === 'en' ? 'Show password' : 'Mostrar a palavra-passe')}>
-          <Icon name="eye" size={20} color={show ? C.ink : C.tabSub} />
-        </TouchableOpacity>
-      )} />
-  );
-});
-
 /* ─── Main ───────────────────────────────────────────────────────────────── */
 export default function LoginScreen() {
-  const { setUser, lang, suppressAuth } = useContext(AppContext);
+  const { setUser, lang } = useContext(AppContext);
   // views: 'entry' | 'emailCode' | 'login' | 'forgot' | 'code' | 'reset'
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const [view, setView] = useState('entry');
@@ -369,7 +354,7 @@ export default function LoginScreen() {
         <FieldInput label={l('E-mail', 'Email')} value={lEmail} onChangeText={(v) => { setLEmail(v); setLErrEmail(''); }} error={lErrEmail || null}
           placeholder={l('nome@exemplo.pt', 'name@example.com')} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
           textContentType="username" autoComplete="email" returnKeyType="next" onSubmitEditing={() => lPwRef.current?.focus()} />
-        <PwInput ref={lPwRef} lang={lang} label={l('Palavra-passe', 'Password')} value={lPw} onChangeText={(v) => { setLPw(v); setLErrPw(''); }} error={lErrPw || null}
+        <PasswordInput ref={lPwRef} lang={lang} label={l('Palavra-passe', 'Password')} value={lPw} onChangeText={(v) => { setLPw(v); setLErrPw(''); }} error={lErrPw || null}
           placeholder={l('a tua palavra-passe', 'your password')} textContentType="password" autoComplete="current-password" returnKeyType="done" onSubmitEditing={handleLogin} />
         {link(l('Esqueci-me da palavra-passe', 'I forgot my password'), () => { setFInput(lEmail || ''); setFErr(''); navigateTo('forgot'); })}
         {/* A mensagem é genérica de propósito (não revela se o e-mail existe) e dá o caminho do código. */}
@@ -396,10 +381,10 @@ export default function LoginScreen() {
     ),
     reset: () => shaking(
       <>
-        <PwInput lang={lang} label={l('Nova', 'New')} value={newPw} onChangeText={(v) => { setNewPw(v); setNewPwErr(''); }} error={newPwErr || null} autoFocus
+        <PasswordInput lang={lang} label={l('Nova', 'New')} value={newPw} onChangeText={(v) => { setNewPw(v); setNewPwErr(''); }} error={newPwErr || null} autoFocus
           placeholder={l('nova palavra-passe', 'new password')} textContentType="newPassword" autoComplete="new-password" returnKeyType="next" onSubmitEditing={() => newPw2Ref.current?.focus()} />
         <View style={s.after}><StrengthBar password={newPw} lang={lang} /></View>
-        <PwInput ref={newPw2Ref} lang={lang} label={l('Repete', 'Repeat')} value={newPw2} onChangeText={(v) => { setNewPw2(v); setNewPw2Err(''); }} error={newPw2Err || null}
+        <PasswordInput ref={newPw2Ref} lang={lang} label={l('Repete', 'Repeat')} value={newPw2} onChangeText={(v) => { setNewPw2(v); setNewPw2Err(''); }} error={newPw2Err || null}
           placeholder={l('repete a nova', 'repeat the new one')} textContentType="newPassword" autoComplete="new-password" returnKeyType="done" onSubmitEditing={handleResetPassword} />
       </>,
     ),

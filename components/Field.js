@@ -80,6 +80,20 @@ export const FieldInput = forwardRef(function FieldInput({ label, error, style, 
   );
 });
 
+// A palavra-passe, com o olho para a ver (o login e a porta da app).
+export const PasswordInput = forwardRef(function PasswordInput({ lang, ...props }, ref) {
+  const [show, setShow] = useState(false);
+  return (
+    <FieldInput ref={ref} {...props} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false}
+      right={(
+        <TouchableOpacity onPress={() => setShow((v) => !v)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button"
+          accessibilityLabel={show ? (lang === 'en' ? 'Hide password' : 'Esconder a palavra-passe') : (lang === 'en' ? 'Show password' : 'Mostrar a palavra-passe')}>
+          <Icon name="eye" size={20} color={show ? W.ink : W.tabSub} />
+        </TouchableOpacity>
+      )} />
+  );
+});
+
 // Uma data: o campo (rótulo pequeno, valor grande, fio) que abre a roda do dia, do mês e do ano por baixo dele (as Validades,
 // 2026-12-23 — antes três caixas DD/MM/AAAA). `shown` = a data já escrita; `empty` = o que se lê enquanto não há data; `error` = a
 // frase por baixo; `onClear` = tirar uma data opcional; o resto (`value`, `start`, `yearsBack`, `monthsAhead`) é da roda.

@@ -1,65 +1,96 @@
-// PERÍODO DE GRAÇA — PORTA (2026-11-02, esboço `design/login-v4.html`): faixa de tinta em cima,
-// na folha um selo vermelho com a DATA ("Apaga-se a 9 de novembro"), título à esquerda e a ação
-// larga no fundo ("Manter a minha conta"); sair fica por baixo, sem competir.
-// Lógica intacta — gate do soft-delete: a conta foi agendada para eliminação e o utilizador entrou
-// dentro dos 7 dias; oferece REATIVAR (cancela o apagamento) ou continuar a eliminação (sair).
-// Prazo terminado → só sair (o servidor recusa).
+// A CONTA POR APAGAR (2026-12-24) — o A "os dias em grande" de design/bloqueio-3.html, escolhido pelo Nuno: quem pediu para apagar a conta e
+// voltou a entrar dentro dos 7 dias vê quanto falta, como nas Validades, e o que acontece em cada caso. O laranja está só no que se perde
+// (o mapa B). O que diz decide-o data/deletionBoard.js (golden test:lock). Aparece no lugar da app (App.js) até se escolher.
+// Manter = cancelar o apagamento no servidor; sair = deixar correr o prazo. Prazo terminado: só se sai (o servidor recusa).
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { PELE, TXT, SPACE } from '../data/constants';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { HomeTop } from '../components/HomeCards';
+import { StepNote, entradaTxt as E, say } from '../components/Entrada';
+import { WideButton } from '../components/PillButton';
+import { topGiant } from '../data/homeCards';
+import { deletionBoard } from '../data/deletionBoard';
 import { reactivateAccount } from '../data/auth';
 import { success, warning } from '../data/haptics';
-import Porta, { portaTxt as P } from '../components/Porta';
-import PrimaryButton from '../components/PrimaryButton';
+import useDark, { cardsFor } from '../hooks/useDark';
+import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
+
+const MAX = 1.3;
 
 export default function ReactivateScreen({ deletionAt, onReactivated, onDismiss, lang }) {
   const l = (pt, en) => (lang === 'en' ? en : pt);
+  const insets = useSafeAreaInsets();
+  const { width: winW } = useWindowDimensions();
+  const C = cardsFor(useDark());
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const days = Math.max(0, Math.ceil((new Date(deletionAt).getTime() - Date.now()) / 86400000));
-  const loc = lang === 'en' ? 'en-GB' : 'pt-PT';
-  const dateDay = new Date(deletionAt).toLocaleDateString(loc, { day: 'numeric', month: 'long' });
+  const [expired, setExpired] = useState(false);
+  const b = deletionBoard({ deletionAt, now: new Date(), lang, expired });
 
-  const reactivate = async () => {
+  const keep = async () => {
     if (busy) return;
     setBusy(true); setErr('');
     const res = await reactivateAccount(lang);
     setBusy(false);
-    if (!res.ok) { setErr(res.error); warning(); return; }
+    if (!res.ok) {
+      warning();
+      if (!res.expired) { setErr(res.error); return; }
+      setExpired(true);   // o prazo acabou entretanto: o ecrã muda todo, e diz-se em voz alta
+      const [c] = deletionBoard({ deletionAt, now: new Date(), lang, expired: true }).cards;
+      say(`${c.title}. ${c.sub}`);
+      return;
+    }
     success();
     onReactivated && onReactivated(res.user);
   };
 
-  const exitLabel = days > 0 ? l('Sair e continuar a eliminação', 'Sign out and continue deletion') : l('Sair', 'Sign out');
-  const footer = (
-    <>
-      {days > 0 ? <PrimaryButton label={l('Manter a minha conta', 'Keep my account')} onPress={reactivate} loading={busy} /> : null}
-      <TouchableOpacity style={s.exit} onPress={onDismiss} disabled={busy} hitSlop={{ top: 8, bottom: 8, left: 0, right: 0 }} accessibilityRole="button">
-        <Text style={[days > 0 ? P.link : P.linkMuted, P.center]}>{exitLabel}</Text>
-      </TouchableOpacity>
-    </>
-  );
-
+  const fill = { alert: C.alert, stop: C.stop, calm: C.neutral };
   return (
-    <Porta plate="band" footer={footer}>
-      <View style={s.tag}>
-        <Text style={s.tagTxt}>{days > 0 ? l(`Apaga-se a ${dateDay}`, `Deleted on ${dateDay}`) : l('Prazo terminado', 'Window closed')}</Text>
+    <View style={[s.root, { backgroundColor: C.desk, paddingTop: insets.top }]}>
+      <StatusBar style="auto" />
+      <HomeTop top={b.top} C={C} size={topGiant(b.top, winW - 2 * SPACE.lgPlus).size} l={l} rightW={0} right={null}
+        left={<Text style={[TXT3.slimTitle, { color: C.ink }]} allowFontScaling={false}>CrewPact</Text>} />
+      <View style={[s.sheet, { backgroundColor: C.sheet }]}>
+        <ScrollView style={s.flex} contentContainerStyle={s.in} showsVerticalScrollIndicator={false}>
+          {b.cards.map((c) => {
+            const calm = c.tone === 'calm', ink = calm ? C.ink : CARD.onCard;
+            return (
+              <View key={c.title} style={[s.card, { backgroundColor: fill[c.tone] }]} accessible accessibilityLabel={`${c.title}. ${c.sub}`}>
+                <View style={[s.mark, { backgroundColor: calm ? C.round : CARD.dur }]}><Text style={[TXT3.badge, { color: ink }]} allowFontScaling={false}>{c.glyph}</Text></View>
+                <View style={s.flex}>
+                  <Text style={[TXT3.slimTitle, { color: ink }]} maxFontSizeMultiplier={MAX}>{c.title}</Text>
+                  <Text style={[TXT3.slimSub, { color: calm ? C.neutralSub : CARD.onCardSub }]} maxFontSizeMultiplier={MAX}>{c.sub}</Text>
+                </View>
+              </View>
+            );
+          })}
+          {b.note ? <Text style={[TXT3.cardSub, s.note, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{b.note}</Text> : null}
+          {err ? <StepNote tone="stop" style={s.note}>{err}</StepNote> : null}
+        </ScrollView>
+        <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, SPACE.md) }]}>
+          {b.keep ? (
+            <>
+              <WideButton label={b.act} onPress={keep} loading={busy} />
+              <TouchableOpacity style={s.exit} onPress={onDismiss} disabled={busy} hitSlop={{ top: SPACE.s, bottom: SPACE.s, left: SPACE.lg, right: SPACE.lg }} accessibilityRole="button">
+                <Text style={E.link} maxFontSizeMultiplier={MAX}>{b.exit}</Text>
+              </TouchableOpacity>
+            </>
+          ) : <WideButton label={b.exit} onPress={onDismiss} />}
+        </View>
       </View>
-      <Text style={P.title} accessibilityRole="header">{l('A tua conta vai ser apagada', 'Your account will be deleted')}</Text>
-      <Text style={P.body}>
-        {days > 0
-          ? l(`Pediste para apagar a conta. Faltam ${days} dia${days === 1 ? '' : 's'}: até ${dateDay} podes voltar atrás, e a tua escala e os teus registos ficam como estavam. Se não foste tu, mantém a conta.`,
-              `You asked to delete your account. ${days} day${days === 1 ? '' : 's'} left: until ${dateDay} you can undo it, and your roster and records stay as they were. If this was not you, keep your account.`)
-          : l('O prazo terminou. A conta vai ser eliminada e já não é possível voltar atrás.',
-              'The window has closed. Your account will be deleted and this can no longer be undone.')}
-      </Text>
-      {err ? <Text style={P.err}>{err}</Text> : null}
-    </Porta>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  tag:    { alignSelf: 'flex-start', backgroundColor: PELE.redSoft, borderRadius: 999, paddingHorizontal: SPACE.md, paddingVertical: SPACE.s, marginBottom: SPACE.md },
-  tagTxt: { ...TXT.tag, color: PELE.red },
-  exit:   { alignSelf: 'center', paddingVertical: SPACE.xs },
+  root: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
+  sheet: { flex: 1, marginTop: -SPACE.lg, borderTopLeftRadius: RADIUS.sheet, borderTopRightRadius: RADIUS.sheet, overflow: 'hidden' },
+  in: { paddingHorizontal: SPACE.md, paddingTop: SPACE.md, paddingBottom: SPACE.lg, gap: SPACE.sm },
+  card: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.md, borderRadius: RADIUS.xl, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.md },
+  mark: { width: 24, height: 24, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center' },
+  note: { paddingHorizontal: SPACE.lg, paddingTop: SPACE.sm },
+  footer: { paddingHorizontal: SPACE.lgPlus, paddingTop: SPACE.sm, gap: SPACE.md },
+  exit: { alignSelf: 'center', minHeight: 32, justifyContent: 'center' },
 });

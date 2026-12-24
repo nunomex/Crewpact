@@ -90,7 +90,12 @@
 7. **Face ID (validação)** — o Expo Go NÃO suporta Face ID (docs do expo-local-authentication):
    cai sempre no código do telemóvel. O bloqueio está implementado e testado em Expo Go só pelo
    caminho do código + escape por password (2026-09-03); o Face ID real com o texto do
-   `faceIDPermission` valida-se na 1.ª sessão do dev build.
+   `faceIDPermission` valida-se na 1.ª sessão do dev build. Com ele (2026-12-24): a cor do arranque (`app.json`, `#1B1B1B`) passa à do
+   Início, senão há um clarão antes da porta; e um ícone próprio para o Touch ID.
+   Dois limites conhecidos, pequenos: (1) ao trancar com uma folha aberta, a folha ainda desce por cima da porta cerca de meio segundo
+   (só a capa do multitarefas vai para a janela do iPhone; a porta toda também pode ir, depois de se confirmar lá que os campos da página
+   "Confirma que és tu" funcionam); (2) se a app tranca ao abrir por uma notificação, perde-se o ecrã para onde ela ia: não gastar o destino
+   em `goTap` (`App.js`) enquanto a app não está 'active', e chamá-lo no fim do ramo 'active' quando não tranca.
 
 8. **Apagar conta + graça + reativação — caminho feliz no device (conta DESCARTÁVEL)** — pedido do
    user 2026-09-03 ("para outra sessão, mete na parte do dev build"). Não depende do build; fica aqui

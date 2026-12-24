@@ -27,15 +27,15 @@ fadiga (FTL — Reg. UE 83/2014 · CS-FTL.1) e a remuneração prevista pelos ac
 - **Guiões de verificação no device:** `docs/verificacao-device.md` · `docs/verificacao-calendario.md`.
 
 ## Regras do projeto (resumo; detalhe na Constituição)
-1. **Golden-first.** Nenhum número FTL/AE muda sem o teste golden mudar antes. `npm test` corre 50 suites (contadas a 2026-12-23; a 2.ª, `test:ftl-fontes`, confere cada número FTL no texto oficial de `fontes/ftl/`; `test:unknown` e `test:incomplete` são as do que a escala não diz — os códigos que a app não conhece e os serviços a que faltam horas; a última é o guardião do design);
+1. **Golden-first.** Nenhum número FTL/AE muda sem o teste golden mudar antes. `npm test` corre 51 suites (contadas a 2026-12-24; a 2.ª, `test:ftl-fontes`, confere cada número FTL no texto oficial de `fontes/ftl/`; `test:unknown` e `test:incomplete` são as do que a escala não diz — os códigos que a app não conhece e os serviços a que faltam horas; a última é o guardião do design);
    o `pre-push` bloqueia se falhar.
 2. **Citar a lei.** Onde é lei, o artigo; onde é convenção, dizê-lo e escolher o conservador.
 3. **Dinheiro sem arredondar.** Todo o € mostra cêntimos.
 4. **Calendário é a fonte.** Criar serviços à mão morreu; editar é só corrigir importados.
 5. **Mockups mandam na hierarquia; os números vêm da escala** (Design System 2.0, 2026-11-02). Ler o mockup
    em `design/` antes de tocar num ecrã (os de `design/arquivo/` não se seguem). Texto em `TXT`, espaço em
-   `SPACE`, fechar com o "Fechar" escrito (`PillButton`) e voltar com `IconButton`, cabeçalhos de janela com `SheetHeader`, a entrada e a primeira vez com `Entrada` (o aspeto do Início); bloqueio, Face ID e reativar ainda com `Porta`
-   (placa de tinta + folha; nunca com barra de abas) — regras em
+   `SPACE`, fechar com o "Fechar" escrito (`PillButton`) e voltar com `IconButton`, cabeçalhos de janela com `SheetHeader`, a entrada e a primeira vez com `Entrada` (o aspeto do Início); a porta da app (o bloqueio e a capa do multitarefas) é o
+   `LockScreen` com as peças do menu (`MenuPieces`) e as regras de `data/lockDoor.js` (golden `test:lock`) — regras em
    `docs/design-system.md` §9–§12. O `npm run test:design` tranca-as (a dívida só pode descer). Papel permanente: designer sénior
    da Apple — "a Apple lançava isto?".
    **Cores: o mapa B "frio e quente" (2026-11-13, `docs/design-system.md` §14, esboço `design/cores.html`)** — frio = a escala
@@ -46,7 +46,7 @@ fadiga (FTL — Reg. UE 83/2014 · CS-FTL.1) e a remuneração prevista pelos ac
    §14, "O modo noite no código"); o que é sempre escuro com letra branca usa a placa (`PELE.slab`).
    **Direção 3.0 "cartões de cor" (aprovada 2026-11-11):** esboço `design/inicio-cartoes.html`, regras em `docs/design-system.md`
    §14. **O Início já está no código** (2026-11-11, por ver no iPhone), e **o menu** também (2026-12-23, por ver no iPhone: peças soltas; dentro de
-   uma página o círculo é a ação do sítio, a página não a repete e, sem nada para fazer, não há botão; `components/TabBar.js`, `data/menuDock.js`, golden `test:menu`): o que vai para onde decide-o
+   uma página o círculo é a ação do sítio, a página não a repete e, sem nada para fazer, não há botão; só nos Relatórios sobe dele uma lista, com os três papéis; `components/TabBar.js`, `data/menuDock.js`, golden `test:menu`): o que vai para onde decide-o
    `data/homeCards.js` (golden `test:homecards`), o desenho é `components/HomeCards.js`, tokens `CARD`/`TXT3`. **A Escala
    também** (2026-11-13, por ver no iPhone): SÓ O MÊS, com o dia num círculo (o anel com uma fatia por serviço; esboço
    `design/escala-circulos.html`, A); tocar num dia mostra os serviços dele por baixo do mês (`design/escala-dia-por-baixo.html`,

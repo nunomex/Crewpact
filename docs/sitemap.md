@@ -11,15 +11,19 @@ A ordem é a do `App.js`. Cada porta só aparece se a condição se verificar.
 
 ```
 Entrar (LoginScreen)            sem sessão — um dia de exemplo e o e-mail → código; palavra-passe como alternativa; o e-mail novo cria a conta
-Bloqueio (LockScreen)           com o bloqueio ligado e mais de 5 min fora da app
-Reativar a conta (Reactivate)   com o apagamento da conta pedido (7 dias para voltar atrás)
+O bloqueio (LockScreen)         com o bloqueio ligado: ao abrir e depois de mais de 5 min fora da app (2026-12-24, a A de design/bloqueio-3.html)
+  └ Outra forma (LockProof)     a palavra-passe ou um código por e-mail · Sair da conta
+A conta por apagar (Reactivate) com o apagamento da conta pedido (7 dias): os dias que faltam em grande → manter a conta · sair e deixar apagar
 A primeira vez (FirstRunScreen)  conta sem companhia (2026-12-23, a B de design/primeira-vez.html) — 3 passos: liga a tua escala →
                                 qual é o calendário → confirma quem és (a escala diz a companhia e a base) → Guardar e entrar
   ├ folhas de resposta: companhia (só a easyJet se escolhe; as outras num cartão "Em breve") · base · categoria · contrato · frota · o mês e o ano (MonthYearWheel)
   └ importar o PDF (RosterImportSheet), depois de gravar o perfil
-Oferta do Face ID (BiometricOffer)   uma vez, na 2.ª abertura da app
 → a app
+  └ folha: Abrir com o Face ID? (FaceOffer)   uma vez por conta, por cima do Início, na 2.ª abertura (nunca quando se vem de uma notificação)
 ```
+
+A capa do multitarefas é o mesmo desenho do bloqueio, sem se poder tocar. Qual das três se vê (fechada, a abrir, tapada) decide-o `data/lockDoor.js`.
+Sem rede, a app abre com a sessão guardada no telemóvel, e sair da conta apaga-a logo de lá (`data/openSession.js`).
 
 ## 2. O menu — as quatro abas e o círculo da ação (2026-12-23)
 
@@ -36,7 +40,7 @@ fazer o círculo sai e o nome da página vai até à margem (a 1 de `design/bota
 | Mudanças da escala (DisrupcaoScreen) | Prova (abre a folha do caso à espera). Sem nenhum, sem botão |
 | Estabilidade | Prova (a folha do nome e número). Sem nada no mês, sem botão |
 | Biblioteca | Procurar (sobe e põe o cursor) |
-| Relatórios | PDF (a folha do nome e número). Sem serviços feitos, sem botão |
+| Relatórios | Fazer (sobe a lista: registo de tempos · escala em tabela · processo de carreira; a 2 do mesmo esboço, 2026-12-24). Sem serviços feitos, sem botão |
 | Companhia | Juntar (abre a folha de juntar uma companhia ou uma função) |
 | O teu trabalho · definições | sem botão |
 
@@ -86,7 +90,7 @@ PERFIL (SettingsScreen)
   ├ Validades (ValidadesScreen) · folha: ValiditySheet (2026-12-23)
   ├ Hotéis (HoteisScreen) · folha: HotelSheet, a ver ou a escrever (2026-12-23; eram três ecrãs)
   ├ Mudanças da escala (DisrupcaoScreen), quando o acordo as paga
-  ├ Relatórios (RelatoriosScreen) · folhas: Que período? (PeriodSheet, 2026-12-23) · Nome e nº (RecordIdentitySheet) → Mudanças da escala (DisrupcaoScreen, no caso do mês do que está por reclamar; folhas: o caso, ClaimSheet, 2026-12-23 → Nome e nº) · Estabilidade (EstabilidadeScreen, só TAP) — Nome e nº em cada um
+  ├ Relatórios (RelatoriosScreen) · a lista do botão: Registo de tempos · Escala em tabela · Processo de carreira (2026-12-24) · folhas: Que período? (PeriodSheet, 2026-12-23) · Nome e nº (RecordIdentitySheet) · o serviço (ServiceSheet) → Mudanças da escala (DisrupcaoScreen, no caso do mês do que está por reclamar; folhas: o caso, ClaimSheet, 2026-12-23 → Nome e nº) · Estabilidade (EstabilidadeScreen, só TAP) — Nome e nº em cada um
   └ Biblioteca (InfoScreen) — a procura, as fontes oficiais
 ```
 

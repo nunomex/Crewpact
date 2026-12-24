@@ -1,28 +1,18 @@
 {
- "gerado": "2026-12-23",
+ "gerado": "2026-12-24",
  "total": {
   "tipoFora": 60,
   "tipoMenor11": 30,
-  "espacoFora": 179,
+  "espacoFora": 178,
   "raioFora": 24,
   "corSolta": 18,
-  "ionicons": 6,
+  "ionicons": 5,
   "iconeNavSolto": 3,
   "amareloTexto": 0,
   "sinalFraco": 0,
   "laranjaVermelho": 0
  },
  "ficheiros": {
-  "App.js": {
-   "tipoFora": 0,
-   "tipoMenor11": 0,
-   "espacoFora": 1,
-   "raioFora": 0,
-   "corSolta": 0,
-   "ionicons": 1,
-   "iconeNavSolto": 0,
-   "amareloTexto": 0
-  },
   "screens/EstabilidadeScreen.js": {
    "tipoFora": 6,
    "tipoMenor11": 4,

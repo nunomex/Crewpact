@@ -1,8 +1,10 @@
 /*
  * OS RELATÓRIOS (data/reportBoard.js) — PURO. A opção A de design/relatorios-3.html: o mês em cima.
  *   Parte 1 — o período: abre no último mês completo; a folha lista os meses com serviços feitos e os outros anos.
- *   Parte 2 — o topo diz que papel é (o círculo do menu fá-lo) e o que lá vai: os mesmos serviços do Registo e da tabela
+ *   Parte 2 — o topo diz de que mês é o registo e o que lá vai: os mesmos serviços do Registo e da tabela
  *             (data/ftlRecord.js · doneServices).
+ *   Parte 2b — os serviços um a um (a ideia 2 de design/botao-menu-3.html, 2026-12-23): o que se vê é o que se assina. Num ano, os meses.
+ *   Parte 2c — os três papéis da lista que sobe do botão do menu.
  *   Parte 3 — o que está por reclamar: por mês, sem os já registados; o incerto não é dinheiro certo.
  *   Parte 4 — a carreira, que não depende do mês.
  * Executar:  node scripts/reports.test.js   (ou: npm run test:reports)
@@ -57,6 +59,13 @@ eq('dezembro ainda corre', (({ top, note, pill }) => [top.what, top.giant, top.f
   ['Registo de tempos de dezembro, até hoje', { l1: '1', unit: 'serviço' }, { v: '2', l: 'setores' }, 'Os 2 serviços que ainda não fizeste entram quando os fizeres.', 'Dezembro']);
 eq('falta só um', B({ period: '2026-12', now: new Date('2026-12-24T12:00:00') }).note, 'O serviço que ainda não fizeste entra quando o fizeres.');
 eq('um mês que acabou não tem nota', B().note, null);
+{
+  // De madrugada, o voo de ontem ainda vai no ar: falta ao mês (e ao ano) que acabou há umas horas.
+  const N = (d) => ({ [d]: F(300, { report_time: '22:00', block_off: '23:00', block_on: '05:00' }) });
+  eq('na madrugada de dia 1, o voo que saiu ontem ainda falta ao mês passado', B({ duties: { '2026-11-29': F(100), ...N('2026-11-30') }, now: new Date('2026-12-01T02:00:00') }).note, 'O serviço que ainda não fizeste entra quando o fizeres.');
+  eq('… e depois de acabar já lá está', (({ note, top }) => [note, top.giant.l1])(B({ duties: { '2026-11-29': F(100), ...N('2026-11-30') }, now: new Date('2026-12-01T06:00:00') })), [null, '2']);
+  eq('na madrugada de 1 de janeiro, ao ano passado', B({ duties: { '2026-12-30': F(100), ...N('2026-12-31') }, now: new Date('2027-01-01T02:00:00'), period: '2026' }).note, 'O serviço que ainda não fizeste entra quando o fizeres.');
+}
 eq('o ano', (({ top, note, pill }) => [top.what, top.giant.l1, note, pill])(B({ period: '2026' })), ['Registo de tempos de 2026, até hoje', '5', 'Os 2 serviços que ainda não fizeste entram quando os fizeres.', '2026']);
 eq('um mês de outro ano leva o ano', (({ top, pill }) => [top.what, pill])(B({ period: '2025-11' })), ['Registo de tempos de novembro de 2025', 'Nov 2025']);
 eq('o ano passado', B({ period: '2025' }).top.what, 'Registo de tempos de 2025');
@@ -66,6 +75,51 @@ eq('um mês só em terra: 0 h de voo', B({ duties: { '2026-11-03': { kind: 'offi
 eq('em inglês', (({ top, note, pill, line }) => [top.what, top.giant.unit, top.facts.map((f) => f.l), note, pill, line])(B({ period: '2026-12', lang: 'en' })),
   ['Times record for December so far', 'duty', ['flying', 'sectors'], 'The 2 duties you haven’t done yet join once you do them.', 'December', 'December so far · 1 duty · 1 h flying']);
 eq('novembro em inglês', B({ lang: 'en' }).top.what, 'Times record for November');
+
+// ── Parte 2b — os serviços, um a um ──
+const nome = (k) => ({ flight: 'Voo', positioning: 'Posicionamento', training: 'Formação', standby_home: 'Standby Casa', office: 'Escritório' }[k] || k);
+const V = (route, rep, on, min, x = {}) => ({ kind: 'flight', route, report_time: rep, block_off: rep, block_on: on, sectors: route.split('-').length - 1, flight_minutes: min, ...x });
+const nov = {
+  '2026-11-01': V('LIS-FNC-LIS', '06:15', '11:40', 205),
+  '2026-11-15': V('LIS-OPO', '18:00', '21:05', 55, { extra: [V('LIS-GVA-LIS', '05:50', '11:30', 300)] }),   // o extra é o primeiro do dia
+  '2026-11-16': { kind: 'positioning', route: 'OPO-LIS', report_time: '09:10', block_on: '10:20' },
+  '2026-11-17': { kind: 'training', report_time: '09:00', block_on: '17:00' },
+  '2026-11-18': { kind: 'standby_home' },
+  '2026-11-19': { kind: 'standby_home', report_time: '04:00' },
+  '2026-11-20': { kind: 'reserve' }, '2026-11-21': { ...V('LIS-OPO', '06:00', '07:00', 50), deleted: true },
+  '2026-11-22': V('LIS–OPO-LIS-FNC-LIS-PDL-LIS', '05:00', '17:45', 520),
+};
+const R = B({ duties: nov, kindLabel: nome });
+eq('os serviços do mês, por ordem, como no papel', R.rows.map((r) => [r.day, r.title, r.sub, r.val]), [
+  ['1', 'LIS · FNC · LIS', '06:15 a 11:40', '3 h 25'],
+  ['15', 'LIS · GVA · LIS', '05:50 a 11:30', '5 h'],
+  ['15', 'LIS · OPO', '18:00 a 21:05', '55 min'],
+  ['16', 'OPO · LIS', 'Posicionamento, 09:10 a 10:20', null],
+  ['17', 'Formação', '09:00 a 17:00', null],
+  ['18', 'Standby Casa', 'sem horas na escala', null],
+  ['19', 'Standby Casa', '04:00', null],
+  ['22', 'LIS · OPO · LIS · FNC · LIS · PDL · LIS', '05:00 a 17:45', '8 h 40']]);
+eq('as horas são as do papel: a mesma apresentação e os mesmos calços', R.rows.filter((r) => / a /.test(r.sub)).map((r) => r.sub.replace(/^.*, /, '').split(' a ')),
+  buildRecordModel({ duties: nov, dayLog: {}, asOf: now }).rows.filter((r) => r.report !== '—' && r.on !== '—').map((r) => [r.report, r.on]));
+eq('tantas linhas quantos serviços no topo', [R.rows.length, R.top.giant.l1], [8, '8']);
+eq('tocar abre o serviço certo, mesmo quando o extra é o primeiro do dia', R.rows.map((r) => [r.iso.slice(8), r.idx]).slice(0, 3), [['01', 0], ['15', 1], ['15', 0]]);
+eq('cada linha tem uma chave', new Set(R.rows.map((r) => r.key)).size, 8);
+eq('o que a linha diz em voz alta', [R.rows[0].say, R.rows[3].say, R.rows[5].say], ['domingo, 1 de novembro, LIS FNC LIS, 06:15 a 11:40, 3 h 25 de voo', 'segunda, 16 de novembro, OPO LIS, Posicionamento, 09:10 a 10:20', 'quarta, 18 de novembro, Standby Casa, sem horas na escala']);
+eq('um voo sem rota diz "Voo"', B({ kindLabel: nome }).rows[0].title, 'Voo');
+eq('o que se diz por cima', R.head, { what: 'Os serviços que vais assinar', unit: 'voo' });
+eq('o mês que corre: só os feitos', B({ period: '2026-12' }).rows.map((r) => r.day), ['1']);
+eq('um ano: os meses, o mais recente em cima, e cada um leva ao seu', (({ rows, head }) => [head, rows.map((r) => [r.ym, r.title, r.sub, r.val])])(B({ period: '2026' })),
+  [{ what: 'Mês a mês', unit: 'voo' }, [['2026-12', 'Dezembro, até hoje', '1 serviço', '1 h'], ['2026-11', 'Novembro', '3 serviços', '8 h'], ['2026-10', 'Outubro', '1 serviço', '2 h']]]);
+eq('em voz alta, um mês', B({ period: '2026' }).rows[1].say, 'Novembro, 3 serviços, 8 h de voo');
+eq('sem nada feito, não há linhas nem papéis', (({ rows, papers, head }) => [rows, papers, head])(B({ duties: null })), [[], [], null]);
+eq('em inglês', (({ rows, head }) => [head, rows[0].sub, rows[0].say, rows[5].sub])(B({ duties: nov, lang: 'en', kindLabel: nome })), [{ what: 'The duties you’ll sign for', unit: 'flying' }, '06:15 to 11:40', 'Sunday, 1 November, LIS FNC LIS, 06:15 to 11:40, 3 h 25 flying', 'no times in the roster']);
+
+// ── Parte 2c — os três papéis ──
+eq('de cima para baixo; o de todos os meses ao pé do polegar', B().papers, [
+  { key: 'career', icon: 'rank', title: 'Processo de carreira', sub: 'registos desde março de 2025, em PDF' },
+  { key: 'csv', icon: 'stats', title: 'Escala em tabela', sub: 'para o Excel' },
+  { key: '245', icon: 'doc', title: 'Registo de tempos', sub: 'para assinares, em PDF' }]);
+eq('em inglês', B({ lang: 'en' }).papers.map((x) => [x.title, x.sub]), [['Career record', 'records since March 2025, as a PDF'], ['Roster as a table', 'for Excel'], ['Times record', 'for you to sign, as a PDF']]);
 
 // ── Parte 3 — por reclamar ──
 const c = (date, type, x = {}) => ({ id: `${type}${date}`, dutyDate: date, type, ...x });
@@ -93,10 +147,12 @@ eq('sem valor no acordo', C([c('2026-12-09', 'snc')], { eurOf: () => null })[0].
 eq('em inglês, com milhares', C([c('2026-12-09', 'snc')], { lang: 'en', eurOf: () => 1240.5 })[0], { ym: '2026-12', title: 'Up to €1,240.50 to claim', sub: 'SNC on Wed, 9 Dec · to be confirmed' });
 
 // ── Parte 4 — a carreira ──
-eq('desde o início de serviço', B({ serviceStart: '2019-04-01' }).career, 'desde abril de 2019 · 14 h registadas');
-eq('sem ele, desde o 1.º serviço', B().career, 'desde março de 2025 · 14 h registadas');
-eq('o futuro não é carreira, nem os dias por vir sozinhos', B({ duties: { '2026-12-28': F(300) }, serviceStart: '2019-04-01' }).career, null);
-eq('em inglês', B({ lang: 'en', serviceStart: '2019-04-01' }).career, 'since April 2019 · 14 h logged');
+// O documento leva os serviços que a app tem: quem entrou em 2019 e começou a usar a app em 2025 não tem lá registos "desde 2019" (até
+// 2026-12-24 a linha dizia o início de serviço, ao lado das horas registadas). O início de serviço vem dentro do documento, no Percurso.
+eq('desde o 1.º serviço que a app tem', B().career, 'desde março de 2025 · 14 h registadas');
+eq('… e não desde o início de serviço', B({ serviceStart: '2019-04-01' }).career, 'desde março de 2025 · 14 h registadas');
+eq('o futuro não é carreira, nem os dias por vir sozinhos', B({ duties: { '2026-12-28': F(300) } }).career, null);
+eq('em inglês', B({ lang: 'en' }).career, 'since March 2025 · 14 h logged');
 
 console.log(`\nrelatórios — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);
 if (fail) process.exit(1);

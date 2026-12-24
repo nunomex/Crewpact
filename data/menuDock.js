@@ -3,12 +3,16 @@
 // cápsula das abas encolhe até ser um círculo (volta à aba), abre-se a da página (ícone, nome e uma linha) e o círculo preto passa a
 // ser a AÇÃO DESSE SÍTIO, com o nome escrito. Uma coisa por página (a ideia 1 de design/botao-menu-3.html, 2026-12-23):
 //   • o círculo faz logo o principal, e a página não o repete; o resto fica nas linhas dela;
-//   • nunca faz nada definitivo ao primeiro toque: abre uma folha (ou põe o cursor na procura);
+//   • onde há coisas DIFERENTES para fazer, uma palavra não chega: sobe uma lista curta que as diz pelo nome (a ideia 2, escolhida pelo
+//     Nuno só para os Relatórios, que têm três papéis);
+//   • nunca faz nada definitivo ao primeiro toque: abre uma folha ou a lista (ou põe o cursor na procura);
 //   • sem nada para fazer lá, o botão sai e o nome da página ocupa a largura. O Simular é só das quatro abas.
 // O desenho é components/TabBar.js; a página diz a sua linha e o seu toque com hooks/useMenuPage.js.
 
 export const DOCK = { h: 62, side: 12, gap: 8, pad: 4 };
 export const MOVE = { open: 300, close: 240, calm: 150 };
+export const LIST = { w: 292, row: 56, pad: 6, from: 0.9 };
+export const LIST_MOVE = { grow: 220, show: 135, shrink: 144, hide: 120 };
 
 // As medidas das peças para uma largura de ecrã.
 export function dock(w) {
@@ -21,6 +25,13 @@ export function dock(w) {
 }
 // A distância ao fundo: 22 com a linha do iPhone (34), 12 nos que têm botão.
 export const menuBottom = (inset) => Math.max((inset || 0) - 12, 12);
+
+// A lista por cima do círculo. Nasce do centro dele: `dx` e `dy` são a distância do centro da lista até lá (encolhida a s, anda (1 − s)
+// dessa distância, e o ponto de onde nasce não se mexe).
+export function listBox(w, bottom, n) {
+  const { h, side, gap } = DOCK, width = Math.min(LIST.w, w - 2 * side), height = n * LIST.row + 2 * LIST.pad;
+  return { right: side, bottom: bottom + h + gap, width, height, dx: width / 2 - h / 2, dy: height / 2 + gap + h / 2 };
+}
 
 // Que parte da dobra (0 = abas, 1 = página) leva cada letra a aparecer ou a sair. O que é das abas segue a FORMA (que anda depressa no
 // princípio): os nomes, a pastilha e o nome da aberta. O que é da página e do círculo segue o TEMPO. A pastilha da aba aberta fica
@@ -58,7 +69,7 @@ export const MENU_ACTIONS = {
   Hoteis: a('plus', 'Juntar', 'Add', 'Juntar um hotel', 'Add a hotel'),
   Companhia: a('plus', 'Juntar', 'Add', 'Juntar uma companhia ou uma função', 'Add an airline or a role'),
   Familia: a('share', 'Enviar', 'Send', 'Enviar a chegada', 'Send the arrival'),
-  Relatorios: a('doc', 'PDF', 'PDF', 'Fazer o registo de tempos', 'Make the times record'),
+  Relatorios: a('doc', 'Fazer', 'Make', 'Fazer um papel', 'Make a document'),
   Disrupcao: a('doc', 'Prova', 'Proof', 'Abrir o caso por confirmar', 'Open the case to confirm'),
   Estabilidade: a('doc', 'Prova', 'Proof', 'Gerar a prova em PDF', 'Generate the evidence as PDF'),
   Biblioteca: a('search', 'Procurar', 'Search', 'Procurar na lei e nos acordos', 'Search the law and agreements'),
@@ -78,8 +89,9 @@ export function focusedPage(state) {
 }
 
 // O que o menu mostra: a página (null: as quatro abas, com o Simular), a ação do círculo e se a página não tem botão (`solo`).
-// `pages`: o que cada página aberta disse de si, por chave de rota: { sub, press }. Enquanto uma página com ação não se regista (um
-// instante), nem há ação nem falta de botão: o menu fica como estava.
+// `pages`: o que cada página aberta disse de si, por chave de rota: { sub, press, list, busy }. Com várias coisas em `list` o círculo
+// abre a lista; com uma só, faz logo. Enquanto uma página com ação não se regista (um instante), nem há ação nem falta de botão: o menu
+// fica como estava.
 export function menuOf({ state, pages, lang }) {
   const f = focusedPage(state);
   if (!f) return { page: null, action: null, solo: false };
@@ -89,10 +101,12 @@ export function menuOf({ state, pages, lang }) {
   const said = f.key && pages && pages.get(f.key), reg = said || {};
   const sub = reg.sub || (def.sub && def.sub[lg]) || (kind ? JOB[lg] : null);
   const act = MENU_ACTIONS[f.name];
+  const items = reg.list || [], list = items.length > 1 ? items : null, press = list ? null : items.length ? items[0].press : reg.press || null;
+  const can = !!(list || press);
   return {
     page: { id: f.key || f.name, icon: def.icon, title: def[lg], sub },
-    action: act && reg.press ? { icon: act.icon, label: act[lg], hint: act.hint[lg], press: reg.press } : null,
-    solo: !act || (!!said && !reg.press),
+    action: act && can ? { icon: act.icon, label: act[lg], hint: act.hint[lg], press, list, busy: !!reg.busy } : null,
+    solo: !act || (!!said && !can),
   };
 }
 

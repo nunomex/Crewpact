@@ -3,6 +3,7 @@
 // ./calendarParse (PURO, testável por golden). Só de leitura — nunca escreve/apaga eventos.
 //
 // Heurísticas pensadas para escalas easyJet e TAP — ver ./calendarParse.
+import { ownPrompt } from './ownPrompt';
 import * as Calendar from 'expo-calendar/legacy'; // SDK 57: API antiga (getEventsAsync etc.) vive em /legacy; a nova é orientada a objetos
 import { codesFor } from './rosterCodes';
 import { classifyEvent, mapFlight, mapNonFlightDays, buildDuties, isAllDayNoTime, eventText, isoLocal, RE_ROUTE, RE_TIMES, vacationDatesFromEvent, sickDatesFromEvent, unknownOf } from './calendarParse';
@@ -17,7 +18,7 @@ export async function ensureCalendarPermission() {
 // Pede acesso ao calendário (DISPARA o prompt) e devolve o resultado completo ({ granted,
 // canAskAgain }), para a UI decidir entre voltar a pedir ou encaminhar para as Definições.
 export async function requestCalendarAccess() {
-  return Calendar.requestCalendarPermissionsAsync();
+  return ownPrompt(() => Calendar.requestCalendarPermissionsAsync());
 }
 
 // Lista os calendários do telemóvel (id/nome/conta/cor) para o utilizador ESCOLHER qual tem
