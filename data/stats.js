@@ -7,6 +7,9 @@ import { monthlyPerDiem, monthlyAe, awayNights } from './perdiem';
 import { eventCounts } from './aeEvents';
 import { resolveCrew, tenureAt } from './crewHistory';
 import { restVerdicts } from './today';
+import { isDayOff } from './escalaDay';
+import { codeGroups } from './codeText';
+import { unknownByDay, unknownOutside } from '../ftl/unknownCodes';
 
 // Os repousos abaixo do mínimo ENTRE serviços do período `prefix` ('YYYY' ou 'YYYY-MM'; como o "menor repouso"), com o MESMO
 // veredicto do "Tenho descanso?" (data/today.js restVerdict — ORO.FTL.235, o repouso reduzido da CS FTL.1.235(c) com o (c)(3),
@@ -21,6 +24,45 @@ const restCounts = (duties, prefix, { postFlightMin = 0, baseAt = null, isPilot 
   const fn = typeof baseAt === 'function';
   const list = restVerdicts(duties, { postFlightMin, isPilot, base: fn ? null : baseAt, baseAt: fn ? baseAt : null, from, to, unknown }).filter((v) => String(v.nextIso).startsWith(prefix) && String(v.prevIso).startsWith(prefix));
   return { short: list.filter((v) => v.status === 'bad').length, uncertain: list.filter((v) => v.status === 'unc').length };
+};
+
+// A FOLGA, A SEQUÊNCIA E O REPOUSO MAIS CURTO de um período ('AAAA' ou 'AAAA-MM'), até hoje. 2026-12-24: a folga é a da Escala (data/escalaDay.js
+// · isDayOff) — antes era "dias do período − dias com serviço" e contava como folga as férias, os dias depois do último serviço conhecido
+// e os dias que só têm um código que a app não conhece. Esses podem ser um serviço: dão-se as duas pontas (`offMax`, `streakMax`) e
+// diz-se que o repouso mais curto pode ser menos (`minRestUnc`). `entries` = os serviços do período em minutos desde a época.
+const restMin = (entries) => {
+  const e = [...entries].sort((a, b) => a.start - b.start);
+  let min = null;
+  for (let i = 1; i < e.length; i++) { const rest = e[i].start - e[i - 1].end; if (rest > 0 && (min == null || rest < min)) min = rest; }
+  return min;
+};
+const streakOf = (nums) => {
+  let best = 0, run = 0, prev = null;
+  for (const n of [...new Set(nums)].sort((a, b) => a - b)) { run = (prev != null && n === prev + 1) ? run + 1 : 1; best = Math.max(best, run); prev = n; }
+  return best;
+};
+const offAndRest = (duties, prefix, { events, unknown, postFlightMin, now, dutyDayNums, restEntries }) => {
+  const byDay = unknownByDay(unknown, duties, { postFlightMin });
+  const absences = {};
+  for (const e of events || []) if (e && (e.type === 'vacDays' || e.type === 'sickDays') && e.date) absences[e.date] = e.type;
+  const sure = isDayOff({ duties, absences, codes: byDay }), most = isDayOff({ duties, absences });
+  const p2 = (n) => String(n).padStart(2, '0');
+  const today = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}`;
+  const y = +prefix.slice(0, 4), m = prefix.length > 4 ? +prefix.slice(5, 7) : null;
+  let offDays = 0, offMax = 0;
+  for (let t = new Date(y, m ? m - 1 : 0, 1, 12); ; t.setDate(t.getDate() + 1)) {
+    const iso = `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}`;
+    if (!iso.startsWith(prefix) || iso > today) break;
+    if (sure(iso)) offDays++;
+    if (most(iso)) offMax++;
+  }
+  const inP = unknownOutside(unknown, duties, { postFlightMin }).filter((u) => u.iso.startsWith(prefix));
+  const minOf = (iso, d) => dayNum(iso) * 1440 + d.getHours() * 60 + d.getMinutes();
+  const spans = inP.filter((u) => u.start && u.end).map((u) => { const start = minOf(u.iso, u.start); let end = minOf(u.iso, u.end); if (end <= start) end += 1440; return { start, end }; });
+  const min = restMin(restEntries), withCodes = restMin([...restEntries, ...spans]);
+  return { offDays, offMax, longestStreak: streakOf(dutyDayNums), streakMax: streakOf([...dutyDayNums, ...inP.map((u) => dayNum(u.iso))]),
+    minRestH: min != null ? +(min / 60).toFixed(1) : null, minRestUnc: min != null && (inP.some((u) => !u.start || !u.end) || withCodes < min),
+    codes: codeGroups(byDay, prefix) };
 };
 
 export const STAT_KINDS = ['flight', 'standby_airport', 'standby_home', 'positioning', 'office', 'training'];
@@ -41,10 +83,8 @@ const dutyMinutes = (d, pf = 0) => {
   if (so == null) dur += (pf || 0);                       // sem sign-off → soma o débrief do perfil
   return dur;
 };
-// Nº do dia (desde a época) p/ sequências/repouso; dias do ano p/ as folgas.
+// Nº do dia (desde a época) p/ sequências/repouso.
 const dayNum = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) : null; };
-const daysInYear = (y) => ((y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 366 : 365);
-const dayOfYear = (d) => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 1)) / 86400000) + 1;
 
 // Anos com duties (mais recente primeiro) — para o seletor de ano.
 export const availableYears = (duties = {}) => {
@@ -178,24 +218,8 @@ export const yearStats = (duties = {}, { year, ae = null, aeAt = null, category 
     };
   }
 
-  // ── Repouso & folgas ──
-  // Dias de folga = dias decorridos no ano − dias com serviço (estimativa, 1 duty/dia).
-  const cy = now.getFullYear();
-  const elapsed = (+y < cy) ? daysInYear(+y) : (+y > cy ? 0 : dayOfYear(now));
-  const offDays = Math.max(0, elapsed - count);
-  // Sequência máxima de dias SEGUIDOS de serviço (indicador de fadiga).
-  dutyDayNums.sort((a, b) => a - b);
-  let longestStreak = 0, run = 0, prev = null;
-  for (const n of dutyDayNums) { run = (prev != null && n === prev + 1) ? run + 1 : 1; longestStreak = Math.max(longestStreak, run); prev = n; }
-  // Menor repouso entre serviços consecutivos (h) + nº de repousos abaixo do mínimo (ORO.FTL.235).
-  restEntries.sort((a, b) => a.start - b.start);
-  let minRestMin = null;
-  for (let i = 1; i < restEntries.length; i++) {
-    const rest = restEntries[i].start - restEntries[i - 1].end;
-    if (rest <= 0) continue;
-    if (minRestMin == null || rest < minRestMin) minRestMin = rest;
-  }
-  const minRestH = minRestMin != null ? +(minRestMin / 60).toFixed(1) : null;
+  // ── Repouso & folgas ── (a sequência de dias seguidos de serviço é um indicador de fadiga; os repousos abaixo do mínimo são os do ORO.FTL.235)
+  const body = offAndRest(duties, y, { events, unknown, postFlightMin, now, dutyDayNums, restEntries });
   const { short: reducedRests, uncertain: uncertainRests } = restCounts(duties, y, { postFlightMin, baseAt, isPilot, unknown });
 
   return {
@@ -203,7 +227,7 @@ export const yearStats = (duties = {}, { year, ae = null, aeAt = null, category 
     flightMin, flightHours: +(flightMin / 60).toFixed(1),
     dutyMin, dutyHours: +(dutyMin / 60).toFixed(1),
     sectors, count, flights, withRoute, nightStops,
-    offDays, longestStreak, minRestH, reducedRests, uncertainRests,
+    ...body, reducedRests, uncertainRests,
     byKind, months, topDest, aeYtd,
   };
 };
@@ -265,22 +289,7 @@ export const monthStats = (duties = {}, { ym, ae = null, category = null, contra
   const topDest = Object.entries(dest).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([code, n]) => ({ code, n }));
   nightStops = awayNights(duties, ymStr, { throughGround: true }).length;   // noites fora (bloco 6, L13), com a formação
 
-  // Folgas no mês = dias DECORRIDOS do mês − dias com serviço (mês corrente: até hoje).
-  const cy = now.getFullYear(), cm = now.getMonth();
-  const elapsed = (y < cy || (y === cy && m0 < cm)) ? dim : ((y > cy || (y === cy && m0 > cm)) ? 0 : now.getDate());
-  const offDays = Math.max(0, elapsed - count);
-
-  dutyDayNums.sort((a, b) => a - b);
-  let longestStreak = 0, run = 0, prev = null;
-  for (const n of dutyDayNums) { run = (prev != null && n === prev + 1) ? run + 1 : 1; longestStreak = Math.max(longestStreak, run); prev = n; }
-  restEntries.sort((a, b) => a.start - b.start);
-  let minRestMin = null;
-  for (let i = 1; i < restEntries.length; i++) {
-    const rest = restEntries[i].start - restEntries[i - 1].end;
-    if (rest <= 0) continue;
-    if (minRestMin == null || rest < minRestMin) minRestMin = rest;
-  }
-  const minRestH = minRestMin != null ? +(minRestMin / 60).toFixed(1) : null;
+  const body = offAndRest(duties, ymStr, { events, unknown, postFlightMin, now, dutyDayNums, restEntries });
   const { short: reducedRests, uncertain: uncertainRests } = restCounts(duties, ymStr, { postFlightMin, baseAt, isPilot, unknown });
 
   // AE do mês — categoria/contrato EFFECTIVE-DATED desse mês (uma promoção não reescreve o
@@ -314,7 +323,7 @@ export const monthStats = (duties = {}, { ym, ae = null, category = null, contra
     flightMin, flightHours: +(flightMin / 60).toFixed(1),
     dutyMin, dutyHours: +(dutyMin / 60).toFixed(1),
     sectors, count, flights, withRoute, nightStops,
-    offDays, longestStreak, minRestH, reducedRests, uncertainRests,
+    ...body, reducedRests, uncertainRests,
     byKind, days, topDest, aeMonth,
   };
 };

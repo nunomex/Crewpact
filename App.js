@@ -40,6 +40,7 @@ import { getDutiesInRange, getNonFlightInRange } from './data/calendar';
 import { buildIncoming } from './data/rosterImport';
 import { detectWindow, diffUpcoming } from './data/rosterDiff';
 import { dutyToFtlDay, dayFtlFromDuties, reconcileDayLog } from './ftl';
+import { freshUnknown, mergeUnknown, unknownAhead, unknownByDay } from './ftl/unknownCodes';
 import { countersToEvents } from './data/aeEvents';
 import { syncReminders, notifyRosterChange, notifyLiveSync, cancelAllReminders, requestRemindersPermission, remindersUnavailableReason, clearWakeUp, validateWakeUp, onReminderTap } from './data/reminders';
 import { notifRoute } from './data/notifications';
@@ -78,7 +79,7 @@ import LockScreen         from './screens/LockScreen';
 import ReactivateScreen   from './screens/ReactivateScreen';
 import HomeScreen         from './screens/HomeScreen';
 import EscalaScreen       from './screens/EscalaScreen';
-import InfoScreen         from './screens/InfoScreen';   // PORT pele: aba FTL/AE → INFO (incremental)
+import BibliotecaScreen   from './screens/BibliotecaScreen';   // a lei e o acordo, por assunto (2026-12-24)
 import StatsScreen        from './screens/StatsScreen';
 import SettingsScreen     from './screens/SettingsScreen';
 import PerfilPaginaScreen from './screens/PerfilPaginaScreen';
@@ -176,7 +177,7 @@ function PerfilStack() {
       <Stack.Screen name="Relatorios" component={RelatoriosScreen} />
       <Stack.Screen name="Disrupcao" component={DisrupcaoScreen} />
       <Stack.Screen name="Estabilidade" component={EstabilidadeScreen} />
-      <Stack.Screen name="Biblioteca" component={InfoScreen} />
+      <Stack.Screen name="Biblioteca" component={BibliotecaScreen} />
     </Stack.Navigator>
   );
 }
@@ -243,16 +244,15 @@ export default function App() {
   // a história; a prova só existe se alguém guardar as versões). Local, cap 400 entradas.
   const [rosterLog, setRosterLog] = useState([]);
   const addRosterLog = (list) => setRosterLog((prev) => [...prev, ...(list || [])].slice(-400));
-  // OS CÓDIGOS QUE A APP NÃO CONHECE, por dia (o mapa da app, 2026-11-16): cada leitura do calendário substitui os da sua janela.
+  // OS CÓDIGOS QUE A APP NÃO CONHECE, por dia (o mapa da app, 2026-11-16).
   // O dia mostra-os na Escala como "código novo" e o Início diz o limite desse dia incerto (unknownLegal).
   const [rosterReadAt, setRosterReadAt] = useState(null);   // a última vez que a app leu a escala NESTE telemóvel (ms) — o aviso do calendário perdido diz a data
   const [rosterUnknown, setRosterUnknown] = useState({});
-  const saveRosterUnknown = (win, list) => setRosterUnknown((prev) => {
-    const o = {};
-    for (const k in prev) if (!win || k < win.start || k > win.end) o[k] = prev[k];
-    for (const u of list || []) if (u && u.dateISO) (o[u.dateISO] || (o[u.dateISO] = [])).push({ code: u.code, title: u.title, start: u.start || null, end: u.end || null, ...(u.endISO ? { endISO: u.endISO } : {}) });
-    return o;
-  });
+  // 2026-12-24: guardam-se em CADA leitura, sem esperar por "Rever": não mexem nos serviços, e até lá o dia parecia uma folga. De hoje em
+  // diante a escala manda; nos dias que já passaram só se acrescenta (ftl/unknownCodes.js · mergeUnknown).
+  const saveRosterUnknown = (win, list) => setRosterUnknown((prev) => mergeUnknown(prev, list, { ...win, today: isoDay() }));
+  const rosterUnknownRef = useRef(rosterUnknown);
+  rosterUnknownRef.current = rosterUnknown;
   // O que o tripulante respondeu em cada mudança (as duas perguntas, a prova feita, o que não se aplica): data/changesBoard.js. Só local.
   const [claims, setClaims] = useState({});
   const addAeEvents = (list) => setAeEvents((prev) => [
@@ -973,6 +973,8 @@ export default function App() {
   // (easyJet 30) > 30 ASSUMIDO (conservador). O Perfil mostra o estado (postFlightSource).
   const pfResolved = resolvePostFlight(profile?.postFlightMin, company);
   const postFlightMin = pfResolved.min;
+  // os códigos por dia, como os ecrãs os mostram (sem os que estão dentro de um serviço conhecido)
+  const codesByDay = useMemo(() => unknownByDay(rosterUnknown, duties, { postFlightMin }), [rosterUnknown, duties, postFlightMin]);
   const postFlightSource = pfResolved.source;   // 'user' | 'om' | 'assumed'
   // (vacationDaysYear resolve-se ABAIXO, depois do `ae`/antiguidade — 3 camadas: teu > AE > lei.)
   // Categoria/contrato EFFECTIVE-DATED: a linha do tempo + um resolver por-mês. crewCategory/
@@ -1087,7 +1089,15 @@ export default function App() {
       // user — nada entra no `duties` sem confirmação). Gravar = RosterImportSheet → saveDuty.
       const res = diffUpcoming({ incoming, duties: dutiesRef.current, window });
       setRosterChanges({ ...res, at: Date.now() });   // `at`: a hora desta leitura — o "lido às" do cartão das alterações (E2)
-      return res;
+      // os códigos que a app não conhece: `codes` diz quantos são novos e quantos há de hoje em diante (data/homeWarns.js · readResult)
+      let codes = { fresh: 0, ahead: unknownAhead(rosterUnknownRef.current, dutiesRef.current, new Date()).length };
+      if (nf.ok) {
+        const prev = rosterUnknownRef.current, next = mergeUnknown(prev, nf.unknown || [], { ...window, today: window.start });
+        codes = { fresh: freshUnknown(prev, next, window.start).length, ahead: unknownAhead(next, dutiesRef.current, new Date()).length };
+        rosterUnknownRef.current = next;
+        setRosterUnknown(next);
+      }
+      return { ...res, codes };
     } catch { return null; /* best-effort */ }
   }, [company, calendarId]);
   // Corre quando o perfil fica pronto e ao voltar ao foreground (auto, ao focar) — SÓ se ligado.
@@ -1154,7 +1164,7 @@ export default function App() {
     aeExtras, setAeExtras,
     aeEvents, addAeEvents, removeAeEvent, claims, setClaims,
     hotels, saveHotel, saveHotelAt, addHotelAlt, makeHotelCurrent, removeHotelAt, restoreHotels, removeHotel,
-    rosterLog, addRosterLog, rosterUnknown, saveRosterUnknown,
+    rosterLog, addRosterLog, rosterUnknown, codesByDay, saveRosterUnknown,
     validities: lawValidities, rawValidities: validities, addValidity, updateValidity, removeValidity,
     remindersOn, toggleReminders,
     lockEnabled, setLockEnabled,

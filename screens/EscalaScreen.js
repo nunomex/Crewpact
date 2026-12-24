@@ -25,6 +25,8 @@ import { disruptionsByDuty } from '../data/disruption';
 import { nightStopStation, hotelMapsUrl } from '../data/hotels';
 import { baseCityName } from '../data/countries';
 import { monthCells, orderServices, dayCards, yearMonths, legendTour, daySigns, monthPillLabel } from '../data/escalaDay';
+import { codeCount, codeGroups, codeHours, codesSay } from '../data/codeText';
+import { readResult } from '../data/homeWarns';
 import HotelSheet from '../components/HotelSheet';
 import RosterReview from '../components/RosterReview';
 import CalendarPickerSheet from '../components/CalendarPickerSheet';
@@ -67,7 +69,7 @@ const isoOf = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(
 // A escala vem do calendário (criar à mão morreu 2026-07-10); o Detalhe só lê a escala e completa os factos que a lei precisa.
 export default function EscalaScreen({ navigation, route }) {
   const { lang, duties, dayLog, user, company, aeAt, homeBaseAt, crewAt, postFlightMin, rosterChanges, checkRosterChanges, liveSync, notify,
-    calendarId, setCalendarId, calendarName, setCalendarName, aeEvents, removeAeEvent, hotels, rosterLog, rosterUnknown, isPilot,
+    calendarId, setCalendarId, calendarName, setCalendarName, aeEvents, removeAeEvent, hotels, rosterLog, codesByDay, isPilot,
     companyAt, cabinGapMin, splitAdminMin } = useContext(AppContext);
   // O aviso de SNC corre DEPOIS de a importação gravar o arquivo: lê-se sempre a versão mais recente (não a do render).
   const tabSpace = useTabBarSpace();
@@ -178,12 +180,9 @@ export default function EscalaScreen({ navigation, route }) {
     let res; try { res = await checkRosterChanges?.(); } catch { res = null; }
     const dt = Date.now() - t0; if (dt < 500) await new Promise((r) => setTimeout(r, 500 - dt));
     setSyncing(false);
-    if (res == null) { notify(l('Não consegui ler o calendário', 'Couldn’t read the calendar'), null, 'warn'); return; }
-    const n = res.counts?.total || 0, k = (res.kept || []).length;
-    notify(n ? l(`${n} alteração(ões) na escala — por rever (botão do topo)`, `${n} roster change(s) — to review (top button)`)
-             : l('Escala em dia', 'Roster up to date'),
-      // Um dia que veio sem horas não é uma alteração por rever (fica o guardado — data/rosterDiff.js `kept`), mas diz-se.
-      k ? l(`${k === 1 ? '1 dia veio' : `${k} dias vieram`} sem horas: fica o que estava guardado`, `${k === 1 ? '1 day came' : `${k} days came`} without times: the saved duty stays`) : null, n ? 'changes' : 'ok');
+    // o que a leitura encontrou, com as mesmas palavras do Início (data/homeWarns.js)
+    const r = readResult({ ok: res != null, total: (res && res.counts && res.counts.total) || 0, kept: ((res && res.kept) || []).length, codes: res && res.codes }, lang);
+    notify(r.title, r.sub, r.kind);
   };
   const openHub = () => { select(); setHubOpen(true); };
   const openImport = (src) => { setImportSource(src || 'calendar'); setHubOpen(false); setImportOpen(true); };
@@ -193,6 +192,7 @@ export default function EscalaScreen({ navigation, route }) {
 
   const today = isoDay();
   const anyDuty = Object.values(duties).some((d) => d && !d.deleted);
+  const allCodes = anyDuty ? [] : codeGroups(codesByDay);   // o calendário só trouxe códigos que a app não conhece
 
   // ── Mês visível ──
   const y = monthDate.getFullYear(), m0 = monthDate.getMonth();
@@ -285,7 +285,7 @@ export default function EscalaScreen({ navigation, route }) {
   // ── O MÊS (desenho A de design/escala-mes.html: o número limpo e a etiqueta; o que cada célula mostra decide-o
   // data/escalaDay.js · monthCells, golden test:escala) ──
   const absTypes = {}; Object.keys(dayAbs).forEach((iso) => { absTypes[iso] = dayAbs[iso].type; });
-  const G = monthCells({ ym, duties, absences: absTypes, base: homeBaseAt, today, sel: selIso, lang });
+  const G = monthCells({ ym, duties, absences: absTypes, codes: codesByDay, base: homeBaseAt, today, sel: selIso, lang });
   // A largura do dia arredonda PARA BAIXO ao píxel do ecrã: (largura − 6 espaços) / 7 sem arredondar dá, em vírgula flutuante,
   // uma linha uma ponta mais larga do que a grelha em vários iPhones (375, 402, 430 pt) e o domingo saltava para a linha de
   // baixo — a coluna "D" ficava vazia (visto no iPhone pelo Nuno, 2026-11-13). Sobra no máximo um píxel por dia.
@@ -356,28 +356,26 @@ export default function EscalaScreen({ navigation, route }) {
   };
 
   // Uma célula (o círculo A): o número num círculo; o anel com uma fatia por serviço, pela hora, na cor do tipo (voo céu ·
-  // terra lilás; os dias feitos ficam iguais aos outros); o destino por baixo. Férias e baixa = anel tracejado; folga = só o número; hoje = o
+  // terra lilás · código que a app não conhece cinzento; os dias feitos ficam iguais aos outros); o destino por baixo. Férias e baixa = anel tracejado; folga = só o número; hoje = o
   // círculo a tinta por dentro do anel; o escolhido = um anel de tinta por fora.
   const RR = (RING - RING_W) / 2, CIRC = 2 * Math.PI * RR, CX = RING / 2;
-  const ringSegs = (c) => {
-    const d = duties[c.iso];
-    if (!valid(d)) return [];
-    // Os dias que já passaram ficam iguais aos outros — o anel, o número e o destino com as cores normais (o Nuno, 2026-11-13).
-    return orderServices(d).map((o) => ((o.svc.kind || 'flight') === 'flight' ? C.flight : C.ground));
-  };
+  // Que fatias, e por que ordem: data/escalaDay.js · ring. O cinzento é um código que a app não conhece (pode ser um serviço).
+  // Os dias que já passaram ficam iguais aos outros — o anel, o número e o destino com as cores normais (o Nuno, 2026-11-13).
+  const RING_C = { flight: C.flight, ground: C.ground, unk: C.caption };
   const renderCell = (c) => {
     const svcs = svcsAt(c.iso).filter(Boolean);
     const mi = mainIdxOf(c.iso), main = mi >= 0 ? svcsAt(c.iso)[mi] : null;
     const abs = !svcs.length ? dayAbs[c.iso] : null;
     const isAbs = c.kind === 'fer' || c.kind === 'doe';
-    const segs = isAbs ? [] : ringSegs(c);
+    const segs = c.ring.map((x) => RING_C[x]);
     const gapLen = segs.length > 1 ? (CIRC * RING_GAP_DEG) / 360 : 0;
     const segLen = segs.length ? CIRC / segs.length - gapLen : 0;
     const a11y = [
       `${c.day} ${monthName}`,
       c.today ? l('hoje', 'today') : null,
-      c.past ? l('feito', 'done') : null,
-      main ? `${svcs.length > 1 ? `${svcs.length} ${l('serviços', 'duties')}: ` : ''}${kindLabel(main.kind || 'flight')}${(main.kind || 'flight') === 'flight' && main.route ? ` ${main.route}` : ''}` : abs ? extraLabel(abs.type) : l('sem serviço', 'no duty'),
+      c.past && main ? l('feito', 'done') : null,
+      main ? `${svcs.length > 1 ? `${svcs.length} ${l('serviços', 'duties')}: ` : ''}${kindLabel(main.kind || 'flight')}${(main.kind || 'flight') === 'flight' && main.route ? ` ${main.route}` : ''}` : abs ? extraLabel(abs.type) : c.unk ? null : l('sem serviço', 'no duty'),
+      c.unk ? `${c.unk.length === 1 ? l('código novo', 'new code') : l('códigos novos', 'new codes')} ${c.unk.join(', ')}` : null,
       c.ns ? l('pernoita', 'night stop') : null,
       c.joinR ? l('continua no dia seguinte', 'continues the next day') : null,
       c.dirty ? l('por sincronizar', 'pending sync') : null,
@@ -405,7 +403,7 @@ export default function EscalaScreen({ navigation, route }) {
           </View>
           {c.code ? (
             <View style={s.code}>
-              <Text style={[TXT3.dur, { color: C.soft }]} numberOfLines={1} allowFontScaling={false}>{c.code}</Text>
+              <Text style={[TXT3.dur, { color: C.soft, maxWidth: cellW - SPACE.xs }]} numberOfLines={1} allowFontScaling={false}>{c.code}</Text>
               {c.ns ? <Icon name="moon" size={10} color={C.soft} /> : null}
             </View>
           ) : null}
@@ -500,6 +498,7 @@ export default function EscalaScreen({ navigation, route }) {
     const services = svcsAt(iso);
     const abs = dayAbs[iso];
     const nSvc = services.filter(Boolean).length;
+    const unk = codesByDay[iso] || [];
     let body;
     if (!nSvc) {
       const absEur = abs ? extraEur(abs.type, crewAt(iso).category, iso) : null;
@@ -508,6 +507,7 @@ export default function EscalaScreen({ navigation, route }) {
           {abs
             ? cardsOf([{ t: 'lines', id: 'abs', color: 'neutral', kind: extraLabel(abs.type), rows: absEur != null ? [{ k: l('Paga neste dia', 'Pays on this day'), v: fmtEur(absEur) }] : [],
                 note: l('Marcado nos extras do mês.', 'Marked in the month’s extras.'), link: { label: l('Apagar dos extras', 'Remove from extras'), open: { to: 'rmAbsAsk', id: abs.id } } }], { iso })
+            : unk.length ? null   // só um código por conhecer: nem "folga" nem "sem serviços" (o cartão do código diz o que se sabe)
             : (G.cells.find((x) => x.iso === iso) || {}).free
               ? cardsOf([{ t: 'slim', id: 'off', color: 'neutral', title: l('Folga', 'Day off'), sub: l('Sem serviço neste dia.', 'No duty on this day.') }], { iso })
               : cardsOf([{ t: 'slim', id: 'off', color: 'neutral', title: l('Sem serviços na escala', 'No duties in the roster'), sub: l('A escala que o calendário trouxe não chega a este dia: a app não sabe se é folga.', 'The roster from the calendar doesn’t reach this day: the app can’t tell if it’s a day off.') }], { iso })}
@@ -556,10 +556,9 @@ export default function EscalaScreen({ navigation, route }) {
     }
     // O QUE A APP NÃO CONHECE neste dia (o mapa da app, 2026-11-16): o "código novo" fica à vista, neutro e tracejado (incerto) —
     // pode ser um serviço, e então os limites e o repouso deste dia não estão certos. Vem da leitura do calendário (unknownOf).
-    const unk = ((rosterUnknown || {})[iso]) || [];
     if (unk.length) {
       const unkCards = cardsOf(unk.map((u, i) => { const done = reportedCodes.includes(reportKey(u.code)); return { t: 'slim', id: `unk${i}`, color: 'neutral', dashed: true, kind: l('Código novo', 'New code'), title: u.code,
-        sub: [u.start && u.end ? `${u.start}–${u.end}` : null, l('a app não conhece este código: os limites e o repouso deste dia ficam incertos', 'the app doesn’t know this code: this day’s limits and rest are uncertain'),
+        sub: [codeHours(u, lang), l('os limites e o repouso ficam incertos', 'limits and rest become uncertain'),
           done ? l('avisaste a CrewPact', 'you told CrewPact') : l('toca para avisar a CrewPact', 'tap to tell CrewPact')].filter(Boolean).join(' · '),
         open: done ? null : { to: 'reportCode', code: u.code, iso } }; }), { iso });
       body = (<>{unkCards}{body}</>);
@@ -580,8 +579,8 @@ export default function EscalaScreen({ navigation, route }) {
   // O cabeçalho do dia: o dia (e "hoje" · quantos serviços) à esquerda; "Fechar" escrito à direita (§10; C1, 2026-11-13) volta à legenda. Outro dia = tocar
   // nele no mês, que está inteiro por cima.
   const renderDayHead = (iso) => {
-    const nSvc = svcsAt(iso).filter(Boolean).length, abs = dayAbs[iso];
-    const sub = [iso === today ? l('hoje', 'today') : null, nSvc ? `${nSvc} ${plural(nSvc, l('serviço', 'duty'), l('serviços', 'duties'))}` : abs ? extraLabel(abs.type) : l('sem serviços', 'no duties')].filter(Boolean).join(' · ');
+    const nSvc = svcsAt(iso).filter(Boolean).length, abs = dayAbs[iso], nUnk = (codesByDay[iso] || []).length;
+    const sub = [iso === today ? l('hoje', 'today') : null, nSvc ? `${nSvc} ${plural(nSvc, l('serviço', 'duty'), l('serviços', 'duties'))}` : abs ? extraLabel(abs.type) : nUnk ? null : l('sem serviços', 'no duties'), nUnk ? codeCount(nUnk, lang) : null].filter(Boolean).join(' · ');
     return (
       <View style={s.dsHead}>
         <View style={[s.flex, s.dsTitle]}>
@@ -603,7 +602,7 @@ export default function EscalaScreen({ navigation, route }) {
     return (
       <View style={s.legSw}>
         <Svg width={SW} height={SW}>
-          {key === 'voo' || key === 'terra' ? <SvgCircle cx={SWC} cy={SWC} r={SWR} stroke={key === 'voo' ? C.flight : C.ground} strokeWidth={2.5} fill="none" /> : null}
+          {key === 'voo' || key === 'terra' || key === 'unk' ? <SvgCircle cx={SWC} cy={SWC} r={SWR} stroke={key === 'voo' ? C.flight : key === 'unk' ? C.caption : C.ground} strokeWidth={2.5} fill="none" /> : null}
           {key === 'two' ? [C.ground, C.flight].map((col, i) => <SvgCircle key={i} cx={SWC} cy={SWC} r={SWR} stroke={col} strokeWidth={2.5} fill="none" strokeDasharray={`${half} ${SWCIRC - half}`} rotation={-90 + i * 180 + RING_GAP_DEG / 2} origin={`${SWC}, ${SWC}`} />) : null}
           {key === 'fer' || key === 'doe' ? <SvgCircle cx={SWC} cy={SWC} r={SWR} stroke={C.caption} strokeWidth={1.2} strokeDasharray="2 2" fill="none" /> : null}
           {key === 'today' ? <SvgCircle cx={SWC} cy={SWC} r={SWC} fill={C.ink} /> : null}
@@ -629,11 +628,12 @@ export default function EscalaScreen({ navigation, route }) {
     );
   };
   // B4 · um mês sem escala nenhuma: o estado vazio, com a ação principal (debaixo da grelha).
+  const monthCodes = codeGroups(codesByDay, ym);
   const renderEmpty = () => (
     <>
       <View style={[s.empty, { borderColor: C.round }]}>
-        <Text style={[TXT3.slimTitle, { color: C.ink }]}>{l(`Sem serviços em ${monthName}`, `No duties in ${monthCap}`)}</Text>
-        <Text style={[TXT3.text, { color: C.soft }]}>{l('Quando a companhia publicar a escala no calendário, os serviços aparecem aqui.', 'When your airline publishes the roster to the calendar, your duties appear here.')}</Text>
+        <Text style={[TXT3.slimTitle, { color: C.ink }]}>{monthCodes.length ? l(`Só códigos novos em ${monthName}`, `Only new codes in ${monthCap}`) : l(`Sem serviços em ${monthName}`, `No duties in ${monthCap}`)}</Text>
+        <Text style={[TXT3.text, { color: C.soft }]}>{monthCodes.length ? `${codesSay(monthCodes, lang)} ${l('Podem ser serviços: toca nos dias para avisares a CrewPact.', 'They may be duties: tap the days to tell CrewPact.')}` : l('Quando a companhia publicar a escala no calendário, os serviços aparecem aqui.', 'When your airline publishes the roster to the calendar, your duties appear here.')}</Text>
       </View>
       {cardsOf([
         { t: 'slim', id: 'sync', dark: true, title: calendarId ? l('Ler a escala agora', 'Read the roster now') : l('Ligar o calendário', 'Connect the calendar'), sub: calendarId ? l('ou puxa o ecrã para baixo', 'or pull the screen down') : l('só leitura · nada é alterado', 'read-only · nothing is changed'), open: { to: 'sync' } },
@@ -677,7 +677,8 @@ export default function EscalaScreen({ navigation, route }) {
               <Text style={[TXT3.what, { color: C.soft }]}>{l('Ainda não tens escala. Liga o calendário do telemóvel (ou importa por PDF) e mostramos os teus serviços aqui.', "You have no roster yet. Connect your phone calendar (or import a PDF) and we'll show your duties here.")}</Text>
               <View style={[s.empty, { borderColor: C.round }]}>
                 <Text style={[TXT3.slimTitle, { color: C.ink }]}>{calendarId ? l('Calendário ligado', 'Calendar connected') : l('Liga o teu calendário', 'Connect your calendar')}</Text>
-                <Text style={[TXT3.text, { color: C.soft }]}>{calendarId
+                <Text style={[TXT3.text, { color: C.soft }]}>{allCodes.length ? `${codesSay(allCodes, lang)} ${l('Se este é o calendário da escala, a app ainda não sabe ler os teus códigos.', 'If this is your roster’s calendar, the app can’t read your codes yet.')}`
+                  : calendarId
                   ? l('Este calendário não trouxe serviços. Confirma se é o da escala (em Sincronizar, «Mudar calendário»), importa outra vez ou usa o PDF.', 'This calendar brought no duties. Check it is your roster’s (in Sync, “Change calendar”), import again or use a PDF.')
                   : l('Importamos os teus serviços do calendário do telemóvel. Cada vez que abres a app, ela vê o que mudou. Tu só confirmas.', 'We import your duties from the phone calendar. Each time you open the app, it checks what changed. You just confirm.')}</Text>
                 <View style={s.privRow}><Icon name="lock" size={13} color={CARD.gain} /><Text style={[TXT.caption, s.privTxt, { color: CARD.gain }]}>{l('Só de leitura · nada é alterado no teu calendário', 'Read-only · nothing is changed in your calendar')}</Text></View>
@@ -781,9 +782,9 @@ export default function EscalaScreen({ navigation, route }) {
           </View>
         </View>
         <View style={s.yGrid}>
-          {yearMonths({ year: pickYear ?? y, duties, today, lang }).map((mo) => {
+          {yearMonths({ year: pickYear ?? y, duties, today, codes: codesByDay, lang }).map((mo) => {
             const shown = (pickYear ?? y) === y && mo.m === m0 + 1;
-            const what = mo.empty ? l('sem escala', 'no roster') : `${mo.count} ${plural(mo.count, l('serviço', 'duty'), l('serviços', 'duties'))}`;
+            const what = mo.empty ? l('sem escala', 'no roster') : !mo.count ? `${mo.codes} ${plural(mo.codes, l('código', 'code'), l('códigos', 'codes'))}` : `${mo.count} ${plural(mo.count, l('serviço', 'duty'), l('serviços', 'duties'))}`;
             return (
               <TouchableOpacity key={mo.ym} onPress={() => { select(); setMonthDate(new Date(pickYear ?? y, mo.m - 1, 1)); setMonthPickerOpen(false); }}
                 style={[s.yTile, mo.empty ? [s.yTileEmpty, { borderColor: C.round }] : { backgroundColor: C.neutral }, mo.current ? [s.yTileCur, { borderColor: C.ink }] : null]}

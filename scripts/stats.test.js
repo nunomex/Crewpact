@@ -78,7 +78,10 @@ eq('2025: base 12 meses', rp.aeYtd.base, 60000);
 eq('availableYears', availableYears(DUTIES), ['2026', '2025']);
 
 // ── Repouso & folgas ──
-eq('offDays (105−4)', r.offDays, 101);          // dayOfYear(2026-04-15)=105, count=4
+// 2026-12-24: a folga dos Números é a MESMA da Escala (data/escalaDay.js · isDayOff): um dia sem serviço ENTRE serviços que a escala conhece.
+// Antes era "dias do ano − dias com serviço" (101): contava como folga os 31 dias a seguir ao último serviço, que a app não sabe o que são.
+// 1/1 a 14/3 = 73 dias, menos os 3 com serviço (5/1, 20/1, 10/2) = 70 (o último serviço conhecido é a 15/3; o de 1/4 está apagado).
+eq('offDays: só entre serviços conhecidos', r.offDays, 70);
 eq('longestStreak (não-consecutivos)', r.longestStreak, 1);
 ok('minRestH número', typeof r.minRestH === 'number' && r.minRestH > 0);
 
@@ -322,7 +325,31 @@ ok('mês jan: topDest tem LIS', jm.topDest.some((d) => d.code === 'LIS'));
 // mês corrente (parcial) — offDays só até hoje; apagada ignorada
 const cmS = monthStats(DUTIES, { ym: '2026-04', now: new Date('2026-04-15T12:00:00') });
 eq('mês abr: count (apagada ignorada)', cmS.count, 0);
-eq('mês abr: offDays até dia 15', cmS.offDays, 15);
+eq('mês abr: sem escala não há folgas (eram 15: os dias do mês até hoje)', cmS.offDays, 0);
+
+// ── A folga, a sequência e o repouso com códigos por conhecer (2026-12-24) ──
+{
+  const fd = (rep = '08:00', on = '16:00') => ({ kind: 'flight', report_time: rep, block_on: on, sectors: 2, flight_minutes: 240, route: 'LIS-FNC-LIS' });
+  // 1, 2 e 3 de junho: voos · 4: só um código · 5 e 6: voos · 7 e 8: férias · 9: nada · 10: voo · 12: só um código · 14: voo · 20: hoje
+  const JD = { '2026-06-01': fd(), '2026-06-02': fd(), '2026-06-03': fd(), '2026-06-05': fd(), '2026-06-06': fd(), '2026-06-10': fd(), '2026-06-14': fd(), '2026-06-25': fd() };
+  const UN = { '2026-06-04': [{ code: 'SBYX', title: 'SBYX', start: '15:00', end: '19:00' }], '2026-06-12': [{ code: 'ZZ', title: 'ZZ', start: null, end: null }], '2026-06-22': [{ code: 'QQ', title: 'QQ', start: '08:00', end: '09:00' }] };
+  const EV = [{ date: '2026-06-07', type: 'vacDays' }, { date: '2026-06-08', type: 'sickDays' }];
+  const O = { events: EV, unknown: UN, now: new Date('2026-06-20T12:00:00') };
+  const m = monthStats(JD, { ym: '2026-06', ...O }), a = yearStats(JD, { year: 2026, ...O });
+  // folgas certas: 9, 11, 13, 15 a 20 (6) = 9; com os dois dias que só têm um código: 11
+  eq('folgas: nem as férias, nem a baixa, nem os dias só com um código', [m.offDays, m.offMax, a.offDays, a.offMax], [9, 11, 9, 11]);
+  eq('sequência: 3 dias certos; 6 se o código do dia 4 for um serviço', [m.longestStreak, m.streakMax, a.longestStreak, a.streakMax], [3, 6, 3, 6]);
+  // o mais curto entre os serviços conhecidos: 16 h (16:00 → 08:00); com o código do dia 4 (acaba às 19:00) pode ser de 13 h
+  eq('repouso mais curto: pode ser menos', [m.minRestH, m.minRestUnc, a.minRestH, a.minRestUnc], [16, true, 16, true]);
+  eq('os códigos do período, por conhecer', [m.codes, a.codes.length], [[{ code: 'SBYX', days: ['2026-06-04'] }, { code: 'ZZ', days: ['2026-06-12'] }, { code: 'QQ', days: ['2026-06-22'] }], 3]);
+  const s0 = monthStats(JD, { ym: '2026-06', events: EV, now: O.now });
+  eq('sem códigos: uma só ponta', [s0.offDays, s0.offMax, s0.longestStreak, s0.streakMax, s0.minRestUnc, s0.codes], [11, 11, 3, 3, false, []]);
+  // um código que não mexe no repouso mais curto (longe de tudo, com horas) não o torna incerto
+  eq('um código longe dos serviços não mexe no repouso mais curto', monthStats(JD, { ym: '2026-06', unknown: { '2026-06-18': [{ code: 'QQ', title: 'QQ', start: '08:00', end: '09:00' }] }, now: O.now }).minRestUnc, false);
+  // um mês que só tem códigos
+  const so = monthStats({}, { ym: '2026-06', unknown: UN, now: O.now });
+  eq('um mês só com códigos: nenhuma folga, nenhuma certeza', [so.count, so.offDays, so.offMax, so.codes.length], [0, 0, 0, 3]);
+}
 
 // AE do mês com stub completo (computeAeMonth)
 const aeStub2 = {

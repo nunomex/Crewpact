@@ -66,6 +66,7 @@
 
 import { textWidth } from './fontMetrics';
 import { cityName } from './airports';
+import { codeHours, codeCount } from './codeText';
 
 const WD = { pt: ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
 const WDS = { pt: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
@@ -129,14 +130,31 @@ export function homeCards(H = {}) {
   const hero = H.hero || null;
   const live = H.live || {};
   const next = H.next || null;
-  const docOn = H.state === 'folga' && H.doc && H.doc.days != null && H.doc.days >= 0 && H.doc.days <= 7;
+  // OS CÓDIGOS QUE A APP NÃO CONHECE (2026-12-24): cada um pode ser um serviço. `codesToday` = os de hoje (acabados ou não); `codes` = os que
+  // ainda não acabaram, por ordem ({ iso, code, start, end, iso0 } — ftl/unknownCodes.js · unknownByDay e unknownAhead).
+  const codesToday = H.codesToday || [], codesAhead = H.codes || [];
+  const docOn = H.state === 'folga' && !codesToday.length && H.doc && H.doc.days != null && H.doc.days >= 0 && H.doc.days <= 7;
   // Um estado que precisa de um serviço (hoje · véspera · disrupção) e não o tem (dados a meio, ou o estado forçado no
   // iPhone sem serviço na escala) mostra a FOLGA honesta — nunca um ecrã de recurso com "—" (iPhone, 2026-11-11).
   const noHero = (['hoje', 'vespera', 'disrupcao'].includes(H.state) && !hero)
     || (H.state === 'doenca' && !(H.sick && H.sick.day > 0))                      // baixa sem dia de episódio
     || (H.state === 'posvoo' && !H.closed)                                          // pós-voo sem o dia de hoje fechado
     || (H.state === 'pernoita' && !(H.rest && H.rest.station));                     // pernoita sem a estação onde se dorme
-  const state = docOn ? 'documento' : noHero ? 'folga' : (H.state || 'folga');
+  const state0 = docOn ? 'documento' : noHero || H.state === 'codigo' ? 'folga' : (H.state || 'folga');
+  const state = state0 === 'folga' && codesToday.length ? 'codigo' : state0;   // um dia com um código nunca se diz "folga"
+  // Os códigos ANTES do próximo serviço: o Início não salta por cima deles. Fora, o do cartão principal (o estado 'codigo') e o do dia do voo,
+  // que o limite incerto já diz pelo nome.
+  const ref = next || (['vespera', 'pernoita'].includes(state) ? hero : null);
+  const inTop = state === 'codigo' ? codesAhead.find((c) => c.iso === today) || null : null;
+  const inLimit = (c) => ['hoje', 'vespera'].includes(state) && hero && c.iso === hero.iso && isFlightKind(hero.kind) && hero.legal && hero.legal.status === 'uncertain';
+  const codesB = codesAhead.filter((c) => c !== inTop && !inLimit(c) && (!ref || !isISO(ref.iso) || `${c.iso} ${c.start || '00:00'}` < `${ref.iso} ${ref.report || ref.dep || '00:00'}`));
+  const codeLine = (list) => {
+    const [c] = list, n = list.length;
+    return { t: 'slim', id: 'codes', color: 'neutral', dashed: true, title: n === 1 ? l(`Código novo · ${c.code}`, `New code · ${c.code}`) : l(`${n} códigos novos`, `${n} new codes`),
+      sub: n === 1 ? [when(c.iso), codeHours(c, lang), l('pode ser um serviço', 'may be a duty')].join(' · ')
+        : [...list.slice(0, 3).map((x) => `${x.code} ${F.wds(x.iso)}`), n > 3 ? l(`e mais ${n - 3}`, `and ${n - 3} more`) : null, l('podem ser serviços', 'may be duties')].filter(Boolean).join(' · '),
+      value: null, gain: false, open: { to: 'roster', iso: c.iso } };
+  };
 
   // ── peças ──
   const fact = (v, lbl, tone = null, ic = null) => (v != null && v !== '' ? { v: String(v), l: lbl, tone, ...(ic ? { ic } : {}) } : null);
@@ -179,10 +197,18 @@ export function homeCards(H = {}) {
   // sem as datas, a conta não as inventa ("em 7 dias seguidos")
   const rangeTxt = (a, b) => (!isISO(a) || !isISO(b) ? null : a.slice(0, 7) === b.slice(0, 7)
     ? l(`${Number(a.slice(8, 10))} a ${F.dm(b)}`, `${Number(a.slice(8, 10))}–${F.dm(b)}`) : l(`${F.dm(a)} a ${F.dm(b)}`, `${F.dm(a)}–${F.dm(b)}`));
+  const weekMax = (w) => (w && w.max != null && Math.ceil(w.max) > w.limit && w.done <= w.limit ? Math.ceil(w.max) : null);
   const weekWhy = () => {
     const w = H.week; if (!w || !w.limit) return null;
     const done = Math.round(w.done || 0); const left = w.limit - done;
     const rg = rangeTxt(w.from, w.to);
+    if (weekMax(w)) {   // há tempo que a escala não diz, e com ele o limite pode passar: as duas pontas, sem dizer "ficam"
+      const hi = weekMax(w), v = `${done} ${l('a', 'to')} ${hi} h`, may = l(`pode passar ${hi - w.limit} h`, `may exceed by ${hi - w.limit} h`);
+      return { text: `${v} ${l('de serviço em 7 dias seguidos', 'of duty in 7 consecutive days')} · ${l('o limite é', 'the limit is')} ${w.limit} h — ${may}`,
+        strong: [v, `${w.limit} h`], law: w.limit === 60 ? 'ORO.FTL.210(a)(1)' : 'ORO.FTL.210(a)', prova: 'limites', value: `${v} ${l('de', 'of')} ${w.limit} h`,
+        title: l('Serviço em 7 dias', 'Duty in 7 days'),
+        calc: { bar: { v, of: `${l('de', 'of')} ${w.limit} h`, pct: Math.max(0, Math.min(100, Math.round((done / w.limit) * 100))), left: may, over: false } } };
+    }
     return { text: `${done} h ${rg ? l(`de serviço de ${rg}`, `of duty ${rg}`) : l('de serviço em 7 dias seguidos', 'of duty in 7 consecutive days')} · ${l('o limite é', 'the limit is')} ${w.limit} h — ${left >= 0 ? l(`ficam ${left} h`, `${left} h left`) : l(`passa ${-left} h`, `${-left} h over`)}`,
       strong: [`${done} h`, `${w.limit} h`], law: w.limit === 60 ? 'ORO.FTL.210(a)(1)' : 'ORO.FTL.210(a)', prova: 'limites', value: `${done} h ${l('de', 'of')} ${w.limit} h`,
       title: l('Serviço em 7 dias', 'Duty in 7 days'),
@@ -245,7 +271,9 @@ export function homeCards(H = {}) {
     const where = it.kind && it.kind !== 'flight' && it.kindLabel ? it.kindLabel : routeTxt(it.route);
     const what = where || kindName(it.kind);
     if (it.type === 'added') return { day, wd, k: l('Serviço novo', 'New duty'), old: null, v: null, sub: [what, it.report ? `report ${it.report}` : null].filter(Boolean).join(' · '), struck: false };
-    if (it.type === 'removed') return { day, wd, k: l('Cancelado', 'Cancelled'), old: null, v: null, sub: [what, it.report && it.end ? `${it.report}–${it.end}` : it.report ? `report ${it.report}` : null].filter(Boolean).join(' · '), struck: true };
+    // "Cancelado", sozinho, dava o dia por livre: se no lugar está um código que a app não conhece, é ele que se diz
+    const now = codesAhead.find((c) => c.iso === it.iso);
+    if (it.type === 'removed') return { day, wd, k: now ? l(`Agora ${now.code}`, `Now ${now.code}`) : l('Cancelado', 'Cancelled'), old: null, v: null, sub: [what, it.report && it.end ? `${it.report}–${it.end}` : it.report ? `report ${it.report}` : null].filter(Boolean).join(' · '), struck: true };
     const fs = Array.isArray(it.fields) ? it.fields : [];
     const main = CH_PRI.map((k) => fs.find((f) => f && f.key === k)).find(Boolean) || null;
     const rest = fs.filter((f) => f && f !== main);
@@ -283,18 +311,19 @@ export function homeCards(H = {}) {
   // seria falso; quando aperta, a app fala só em interface). A frase vem pronta do motor data/stateVoice.js (golden test:voice), sem as
   // frases do tempo (a app já não usa a localização) nem a do aviso (diria o mesmo que o aviso). A que leva a algum lado toca-se.
   const voiceOpen = (to) => (to === 'numeros' ? { to: 'stats' } : to === 'amanha' && next ? openDay(next) : null);
-  const voiceItem = H.voice && H.voice.bold && !alertWarns.length
+  // Com um código antes do próximo serviço, "nada pendente" e "a escala não manda" seriam falsos (na baixa a voz só deseja as melhoras).
+  const voiceItem = H.voice && H.voice.bold && !alertWarns.length && (state === 'doenca' || !codesB.length)
     ? { t: 'voice', id: 'voice', bold: H.voice.bold, tail: H.voice.tail || '', open: voiceOpen(H.voice.to) } : null;
   // ── W1 NA FOLGA · os três sinais por baixo da voz: Escala · Validades · O mês — os avisos que estão calados (o silêncio também é
   // informação, princípio 4). H.watch = { roster: { seen }|null, docs: true|null, month: true|null } (o ecrã só os passa com os dados
   // que os sustentam); quando um falha, é o aviso dele que aparece (e esta linha sai: há um aviso que pede ação).
   const watchOf = (w) => {
-    if (!w || alertWarns.length) return null;
+    if (!w || alertWarns.length || codesB.length) return null;
     const r = w.roster;
     return { t: 'checks', id: 'watch', color: 'neutral', plain: true, title: null, seen: null, items: [
       { k: l('Escala', 'Roster'), v: r ? (r.seen ? l(`lida às ${r.seen}`, `read at ${r.seen}`) : l('em dia', 'up to date')) : l('sem dados', 'no data'), ok: !!r },
       { k: l('Validades', 'Documents'), v: w.docs ? l('em dia', 'up to date') : l('nenhuma registada', 'none saved'), ok: !!w.docs },
-      { k: l('O mês', 'Month'), v: w.month ? l('nada por confirmar', 'nothing to confirm') : l('sem dados', 'no data'), ok: !!w.month }] };
+      codesAhead.length ? { k: l('O mês', 'Month'), v: codeCount(codesAhead.length, lang), ok: false } : { k: l('O mês', 'Month'), v: w.month ? l('nada por confirmar', 'nothing to confirm') : l('sem dados', 'no data'), ok: !!w.month }] };
   };
   // Montagem com a regra dos dois cartões: [avisos deste serviço] · o do momento · o que vem a seguir (linha fina se houver
   // aviso) · [linhas finas próprias do estado] · [avisos de outra coisa].
@@ -552,7 +581,7 @@ export function homeCards(H = {}) {
     }
     return { t: 'slim', id: 'month', color: 'neutral', title: m.name, sub: l('estimado · bruto', 'estimated · gross'), value: F.eur(m.total), gain: false, open: { to: 'stats' } };
   };
-  const weekFact = () => (H.week && H.week.limit ? withWhy(fact(`${Math.round(H.week.done || 0)} h`, l(`de ${H.week.limit} em 7 dias`, `of ${H.week.limit} in 7 days`)), weekWhy()) : null);
+  const weekFact = () => (H.week && H.week.limit ? withWhy(fact(weekMax(H.week) ? `${Math.round(H.week.done || 0)} ${l('a', 'to')} ${weekMax(H.week)} h` : `${Math.round(H.week.done || 0)} h`, l(`de ${H.week.limit} em 7 dias`, `of ${H.week.limit} in 7 days`)), weekWhy()) : null);
   const todayPill = (iso = today) => ({ text: F.wd(iso), iso });
 
   let T = null, cards = [];
@@ -580,8 +609,27 @@ export function homeCards(H = {}) {
       action: { id: 'validades', icon: 'edit', label: l('Registar a data nova', 'Enter the new date'), open: { to: 'validades' } }, open: { to: 'validades' } };
     const nx = next ? nextCard(next, l('Próximo serviço', 'Next duty'), { withDay: true, extraSub: next.iso <= dc.expiryIso ? l('ainda dentro da validade', 'still within validity') : l('depois da validade', 'after the expiry') }) : null;
     cards = [docCard, nx && warns.length ? nx.slim : nx, ...wLast, ...wFirst].filter(Boolean).map((c) => { if (c.slim) { const { slim, ...r } = c; return r; } return c; });
+  } else if (state === 'codigo') {
+    // Hoje a escala só tem um código que a app não conhece. O topo diz o que ela sabe (a hora e o código), o cartão o que isso muda.
+    const c = codesAhead.find((x) => x.iso === today) || codesToday[0], n = codesToday.length;
+    const early = c.start === '00:00' && c.iso0 && c.iso0 !== c.iso, all = c.start === '00:00' && c.end === '00:00';   // vem da véspera · o dia todo
+    T = top({ text: n > 1 ? l(`${n} códigos novos`, `${n} new codes`) : l('Código novo', 'New code'), live: false }, todayPill(), n > 1 ? l('A app não os conhece', 'The app doesn’t know them') : l('A app não o conhece', 'The app doesn’t know it'),
+      c.start && !early && !all ? giantOf(c.start, null, c.code) : giantOf(c.code),
+      facts(all ? fact(l('O dia todo', 'All day'), l('na escala', 'on the roster')) : c.end && c.end !== '00:00' ? fact(c.end, l('acaba', 'ends')) : !c.start ? fact(l('Sem horas', 'No times'), l('na escala', 'on the roster')) : null, weekFact()));
+    const infoW = warns.filter((w) => warnTone(w) === 'info');
+    cards = [alertWarns[0] ? leadWarn(alertWarns[0]) : null,
+      { t: 'slim', id: 'code', color: 'neutral', dashed: true, title: n > 1 ? l('Podem ser serviços', 'They may be duties') : l('Pode ser um serviço', 'It may be a duty'),
+        sub: l('os limites e o repouso ficam incertos · avisa a CrewPact na Escala', 'limits and rest become uncertain · tell CrewPact in the Roster'), value: null, gain: false, open: { to: 'roster', iso: today } },
+      ...laterOf(next), alertWarns[1] ? slimWarn(alertWarns[1]) : infoW[0] ? slimWarn(infoW[0]) : monthCard()].filter(Boolean);
   } else if (state === 'folga') {
-    if (!next) {
+    if (codesB.length) {
+      // F2 com um código antes do próximo serviço: a folga conta até ele, que pode ser um serviço.
+      const c = codesB[0], days = dayIdx(c.iso) - dayIdx(today);
+      T = top({ text: l('Folga', 'Day off'), live: false }, todayPill(), l('Código novo daqui a', 'New code in'), giantOf(days, days === 1 ? l('dia', 'day') : l('dias', 'days')),
+        facts(fact(when(c.iso), l('até lá', 'until then')), weekFact()));
+      const infoW = warns.filter((w) => warnTone(w) === 'info');
+      cards = [alertWarns[0] ? leadWarn(alertWarns[0]) : null, ...laterOf(next), alertWarns[1] ? slimWarn(alertWarns[1]) : infoW[0] ? slimWarn(infoW[0]) : monthCard()].filter(Boolean);
+    } else if (!next) {
       const em = H.empty || {};
       T = top({ text: l('Folga', 'Day off'), live: false }, todayPill(), l('Sem serviços na escala', 'No duties on the roster'), giantOf(l('Livre', 'Free'), null, l('hoje', 'today'), true),
         facts(em.rosterOk ? fact(l('Em dia', 'Up to date'), l('a tua escala', 'your roster')) : null, em.lastRead ? fact(em.lastRead, l('última leitura', 'last read')) : null));
@@ -655,14 +703,16 @@ export function homeCards(H = {}) {
     }
   } else if (state === 'posvoo') {
     const c = H.closed || {};
+    // Com um código por conhecer hoje, o dia pode não ter fechado: diz-se só o que está feito, sem "dentro dos limites".
+    const shut = codesToday.length ? (c.fdp ? l('Voo feito', 'Flight done') : l('Serviço feito', 'Duty done')) : l('Dia fechado', 'Day closed');
     const fx = facts(c.gainToday != null ? fact(F.eur(c.gainToday, '+'), l('ganhos de hoje', 'earned today'), 'gain') : null, weekFact(), wxTomorrow());
     if (c.multi) {
-      T = top({ text: l('Dia fechado', 'Day closed'), live: false }, todayPill(), l('Dia fechado', 'Day closed'), giantOf(c.multi, l('serviços', 'duties')), fx);
+      T = top({ text: shut, live: false }, todayPill(), codesToday.length ? l('Hoje', 'Today') : l('Dia fechado', 'Day closed'), giantOf(c.multi, l('serviços', 'duties')), fx);
       cards = assemble({ t: 'text', id: 'multi', color: 'neutral', kind: l('Vários serviços no mesmo dia', 'Several duties in one day'), text: l('O PSV combinado está no detalhe do dia.', 'The combined FDP is in the day detail.'), open: { to: 'day', iso: today } },
         nextCard(next, l('A seguir', 'Next'), { withDay: true }));
     } else {
-      T = top({ text: l('Dia fechado', 'Day closed'), live: false }, todayPill(), c.fdp ? l('PSV de hoje', 'Today’s FDP') : (c.kindLabel || l('Serviço de hoje', 'Today’s duty')),
-        c.fdp ? (toMin(c.fdp) != null ? giantDur(toMin(c.fdp)) : giantOf(noLead(c.fdp), 'h')) : giantOf(l('Fechado', 'Closed')), fx);   // sem "fechado": o título já diz "Dia fechado"
+      T = top({ text: shut, live: false }, todayPill(), c.fdp ? l('PSV de hoje', 'Today’s FDP') : (c.kindLabel || l('Serviço de hoje', 'Today’s duty')),
+        c.fdp ? (toMin(c.fdp) != null ? giantDur(toMin(c.fdp)) : giantOf(noLead(c.fdp), 'h')) : giantOf(codesToday.length ? l('Feito', 'Done') : l('Fechado', 'Closed')), fx);   // sem "fechado": o título já diz "Dia fechado"
       // O PSV de hoje: do report aos calços do último setor em funções (o que o motor usa — ORO.FTL.105(12): um posicionamento no fim
       // já não conta). Quando não é só "fim − report", a linha que explica a diferença: começou antes do report (CS FTL.1.205(d)(1)(ii),
       // `early`) ou o acerto do tempo decorrido (hora de verão, fusos — `adj`, em minutos, com sinal). Vêm do ftlForDuty pelo ecrã.
@@ -676,7 +726,7 @@ export function homeCards(H = {}) {
           ...(early ? [{ k: `+ ${l('Começou antes do report (2.ª notificação)', 'Started before report (2nd notification)')}`, v: F.dur(early) }] : []),
           ...(adj ? [{ k: `${adj > 0 ? '+' : '−'} ${l('Acerto do tempo decorrido (hora de verão ou fusos)', 'Elapsed-time correction (DST or time zones)')}`, v: F.dur(Math.abs(adj)) }] : [])],
           total: { k: `= ${l('PSV de hoje', 'Today’s FDP')}`, v: fdpT } } } : null;
-      const sub = c.fdp ? (c.over ? l('o dia fechou acima do limite', 'the day closed over the limit') : l('o dia fechou dentro dos limites', 'the day closed within limits')) : null;
+      const sub = c.fdp ? (c.over ? l('o dia fechou acima do limite', 'the day closed over the limit') : codesToday.length ? l('falta saber o que é o código de hoje', 'today’s code is still unknown') : l('o dia fechou dentro dos limites', 'the day closed within limits')) : null;
       // A barra "Registar sign-off" saiu (2026-11-14, regra do Nuno: o fim de serviço vem do calendário, que a companhia corrige depois).
       cards = assemble(restCard(true, { sub, action: null, open: { to: 'day', iso: today }, keepSub: !!c.over }), nextCard(next, l('A seguir', 'Next'), { withDay: true }));
     }
@@ -713,7 +763,7 @@ export function homeCards(H = {}) {
     // O "repouso cumprido/curto" saiu do cartão (E3): o repouso curto é o aviso "Tenho descanso?", por cima.
     if (fl) limCard = limUncOf(hero, l('O limite de amanhã', 'Tomorrow’s limit'));
     const one = fl
-      ? planDayCard(hero, { e3: true, action: wake, restOk: H.restOk === true })
+      ? planDayCard(hero, { e3: true, action: wake, restOk: H.restOk === true && !codesB.length })
       : { ...planDayCard(hero, { sub: hero.report && hero.end ? `${F.dur(span(hero.report, hero.end))} ${l('de serviço em terra', 'ground duty')}` : null, a: null, dur: null, b: null, action: wake, gain: hero.pay && hero.pay.eur ? F.eur(hero.pay.eur, '+') : null }) };
     const ns = nightCard(hero, null);
     cards = assemble(one, ns ? ns.slim : null);   // na véspera a pernoita é sempre linha fina (esboço, revisão de 2026-11-11)
@@ -744,7 +794,7 @@ export function homeCards(H = {}) {
     // dentro (a mesma conta do liveFdpVerdict, ORO.FTL.205); "Depois do voo" sem cor; o que há a tratar só sobe depois de aterrar.
     const gone = ds.mode === 'cancelled' || ds.mode === 'diverted';
     const quiet = (() => {
-      const v = ds.verdict, ps = hero.psv || {}, open = { to: 'item', id: 'legal' };
+      const v = ds.verdict && ds.verdict.verdict === 'ok' && codesToday.length ? { ...ds.verdict, verdict: 'uncertain' } : ds.verdict, ps = hero.psv || {}, open = { to: 'item', id: 'legal' };
       if (!v) {   // sem veredicto com o atraso: o PSV da escala, sem dizer "dentro"
         if (!ps.plan || !ps.max) return null;
         return { l: l('PSV da escala', 'Rostered FDP'), sub: `${durOf(ps.plan)} ${l('de', 'of')} ${durOf(ps.max)}${ps.hi ? `–${durOf(ps.hi)}` : ''}${gone || ds.landed ? '' : ` · ${l('ainda sem o atraso', 'without the delay yet')}`}`, r: null, open };
@@ -857,8 +907,14 @@ export function homeCards(H = {}) {
 
   // NUNCA VAZIO (Nuno, iPhone 2026-11-11: "metade de baixo vazia"; a regra do v6): num estado com serviço, se a folha fica
   // com um só cartão (sem nada a seguir), junta-se a linha do dinheiro do mês. A baixa fica de fora (a app baixa a voz).
-  if (['hoje', 'vespera', 'disrupcao', 'pernoita', 'posvoo'].includes(state) && cards.filter(Boolean).length === 1) {
+  if (['hoje', 'vespera', 'disrupcao', 'pernoita', 'posvoo', 'codigo'].includes(state) && cards.filter(Boolean).length === 1) {
     const mc = monthCard(); if (mc) cards = [...cards, mc];
+  }
+  // A linha do código, antes do próximo serviço (ou a seguir ao cartão do momento, se não houver).
+  if (codesB.length && state !== 'setup') {
+    const list = cards.filter(Boolean), i = list.findIndex((c) => c.id === 'nextHdr' || c.id === 'next' || c.id === 'month');
+    const at = i >= 0 ? i : state === 'folga' && !alertWarns.length ? 0 : Math.min(1, list.length);
+    cards = [...list.slice(0, at), codeLine(codesB), ...list.slice(at)];
   }
   // V2: nas férias e na baixa, a voz por cima (na folga já vai no principal).
   if ((state === 'ferias' || state === 'doenca') && voiceItem) cards = [voiceItem, ...cards.filter(Boolean)];

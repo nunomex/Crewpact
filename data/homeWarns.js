@@ -2,6 +2,7 @@
 // pediam uma ação e não abriam nada. Aqui diz-se o texto, o destino do toque e o que a leitura encontrou. Módulo PURO (golden:
 // scripts/homecards.test.js, "os avisos que mandam agir"); quem decide quando aparecem é screens/HomeScreen.js.
 import { fmt } from './homeCards';
+import { codeCount } from './codeText';
 
 // A LEITURA rebentou (≠ permissão desligada ou calendário apagado: esses têm o seu aviso — data/calendarLost.js).
 export function calErrWarn(lang = 'pt') {
@@ -54,11 +55,16 @@ export function rdpDetail({ rdp, value = null, archived = false, ym = null } = {
 }
 
 // O que a leitura encontrou, para o aviso do topo: `record` = veio do aviso do registo (sem mudanças, o calendário ainda está atrasado).
-export function readResult({ ok, total = 0, kept = 0, record = false } = {}, lang = 'pt') {
+// `codes` = { fresh: os que esta leitura trouxe, ahead: os que há de hoje em diante } — um código que a app não conhece pode ser um serviço.
+export function readResult({ ok, total = 0, kept = 0, record = false, codes = null } = {}, lang = 'pt') {
   const { l } = fmt(lang);
   if (!ok) return { title: l('Não consegui ler o calendário', 'Couldn’t read the calendar'), sub: null, kind: 'alert' };
   if (total) return { title: l(`${total} ${total === 1 ? 'alteração' : 'alterações'} na escala`, `${total} roster change${total === 1 ? '' : 's'}`),
-    sub: l('Por rever. Nada entra sem ti.', 'To review. Nothing lands without you.'), kind: 'changes' };
+    sub: codes && codes.fresh ? l(`Por rever. E ${codes.fresh} ${codes.fresh === 1 ? 'código novo' : 'códigos novos'}.`, `To review. And ${codes.fresh} new ${codes.fresh === 1 ? 'code' : 'codes'}.`) : l('Por rever. Nada entra sem ti.', 'To review. Nothing lands without you.'), kind: 'changes' };
   if (record) return { title: l('O calendário ainda tem o planeado', 'The calendar still shows the plan'), sub: l('Sincroniza no eCrew e toca outra vez.', 'Sync in eCrew and tap again.'), kind: 'alert' };
-  return { title: l('Escala em dia', 'Roster up to date'), sub: kept ? l(`${kept === 1 ? '1 dia veio' : `${kept} dias vieram`} sem horas: fica o que estava guardado`, `${kept === 1 ? '1 day came' : `${kept} days came`} without times: the saved duty stays`) : null, kind: 'ok' };
+  const fresh = (codes && codes.fresh) || 0, ahead = (codes && codes.ahead) || 0;
+  if (fresh) return { title: l(`${fresh} ${fresh === 1 ? 'código novo' : 'códigos novos'} na escala`, `${fresh} new ${fresh === 1 ? 'code' : 'codes'} on the roster`),
+    sub: fresh === 1 ? l('A app não o conhece: pode ser um serviço.', 'The app doesn’t know it: it may be a duty.') : l('A app não os conhece: podem ser serviços.', 'The app doesn’t know them: they may be duties.'), kind: 'changes' };
+  const keptTxt = kept ? l(`${kept === 1 ? '1 dia veio' : `${kept} dias vieram`} sem horas: fica o que estava guardado`, `${kept === 1 ? '1 day came' : `${kept} days came`} without times: the saved duty stays`) : null;
+  return { title: l('Escala em dia', 'Roster up to date'), sub: keptTxt || (ahead ? l(`Com ${codeCount(ahead)}.`, `With ${codeCount(ahead, 'en')}.`) : null), kind: 'ok' };
 }

@@ -24,7 +24,7 @@ Module._extensions['.js'] = function (m, filename) {
   m._compile(transform(fs.readFileSync(filename, 'utf8'), filename), filename);
 };
 
-const { unknownSpans, unknownDayMax, unknownOutside, withUnknownAs, hasUnknown } = require(path.resolve('ftl/unknownCodes.js'));
+const { unknownSpans, unknownDayMax, unknownOutside, unknownByDay, unknownAhead, mergeUnknown, freshUnknown, withUnknownAs, hasUnknown } = require(path.resolve('ftl/unknownCodes.js'));
 const { reconcileDayLog, limitsAround, computeDutyTime } = require(path.resolve('ftl/index.js'));
 const { restStatus, restUntilAfter, restVerdicts, restAround, legalStatus, recoveryIssues } = require(path.resolve('data/today.js'));
 const { nightSectorIssues, simulateDuty, issueText } = require(path.resolve('data/simulation.js'));
@@ -330,6 +330,48 @@ const C = { base: 'LIS', postFlightMin: 30, isPilot: true };
   const log12 = { [iso(-350)]: { src: 'duty', vooMin: 1800, servicoMin: 0 }, [iso(-200)]: { src: 'duty', vooMin: 58000, servicoMin: 0 }, [iso(100)]: { src: 'unknown', vooMin: 600, vooMaxMin: 3000, servicoMin: 0, unkCodes: ['XQT'] } };
   const w12 = limitsAround(log12, iso(0)).find((w) => w.key === 'voo' && w.id === '12m');
   eq('revisão 2/13: 12 meses — o período com o máximo acima das 1 000 h', [!!w12.over, !!w12.uncertain, w12.doneMaxMin], [false, true, 61000]);
+}
+
+// ── OS CÓDIGOS NOS ECRÃS (2026-12-24: a "folga" errada) ──
+// Um dia que só tem um código por conhecer não é uma folga: a app não sabe se é um serviço. Os ecrãs todos (a Escala, os Números, o
+// Início) leem os códigos do MESMO sítio, já por dia: um evento de vários dias aparece em cada um, e um que está todo dentro de um
+// serviço conhecido (o MEAL do voo) não aparece como serviço que pode faltar.
+{
+  const flat = (m) => Object.keys(m).map((k) => [k, m[k].map((c) => [c.code, c.start, c.end, c.iso0].join(' '))]);
+  const unk = { '2026-12-26': [U('SBYX', '15:00', '19:00')], '2026-12-28': [{ code: 'CRMX', title: 'CRMX', start: '09:00', end: '17:00', endISO: '2026-12-30' }],
+    '2026-12-31': [{ code: 'ZZ', title: 'ZZ', start: null, end: null }, { code: 'QQ', title: 'QQ', start: '08:00', end: '08:00' }] };
+  eq('por dia: as horas do dia, e o dia em que o evento começa (é por ele que se avisa)', flat(unknownByDay(unk, {})),
+    [['2026-12-26', ['SBYX 15:00 19:00 2026-12-26']], ['2026-12-28', ['CRMX 09:00 00:00 2026-12-28']], ['2026-12-29', ['CRMX 00:00 00:00 2026-12-28']], ['2026-12-30', ['CRMX 00:00 17:00 2026-12-28']],
+      ['2026-12-31', ['QQ 08:00  2026-12-31', 'ZZ   2026-12-31']]]);
+  eq('por dia: pela hora, os sem hora no fim', unknownByDay({ '2026-12-26': [{ code: 'ZZ', start: null, end: null }, U('BB', '15:00', '19:00'), U('AA', '06:00', '08:00')] }, {})['2026-12-26'].map((c) => c.code), ['AA', 'BB', 'ZZ']);
+  eq('por dia: o que está dentro de um serviço conhecido não aparece', unknownByDay({ '2026-07-01': [U('MEAL', '07:00', '07:30'), U('SBYX', '16:00', '20:00')] }, { '2026-07-01': F('05:00', '10:00') }, { postFlightMin: 30 }), 
+    { '2026-07-01': [{ code: 'SBYX', title: 'SBYX 16:00-20:00', start: '16:00', end: '20:00', iso0: '2026-07-01' }] });
+  eq('por dia: o que passa a meia-noite fica no dia em que começa (como um voo)', flat(unknownByDay({ '2026-07-02': [U('XQT', '22:00', '06:30')] }, {})), [['2026-07-02', ['XQT 22:00 06:30 2026-07-02']]]);
+  eq('por dia: sem códigos, nada', [unknownByDay(null, {}), unknownByDay({}, {})], [{}, {}]);
+
+  // À frente: de agora em diante, por ordem — o que ainda não acabou.
+  const ah = (now) => unknownAhead(unk, {}, now).map((c) => `${c.iso} ${c.code}`);
+  eq('à frente: antes de tudo', ah(at('2026-12-26', '10:00')), ['2026-12-26 SBYX', '2026-12-28 CRMX', '2026-12-29 CRMX', '2026-12-30 CRMX', '2026-12-31 QQ', '2026-12-31 ZZ']);
+  eq('à frente: a meio do código ainda conta', ah(at('2026-12-26', '18:59'))[0], '2026-12-26 SBYX');
+  eq('à frente: acabado, já não', ah(at('2026-12-26', '19:00'))[0], '2026-12-28 CRMX');
+  eq('à frente: um sem horas conta o dia todo', [ah(at('2026-12-31', '23:00')), ah(at('2027-01-01', '00:10'))], [['2026-12-31 QQ', '2026-12-31 ZZ'], []]);
+  eq('à frente: o que passa a meia-noite ainda conta de madrugada', unknownAhead({ '2026-07-02': [U('XQT', '22:00', '06:30')] }, {}, at('2026-07-03', '05:00')).map((c) => [c.iso, c.code, c.live]), [['2026-07-02', 'XQT', true]]);
+}
+// O que cada leitura do calendário guarda. De hoje em diante a escala manda (o que saiu do calendário sai); nos dias que já passaram só
+// se acrescenta — os calendários das companhias apagam os eventos antigos, e um código não deixa de ter existido por isso.
+{
+  const L = (dateISO, code, start = '15:00', end = '19:00', more = {}) => ({ dateISO, code, title: code, start, end, ...more });
+  const E = (code, start = '15:00', end = '19:00', more = {}) => ({ code, title: code, start, end, ...more });
+  const win = { start: '2026-12-24', end: '2027-01-31', today: '2026-12-24' };
+  const prev = { '2026-11-03': [E('OLD')], '2026-12-26': [E('SBYX')], '2027-03-01': [E('FAR')] };
+  const nx = mergeUnknown(prev, [L('2026-12-28', 'NEW', '09:00', '17:00', { endISO: '2026-12-30' }), L('2026-11-10', 'PAST')], win);
+  eq('leitura: à frente substitui, atrás acrescenta, fora da janela fica', nx, { '2026-11-03': [E('OLD')], '2026-11-10': [E('PAST')], '2026-12-28': [E('NEW', '09:00', '17:00', { endISO: '2026-12-30' })], '2027-03-01': [E('FAR')] });
+  eq('leitura: um código antigo lido outra vez não se repete', mergeUnknown(prev, [L('2026-11-03', 'OLD'), L('2026-11-03', 'OLD', '08:00', '09:00'), L('2026-12-26', 'SBYX')], win)['2026-11-03'], [E('OLD'), E('OLD', '08:00', '09:00')]);
+  eq('leitura: sem mudanças devolve o mesmo objeto (não refaz as contas a cada leitura)', mergeUnknown(prev, [L('2026-12-26', 'SBYX')], win) === prev, true);
+  eq('leitura: uma leitura sem códigos limpa os de hoje em diante', Object.keys(mergeUnknown(prev, [], win)), ['2026-11-03', '2027-03-01']);
+  eq('leitura: sem nada guardado', mergeUnknown(null, [L('2026-12-26', 'SBYX')], win), { '2026-12-26': [E('SBYX')] });
+  eq('novos: os que esta leitura trouxe, de hoje em diante', freshUnknown(prev, nx, '2026-12-24'), [{ iso: '2026-12-28', code: 'NEW' }]);
+  eq('novos: a hora que mudou não é um código novo', freshUnknown(prev, mergeUnknown(prev, [L('2026-12-26', 'SBYX', '16:00', '20:00')], win), '2026-12-24'), []);
 }
 
 console.log(`\ncódigos novos (camada 2) — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);

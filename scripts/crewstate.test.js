@@ -119,5 +119,18 @@ eq('fecho: sem AE → folga', crewState({ now: ms('15:00', '2026-07-31'), hour: 
 eq('férias no fim do mês GANHAM ao fecho', crewState({ now: ms('15:00', '2026-07-31'), hour: 15, todayISO: '2026-07-31', calendarConnected: true, hasAe: true, events: [vac('2026-07-31')] }).state, 'ferias');
 eq('estados de calendário não são noturnos', crewState({ now: ms('21:00'), hour: 21, todayISO: D, calendarConnected: true, events: [vac(D)] }).night, false);
 
+// ── UM CÓDIGO QUE A APP NÃO CONHECE, HOJE (2026-12-24): pode ser um serviço — o dia não é "folga" ──
+const COD = [{ code: 'SBYX', start: '15:00', end: '19:00' }];
+const NIGHT = { now: ms('21:00'), hour: 21, todayISO: D, calendarConnected: true };
+eq('hoje só tem um código → codigo, nunca folga', st({ codesToday: COD }), 'codigo');
+eq('sem códigos → folga, como antes', st({ codesToday: [] }), 'folga');
+eq('o código já acabou: o dia continua a não ser folga', crewState({ ...NIGHT, codesToday: COD }).state, 'codigo');
+eq('um voo hoje ganha ao código', st({ flight: { dateISO: D }, cdMin: 60, codesToday: COD }), 'hoje');
+eq('o dia que fechou continua pós-voo', st({ todayDuty: closedHome, base: 'LIS', codesToday: COD }), 'posvoo');
+eq('férias e baixa não dizem "folga": ficam', [st({ events: [vac(D)], codesToday: COD }), st({ events: [sick(D)], codesToday: COD })], ['ferias', 'doenca']);
+eq('a véspera de um voo fica véspera', crewState({ ...NIGHT, ...V, codesToday: COD }).state, 'vespera');
+eq('o fecho do mês não cala o código de hoje', crewState({ now: ms('15:00', '2026-07-31'), hour: 15, todayISO: '2026-07-31', calendarConnected: true, hasAe: true, codesToday: COD }).state, 'codigo');
+eq('sem calendário e sem voo → setup, mesmo com um código guardado', crewState({ now: ms('15:00'), hour: 15, todayISO: D, calendarConnected: false, codesToday: COD }).state, 'setup');
+
 console.log(`\ncrewState — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);
 if (fail) process.exit(1);

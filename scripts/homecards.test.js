@@ -888,9 +888,98 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
   eq('ler · o registo continua com o planeado: não se diz "em dia"', R1({ ok: true, total: 0, record: true }), ['O calendário ainda tem o planeado', 'Sincroniza no eCrew e toca outra vez.', 'alert']);
   eq('ler · nada mudou', R1({ ok: true, total: 0 }), ['Escala em dia', null, 'ok']);
   eq('ler · nada mudou, mas um dia veio sem horas', R1({ ok: true, total: 0, kept: 1 }), ['Escala em dia', '1 dia veio sem horas: fica o que estava guardado', 'ok']);
+  // 2026-12-24: um código que a app não conhece pode ser um serviço — "Escala em dia", sozinho, calava-o
+  eq('ler · só um código novo', R1({ ok: true, total: 0, codes: { fresh: 1, ahead: 1 } }), ['1 código novo na escala', 'A app não o conhece: pode ser um serviço.', 'changes']);
+  eq('ler · vários códigos novos', R1({ ok: true, total: 0, codes: { fresh: 2, ahead: 3 } }), ['2 códigos novos na escala', 'A app não os conhece: podem ser serviços.', 'changes']);
+  eq('ler · mudanças e códigos novos', R1({ ok: true, total: 2, codes: { fresh: 1, ahead: 1 } }), ['2 alterações na escala', 'Por rever. E 1 código novo.', 'changes']);
+  eq('ler · nada mudou, com um código que já cá estava', [R1({ ok: true, codes: { fresh: 0, ahead: 1 } }), R1({ ok: true, kept: 1, codes: { fresh: 0, ahead: 2 } })],
+    [['Escala em dia', 'Com 1 código por conhecer.', 'ok'], ['Escala em dia', '1 dia veio sem horas: fica o que estava guardado', 'ok']]);
+  eq('ler · em inglês', R1({ ok: true, codes: { fresh: 1, ahead: 1 } }, 'en'), ['1 new code on the roster', 'The app doesn’t know it: it may be a duty.', 'changes']);
   for (const lang of ['pt', 'en']) for (const [k, st] of Object.entries(S)) if (k !== 'setup') for (const w of [calErrWarn(lang), recordWarn({}, lang), rdpWarn(END, 45.4, lang)]) {
     const c = homeCards({ ...st, lang, warns: [w] }).cards.flatMap((x) => (x.t === 'group' ? x.rows : [x])).find((x) => x.id === w.id);
     yes(`aviso · ${k} · ${w.id} · ${lang}: vê-se e toca-se`, !!(c && c.open) && !/undefined|NaN|\[object/.test(JSON.stringify(c)));
+  }
+}
+
+// ═══ UM CÓDIGO QUE A APP NÃO CONHECE (2026-12-24): pode ser um serviço. O Início não diz "Folga" nesse dia, não salta por cima dele até ao
+// próximo serviço, e não descansa ninguém ("nada pendente") enquanto ele lá estiver ═══
+{ const CX = (iso, code, start, end, live = false) => ({ iso, code, title: code, start, end, iso0: iso, live });
+  const T1 = CX(D11, 'SBYX', '15:00', '19:00');
+  const ids = (r) => r.cards.map((c) => c.id), card = (r, id) => r.cards.find((c) => c.id === id);
+  const none = (r) => !/Folga|Day off|Livre|"Free"/.test(JSON.stringify(r.top));
+  // hoje só há o código
+  const H1 = { state: 'codigo', todayISO: D11, codesToday: [T1], codes: [T1], next: NEXT_IV(D14), untilMin: 4000, week: { done: 31, limit: 60 }, month: MONTH };
+  const r1 = homeCards(H1);
+  eq('código · hoje · topo', r1.top, { pill: { text: 'Código novo', live: false }, pill2: { text: r1.top.pill2.text, iso: D11 }, what: 'A app não o conhece',
+    giant: { l1: '15:00', unit: null, l2: 'SBYX', l2Grey: false }, facts: [{ v: '19:00', l: 'acaba', tone: null }, { v: '31 h', l: 'de 60 em 7 dias', tone: null }] });
+  eq('código · hoje · os cartões', ids(r1), ['code', 'nextHdr', 'next', 'month']);
+  eq('código · hoje · o cartão explica e leva à Escala, neutro e tracejado', (({ t, color, dashed, title, sub, open }) => ({ t, color, dashed, title, sub, open }))(card(r1, 'code')),
+    { t: 'slim', color: 'neutral', dashed: true, title: 'Pode ser um serviço', sub: 'os limites e o repouso ficam incertos · avisa a CrewPact na Escala', open: { to: 'roster', iso: D11 } });
+  // sem horas · o dia todo · a acabar de manhã · dois no mesmo dia
+  const topOf = (list) => homeCards({ ...H1, codesToday: list, codes: list }).top;
+  eq('código · sem horas', [topOf([CX(D11, 'QQ', null, null)]).giant.l1, topOf([CX(D11, 'QQ', null, null)]).facts[0]], ['QQ', { v: 'Sem horas', l: 'na escala', tone: null }]);
+  eq('código · o dia todo', topOf([CX(D11, 'QQ', '00:00', '00:00')]).facts[0], { v: 'O dia todo', l: 'na escala', tone: null });
+  eq('código · vem da véspera e acaba às 06:00', [topOf([{ ...CX(D11, 'QQ', '00:00', '06:00'), iso0: '2026-11-10' }]).giant.l1, topOf([{ ...CX(D11, 'QQ', '00:00', '06:00'), iso0: '2026-11-10' }]).facts[0].v], ['QQ', '06:00']);
+  const two = homeCards({ ...H1, codesToday: [T1, CX(D11, 'QQ', '20:00', '22:00')], codes: [T1, CX(D11, 'QQ', '20:00', '22:00')] });
+  eq('código · dois hoje: o topo conta-os e o segundo tem a sua linha', [`${two.top.pill.text} ${two.top.what}`, card(two, 'codes').title, card(two, 'codes').sub], ['2 códigos novos A app não os conhece', 'Código novo · QQ', 'hoje · 20:00–22:00 · pode ser um serviço']);
+  // o primeiro já acabou: o topo fala do que ainda falta
+  eq('código · o que falta ganha ao que já acabou', homeCards({ ...H1, codesToday: [CX(D11, 'QQ', '06:00', '08:00'), T1], codes: [T1] }).top.giant.l2, 'SBYX');
+  eq('código · já acabou e não há mais nada: o dia continua a não ser folga', none(homeCards({ ...H1, codes: [], next: null })), true);
+  // folga hoje, com um código antes do próximo serviço
+  const C13 = CX(D12, 'SBYX', '15:00', '19:00');
+  const VO = { voice: { bold: 'Folga a sério.', tail: 'Nada pendente, nada a vigiar.' }, watch: { roster: { seen: '11:52' }, docs: true, month: true } };
+  const r2 = homeCards({ ...S.folga, ...VO, next: NEXT_IV(D14), codes: [C13] });
+  eq('código amanhã · a folga conta até ele, e não até ao voo', [r2.top.pill.text, r2.top.what, r2.top.giant.l1, r2.top.giant.unit, r2.top.facts[0]], ['Folga', 'Código novo daqui a', '1', 'dia', { v: 'amanhã', l: 'até lá', tone: null }]);
+  eq('código amanhã · a linha vem antes do próximo serviço, sem a voz nem os sinais de calma', ids(r2).slice(0, 3), ['codes', 'nextHdr', 'next']);
+  eq('código amanhã · a linha', (({ color, dashed, title, sub, open }) => ({ color, dashed, title, sub, open }))(card(r2, 'codes')),
+    { color: 'neutral', dashed: true, title: 'Código novo · SBYX', sub: 'amanhã · 15:00–19:00 · pode ser um serviço', open: { to: 'roster', iso: D12 } });
+  // depois do próximo serviço: a folga é a mesma, mas "O mês" não diz "nada por confirmar"
+  const r3 = homeCards({ ...S.folga, ...VO, warns: [], codes: [CX(D16, 'SBYX', '15:00', '19:00')] });
+  eq('código depois do próximo serviço · a folga não muda', [r3.top.what, ids(r3).includes('codes'), ids(r3).includes('voice')], ['Próximo serviço daqui a', false, true]);
+  eq('código depois do próximo serviço · o mês diz que falta saber', card(r3, 'watch').items[2], { k: 'O mês', v: '1 código por conhecer', ok: false });
+  // sem mais serviços na escala
+  const r4 = homeCards({ ...S.vazia, codes: [C13, CX(D13, 'QQ', null, null)] });
+  yes('códigos sem serviços · nunca "Livre" nem "Sem serviços"', !/Livre|Sem serviços/.test(JSON.stringify(r4)));
+  eq('códigos sem serviços · a linha junta-os', [card(r4, 'codes').title, card(r4, 'codes').sub], ['2 códigos novos', 'SBYX qui 12 · QQ sex 13 · podem ser serviços']);
+  // os outros estados: a linha entra antes do próximo serviço
+  for (const [k, nx] of [['posvoo', 'next'], ['ferias', 'next'], ['baixa', 'next'], ['pernoita', 'next'], ['documento', 'next']]) {
+    const st = S[k], c0 = CX(st.todayISO, 'SBYX', '23:00', '23:50'), i = ids(homeCards({ ...st, codes: [c0], codesToday: k === 'documento' ? [] : [c0] }));
+    yes(`código · ${k} · a linha existe e vem antes do próximo serviço (${i.join(' ')})`, i.includes('codes') && (!i.includes(nx) || i.indexOf('codes') < i.indexOf(nx)));
+  }
+  // a baixa mantém a voz; as férias não dizem que a escala não manda
+  const vz = { voice: { bold: 'X.', tail: 'Y' } };
+  eq('código · a voz cala-se nas férias, fica na baixa', [S.ferias, S.baixa].map((s0) => ids(homeCards({ ...s0, ...vz, codes: [CX(s0.todayISO, 'SBYX', '15:00', '19:00')] })).includes('voice')), [false, true]);
+  // o dia que fechou com um código por conhecer: nem "Dia fechado" nem "dentro dos limites"
+  const TD = CX(D13, 'SBYX', '20:00', '23:00');
+  const r5 = homeCards({ ...S.posvoo, codes: [TD], codesToday: [TD] });
+  eq('pós-voo com um código · o título', r5.top.pill.text, 'Voo feito');
+  yes('pós-voo com um código · não diz que o dia fechou', !/fechou|Dia fechado/.test(JSON.stringify(r5)));
+  eq('pós-voo com um código · em terra', homeCards({ ...S.posvoo, closed: { fdp: null, kindLabel: 'Formação' }, codes: [TD], codesToday: [TD] }).top.pill.text, 'Serviço feito');
+  eq('pós-voo com um código só amanhã · o dia fechou mesmo', homeCards({ ...S.posvoo, codes: [CX(D14, 'SBYX', null, null)] }).top.pill.text, 'Dia fechado');
+  // no dia de voo o limite incerto já diz o código: não se repete numa segunda linha
+  const LU = { status: 'uncertain', missing: 'saber o que é o código SBYX (a app não o conhece)' };
+  const r6 = homeCards({ ...S.antes, hero: { ...S.antes.hero, legal: LU }, codes: [T1], codesToday: [T1] });
+  eq('dia de voo com um código · uma só vez', [ids(r6).includes('limit'), ids(r6).includes('codes')], [true, false]);
+  // na véspera, um código por acontecer antes do voo tira o "repouso acima do mínimo"; no atraso, tira o "dentro do limite"
+  const restOf = (o) => /repouso acima do mínimo/.test(JSON.stringify(homeCards({ ...S.vespera, ...o })));
+  eq('véspera com um código hoje · o repouso não se dá por verificado', [restOf({}), restOf({ codes: [T1], codesToday: [T1] })], [true, false]);
+  const quiet = (o) => homeCards({ ...S.disrupcao, ...o }).cards.find((c) => c.id === 'day').quiet;
+  eq('atraso com um código hoje · o limite fica incerto', [quiet({}).l, quiet({ codes: [T1], codesToday: [T1] }).l, !!quiet({ codes: [T1], codesToday: [T1] }).dashed], ['Dentro do limite', 'Limite incerto', true]);
+  eq('dia em terra com um código · a linha entra', ids(homeCards({ ...S.formacao, codes: [CX(D11, 'SBYX', '18:00', '20:00')], codesToday: [CX(D11, 'SBYX', '18:00', '20:00')] })).includes('codes'), true);
+  // a semana com horas por saber: as duas pontas, no topo e na conta
+  const r7 = homeCards({ ...S.folga, week: { done: 50, max: 66.5, limit: 60 } });
+  eq('a semana incerta · as duas pontas', r7.top.facts[1], { v: '50 a 67 h', l: 'de 60 em 7 dias', tone: null });
+  eq('a semana incerta · a conta não diz "ficam 10 h"', [r7.why.facts[1].calc.bar.v, r7.why.facts[1].calc.bar.left, r7.why.facts[1].calc.bar.over], ['50 a 67 h', 'pode passar 7 h', false]);
+  // a escala mudou: o serviço saiu e no lugar está um código — "Cancelado", sozinho, dava o dia por livre
+  const CHR = { seen: '11:52', items: [{ iso: D12, type: 'removed', kind: 'flight', route: 'LIS-FNC', report: '05:15', end: '14:20', fields: [] }] };
+  const chg = (codes) => homeCards({ ...S.folga, warns: [ROSTER_W], changes: CHR, codes }).cards.find((c) => c.t === 'changes').rows[0].k;
+  eq('a escala mudou · cancelado, ou com um código no lugar', [chg([]), chg([C13])], ['Cancelado', 'Agora SBYX']);
+  // sem dados, o estado cai na folga honesta; e um estado "folga" com um código hoje nunca a diz
+  eq('código sem códigos → a folga', homeCards({ ...H1, codesToday: [], codes: [] }).top.pill.text, 'Folga');
+  eq('folga com um código hoje → o código', homeCards({ ...H1, state: 'folga' }).top.pill.text, 'Código novo');
+  for (const lang of ['pt', 'en']) for (const [k, s0] of Object.entries(S)) {
+    const c0 = CX(s0.todayISO, 'SBYX', '15:00', '19:00'), r = homeCards({ ...s0, lang, codes: [c0], codesToday: [c0] });
+    yes(`código · ${k} · ${lang} · nada indefinido e nunca "folga"`, !/undefined|NaN|\[object/.test(JSON.stringify(r)) && none(r) && !!r.cards.length);
   }
 }
 

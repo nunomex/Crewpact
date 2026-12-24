@@ -18,6 +18,7 @@ import { useScrollToTop, useIsFocused } from '@react-navigation/native';
 import useEnter from '../hooks/useEnter';
 import useReduceMotion from '../hooks/useReduceMotion';
 import { yearStats, monthStats, availableYears, ANNUAL_FLIGHT_LIMIT_H, STAT_KINDS } from '../data/stats';
+import { codesSay } from '../data/codeText';
 import { annualLabel } from '../data/perdiem';
 import { yearRadiation, RADIATION_LIMITS_MSV } from '../data/radiation';
 import { provaFor } from '../data/prova';
@@ -192,6 +193,9 @@ export default function StatsScreen({ navigation }) {
   const aeBlock = isYear ? st.aeYtd : st.aeMonth;   // bloco AE conforme o âmbito
   const nowD = new Date();
   const empty = st.count === 0;
+  // Um código que a app não conhece pode ser um serviço: as contas dizem o que se sabe, e as duas pontas onde ele mexe (2026-12-24).
+  const span2 = (a, b) => (b > a ? `${a} ${b - a === 1 ? l('ou', 'or') : l('a', 'to')} ${b}` : String(a));
+  const codesTxt = codesSay(st.codes, lang), manyCodes = st.codes.length > 1;
 
   // ── Modo do dial: com AE = Ganhos · sem AE = Segurança ──
   const mode = ae ? 'money' : 'safety';
@@ -492,17 +496,20 @@ export default function StatsScreen({ navigation }) {
   );
   const slimCards = [
     { t: 'slim', id: 'voo', color: 'neutral', title: l('Voo', 'Flight'), sub: `${st.flights || 0} ${l(st.flights === 1 ? 'voo' : 'voos', st.flights === 1 ? 'flight' : 'flights')} · ${st.sectors || 0} ${l(st.sectors === 1 ? 'setor' : 'setores', st.sectors === 1 ? 'sector' : 'sectors')}${st.topDest && st.topDest.length ? ` · ${st.topDest.slice(0, 3).map((d) => d.code).join(', ')}` : ''}`, value: fmtH(flightShownH), gain: false, open: { to: 'voo' } },
-    { t: 'slim', id: 'corpo', color: 'neutral', title: l('Repouso', 'Rest'), sub: `${l('o mais curto', 'the shortest')} · ${st.reducedRests || 0} ${l('abaixo do mínimo', 'below the minimum')}${st.uncertainRests ? ` · ${st.uncertainRests} ${l('incertos', 'uncertain')}` : ''}`, value: st.minRestH != null ? fmtH(st.minRestH) : '—', gain: false, open: { to: 'corpo' } },
+    { t: 'slim', id: 'corpo', color: 'neutral', title: l('Repouso', 'Rest'), sub: `${st.minRestUnc ? l('o mais curto que se sabe', 'the shortest known') : l('o mais curto', 'the shortest')} · ${st.reducedRests || 0} ${l('abaixo do mínimo', 'below the minimum')}${st.uncertainRests ? ` · ${st.uncertainRests} ${l('incertos', 'uncertain')}` : ''}`, value: st.minRestH != null ? fmtH(st.minRestH) : '—', gain: false, open: { to: 'corpo' } },
     audit && audit.count > 0 ? { t: 'slim', id: 'audit', color: 'alert', title: l('Auditoria do mês', 'Month audit'), sub: `${audit.count} ${audit.count === 1 ? l('item por confirmar', 'item to confirm') : l('itens por confirmar', 'items to confirm')}${audit.totalEur > 0 ? ` · ≈ ${fmtEur0(audit.totalEur)}` : ''}`, value: null, gain: false, open: { to: 'audit' } } : null,
     isYear && st.flightMin > 0 ? { t: 'slim', id: 'share', color: 'neutral', title: l('Partilhar o meu ano de voo', 'Share my year in the air'), sub: l('um cartão com o teu ano, para enviar', 'a card with your year, to send'), value: null, gain: false, open: { to: 'share' } } : null,
   ].filter(Boolean);
   const onSlim = (o) => { select(); if (o.to === 'audit') setAuditOpen(true); else if (o.to === 'share') setShareOpen(true); else setSheet(o.to); };
-  const notes = mode === 'money' ? [
+  const notes = [codesTxt && !empty ? `${codesTxt} ${manyCodes ? l('Se forem serviços, faltam nestas contas.', 'If they’re duties, they’re missing from these figures.') : l('Se for um serviço, falta nestas contas.', 'If it’s a duty, it’s missing from these figures.')}` : null].filter(Boolean).concat(mode === 'money' ? [
     noTableTxt, senTxt, pendTxt,
     A.missing ? l(`${A.missing} voo(s) sem rota completa não somam ao per diem.`, `${A.missing} flight(s) without a full route are not counted in per diem.`) : null,
     A.estimated ? (ae.indexNote ? ae.indexNote(isYear ? +year : +String(st.ym).slice(0, 4), lang) : l('Valores indexados · estimativa — IPC oficial por confirmar.', 'Indexed values · estimate — official CPI not yet confirmed.')) : null,
     ae && ae.isAgreementExpired && ae.isAgreementExpired(nowD) ? l('AE expirado · valores são referência até novo acordo.', 'Agreement expired · values are reference until a new agreement.') : null,
-  ].filter(Boolean) : [];
+  ].filter(Boolean) : []);
+  const emptyTitle = codesTxt ? (isYear ? l(`Só códigos novos em ${year}.`, `Only new codes in ${year}.`) : l('Só códigos novos neste mês.', 'Only new codes this month.'))
+    : isYear ? l('Sem escala registada em ' + year + '.', 'No roster recorded in ' + year + '.') : l('Sem escala neste mês.', 'No roster this month.');
+  const maybe = manyCodes ? l('Podem ser serviços: vê os dias na Escala.', 'They may be duties: see the days in the Roster.') : l('Pode ser um serviço: vê o dia na Escala.', 'It may be a duty: see the day in the Roster.');
   const toScale = (
     <WideButton glyph="cal" label={l('Ir para a Escala', 'Go to roster')} onPress={() => { select(); navigation.navigate('Escala'); }} />
   );
@@ -516,8 +523,8 @@ export default function StatsScreen({ navigation }) {
           {notes.length ? <View style={s.notes}>{notes.map((n, i) => <Text key={i} style={[TXT3.cardSub, { color: C.tabSub }]}>{n}</Text>)}</View> : null}
           {empty && !moneyOnly ? (
             <View style={s.empty}>
-              <Text style={[TXT3.slimTitle, { color: C.ink }]}>{isYear ? l('Sem escala registada em ' + year + '.', 'No roster recorded in ' + year + '.') : l('Sem escala neste mês.', 'No roster this month.')}</Text>
-              <Text style={[TXT3.text, { color: C.soft }]}>{l('A escala vem do calendário. Assim que houver serviços, aparecem aqui as horas, os limites e os ganhos.', 'The roster comes from the calendar. Once there are duties, the hours, limits and earnings show up here.')}</Text>
+              <Text style={[TXT3.slimTitle, { color: C.ink }]}>{emptyTitle}</Text>
+              <Text style={[TXT3.text, { color: C.soft }]}>{codesTxt ? `${codesTxt} ${maybe}` : l('A escala vem do calendário. Assim que houver serviços, aparecem aqui as horas, os limites e os ganhos.', 'The roster comes from the calendar. Once there are duties, the hours, limits and earnings show up here.')}</Text>
               {toScale}
             </View>
           ) : (
@@ -525,8 +532,8 @@ export default function StatsScreen({ navigation }) {
               {fromCard}
               {moneyOnly ? (
                 <View style={s.empty}>
-                  <Text style={[TXT3.slimTitle, { color: C.ink }]}>{isYear ? l('Sem escala registada em ' + year + '.', 'No roster recorded in ' + year + '.') : l('Sem escala neste mês.', 'No roster this month.')}</Text>
-                  <Text style={[TXT3.text, { color: C.soft }]}>{l('O vencimento base paga-se na mesma. Com serviços na escala, aparecem aqui as horas, os limites e o resto dos ganhos.', 'Base pay is paid anyway. With duties on the roster, the hours, limits and the rest of the earnings show up here.')}</Text>
+                  <Text style={[TXT3.slimTitle, { color: C.ink }]}>{emptyTitle}</Text>
+                  <Text style={[TXT3.text, { color: C.soft }]}>{codesTxt ? `${codesTxt} ${maybe} ${l('O vencimento base paga-se na mesma.', 'Base pay is paid anyway.')}` : l('O vencimento base paga-se na mesma. Com serviços na escala, aparecem aqui as horas, os limites e o resto dos ganhos.', 'Base pay is paid anyway. With duties on the roster, the hours, limits and the rest of the earnings show up here.')}</Text>
                   {toScale}
                 </View>
               ) : (
@@ -668,9 +675,9 @@ export default function StatsScreen({ navigation }) {
       <PeleSheet visible={sheet === 'corpo'} onClose={() => setSheet(null)} bg={C.sheet}>
         <SheetHeader card title={l('Repouso', 'Rest')} onClose={() => setSheet(null)} closeLabel={l('Fechar', 'Close')} style={s.shHead} />
         <ScrollView style={{ maxHeight: Math.round(winH * 0.62) }} contentContainerStyle={s.shBody} showsVerticalScrollIndicator={false}>
-          <Field label={l('Repouso mais curto', 'Shortest rest')} value={st.minRestH != null ? fmtH(st.minRestH) : '—'} />
+          <Field label={l('Repouso mais curto', 'Shortest rest')} value={st.minRestH != null ? `${fmtH(st.minRestH)}${st.minRestUnc ? l(' ou menos', ' or less') : ''}` : '—'} />
           <Field label={l('Repousos abaixo do mínimo', 'Rests below the minimum')} value={String(st.reducedRests || 0)} />
-          <Field label={l('Sequência máxima de serviço', 'Longest duty streak')} value={`${st.longestStreak} ${l(st.longestStreak === 1 ? 'dia' : 'dias', st.longestStreak === 1 ? 'day' : 'days')}`} />
+          <Field label={l('Sequência máxima de serviço', 'Longest duty streak')} value={`${span2(st.longestStreak, st.streakMax)} ${l(st.streakMax === 1 ? 'dia' : 'dias', st.streakMax === 1 ? 'day' : 'days')}`} />
         {/* ── Radiação cósmica (v2 do mockup: linha achatada, SEM barra — número + âncora;
             zero voos com dose → a secção nem aparece; uma linha de contexto de cada vez). ── */}
         {radVisible ? (
@@ -699,7 +706,7 @@ export default function StatsScreen({ navigation }) {
             ) : null}
           </View>
         ) : null}
-        <Text style={[TXT3.cardSub, s.note]}><Text style={[TXT3.dur, { color: C.ink }]}>{st.offDays}</Text> {st.offDays === 1 ? l('dia de folga e', 'day off and') : l('dias de folga e', 'days off and')} <Text style={[TXT3.dur, { color: C.ink }]}>{st.nightStops}</Text> {st.nightStops === 1 ? l('paragem noturna', 'night stop') : l('paragens noturnas', 'night stops')} {isYear ? l('no ano', 'this year') : l('no mês', 'this month')}.{st.reducedRests ? l(' Abaixo do mínimo = menos do que o serviço anterior ou 12 h na base / 10 h fora (ORO.FTL.235). A app estima: confirma com a companhia.', ' Below the minimum = less than the preceding duty or 12 h at base / 10 h away (ORO.FTL.235). The app estimates: confirm with the company.') : ''}{st.uncertainRests ? l(` ${st.uncertainRests} ${st.uncertainRests === 1 ? 'repouso incerto' : 'repousos incertos'}: a app não consegue dizer se cumprem — dependem de um facto que a escala não traz (se o voo foi atribuído durante uma assistência, se a companhia usa repouso reduzido, uma hora em falta no serviço anterior). O motivo de cada um está no serviço.`, ` ${st.uncertainRests} uncertain ${st.uncertainRests === 1 ? 'rest' : 'rests'}: the app cannot tell whether they comply — they depend on a fact the roster does not carry (whether the flight was assigned during a standby, whether the company uses reduced rest, a missing time in the previous duty). Each one's reason is in the duty.`) : ''}</Text>
+        <Text style={[TXT3.cardSub, s.note]}><Text style={[TXT3.dur, { color: C.ink }]}>{span2(st.offDays, st.offMax)}</Text> {st.offMax === 1 ? l('dia de folga e', 'day off and') : l('dias de folga e', 'days off and')} <Text style={[TXT3.dur, { color: C.ink }]}>{st.nightStops}</Text> {st.nightStops === 1 ? l('paragem noturna', 'night stop') : l('paragens noturnas', 'night stops')} {isYear ? l('no ano', 'this year') : l('no mês', 'this month')}.{st.reducedRests ? l(' Abaixo do mínimo = menos do que o serviço anterior ou 12 h na base / 10 h fora (ORO.FTL.235). A app estima: confirma com a companhia.', ' Below the minimum = less than the preceding duty or 12 h at base / 10 h away (ORO.FTL.235). The app estimates: confirm with the company.') : ''}{st.uncertainRests ? l(` ${st.uncertainRests} ${st.uncertainRests === 1 ? 'repouso incerto' : 'repousos incertos'}: a app não consegue dizer se cumprem — dependem de um facto que a escala não traz (se o voo foi atribuído durante uma assistência, se a companhia usa repouso reduzido, uma hora em falta no serviço anterior). O motivo de cada um está no serviço.`, ` ${st.uncertainRests} uncertain ${st.uncertainRests === 1 ? 'rest' : 'rests'}: the app cannot tell whether they comply — they depend on a fact the roster does not carry (whether the flight was assigned during a standby, whether the company uses reduced rest, a missing time in the previous duty). Each one's reason is in the duty.`) : ''}</Text>
         </ScrollView>
       </PeleSheet>
 

@@ -111,7 +111,7 @@ export function profilePayload(d = {}, shape) {
 // releitura sem horas ficam para "Rever a escala".
 export const readyCands = (cands = []) => (cands || []).filter((c) => c.action !== 'delete' && c.status !== 'same' && c.status !== 'conflict' && !c.keep);
 
-export function readSummary({ n = 0, vac = 0, sick = 0, unc = 0, company = false, base = false, end = '' } = {}, lang = 'pt') {
+export function readSummary({ n = 0, vac = 0, sick = 0, unc = 0, codes = 0, company = false, base = false, end = '' } = {}, lang = 'pt') {
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const parts = [
     `${n} ${n === 1 ? l('serviço', 'duty') : l('serviços', 'duties')}`,
@@ -123,10 +123,12 @@ export function readSummary({ n = 0, vac = 0, sick = 0, unc = 0, company = false
   const uncTxt = !unc ? null : unc === 1
     ? l('A 1 falta uma hora ou a rota: entra incerto.', '1 is missing a time or the route: it goes in as uncertain.')
     : l(`A ${unc} falta uma hora ou a rota: entram incertos.`, `${unc} are missing a time or the route: they go in as uncertain.`);
+  const codeTxt = !codes ? null : codes === 1 ? l('Há 1 código que a app não conhece: fica à vista na Escala.', 'There is 1 code the app doesn’t know: it stays visible in the Roster.')
+    : l(`Há ${codes} códigos que a app não conhece: ficam à vista na Escala.`, `There are ${codes} codes the app doesn’t know: they stay visible in the Roster.`);
   const who = company && base ? l('A escala já respondeu a duas perguntas.', 'Your roster already answered two questions.')
     : company ? l('A escala já respondeu a uma pergunta.', 'Your roster already answered one question.')
       : l('Não chegou para saber a tua companhia nem a tua base.', 'It was not enough to tell your airline or your base.');
-  return [read, uncTxt, who].filter(Boolean).join(' ');
+  return [read, uncTxt, codeTxt, who].filter(Boolean).join(' ');
 }
 
 // ── 5 · O exemplo da entrada ──

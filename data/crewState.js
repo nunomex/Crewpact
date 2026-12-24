@@ -15,11 +15,12 @@
 //   'doenca'    — evento sickDays HOJE (a app baixa a voz; episódio dia N)
 //   'vespera'   — report amanhã a ≤14 h, já pela noite (≥18h) — noturno
 //   'ferias'    — evento vacDays HOJE (afastamento máximo)
+//   'codigo'    — hoje a escala só tem um código que a app não conhece: pode ser um serviço, por isso o dia não é folga (2026-12-24)
 //   'fecho'     — últimos 3 dias do mês civil, com AE (o mês fecha-se a saber o total)
 //   'folga'     — o resto (com ou sem serviço futuro)
 //
 // PRECEDÊNCIA (prioridades do doc §2): setup > disrupção > hoje > pernoita > pós-voo
-// (75) > DOENÇA > véspera (65) > FÉRIAS > FECHO (50) > folga. A pernoita decide antes
+// (75) > DOENÇA > véspera (65) > FÉRIAS > CÓDIGO > FECHO (50) > folga. A pernoita decide antes
 // do pós-voo por ser o MESMO gatilho mais específico (fechado + fora da base); a doença
 // cala a véspera (não preparas um report doente), mas a véspera ganha às férias (o
 // último dia de férias com report cedo amanhã ainda merece o "dorme").
@@ -95,6 +96,7 @@ export const sickEpisodeDay = (events = [], todayISO = '') => {
 //   flight: próximo serviço efetivo ({ dateISO } chega) ou null · cdMin: min até report/partida
 //   deviated: desvio no live do NOSSO voo · inboundLate: rotação atrasada
 //   calendarConnected: calendário ligado E legível · todayDuty: duties[todayISO] · base: IATA
+//   codesToday: os códigos por conhecer de hoje (ftl/unknownCodes.js · unknownByDay), acabados ou não
 //   events: aeEvents (vacDays/sickDays por-dia) · hasAe: perfil com AE (o fecho é sobre €)
 export function crewState({
   now = 0, hour = 12, todayISO = '',
@@ -102,7 +104,7 @@ export function crewState({
   deviated = false, inboundLate = false,
   calendarConnected = false,
   todayDuty = null, base = null,
-  events = [], hasAe = false,
+  events = [], hasAe = false, codesToday = [],
 } = {}) {
   const isToday = !!(flight && flight.dateISO === todayISO);
   const setupNeeded = !flight && !calendarConnected;
@@ -128,6 +130,7 @@ export function crewState({
     : sickDay > 0 ? 'doenca'
     : isVespera ? 'vespera'
     : vacToday ? 'ferias'
+    : codesToday && codesToday.length ? 'codigo'
     : monthClosing ? 'fecho'
     : 'folga';
 

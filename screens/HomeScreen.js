@@ -40,6 +40,7 @@ import { monthStats, monthSplit } from '../data/stats';
 import { fetchStationWx, wxDigest, wxIcon, wxSymbol, wxAt } from '../data/weather';
 import { dutyLine } from '../data/dutyLine';
 import { crewState } from '../data/crewState';
+import { unknownAhead } from '../ftl/unknownCodes';
 import { monthAudit } from '../data/audit';
 import AuditSheet from '../components/AuditSheet';
 import ProvaSheet from '../components/ProvaSheet';
@@ -195,7 +196,7 @@ export default function HomeScreen({ navigation }) {
   const isFocused = useIsFocused();
   const { width: winW } = useWindowDimensions();
   const tabSpace = useTabBarSpace();   // o menu flutua por cima da folha
-  const { user, lang, ftlSnap, dayLog, duties, rosterUnknown, company, calendarId, calendarName, ae, crewCategory, crewContract, crewFleet, crewHistory, isPilot, rosterChanges, checkRosterChanges, rosterReadAt, aeEvents, claims, validities, markLiveSync, base, homeBaseAt, cabinGapMin, splitAdminMin, hotels, postFlightMin, vacationDaysYear, openSimulation, serviceStart, serviceStartExact, largada, rosterLog, notify, lifestyle } = useContext(AppContext);
+  const { user, lang, ftlSnap, dayLog, duties, rosterUnknown, codesByDay, company, calendarId, calendarName, ae, crewCategory, crewContract, crewFleet, crewHistory, isPilot, rosterChanges, checkRosterChanges, rosterReadAt, aeEvents, claims, validities, markLiveSync, base, homeBaseAt, cabinGapMin, splitAdminMin, hotels, postFlightMin, vacationDaysYear, openSimulation, serviceStart, serviceStartExact, largada, rosterLog, notify, lifestyle } = useContext(AppContext);
   // O COMANDANTE (easyJet CPT · TAP CTE): a discrição do 205(f) é dele — para o FO e a cabine é informação (auditoria
   // do tripulante, 2026-11-04).
   const isCommander = !!isPilot && ['CPT', 'CTE'].includes(String(crewCategory || '').toUpperCase());
@@ -528,13 +529,17 @@ export default function HomeScreen({ navigation }) {
   // ── O MOTOR da Living Interface (data/crewState.js — PURO, golden test:crewstate) ──
   const isToday = !!(flight && flight.dateISO === todayISO);
   const fsDev = !!(flightStatus && hasDeviation(flightStatus));
+  // Os códigos que a app não conhece (2026-12-24): os de hoje e os que ainda não acabaram. O modo exemplo não os mistura com o voo falso.
+  const noCodes = !!(flight && flight.demo);
+  const codesToday = noCodes ? [] : (codesByDay || {})[todayISO] || [];
+  const codesAhead = noCodes ? [] : unknownAhead(rosterUnknown, duties, new Date(now), { postFlightMin });
   const cs = crewState({
     now, hour: hourNow, todayISO,
     flight, cdMin,
     deviated: fsDev, inboundLate,
     calendarConnected: !!(calendarId && calOk),
     todayDuty: duties[todayISO] || null, base,
-    events: aeEvents || [], hasAe: !!ae,
+    events: aeEvents || [], hasAe: !!ae, codesToday,
   });
   const homeState = FORCE_HOME_STATE || cs.state;
   const todayEnded = cs.ended ? (duties[todayISO] || null) : null;
@@ -778,7 +783,7 @@ export default function HomeScreen({ navigation }) {
   const [auditOpen, setAuditOpen] = useState(false);
   // Corre também na FOLGA (2026-11-14, F2): o sinal "O mês · nada por confirmar" só é verdade se o radar correr — e, se encontrar
   // alguma coisa, é o aviso dele que aparece.
-  const audit = useMemo(() => ((homeState === 'fecho' || homeState === 'folga') && ae && crewCategory
+  const audit = useMemo(() => (['fecho', 'folga', 'codigo'].includes(homeState) && ae && crewCategory
     ? monthAudit(duties || {}, { ym: todayISO.slice(0, 7), ae, cat: crewCategory, fleet: crewFleet, base, rosterLog: rosterLog || [], events: aeEvents || [], claims, isPilot })
     : null), [homeState, duties, ae, crewCategory, crewFleet, base, rosterLog, aeEvents, claims, isPilot, todayISO]);
 
@@ -865,7 +870,7 @@ export default function HomeScreen({ navigation }) {
     if (!b) return null;
     const latest = psvLatest ? psvLatest.replace(/\s*\(\+1\)/, '') : null;
     // um código que a app não conhece nesse dia (o mapa da app, 2026-11-16): o limite deixa de dizer "dentro" — incerto, com o que falta
-    const unkLegal = unknownLegal(((rosterUnknown || {})[flight.dateISO]) || [], lang);
+    const unkLegal = noCodes ? null : unknownLegal((codesByDay || {})[flight.dateISO] || [], lang);
     const legal = unkLegal || (() => {
       if (!isToday || !legalIt || !legalIt.raw) return null;
       const k = legalIt.raw.kind;
@@ -1020,7 +1025,7 @@ export default function HomeScreen({ navigation }) {
     if (left > 0) pushW({ id: 'vac', title: `${l('Férias', 'Leave')} ${todayISO.slice(0, 4)}`, open: { to: 'stats' },
       sub: l(`${left === 1 ? 'fica 1' : `ficam ${left}`} de ${quota} dias · o ano acaba daqui a ${toYearEnd} dias`, `${left} of ${quota} days left · the year ends in ${toYearEnd} days`) });
   }
-  if (homeState === 'fecho' || homeState === 'folga') {
+  if (['fecho', 'folga', 'codigo'].includes(homeState)) {
     if (audit && audit.count > 0) pushW({ id: 'audit', title: l('Auditoria do mês', 'Month audit'), open: { to: 'audit' },
       sub: `${audit.count} ${audit.count === 1 ? l('item por confirmar', 'item to confirm') : l('itens por confirmar', 'items to confirm')}${audit.totalEur > 0 ? ` · ≈ ${eur(audit.totalEur)} ${l('em causa', 'at stake')}` : ''}` });
     if (homeState === 'fecho' && monthAe && monthAe.missing) pushW({ id: 'miss', title: 'Per-diem', sub: `${monthAe.missing} ${l('voo(s) sem rota — per-diem incompleto', 'flight(s) without a route — per-diem incomplete')}` });
@@ -1029,12 +1034,12 @@ export default function HomeScreen({ navigation }) {
   // ── A ENTRADA do homeCards ──
   const nextF0 = ['hoje', 'disrupcao'].includes(homeState) ? (heroF ? nextBrief(heroF.iso, flight) : null)
     : ['posvoo', 'pernoita'].includes(homeState) ? nextBrief(isoAdd(todayISO, 1))
-    : ['folga', 'ferias', 'doenca'].includes(homeState) ? (demoOn && flight ? { iso: flight.dateISO, kind: 'flight', stations: (flight.stations || []).map((x) => String(x).toUpperCase()), sectors: flight.sectors || null, report: flight.report, end: flight.arrTime || null, hasReg: false, startMs: flight.reportDate ? +flight.reportDate : +flight.startDate } : nextBrief(todayISO))
+    : ['folga', 'codigo', 'ferias', 'doenca'].includes(homeState) ? (demoOn && flight ? { iso: flight.dateISO, kind: 'flight', stations: (flight.stations || []).map((x) => String(x).toUpperCase()), sectors: flight.sectors || null, report: flight.report, end: flight.arrTime || null, hasReg: false, startMs: flight.reportDate ? +flight.reportDate : +flight.startDate } : nextBrief(todayISO))
     : null;
   // O cartão do voo E3 do próximo serviço: o nº do voo, o per diem e o PSV vêm do voo de que o topo fala (heroF), SÓ quando é o
   // mesmo serviço (o mesmo dia e o mesmo report) — nunca os de outro voo.
   const nextF = nextF0 && heroF && nextF0.iso === heroF.iso && (nextF0.report || null) === (heroF.report || null) && heroF.kind === nextF0.kind
-    ? { ...nextF0, flightNo: heroF.flightNo || null, perDiem: heroF.perDiem != null ? heroF.perDiem : null, psv: heroF.psv || null } : nextF0;
+    ? { ...nextF0, flightNo: heroF.flightNo || null, perDiem: heroF.perDiem != null ? heroF.perDiem : null, psv: heroF.psv || null, legal: heroF.legal && heroF.legal.status === 'uncertain' ? heroF.legal : null } : nextF0;
   // ── W1 · A VERIFICAÇÃO antes do report (design/calma-uau.html W1, 2026-11-14): os três sinais, SÓ com o que os dados dizem;
   // data/homeCards.js decide o que se escreve (golden test:homecards). Antes da janela do ao vivo (4 h antes, a mesma conta do
   // inFlightWindow), diz quando começa — só com o nº do voo (sem ele a app nunca vê o voo e não o promete).
@@ -1088,7 +1093,7 @@ export default function HomeScreen({ navigation }) {
     lang, state: homeState, todayISO, phase,
     calm: calmF, changes: changesF, voice: voiceF, watch: watchF,
     hero: ['hoje', 'disrupcao', 'vespera'].includes(homeState) || (homeState === 'pernoita' && flight && flight.report) ? heroF : null,
-    live: liveF, next: nextF,
+    live: liveF, next: nextF, codesToday, codes: codesAhead,
     untilMin: nextF && nextF.startMs != null ? Math.max(0, Math.floor((nextF.startMs - now) / 60000)) : null,
     rest: restF,
     closed: homeState === 'posvoo' && todayEnded ? { fdp: closeD && closeD.fdp ? closeD.fdp.actualFdpStr : null, over: !!(closeD && closeD.fdp && closeD.fdp.over),
@@ -1100,7 +1105,7 @@ export default function HomeScreen({ navigation }) {
         const early = r.startEarlierMin || 0; const span = (r.endMin - r.reportMin + 1440) % 1440;
         return { from: hm2(r.reportMin), to: hm2(r.endMin), early, adj: act - span - early }; })(),
       multi: closeMulti ? 1 + todayEnded.extra.length : null, signOffDone: !!todayEnded.signOff, gainToday: pdToday, kindLabel: todayEnded.kind ? t('duties.kind.' + todayEnded.kind, lang) : null } : null,
-    week: hasLimitData && d7 && d7.limit ? { done: d7.done, limit: d7.limit, from: d7.from || null, to: d7.to || null } : null,   // from/to: o período do motor (Q3)
+    week: hasLimitData && d7 && d7.limit ? { done: d7.done, max: d7.uncertain && d7.doneMaxMin ? d7.doneMaxMin / 60 : null, limit: d7.limit, from: d7.from || null, to: d7.to || null } : null,   // from/to: o período do motor (Q3)
     // O tempo à hora que conta (wxAt na série hora a hora), com o rótulo na língua e o ícone da casa; o homeCards põe-no no cartão
     // do sítio e o crédito do MET Norway por baixo (golden test:homecards, "a meteorologia").
     wx: (() => {
@@ -1173,7 +1178,7 @@ export default function HomeScreen({ navigation }) {
     let res = null;
     try { [, res] = await Promise.all([syncFlight(), checkRosterChanges ? checkRosterChanges() : null]); } catch { res = null; }
     readingRef.current = false;
-    const r = readResult({ ok: !!res, total: (res && res.counts && res.counts.total) || 0, kept: ((res && res.kept) || []).length, record }, lang);
+    const r = readResult({ ok: !!res, total: (res && res.counts && res.counts.total) || 0, kept: ((res && res.kept) || []).length, record, codes: res && res.codes }, lang);
     notify && notify(r.title, r.sub, r.kind);
   };
   const onOpen = (o) => {
@@ -1182,6 +1187,7 @@ export default function HomeScreen({ navigation }) {
       case 'prova': { select(); const p = provaFor(o.id, { companySlug: company && company.slug, companyName: company && company.name, isPilot, lang }); if (p) setProvaOpen({ ...p, value: o.value || null, calc: o.calc || null, sheetTitle: o.title || null }); break; }
       case 'day': openDayDetail(o.iso); break;
       case 'stats': goStats(); break;
+      case 'roster': openPill2(o.iso); break;   // um código por conhecer: o dia na Escala, onde se avisa a CrewPact
       case 'review': openReview(); break;
       case 'audit': select(); setAuditOpen(true); break;
       case 'item': { const it = o.id === 'extras' ? extrasItem : todayItems.find((x) => x.id === o.id); if (it) openItem(it); else goStats(); break; }

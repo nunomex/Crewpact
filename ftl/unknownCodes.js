@@ -93,7 +93,8 @@ const perDay = ({ iso, start, end }) => {
   }
   return out;
 };
-// OS CÓDIGOS QUE PODEM SER UM SERVIÇO EM FALTA, um por evento e por dia: { iso, code, end (null = não se sabe) }. Um que está inteiro
+// OS CÓDIGOS QUE PODEM SER UM SERVIÇO EM FALTA, um por evento e por dia: { iso, code, start, end (null = não se sabe), iso0 (o dia em que o
+// evento começa), u (como está guardado) }. Um que está inteiro
 // dentro de um serviço conhecido não é um serviço que falta (a mesma regra do máximo do 210); um sem horas pode sê-lo.
 export const unknownOutside = (unknown, duties = {}, { postFlightMin = 0 } = {}) => {
   const out = [];
@@ -101,13 +102,51 @@ export const unknownOutside = (unknown, duties = {}, { postFlightMin = 0 } = {})
     if (!ISO_RE.test(iso) || !Array.isArray(unknown[iso])) continue;
     for (const u of unknown[iso]) {
       if (!u) continue;
-      const [span] = unknownSpans({ [iso]: [u] }), code = u.code || '?';
-      if (!span) { out.push({ iso, code, end: null }); continue; }
-      for (const p of perDay(span)) if (minus(+p.start, +p.end, knownIntervals(duties, p.iso, postFlightMin)).length) out.push({ iso: p.iso, code, end: p.end });
+      const [span] = unknownSpans({ [iso]: [u] }), code = u.code || '?', src = { iso0: iso, u };
+      if (!span) { out.push({ iso, code, start: null, end: null, ...src }); continue; }
+      for (const p of perDay(span)) if (minus(+p.start, +p.end, knownIntervals(duties, p.iso, postFlightMin)).length) out.push({ iso: p.iso, code, start: p.start, end: p.end, ...src });
     }
   }
   return out;
 };
+
+// OS MESMOS, COMO OS ECRÃS OS MOSTRAM (2026-12-24): { 'AAAA-MM-DD': [{ code, title, start, end ('HH:MM' ou null), iso0 }] }, pela hora. Um dia que
+// só tem um código não é uma folga — a app não sabe o que é. A Escala, os Números e o Início leem todos daqui.
+const clk = (t) => `${pad(t.getHours())}:${pad(t.getMinutes())}`;
+const asDay = ({ code, start, end, iso0, u }) => ({ code, title: u.title || code, start: start ? clk(start) : (hm(u.start) != null ? u.start : null), end: end ? clk(end) : null, iso0 });
+const byHour = (a, b) => (a.start || '99').localeCompare(b.start || '99');
+export const unknownByDay = (unknown, duties = {}, opts = {}) => {
+  const out = {};
+  for (const x of unknownOutside(unknown, duties, opts).sort((a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0))) (out[x.iso] || (out[x.iso] = [])).push(asDay(x));
+  for (const k of Object.keys(out)) out[k].sort(byHour);
+  return out;
+};
+// OS QUE AINDA NÃO ACABARAM, por ordem: { iso, code, title, start, end, iso0, live (já começou) }. Um sem horas conta até ao fim do seu dia.
+export const unknownAhead = (unknown, duties = {}, now = new Date(), opts = {}) => unknownOutside(unknown, duties, opts)
+  .filter((x) => +(x.end || at(x.iso, 0, 1)) > +now)
+  .map((x) => ({ iso: x.iso, ...asDay(x), live: !!x.start && +x.start <= +now }))
+  .sort((a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : byHour(a, b)));
+
+// O QUE CADA LEITURA DO CALENDÁRIO GUARDA. `list` = o que a leitura trouxe ({ dateISO, code, title, start, end, endISO? }). De hoje em diante a
+// escala manda: os da janela são substituídos. Nos dias que já passaram só se acrescenta: os calendários das companhias apagam os
+// eventos antigos, e um código não deixa de ter existido por isso. Sem mudanças devolve o mesmo objeto.
+const sig = (c) => [c.code, c.start || '', c.end || '', c.endISO || ''].join('|');
+export const mergeUnknown = (prev, list, { start, end, today }) => {
+  const o = {};
+  for (const k of Object.keys(prev || {})) if (k < today || k < start || k > end) o[k] = prev[k];
+  for (const u of list || []) {
+    if (!u || !ISO_RE.test(String(u.dateISO || ''))) continue;
+    const c = { code: u.code, title: u.title, start: u.start || null, end: u.end || null, ...(u.endISO ? { endISO: u.endISO } : {}) };
+    const day = o[u.dateISO] || [];
+    if (!day.some((x) => sig(x) === sig(c))) o[u.dateISO] = [...day, c];
+  }
+  const text = (m) => JSON.stringify(Object.keys(m).sort().map((k) => [k, m[k].map(sig).sort()]));
+  if (prev && text(prev) === text(o)) return prev;
+  return Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
+};
+// Os códigos que uma leitura trouxe e que não estavam nesse dia, de `from` em diante (uma hora que mudou não é um código novo).
+export const freshUnknown = (prev, next, from) => Object.keys(next || {}).filter((k) => k >= from).sort()
+  .flatMap((iso) => next[iso].filter((c) => !((prev && prev[iso]) || []).some((x) => x.code === c.code)).map((c) => ({ iso, code: c.code })));
 
 // OS SERVIÇOS A QUE FALTAM HORAS: o tempo que cada um pode ter ocupado (ver as convenções no topo).
 //   `why`: 'noEnd' (tem início — a apresentação ou, sem ela, os calços — e não tem fim) · 'noStart' (tem fim e não tem início)
@@ -197,7 +236,6 @@ export const withUnknownAs = (duties = {}, unknown, kind = 'office') => {
   if (!spans.length) return duties;
   const out = { ...duties };
   for (const u of spans) {
-    const clk = (t) => `${pad(t.getHours())}:${pad(t.getMinutes())}`;
     const s = { kind, report_time: clk(u.start), block_on: clk(u.end), signOff: clk(u.end), sectors: 0, flight_minutes: 0, unknownCode: u.code };
     const cur = out[u.iso];
     out[u.iso] = cur && !cur.deleted ? { ...cur, extra: [...(Array.isArray(cur.extra) ? cur.extra : []), s] } : { ...s };

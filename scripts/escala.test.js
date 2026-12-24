@@ -109,6 +109,40 @@ yes('a guiada não fala dos dias feitos (mesmo num mês só com dias feitos)', !
 eq('folga: só entre serviços conhecidos (o 1 não — não há nada antes; o 22 apagado sim; férias e baixa não)',
   G.cells.filter((c) => c.free).map((c) => c.day), [5, 6, 8, 9, 10, 11, 17, 18, 20, 21, 22, 23, 29]);
 eq('"Terra" acende o dia com assistência e voo (19) e a formação com voo (12)', [E.cellMatches(C(19), 'terra'), E.cellMatches(C(12), 'terra'), E.cellMatches(C(5), 'free'), E.cellMatches(C(24), 'free')], [true, true, true, false]);
+// Um dia que só tem um CÓDIGO que a app não conhece não é folga (2026-12-24): pode ser um serviço, e a app não escolhe.
+{
+  const COD = { '2026-11-09': [{ code: 'SBYX', start: '15:00', end: '19:00' }], '2026-11-12': [{ code: 'QQ' }], '2026-11-25': [{ code: 'ZZ' }], '2026-11-01': [{ code: 'AA' }] };
+  const Gc = E.monthCells({ ym: '2026-11', duties: D, absences: ABS, codes: COD, base: () => 'LIS', today: '2026-11-13' });
+  eq('o dia do código sai das folgas; os outros ficam iguais', Gc.cells.filter((c) => c.free).map((c) => c.day), [5, 6, 8, 10, 11, 17, 18, 20, 21, 22, 23, 29]);
+  eq('a célula leva os códigos do dia (também com voo, com férias e fora da escala conhecida)', Gc.cells.filter((c) => c.unk).map((c) => [c.day, c.kind, c.unk]), [[1, null, ['AA']], [9, null, ['SBYX']], [12, 'voo', ['QQ']], [25, 'fer', ['ZZ']]]);
+  eq('sem códigos, a célula fica como era', G.cells.some((c) => 'unk' in c), false);
+  const sg = (d, n) => E.daySigns(Gc.cells[d - 1], n).map((x) => `${x.key}: ${x.text}`);
+  // O SINAL (a 1 de design/escala-codigo-novo-3.html, escolha do Nuno, 2026-12-24): uma fatia cinzenta por código, pela hora, e o código por baixo do número.
+  eq('o anel: uma fatia por serviço ou código, pela hora (sem hora, no fim)', [1, 2, 5, 7, 9, 12, 19].map((d) => Gc.cells[d - 1].ring),
+    [['unk'], ['flight'], [], ['ground'], ['unk'], ['ground', 'flight', 'unk'], ['ground', 'flight']]);
+  eq('férias e baixa não têm anel (o tracejado), mesmo com um código nesse dia', [24, 25, 27].map((d) => Gc.cells[d - 1].ring), [[], [], []]);
+  eq('por baixo do número: o código tal como está no calendário; com voo, o destino; nas férias, FÉR', [1, 9, 12, 25].map((d) => Gc.cells[d - 1].code), ['AA', 'SBYX', 'FNC', 'FÉR']);
+  { const by = { '2026-11-02': [{ code: 'EARL', start: '04:00' }], '2026-11-09': [{ code: 'BBB', start: '15:00' }, { code: 'AAA', start: '08:00' }] };
+    const G2 = E.monthCells({ ym: '2026-11', duties: D, absences: ABS, codes: by, base: () => 'LIS', today: '2026-11-13' }).cells;
+    eq('um código antes do voo fica na 1.ª fatia; com dois códigos, por baixo vai o que começa primeiro', [G2[1].ring, G2[8].ring, G2[8].code, G2[8].unk], [['unk', 'flight'], ['unk', 'unk'], 'AAA', ['BBB', 'AAA']]);
+    eq('dois códigos no mesmo dia', E.daySigns(G2[8], 0).map((x) => `${x.key}: ${x.text}`), ['unk: 2 fatias cinzentas: códigos novos']); }
+  eq('os sinais do dia: nem "folga" nem "sem serviços"', [sg(9, 0), sg(1, 0)], [['unk: anel cinzento: código novo'], ['unk: anel cinzento: código novo']]);
+  eq('com serviços no mesmo dia, as fatias dizem-se todas', sg(12, 2), ['two: o anel em 3 fatias, pela hora', 'unk: fatia cinzenta: código novo']);
+  { const G3 = E.monthCells({ ym: '2026-11', duties: D, absences: ABS, codes: { '2026-11-02': [{ code: 'QQ' }], '2026-11-07': [{ code: 'QQ' }], '2026-11-24': [{ code: 'QQ' }] }, base: () => 'LIS', today: '2026-11-13' }).cells;
+    const s3 = (d, n, g) => E.daySigns(G3[d - 1], n, g).map((x) => `${x.key}: ${x.text}`);
+    eq('um serviço e um código: cada fatia pelo nome', [s3(2, 1), s3(7, 1)], [['voo: fatia azul: voo', 'unk: fatia cinzenta: código novo'], ['terra: fatia lilás: serviço em terra', 'unk: fatia cinzenta: código novo']]);
+    eq('nas férias, o sinal continua a ser o tracejado (o código está no cartão)', s3(24, 0), ['abs: tracejado: férias']);
+    eq('em inglês', s3(2, 1, 'en'), ['voo: blue slice: flight', 'unk: grey slice: new code']); }
+  // a guiada da 1.ª vez explica o cinzento, no dia que vem; o anel azul inteiro aponta-se num dia sem fatias
+  { const Gt = (codes) => E.monthCells({ ym: '2026-11', duties: { '2026-11-14': D['2026-11-14'], '2026-11-20': D['2026-11-14'] }, codes, base: 'LIS', today: '2026-11-13' }).cells;
+    const t1 = E.legendTour(Gt({ '2026-11-14': [{ code: 'QQ' }], '2026-11-17': [{ code: 'SBYX' }] }));
+    eq('voo sem fatias, o código e o toque', t1.map((s) => [s.key, s.iso.slice(8)]), [['voo', '20'], ['unk', '17'], ['tap', '13']]);
+    eq('o que diz o cinzento', t1[1].text, 'O anel cinzento: um código que a app não conhece. Pode ser um serviço.');
+    eq('só há códigos em dias com voo: fala da fatia', E.legendTour(Gt({ '2026-11-14': [{ code: 'QQ' }] })).filter((s) => s.key === 'unk').map((s) => [s.iso.slice(8), s.text]), [['14', 'A fatia cinzenta: um código que a app não conhece. Pode ser um serviço.']]);
+    eq('um mês só com um código também tem guiada', E.legendTour(E.monthCells({ ym: '2026-12', duties: {}, codes: { '2026-12-17': [{ code: 'SBYX' }] }, base: 'LIS', today: '2026-12-13' }).cells).map((s) => s.key), ['unk', 'tap']); }
+  const off = E.isDayOff({ duties: D, absences: ABS, codes: COD });
+  eq('a regra da folga é a mesma fora do mês (os Números)', ['2026-11-05', '2026-11-09', '2026-11-13', '2026-11-24', '2026-11-01', '2026-12-05'].map(off), [true, false, false, false, false, false]);
+}
 // + a pernoita (a lua) e o ponto laranja (o Nuno: "e adicionar os filtros da pernoita e do botão laranja").
 // ════════ O DIA EXPLICA-SE (P1 de design/escala-legenda-5.html — o Nuno preferiu-a à P3, 2026-11-13) ════════
 // Ao tocar num dia, os sinais DESSE dia por extenso (sem legenda por baixo do mês). Um dia vazio só é "folga" entre serviços que
@@ -238,6 +272,26 @@ const Y = E.yearMonths({ year: 2026, duties: D, today: '2026-11-13' });
 eq('novembro: 12 dias com serviço (o apagado não conta), é o mês atual', [Y[10].label, Y[10].count, Y[10].current, Y[10].empty], ['Nov', 12, true, false]);
 eq('dezembro sem escala', [Y[11].count, Y[11].empty, Y[11].current], [0, true, false]);
 eq('doze meses', Y.length, 12);
+{ // um mês que só tem códigos não é um mês "sem escala"
+  const Yc = E.yearMonths({ year: 2026, duties: D, today: '2026-11-13', codes: { '2026-12-26': [{ code: 'SBYX' }, { code: 'QQ' }], '2026-12-27': [{ code: 'SBYX' }], '2026-11-09': [{ code: 'QQ' }] } });
+  eq('dezembro só com códigos', [Yc[11].count, Yc[11].codes, Yc[11].empty], [0, 3, false]);
+  eq('novembro com serviços e um código; outubro sem nada', [Yc[10].count, Yc[10].codes, Yc[10].empty, Yc[9].codes, Yc[9].empty], [12, 1, false, 0, true]);
+}
+
+// ════════ as horas de um código, por extenso (data/codeText.js) ════════
+{
+  const T = require(path.resolve('data/codeText.js'));
+  const h = (start, end, lang) => T.codeHours({ start, end }, lang);
+  eq('as horas: as duas, só o início, nenhuma', [h('15:00', '19:00'), h('08:00', null), h(null, null)], ['15:00–19:00', 'às 08:00', 'sem horas']);
+  eq('as horas de um evento de vários dias', [h('09:00', '00:00'), h('00:00', '00:00'), h('00:00', '17:00')], ['a partir das 09:00', 'o dia todo', 'até às 17:00']);
+  eq('em inglês', [h('15:00', '19:00', 'en'), h('09:00', '00:00', 'en'), h(null, null, 'en')], ['15:00–19:00', 'from 09:00', 'no times']);
+  eq('quantos', [T.codeCount(1), T.codeCount(2), T.codeCount(1, 'en')], ['1 código por conhecer', '2 códigos por conhecer', '1 unknown code']);
+  const by = { '2026-11-25': [{ code: 'SBYX' }], '2026-12-05': [{ code: 'QQ' }, { code: 'SBYX' }], '2026-12-26': [{ code: 'SBYX' }] };
+  eq('por código, num período', [T.codeGroups(by, '2026-12'), T.codeGroups(by, '2026'), T.codeGroups(by, '2025'), T.codeGroups(null, '2026')],
+    [[{ code: 'QQ', days: ['2026-12-05'] }, { code: 'SBYX', days: ['2026-12-05', '2026-12-26'] }], [{ code: 'SBYX', days: ['2026-11-25', '2026-12-05', '2026-12-26'] }, { code: 'QQ', days: ['2026-12-05'] }], [], []]);
+  eq('a frase do mês e a do ano', [T.codesSay(T.codeGroups(by, '2026-12')), T.codesSay(T.codeGroups(by, '2026-11')), T.codesSay([])],
+    ['A 5 e 26 de dezembro a escala tem códigos que a app não conhece (QQ, SBYX).', 'A 25 de novembro a escala tem um código que a app não conhece (SBYX).', null]);
+}
 
 // ════════ 1B · o outro serviço por escrito na barra ════════
 eq('dia 19: "e Assistência em casa · 06:00–12:00"', bar('2026-11-19').also, 'e Assistência em casa · 06:00–12:00');

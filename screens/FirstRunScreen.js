@@ -52,6 +52,7 @@ export default function FirstRunScreen() {
   const [sheet, setSheet] = useState(null);         // a folha aberta: 'company' | 'base' | 'crewCategory' | 'crewContract' | 'crewFleet' | 'serviceStart'
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [readCodes, setReadCodes] = useState([]);
   const [saveErr, setSaveErr] = useState(null);
   const savingRef = useRef(false);
 
@@ -67,9 +68,10 @@ export default function FirstRunScreen() {
       const r = await readCalendarRoster({ calendarId: cal.sel.id, companySlug: null, duties, dayLog, aeEvents });
       if (!r.ok) { setReadErr('failed'); return; }
       const cands = readyCands(r.cands);
-      if (!cands.length && !r.vacDates.length && !r.sickDates.length) { setReadErr('empty'); return; }
+      const codes = [...new Set((r.unknown || []).filter((u) => u.dateISO >= isoDay()).map((u) => u.code))];   // o que a app não conhece
+      if (!cands.length && !r.vacDates.length && !r.sickDates.length) { setReadCodes(codes); setReadErr('empty'); return; }
       const who = whoFromRoster(r.flown, { airlines, bases, todayISO: isoDay() });
-      setRead({ cal: cal.sel, who, sum: { n: cands.length, vac: r.vacDates.length, sick: r.sickDates.length, unc: cands.filter((c) => candidateKind(c).kind === 'unc').length } });
+      setRead({ cal: cal.sel, who, sum: { n: cands.length, vac: r.vacDates.length, sick: r.sickDates.length, codes: codes.length, unc: cands.filter((c) => candidateKind(c).kind === 'unc').length } });
       // quem voltou atrás para ler outro calendário não perde o que já respondeu
       setDraft((d) => (!who.company ? d : who.company === d.company ? { ...d, base: who.base || d.base } : { ...EMPTY, crewType: d.crewType, company: who.company, base: who.base }));
       setViaPdf(false);
@@ -217,7 +219,8 @@ export default function FirstRunScreen() {
         <>
           {readErr ? (
             <StepNote>{readErr === 'empty'
-              ? l(`Não encontrei serviços em "${cal.sel?.title || ''}". Escolhe outro calendário.`, `I found no duties in "${cal.sel?.title || ''}". Pick another calendar.`)
+              ? (readCodes.length ? l(`Em "${cal.sel?.title || ''}" só encontrei códigos que a app não conhece (${readCodes.slice(0, 4).join(', ')}). Vê se é o calendário da escala.`, `In "${cal.sel?.title || ''}" I only found codes the app doesn’t know (${readCodes.slice(0, 4).join(', ')}). Check it is your roster’s calendar.`)
+                : l(`Não encontrei serviços em "${cal.sel?.title || ''}". Escolhe outro calendário.`, `I found no duties in "${cal.sel?.title || ''}". Pick another calendar.`))
               : l('Não consegui ler este calendário. Tenta outra vez.', 'I could not read this calendar. Please try again.')}</StepNote>
           ) : null}
           <WideButton label={l('Ler a escala', 'Read the roster')} onPress={readRoster} loading={reading} disabled={!cal.sel} />

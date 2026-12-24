@@ -39,7 +39,7 @@ fazer o círculo sai e o nome da página vai até à margem (a 1 de `design/bota
 | Família | Enviar (a folha do 1.º voo). Sem voo para enviar, sem botão |
 | Mudanças da escala (DisrupcaoScreen) | Prova (abre a folha do caso à espera). Sem nenhum, sem botão |
 | Estabilidade | Prova (a folha do nome e número). Sem nada no mês, sem botão |
-| Biblioteca | Procurar (sobe e põe o cursor) |
+| Biblioteca | Procurar (o topo passa a campo, com o cursor lá) |
 | Relatórios | Fazer (sobe a lista: registo de tempos · escala em tabela · processo de carreira; a 2 do mesmo esboço, 2026-12-24). Sem serviços feitos, sem botão |
 | Companhia | Juntar (abre a folha de juntar uma companhia ou uma função) |
 | O teu trabalho · definições | sem botão |
@@ -63,7 +63,7 @@ INÍCIO (HomeScreen)
 
 ESCALA (EscalaScreen) — o mês em círculos; tocar num dia mostra os serviços por baixo (e os extras desse dia: as férias e a doença, a
   SNC/RDP de um dia trabalhado — "Remover deste dia" corrige o que a app detetou mal, até a escala trazer o código dos extras; e o
-  "Código novo" — um código que a app não conhece fica no dia, incerto; tocar → "Avisar a CrewPact", só o código, a companhia e o mês)
+  "Código novo" — um código que a app não conhece fica no dia, incerto (o Início leva cá, 2026-12-24); tocar → "Avisar a CrewPact", só o código, a companhia e o mês)
   folhas: o serviço (ServiceSheet — o Detalhe inteiro: a Prova, o hotel, os outros serviços do dia) · Importar escala (calendário |
           PDF) · ler a escala (RosterImportSheet) · escolher o calendário (CalendarPickerSheet) · Hotel (HotelSheet) · as guias da
           1.ª vez (GuideBubble)
@@ -91,7 +91,7 @@ PERFIL (SettingsScreen)
   ├ Hotéis (HoteisScreen) · folha: HotelSheet, a ver ou a escrever (2026-12-23; eram três ecrãs)
   ├ Mudanças da escala (DisrupcaoScreen), quando o acordo as paga
   ├ Relatórios (RelatoriosScreen) · a lista do botão: Registo de tempos · Escala em tabela · Processo de carreira (2026-12-24) · folhas: Que período? (PeriodSheet, 2026-12-23) · Nome e nº (RecordIdentitySheet) · o serviço (ServiceSheet) → Mudanças da escala (DisrupcaoScreen, no caso do mês do que está por reclamar; folhas: o caso, ClaimSheet, 2026-12-23 → Nome e nº) · Estabilidade (EstabilidadeScreen, só TAP) — Nome e nº em cada um
-  └ Biblioteca (InfoScreen) — a procura, as fontes oficiais
+  └ Biblioteca (BibliotecaScreen, 2026-12-24) · folha: RuleSheet, um assunto → uma regra na mesma folha, ou todos os textos → o texto oficial, no navegador
 ```
 
 ## 4. Por cima de tudo e de fora

@@ -1,5 +1,5 @@
 /*
- * Golden das CITAÇÕES dos AE da easyJet (2026-11-04) — cada citação da Biblioteca (data/infoCatalog.js) e dos rótulos dos
+ * Golden das CITAÇÕES dos AE da easyJet (2026-11-04) — cada citação da Biblioteca (data/libraryBoard.js) e dos rótulos dos
  * acordos (ae/easyjetSpac.js · ae/easyjetSnpvac.js) é conferida no TEXTO OFICIAL guardado em fontes/ae-easyjet/:
  *   · o PREFIXO certo — pilotos (SPAC, BTE 29/2026; até 2026-11-13 o BTE 40/2023) numeram por "Artigo" → "Art."; cabine (SNPVAC, BTE 8/2024) por
  *     "Cláusula" → "Cl.";
@@ -25,7 +25,17 @@ Module._extensions['.js'] = function (m, filename) {
   m._compile(transform(fs.readFileSync(filename, 'utf8'), filename), filename);
 };
 
-const { AE_PILOT, AE_CABIN } = require(path.resolve('data/infoCatalog.js'));
+const { libraryBoard } = require(path.resolve('data/libraryBoard.js'));
+const { getAe } = require(path.resolve('ae/index.js'));
+const EZ = { slug: 'easyjet', name: 'easyJet' };
+// Todas as regras do acordo que a Biblioteca pode mostrar: as categorias e os contratos que abrem regras próprias, sem repetir.
+const rulesOf = (isPilot, cases) => {
+  const seen = new Map();
+  for (const o of cases) for (const r of libraryBoard({ company: EZ, isPilot, ae: getAe(EZ, isPilot ? 'pilot' : 'cabin'), now: new Date(2026, 11, 24), ...o }).rules) if (!/^ORO/.test(r.cite)) seen.set(r.id, r);
+  return [...seen.values()];
+};
+const AE_PILOT = rulesOf(true, [{ category: 'FO' }, { category: 'CPT', instructorRated: true }, { category: 'SFO', contract: 'PPY 8/12' }]);
+const AE_CABIN = rulesOf(false, [{ category: 'FA' }, { category: 'CM' }]);
 const TXT = {
   pilot: fs.readFileSync(path.resolve('fontes/ae-easyjet/easyjet-spac-2026.txt'), 'utf8').split(/\r?\n/),   // BTE 29/2026 (2026-11-13; antes o BTE 40/2023)
   cabin: fs.readFileSync(path.resolve('fontes/ae-easyjet/easyjet-snpvac-2024.txt'), 'utf8').split(/\r?\n/),
@@ -51,38 +61,32 @@ const annexOf = (lines, n) => {
   return ls.length ? ls.map((x) => x.trim()).join(' | ') : null;
 };
 
-// O ASSUNTO esperado de cada rubrica (palavra que tem de estar no título oficial).
+// O ASSUNTO esperado de cada regra (palavra que tem de estar no título oficial).
 const SUBJ = {
-  'Remuneração base': /Remuneração base/i, 'Per diem': /Per diem|setores/i, 'Paragem nocturna': /Paragens noturnas/i,
-  'Pernoita': /Pernoitas/i, 'Dia de férias': /férias/i, 'Serviço aeroporto (ADTY)': /ADTY|aeroporto/i,
-  'Assistência no aeroporto': /Assistência no aeroporto/i, 'Posicionamento': /Posicionamento/i,
-  'Dever ad-hoc / formação': /ad-hoc/i, 'Trabalho em terra': /Trabalho em terra/i,
-  'Dia de escritório (OFC4)': /escritório/i, 'Dia de escritório (OFC8)': /escritório/i,
-  'Instrutor / verificador': /instrutor|examinador/i, 'Alteração de escala (SNC)': /SNC|curta antecedência|alterações/i,
-  'Irregularidade (RDP)': /RDP|irregularidade/i, 'Trabalhar em folga (DDO)': /descanso|DDO/i, 'Folga infringida (IDO)': /descanso|IDO/i,
-  'Voluntário em folga (WFLY)': /folga|WFLY|descanso/i, 'Complemento de doença': /doença/i,
-  'Prestação de benefícios': /benefícios/i, 'Abono para benefícios': /benefícios/i, 'Complemento de gravidez': /gravidez/i,
-  'Prémio de permanência': /permanência/i, 'Retenção (sazonal)': /Reten|sazonal|one-off|pagamento/i,
-  'Bónus de performance': /Bónus/i, 'Setor nominal · FO': /Setor nominal|sector/i, 'Setor nominal · CM': /Setor nominal/i,
-  'Upranker · por setor': /upranker/i, 'CCLT · por dia': /Responsabilidades adicionais/i, 'CTI-Flexi (instrutor)': /Responsabilidades adicionais/i,
-  'Abono para falhas': /falhas/i, 'Domínio de língua': /língua/i,
-  'Voo doméstico': /domésticos|setor extra/i, 'SOC / EXPD': /SOC/, 'Turnaround longo': /turnaround/i, 'Prestação complementar anual': /benefícios/i,
+  base: /Remuneração base/i, perdiem: /Per diem|setores/i, pernoita: /Paragens noturnas|Pernoitas/i, ferias: /férias/i, adty: /ADTY|aeroporto/i,
+  pos: /Posicionamento/i, dom: /domésticos|setor extra/i, turn: /turnaround/i, snc: /SNC|curta antecedência/i, rdp: /RDP|irregularidade/i,
+  ddo: /descanso|DDO/i, ido: /descanso|IDO/i, wfly: /folga|WFLY|descanso/i, soc: /SOC/, ground: /Trabalho em terra/i, adhoc: /ad-hoc/i,
+  ofc4: /escritório/i, ofc8: /escritório/i, instr: /instrutor|examinador/i, ltc: /instrutor|examinador/i, upranker: /upranker/i,
+  cclt: /Responsabilidades adicionais/i, cti: /Responsabilidades adicionais/i, ns: /Setor nominal|sector/i, cash: /falhas/i, lang: /língua/i,
+  benefits: /benefícios|Prestação complementar/i, sick: /doença/i, pregnancy: /gravidez/i, loyalty: /permanência/i, retention: /Reten|sazonal/i, bonus: /Bónus/i,
 };
 
-const run = (cat, crew) => {
+const run = (rules, crew) => {
   const lines = TXT[crew];
-  for (const g of cat.groups) for (const it of g.items) {
-    const art = String(it.art || '');
+  check(`${crew}: há regras para conferir`, rules.length > 15);
+  for (const it of rules) {
+    const art = String(it.cite || '').replace(/\u00a0/g, ' ');
     const lbl = `${crew === 'pilot' ? 'piloto' : 'cabine'} · ${it.name} (${art})`;
-    const subj = SUBJ[it.name];
+    const subj = SUBJ[it.id];
+    check(`${lbl}: tem o assunto esperado escrito neste teste`, !!subj);
     let m;
     if ((m = /^Anexo I\.(\d+)$/.exec(art))) {
       const line = annexOf(lines, m[1]);
       check(`${lbl}: o ponto ${m[1]} do Anexo I existe`, !!line);
       if (line && subj) { const first = line.split(' | ')[0]; const i0 = lines.findIndex((x) => x.trim() === first); check(`${lbl}: o ponto do Anexo é sobre "${it.name}" → "${line.slice(0, 60)}"`, subj.test(line) || (i0 >= 0 && subj.test(lines.slice(i0, i0 + 3).join(' ')))); }
-    } else if ((m = /^(Art|Cl)\. (\d+(?:-A)?)$/.exec(art))) {
-      check(`${lbl}: prefixo certo (${crew === 'pilot' ? 'Art.' : 'Cl.'})`, m[1] === (crew === 'pilot' ? 'Art' : 'Cl'));
-      const re = crew === 'pilot' ? new RegExp(`^\\s*Artigo ${m[2].replace('-A', '\\.º-A').replace(/^(\d+)$/, '$1\\.º')}\\s*$`) : new RegExp(`^\\s*Cláusula ${m[2]}\\.ª\\s*$`);
+    } else if ((m = /^(Art|Cl)\. (\d+)\.([ºª])(-A)?$/.exec(art))) {
+      check(`${lbl}: prefixo certo (${crew === 'pilot' ? 'Art. N.º' : 'Cl. N.ª'})`, m[1] + m[3] === (crew === 'pilot' ? 'Artº' : 'Clª'));
+      const re = crew === 'pilot' ? new RegExp(`^\\s*Artigo ${m[2]}\\.º${m[4] || ''}\\s*$`) : new RegExp(`^\\s*Cláusula ${m[2]}\\.ª\\s*$`);
       const t = titleOf(lines, re);
       check(`${lbl}: existe no texto oficial`, t != null);
       if (t != null && subj) check(`${lbl}: o título é sobre "${it.name}" → "${t}"`, subj.test(t));

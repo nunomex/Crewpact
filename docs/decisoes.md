@@ -108,7 +108,7 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        letra do sistema no máximo (no menu cresce até 1,2 vezes, porque a peça tem altura fixa).
      - **Custos:** de uma página para outra aba são dois toques. **Risco:** duas barras em cápsula falharam no iPhone em novembro; a N2 recupera-se do git
        (`551e3c2`) se esta não passar.
-     - **Visto de passagem, por fazer:** a Biblioteca tem partes do texto só em português quando a app está em inglês.
+     - **Visto de passagem:** a Biblioteca tinha partes do texto só em português com a app em inglês (corrigido a 2026-12-24; a TAP continua só em português).
    - **Os temporários vivem no D: (regra do Nuno, 2026-12-23):** `D:\PROJECTOS\CrewPact-temp`, nunca no C: (encheu, e foi isso que fez falhar a publicação à
      primeira). O que era deste projeto no C: foi mudado para lá.
    - **A página ao vivo está PUBLICADA em voo.crewpact.app (2026-12-23, a pedido do Nuno).** Projeto `crewpact-chegada` na Cloudflare Pages (o outro,
@@ -209,7 +209,7 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        dois sentidos, fotograma a fotograma (dentro das páginas nunca aparece "Simular"); tirar o único caso e desfazer; o PDF do registo do
        princípio ao fim; 12 páginas a 390 e a 375, em português e inglês, de dia e de noite: nada cortado, contraste ≥ 4,5. **Não testado:** o
        iPhone, o VoiceOver e a letra do sistema no máximo.
-     - **De fora:** a **Biblioteca** ainda tem o desenho antigo e repete a procura (o campo e o círculo); resolve-se quando passar para o novo. A
+     - **De fora:** a **Biblioteca** repetia a procura (o campo e o círculo); resolvida a 2026-12-24, com o desenho novo. A
        Estabilidade também é antiga, mas só aparece com a TAP.
    - **Companhias "em breve": FEITO (pedido do Nuno, 2026-12-23: "bloqueia também"). POR VER NO IPHONE.** Só a easyJet se escolhe, na primeira vez e na
      página "Companhia". A TAP, a Hi Fly, a Ryanair, a Jet2, a Volotea e a Wizz ficam à vista num cartão "Em breve", com "A app ainda não lê a
@@ -242,8 +242,38 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        O Processo de carreira fica como está: já diz que são só os registos da app.
      - **Um erro antigo, corrigido com o golden primeiro:** na noite da mudança da hora, as contas dos códigos novos e dos serviços sem hora de início somavam 24 h
        certas em vez de passarem ao dia seguinte, e o máximo do ORO.FTL.210 ficava 1 h ao lado (`ftl/unknownCodes.js`).
-     - **POR DECIDIR (precisa de esboços):** no mês da Escala, um dia que só tem um código por conhecer não leva sinal nenhum e o VoiceOver diz "sem serviço". Só se vê
-       ao abrir o dia.
+     - **A FOLGA ERRADA (com o sim do Nuno, 2026-12-24; no código, por ver no iPhone):** um dia que só tem um código por conhecer aparecia como folga, e pode ser um
+       serviço. **Uma regra só para a app toda** (`isDayOff`, `data/escalaDay.js`): folga é um dia sem serviço, férias, baixa nem código, entre dois serviços conhecidos.
+       - **Escala:** o dia diz "1 código por conhecer" e mostra só o cartão "Código novo"; no ano em meses contam-se; o VoiceOver diz o código.
+       - **Números:** uma frase no topo diz os dias e os códigos, e que faltam nas contas se forem serviços. As folgas, a maior sequência e o repouso mais curto levam as
+         duas pontas ("9 a 11"). **Dois goldens antigos estavam errados e mudaram:** as folgas do ano de teste, de 101 para 70, e as de abril sem escala, de 15 para 0
+         (contavam-se como folga os dias depois do último serviço conhecido, que só não têm escala).
+       - **Início:** estado novo, "Código novo" (`codigo`, `data/crewState.js`), com a hora e o código em grande. Numa folga com um código antes do próximo serviço, a
+         contagem é até ele e a voz e os três sinais calam-se. Num dia fechado com um código por conhecer, "Voo feito" em vez de "Dia fechado", sem "dentro dos limites".
+         "A escala mudou" diz "Agora SBYX" em vez de "Cancelado". As horas de 7 dias levam as duas pontas quando podem passar o limite. Tocar leva ao dia na Escala.
+       - **Ler a escala e a primeira vez:** "Escala em dia" deixou de calar um código novo. Os códigos guardam-se em cada leitura, e não só ao importar; um código de um
+         dia passado não se perde quando a companhia apaga o evento do calendário (`mergeUnknown`).
+       - **Onde está:** `ftl/unknownCodes.js` (`unknownByDay`, `unknownAhead`, `mergeUnknown`, `freshUnknown`) · `data/codeText.js` (as palavras, uma vez só) ·
+         `data/homeCards.js` · `data/stats.js` · `App.js` (`codesByDay`).
+     - **O sinal no mês: a 1 (`design/escala-codigo-novo-3.html`, escolha do Nuno, 2026-12-24). NO CÓDIGO, POR VER NO IPHONE.** O dia que só tem um código leva o anel
+       cinzento com o código por baixo; com um voo, o código é a fatia cinzenta do anel, pela hora. Fica cinzento porque é incerto, não um aviso. A explicação do dia diz
+       "anel cinzento: código novo" e a guiada da 1.ª vez ganhou um balão. Um código comprido corta-se com "…", para não invadir o dia ao lado; o VoiceOver di-lo inteiro.
+       (`data/escalaDay.js` · `ringOf`, `daySigns`, `legendTour`; golden `test:escala`, 150.)
+     - **A Biblioteca: a A, por assunto (`design/biblioteca-3.html`, escolha do Nuno, 2026-12-24). NO CÓDIGO, POR VER NO IPHONE.** Era o último ecrã da lista com o
+       desenho antigo. Três grupos em cartões pequenos (a lei, o teu acordo, os textos oficiais); cada assunto abre uma folha com os valores da tua categoria, e cada regra
+       diz o valor, como se conta, um exemplo e o texto oficial, na mesma folha, com "voltar". A procura vive só no círculo do menu.
+       - **Corrigido com ela:** os exemplos eram sempre de um CM, mesmo a um FA; partes do texto só existiam em português; a página repetia a procura do menu.
+       - **Diferente do esboço, e porquê:** o Voluntário em folga mostra euros (188,52 € para um FA), com "1 % da base anual" por baixo; "Atraso no fim do dia" passou a
+         "Mudança no dia do voo", porque a Cl. 67.ª também conta acabar mais cedo e ganhar ou perder setores; "papéis" passou a "funções" (os papéis já são os documentos dos
+         Relatórios). As funções (upranker, CCLT, instrutor) só aparecem a quem as pode ter.
+       - **Uma dúvida do acordo da cabine:** a Cl. 35.ª diz que o CCLT recebe "por setor voado, de acordo com o anexo I", e o Anexo I.16 diz 25,00 € por dia de treino. A
+         app segue o Anexo, como já seguia.
+       - **Sem categoria no perfil** diz "exemplo de FA"; **sem acordo na app** mostra só a lei e os textos; **com o acordo fora de prazo** diz que acabou.
+       - **Onde está:** `data/libraryBoard.js` (golden `test:library`, 1313; as citações conferem-se em `test:citacoes`) · `screens/BibliotecaScreen.js` ·
+         `components/RuleSheet.js`. O `data/infoCatalog.js` ficou só com a TAP, para a vez dela. Saiu o `InfoScreen`.
+     - **Por fazer, visto agora** (o código por conhecer ainda não chega a estes sítios): a folha do serviço dá por certo um limite ou um repouso que o Início diz incerto;
+       os lembretes e o sino; a Família e os Hotéis; a Simulação; o PDF importado; a tabela para o Excel; os códigos sem horas nos limites de 7, 14 e 28 dias; as horas de
+       voo que faltam no ano; as pernoitas pagas; a cópia dos teus dados (RGPD).
      - **Onde está:** `data/menuDock.js` (a lista; golden `test:menu`, 350) · `components/TabBar.js` · `data/reportBoard.js` (`test:reports`, 79) ·
        `data/ftlRecord.js` (`test:record`, 72; `codesInDoubt` serve a página e o papel) · `ftl/unknownCodes.js` (`unknownOutside`; `test:unknown`, 88;
        `test:incomplete`, 49) · `data/remoteCodes.js` (o que já se avisou) · `screens/RelatoriosScreen.js`.

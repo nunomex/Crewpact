@@ -164,6 +164,12 @@ tempo do report de amanhã · **a voz e os três sinais** (Escala "lida às", Va
 serviço numa linha ("Sexta 13 · daqui a 2 dias", o report à direita), as férias ou o mês. Com um aviso (a escala mudou, os
 documentos, a auditoria do mês — que corre também na folga), o aviso é o principal e a voz e os sinais calam-se.
 
+**Código novo** (`codigo`, 2026-12-24) — hoje a escala só tem um código que a app não conhece: pode ser um serviço, e o dia não se diz "folga".
+"A app não o conhece · 15:00 / SBYX" (sem hora, só o código) · quando acaba, as horas de 7 dias · o cartão tracejado "Pode ser um serviço", que
+leva ao dia na Escala, e o próximo serviço numa linha. Ganha ao fecho do mês; cede a um serviço, às férias e à baixa.
+**Um código antes do próximo serviço**, em qualquer estado, tem a sua linha tracejada por cima dele. Na folga, a contagem é até ao código e a voz e os
+três sinais calam-se; na véspera sai o "repouso acima do mínimo"; no dia fechado, "Voo feito" em vez de "Dia fechado".
+
 **Atenção** (`documento`, na folga, um documento a 7 dias ou menos) — "Certificado médico caduca em · 6 dias / 17 nov" · o último dia
 válido, os serviços marcados depois · o cartão âmbar com "Registar a data nova", o próximo serviço.
 

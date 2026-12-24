@@ -76,6 +76,7 @@ eq('resumo · só a companhia', sum({ base: false }), 'Li 14 serviços até 31 d
 eq('resumo · nenhuma', sum({ company: false, base: false, n: 1 }), 'Li 1 serviço até 31 de janeiro. Não chegou para saber a tua companhia nem a tua base.');
 eq('resumo · com férias e doença (também entram)', sum({ vac: 5, sick: 1 }), 'Li 14 serviços, 5 dias de férias e 1 dia de doença até 31 de janeiro. A escala já respondeu a duas perguntas.');
 eq('resumo · com incertos', sum({ unc: 2 }), 'Li 14 serviços até 31 de janeiro. A 2 falta uma hora ou a rota: entram incertos. A escala já respondeu a duas perguntas.');
+eq('resumo · com códigos que a app não conhece', [sum({ codes: 1 }), sum({ codes: 2 })], ['Li 14 serviços até 31 de janeiro. Há 1 código que a app não conhece: fica à vista na Escala. A escala já respondeu a duas perguntas.', 'Li 14 serviços até 31 de janeiro. Há 2 códigos que a app não conhece: ficam à vista na Escala. A escala já respondeu a duas perguntas.']);
 eq('resumo · em inglês', sum({ n: 1, unc: 1, end: '31 January' }, 'en'), 'I read 1 duty up to 31 January. 1 is missing a time or the route: it goes in as uncertain. Your roster already answered two questions.');
 
 // ═══ 5 · O cartão de exemplo da entrada: desenhado pelo motor do Início, sem toques ═══

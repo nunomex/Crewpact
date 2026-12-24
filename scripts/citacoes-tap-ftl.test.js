@@ -83,19 +83,24 @@ const tapOk = (name, side, txt, subj) => {
   if (subj) check(`${name}: a cláusula é sobre ${subj} → ${out.map((c) => `${c.reg} ${c.n} "${c.title}"`).join(', ')}`, out.some((c) => subj.test(c.title)));
 };
 
-const { AE_TAP_PILOT, AE_TAP_CABIN, AE_PILOT, AE_CABIN, FTL, domainsFor } = R('data/infoCatalog.js');
+const { AE_TAP_PILOT, AE_TAP_CABIN, tapGroups } = R('data/infoCatalog.js');
+// A lei e a easyJet na Biblioteca por assunto (2026-12-24): as regras tal como o ecrã as mostra.
+const libRule = (() => {
+  const { libraryBoard } = R('data/libraryBoard.js'), { getAe } = R('ae/index.js'), co = { slug: 'easyjet', name: 'easyJet' }, now = new Date(2026, 11, 24);
+  const b = { pilot: (category) => libraryBoard({ company: co, isPilot: true, ae: getAe(co, 'pilot'), category, now }), cabin: () => libraryBoard({ company: co, isPilot: false, ae: getAe(co, 'cabin'), category: 'FA', now }) };
+  return (side, id, cat) => b[side](cat).rules.find((x) => x.id === id);
+})();
 // Revisão do 8b: o valor horário em € da tua categoria aparece na explicação (antes as contas existiam sem ecrã).
 {
-  const P = { red: '#f00', onInkFaint: '#999' };
-  const itemOf = (cards, name) => cards.find((c) => c.k === 'ae').data.groups.flatMap((g) => g.items).find((it) => it.name === name);
-  const pil = domainsFor(P, { ae: R('ae/tapSpac.js'), crewCategory: 'CTE', ym: '2026-03' });
+  const itemOf = (groups, name) => groups.flatMap((g) => g.items).find((it) => it.name === name);
+  const pil = tapGroups({ ae: R('ae/tapSpac.js'), crewCategory: 'CTE', ym: '2026-03' });
   check('TAP pilotos: hora L1 do CTE em 2026 = de 258,67 a 266,35 €', /Para ti \(CTE, 2026\): de 258,67 a 266,35 € por hora\./.test(itemOf(pil, 'Hora de voo · Limite 1').f));
   check('TAP pilotos: hora L2 do CTE em 2026 = de 517,34 a 532,70 €', /de 517,34 a 532,70 €/.test(itemOf(pil, 'Hora de voo · Limite 2').f));
-  const cab = domainsFor(P, { ae: R('ae/tapSnpvac.js'), crewCategory: 'CAB3', ym: '2026-03' });
+  const cab = tapGroups({ ae: R('ae/tapSnpvac.js'), crewCategory: 'CAB3', ym: '2026-03' });
   check('TAP cabine: vencimento horário do CAB 3 em 2026 = de 50,52 a 51,53 €', /Para ti \(CAB3, 2026\): de 50,52 a 51,53 € por hora\./.test(itemOf(cab, 'Vencimento horário').f));
-  const cab25 = domainsFor(P, { ae: R('ae/tapSnpvac.js'), crewCategory: 'CAB3', ym: '2025-03' });
+  const cab25 = tapGroups({ ae: R('ae/tapSnpvac.js'), crewCategory: 'CAB3', ym: '2025-03' });
   check('TAP cabine 2025: um valor só (46,78 €)', /Para ti \(CAB3, 2025\): 46,78 € por hora\./.test(itemOf(cab25, 'Vencimento horário').f));
-  check('categoria desconhecida → sem "para ti"', !/Para ti/.test(itemOf(domainsFor(P, { ae: R('ae/tapSpac.js'), crewCategory: null, ym: '2026-03' }), 'Hora de voo · Limite 1').f));
+  check('categoria desconhecida → sem "para ti"', !/Para ti/.test(itemOf(tapGroups({ ae: R('ae/tapSpac.js'), crewCategory: null, ym: '2026-03' }), 'Hora de voo · Limite 1').f));
   check('o catálogo fixo não muda', !/Para ti/.test(AE_TAP_PILOT.groups.flatMap((g) => g.items).map((it) => it.f).join(' ')));
 }
 const { provaFor } = R('data/prova.js');
@@ -245,22 +250,22 @@ for (const [side, mod] of [['pilot', ezySpac], ['cabin', ezySnpvac]]) {
   has('Anexo I.5 dos pilotos — chamado, a partir de 4h', EZY.pilot, '2 sectores nominais e sectores');
   const adtyF = kindInfoOf(ezySpac, true, 'FO', '2026-03-10', lPt, fmt).standby_airport;
   check(`Formulário easyJet pilotos · ADTY descreve as 4 h e a chamada → "${adtyF}"`, /4 ?h/.test(adtyF) && /chamad/i.test(adtyF));
-  const adtyB = AE_PILOT.groups.flatMap((g) => g.items).find((x) => /ADTY/.test(x.name));
-  check(`Biblioteca easyJet pilotos · ADTY: não chamado 1 NS até 3h59, 2 NS a partir de 4h00 → "${adtyB.f}"`, /3h59/.test(adtyB.f) && /4h00/.test(adtyB.f) && /chamad/i.test(adtyB.f));
-  check('Biblioteca easyJet pilotos · ADTY: cita o Anexo I.5', /Anexo I\.5/.test(adtyB.art));
+  const adtyB = libRule('pilot', 'adty', 'FO');
+  check(`Biblioteca easyJet pilotos · ADTY: não chamado 1 setor nominal até 3 h 59, 2 a partir de 4 horas → "${adtyB.how}"`, /um setor nominal \(45,60/.test(adtyB.how) && /3 h 59/.test(adtyB.how) && /dois \(91,20.*4 horas/.test(adtyB.how) && /chamarem/i.test(adtyB.how));
+  check('Biblioteca easyJet pilotos · ADTY: cita o Anexo I.5', /Anexo.I\.5/.test(adtyB.cite));
   const adtyC = (ezySpac.CALCS || []).find((c) => c.id === 'adty');
   check(`Cálculos easyJet pilotos · ADTY → "${adtyC.sub}"`, !/^1-2 setores/.test(adtyC.sub) && /4 ?h/.test(adtyC.sub));
   // Bónus dos pilotos (Art. 46.º, n.º 3): alvo 10 % (CPT, SFO), 7,5 % (FO), 5 % (SO) da retribuição base anual
   has('Art. 46.º dos pilotos', EZY.pilot, 'corresponde a 10 % da retribuição base anual');
-  const bon = AE_PILOT.groups.flatMap((g) => g.items).find((x) => /Bónus/.test(x.name));
-  check(`Biblioteca easyJet pilotos · bónus: 10 / 7,5 / 5 % da base anual, sem "semanas" → "${bon.v} · ${bon.f}"`, /10 %/.test(bon.f) && /7,5 %/.test(bon.f) && /5 %/.test(bon.f) && !/sem/.test(bon.v) && !/semanas/.test(bon.f));
+  const bon = ['CPT', 'SFO', 'FO', 'SO'].map((c) => libRule('pilot', 'bonus', c).how.replace(/\u00a0/g, ' '));
+  check(`Biblioteca easyJet pilotos · bónus: 10 / 7,5 / 5 % da base anual, sem "semanas" → "${bon[2]}"`, [' 10 %', ' 10 %', ' 7,5 %', ' 5 %'].every((x, i) => bon[i].includes(x)) && !/semanas/.test(bon.join(' ')));
   // ADTY da cabine (Cl. 58.ª): 0 a 2 setores MÉDIOS (A-012)
-  const adtyCab = AE_CABIN.groups.flatMap((g) => g.items).find((x) => /aeroporto/.test(x.name));
-  check(`Biblioteca easyJet cabine · assistência no aeroporto: 0 a 2 setores médios → "${adtyCab.v} ${adtyCab.u} · ${adtyCab.f}"`, /^0/.test(adtyCab.v) && /setores? médios?/.test(adtyCab.f + adtyCab.u));
+  const adtyCab = libRule('cabin', 'adty');
+  check(`Biblioteca easyJet cabine · assistência no aeroporto: 1 ou 2 setores médios sem chamada, e o per diem com ela → "${adtyCab.value} · ${adtyCab.how}"`, /um setor médio/.test(adtyCab.how) && /dois setores médios/.test(adtyCab.how) && /Se te chamarem, recebes o per diem/.test(adtyCab.how));
   has('Cl. 58.ª da cabine', EZY.cabin, '1 (um) setor médio');
   // IDO da cabine (Cl. 68.ª, n.º 3): paragem noturna não programada num dia de folga — a folga é devolvida (A-012)
-  const ido = AE_CABIN.groups.flatMap((g) => g.items).find((x) => /IDO/.test(x.name));
-  check(`Biblioteca easyJet cabine · IDO: paragem noturna não programada num dia de folga, a folga devolvida → "${ido.f}"`, /[Pp]aragem noturna não programada/.test(ido.f) && /devolvid|devido/.test(ido.f));
+  const ido = libRule('cabin', 'ido');
+  check(`Biblioteca easyJet cabine · IDO: paragem noturna não programada num dia de folga, a folga devolvida → "${ido.how}"`, /pernoita não programada/.test(ido.how) && /a folga passa para outro dia/.test(ido.how) && /devolvida/.test(ido.per));
   has('Cl. 68.ª, n.º 3 da cabine', EZY.cabin, 'paragem noturna não programada coincidir com um dia de folga');
 }
 // ── E · Declaração do SNC/RDP: a de cada acordo (A-081) ──
@@ -339,15 +344,12 @@ check('FTL: o leitor não aceita uma alínea que não existe (CS FTL.1.205(g))',
 check('FTL: o leitor encontra a CS FTL.1.205(d) (adiamento da apresentação)', /delayed reporting/i.test(ftlPara('CS FTL.1.205(d)') || ''));
 
 // F2 · Biblioteca: o número está na alínea que cita (A-213)
-const NUM = { '1000': '1 000' };
-for (const g of FTL.groups) for (const it of g.items) {
-  const p = ftlPara(it.art.split(' e ')[0]);   // "ORO.FTL.235(a)(1) e (b)" → o número está na 1.ª
-  if (/ e \(/.test(it.art)) check(`Biblioteca FTL · ${it.name}: a 2.ª alínea também existe`, ftlPara(it.art.split(' e ')[0].replace(/(\([a-z]\))(\(\d+\))?$/, '') + it.art.split(' e ')[1]) != null);
-  check(`Biblioteca FTL · ${it.name}: ${it.art} existe`, p != null);
-  const v = NUM[it.v] || it.v;
-  if (p) check(`Biblioteca FTL · ${it.name}: ${it.v} ${it.u} está na ${it.art}`, it.u === 'h' && it.name === 'FDP básico' ? flat(p).includes(`${it.v}:00`) : new RegExp(`(^|\\D)${v} horas`).test(flat(p)));
+for (const id of ['fl28', 'flYear', 'fl12', 'du7', 'du14', 'du28', 'fdp', 'restHome', 'restAway']) {
+  const it = libRule('cabin', id), p = ftlPara(it.cite), v = /(\d+)\u00a0h/.exec(it.value)[1].replace('1000', '1 000');
+  check(`Biblioteca lei · ${it.name}: ${it.cite} existe`, p != null);
+  if (p) check(`Biblioteca lei · ${it.name}: ${v} h está na ${it.cite}`, id === 'fdp' ? flat(p).includes(`${v}:00`) : new RegExp(`(^|\\D)${v} horas`).test(flat(p)));
 }
-check('Biblioteca FTL · 1000 h: ORO.FTL.210(b)(3)', FTL.groups.flatMap((g) => g.items).some((x) => x.v === '1000' && x.art === 'ORO.FTL.210(b)(3)'));
+check('Biblioteca lei · 1000 h: ORO.FTL.210(b)(3)', libRule('cabin', 'fl12').cite === 'ORO.FTL.210(b)(3)' && /^1000/.test(libRule('cabin', 'fl12').value));
 
 // F3 · o texto integral da lei saiu da app (A-296, decisão do Nuno 2026-11-07): a lei abre-se na fonte oficial (Biblioteca,
 // Prova). Uma cópia à mão desatualiza-se em silêncio — a auditoria encontrou lá a definição 8 em inglês trocada e uma alínea

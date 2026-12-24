@@ -5,6 +5,7 @@ import { getDutiesInRange, getNonFlightInRange } from './calendar';
 import { buildImportCandidates } from './rosterImport';
 import { isoDay } from './appContext';
 import { paidSickDays } from './aeEvents';
+import { mergeUnknown } from '../ftl/unknownCodes';
 
 // JANELA ÚNICA (2026-07-10, doutrina do Nuno — a Apple não pergunta o que pode saber): os ÚLTIMOS 12
 // MESES (a janela FTL mais longa — 1000 h/12 meses — precisa deles; o € do ano e o 245 também) até ao
@@ -33,13 +34,11 @@ export async function readCalendarRoster({ companySlug, calendarId, duties = {},
   ]);
   if (!fl.ok && !nf.ok) return { ok: false, cands: [], vacDates: [], sickDates: [], unknown: [], window: null };
   const window = { start: isoDay(fwdStart), end: isoDay(end) };
-  // os códigos que a app não conhece, na janela da leitura (quem grava substitui os dessa janela — saveRosterUnknown)
-  const unknown = (nf.unknown || []).filter((u) => u.dateISO >= window.start && u.dateISO <= window.end);
-  // … e a verificação conta-os já (camada 2; revisão independente, achado 3: a leitura do calendário verificava sem eles): os
-  // guardados fora da janela (`rosterUnknown`) mais os desta leitura.
-  const unkAll = {};
-  for (const k in (rosterUnknown || {})) if (k < window.start || k > window.end) unkAll[k] = rosterUnknown[k];
-  for (const u of unknown) (unkAll[u.dateISO] || (unkAll[u.dateISO] = [])).push(u);
+  // os códigos que a app não conhece, de toda a leitura (12 meses para trás também: antes deitavam-se fora, e esses dias passavam por folgas)
+  const unknown = nf.unknown || [];
+  // … e a verificação conta-os já (camada 2; revisão independente, achado 3: a leitura do calendário verificava sem eles), como ficam depois
+  // de guardados (ftl/unknownCodes.js · mergeUnknown).
+  const unkAll = mergeUnknown(rosterUnknown, unknown, { ...window, today: window.start });
   const cands = buildImportCandidates({ activities: fl.duties || [], nonflights: nf.items || [], duties, dayLog, window, base, baseAt, isPilot, cabinGapMin, splitAdminMin, postFlightMin, unknown: unkAll });
   // `flown` = as atividades como vieram do calendário: na primeira vez dizem a companhia e a base (data/firstRun.js)
   return { ok: true, cands, flown: fl.duties || [], ...absenceSuggestions(nf.vacations, nf.sicks, aeEvents, sickFirst3), unknown, window };

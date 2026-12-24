@@ -154,12 +154,13 @@ export function monthPillLabel({ year, month0, todayYear, locale = 'pt-PT' }) {
   return year === todayYear ? cap : `${cap} ${year}`;
 }
 
-export function yearMonths({ year, duties = {}, today = null, lang = 'pt' }) {
+export function yearMonths({ year, duties = {}, today = null, codes = null, lang = 'pt' }) {
   const names = lang === 'en' ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] : ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
   return names.map((label, i) => {
     const ym = `${year}-${String(i + 1).padStart(2, '0')}`;
     const count = Object.keys(duties).filter((k) => k.startsWith(ym) && valid(duties[k])).length;
-    return { m: i + 1, ym, label, count, current: !!today && today.startsWith(ym), empty: count === 0 };
+    const nCodes = Object.keys(codes || {}).filter((k) => k.startsWith(ym)).reduce((n, k) => n + codes[k].length, 0);   // um mês só com códigos não é "sem escala"
+    return { m: i + 1, ym, label, count, codes: nCodes, current: !!today && today.startsWith(ym), empty: count === 0 && !nCodes };
   });
 }
 
@@ -167,16 +168,28 @@ export function yearMonths({ year, duties = {}, today = null, lang = 'pt' }) {
 // absences: { iso: 'vacDays' | 'sickDays' } (o 1.º evento de ausência do dia). base(ym) → código da base nesse mês.
 // O VOO MANDA, como na Lista (1B): num dia com assistência e voo, a célula é do voo (cor, destino) e twoKind diz o tipo do
 // outro serviço (a ponta da etiqueta). past = antes de hoje (a etiqueta fica neutra com o ponto da cor, como a Lista D).
-export function monthCells({ ym, duties = {}, absences = {}, base, today = null, sel = null, lang = 'pt' }) {
+// A REGRA DA FOLGA, uma só para a app toda (o mês, os Números): um dia sem serviço, sem férias nem baixa e sem nenhum código que a app não
+// conheça (pode ser um serviço — 2026-12-24), ENTRE serviços que a escala conhece (antes e depois, na escala inteira): um mês que ainda
+// não saiu não é um mês de folgas. `codes` = ftl/unknownCodes.js · unknownByDay.
+export function isDayOff({ duties = {}, absences = {}, codes = null }) {
+  const days = Object.keys(duties).filter((k) => valid(duties[k])).sort(), first = days[0] || null, last = days[days.length - 1] || null;
+  return (iso) => !!first && iso > first && iso < last && !valid(duties[iso]) && !absences[iso] && !codesAt(codes, iso);
+}
+const codesAt = (codes, iso) => { const c = codes && codes[iso]; return c && c.length ? c.map((x) => x.code) : null; };
+// O ANEL do dia: uma fatia por serviço ('flight' · 'ground') e por código que a app não conhece ('unk', a cinzento — a 1 de
+// design/escala-codigo-novo-3.html, escolha do Nuno, 2026-12-24), pela hora; sem hora, no fim. `first` = o código que começa primeiro.
+const ringOf = (svcs, list) => {
+  const inOrder = (list || []).map((x, k) => ({ code: x.code, k, key: clkMin(x.start) ?? Infinity })).sort((a, b) => (a.key - b.key) || (a.k - b.k));
+  const all = [...svcs.map((s, k) => ({ t: isFlightSvc(s) ? 'flight' : 'ground', key: startKey(s), k })), ...inOrder.map((x, i) => ({ t: 'unk', key: x.key, k: svcs.length + i }))];
+  return { ring: all.sort((a, b) => (a.key - b.key) || (a.k - b.k)).map((x) => x.t), first: inOrder.length ? inOrder[0].code : null };
+};
+export function monthCells({ ym, duties = {}, absences = {}, codes = null, base, today = null, sel = null, lang = 'pt' }) {
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const [y, m] = String(ym).split('-').map(Number);
   const dim = new Date(y, m, 0).getDate();
   const firstWeekday = ((new Date(y, m - 1, 1).getDay()) + 6) % 7;
   const b = typeof base === 'function' ? base(ym) : base;
-  // A FOLGA é um dia sem serviço nem ausência ENTRE serviços que a escala conhece (antes e depois, na escala inteira) — um mês que
-  // ainda não saiu não é um mês de folgas (a regra de honestidade da agenda).
-  const dutyDays = Object.keys(duties).filter((k) => valid(duties[k])).sort();
-  const firstDuty = dutyDays[0] || null, lastDuty = dutyDays[dutyDays.length - 1] || null;
+  const dayOff = isDayOff({ duties, absences, codes });
   const cells = [];
   for (let day = 1; day <= dim; day++) {
     const iso = `${ym}-${String(day).padStart(2, '0')}`;
@@ -186,12 +199,13 @@ export function monthCells({ ym, duties = {}, absences = {}, base, today = null,
     const main = svcs.find(isFlightSvc) || svcs[0] || null;
     const other = main ? svcs.find((x) => x !== main) || null : null;
     const kind = main ? (isFlightSvc(main) ? 'voo' : 'terra') : abs ? (abs === 'sickDays' ? 'doe' : 'fer') : null;
-    const code = main ? dutyCode(main, b) : abs ? (abs === 'sickDays' ? l('DOE', 'SCK') : l('FÉR', 'LVE')) : null;
+    const { ring, first } = ringOf(svcs, codes && codes[iso]);
+    const code = main ? dutyCode(main, b) : abs ? (abs === 'sickDays' ? l('DOE', 'SCK') : l('FÉR', 'LVE')) : first;   // o código, tal como está no calendário
     const col = (firstWeekday + day - 1) % 7;
-    cells.push({ iso, day, col, row: Math.floor((firstWeekday + day - 1) / 7), kind, code,
+    cells.push({ iso, day, col, row: Math.floor((firstWeekday + day - 1) / 7), kind, code, ring: abs ? [] : ring,
       ns: hasNightStop(d), two: !!other, twoKind: other ? (isFlightSvc(other) ? 'voo' : 'terra') : null, dirty: !!(d && d.dirty),
       today: iso === today, sel: iso === sel, past: !!today && iso < today, joinR: false, joinL: false,
-      free: !kind && !!firstDuty && iso > firstDuty && iso < lastDuty });
+      free: dayOff(iso), ...(codesAt(codes, iso) ? { unk: codesAt(codes, iso) } : {}) });
   }
   // O bloco: a rotação (pernoita fora e serviço no dia seguinte) e as férias seguidas, dentro da mesma semana e do mês.
   for (let i = 0; i < cells.length - 1; i++) {
@@ -221,16 +235,19 @@ export function monthLegend(cells = [], lang = 'pt') {
 
 // ── A LEGENDA J3 (design/escala-legenda-3.html, escolhida pelo Nuno a 2026-11-13): na 1.ª vez a GUIADA, depois a PEQUENA ──
 // A guiada: um balão por sinal que EXISTA no mês, apontado a um dia que ainda vem (nunca hoje, que tem o seu balão no fim);
-// pela ordem voo · terra · 2 ou mais · pernoita · por sincronizar · férias e baixa, no máximo 5 sinais; no fim, "toca num
+// pela ordem voo · terra · 2 ou mais · pernoita · código novo · por sincronizar · férias e baixa, no máximo 5 sinais; no fim, "toca num
 // dia" sobre hoje (sem hoje no mês: o 1.º dia com serviço que vem). Sem nenhum sinal no mês, não há guiada.
 export function legendTour(cells = [], lang = 'pt') {
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const pick = (pred) => cells.find((c) => pred(c) && !c.past && !c.today) || cells.find((c) => pred(c) && !c.today) || null;
+  const whole = (c) => c.ring.length === 1;   // o anel inteiro, sem fatias
   const SIGNS = [
-    ['voo', (c) => c.kind === 'voo' && !c.two, l('Um anel azul é um dia de voo. Por baixo, o destino.', 'A blue ring is a flight day. Below it, the destination.')],
-    ['terra', (c) => c.kind === 'terra' && !c.two, l('O anel lilás é um serviço em terra: assistência, formação, escritório.', 'A lilac ring is a ground duty: standby, training, office.')],
+    ['voo', (c) => c.kind === 'voo' && whole(c), l('Um anel azul é um dia de voo. Por baixo, o destino.', 'A blue ring is a flight day. Below it, the destination.')],
+    ['terra', (c) => c.kind === 'terra' && whole(c), l('O anel lilás é um serviço em terra: assistência, formação, escritório.', 'A lilac ring is a ground duty: standby, training, office.')],
     ['two', (c) => c.two, l('Fatias: um dia com mais de um serviço — uma fatia por serviço, pela hora.', 'Slices: a day with more than one duty — one slice per duty, in time order.')],
     ['ns', (c) => c.ns, l('A lua ao lado do destino: dormes fora da base.', 'The moon next to the destination: you sleep away from base.')],
+    ['unk', (c) => c.ring.includes('unk'), (c) => (whole(c) ? l('O anel cinzento: um código que a app não conhece. Pode ser um serviço.', 'The grey ring: a code the app doesn’t know. It may be a duty.')
+      : l('A fatia cinzenta: um código que a app não conhece. Pode ser um serviço.', 'The grey slice: a code the app doesn’t know. It may be a duty.'))],
     ['dirty', (c) => c.dirty, l('O ponto âmbar: a escala mudou no calendário e falta rever.', 'The amber dot: the roster changed in the calendar and needs a review.')],
     ['abs', (c) => c.kind === 'fer' || c.kind === 'doe', l('Tracejado: férias (FÉR) ou baixa (DOE).', 'Dashed: leave (LVE) or sick leave (SCK).')],
     // os dias que já passaram ficam iguais aos outros (o Nuno, 2026-11-13): "feito" não é um sinal, não tem balão
@@ -238,8 +255,8 @@ export function legendTour(cells = [], lang = 'pt') {
   const steps = [];
   for (const [key, pred, text] of SIGNS) {
     if (steps.length >= 5) break;
-    const c = pick(pred);
-    if (c) steps.push({ key, iso: c.iso, text });
+    const c = key === 'unk' ? pick((x) => pred(x) && whole(x)) || pick(pred) : pick(pred);
+    if (c) steps.push({ key, iso: c.iso, text: typeof text === 'function' ? text(c) : text });
   }
   if (!steps.length) return [];
   const t = cells.find((c) => c.today) || cells.find((c) => c.kind && !c.past) || cells.find((c) => c.kind);
@@ -256,15 +273,19 @@ export function daySigns(cell, count = 0, lang = 'pt') {
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const out = [];
   const add = (key, text) => out.push({ key, text });
-  if (count > 1) add('two', l(`o anel em ${count} fatias: um serviço cada, pela hora`, `the ring in ${count} slices: one per duty, in time order`));
-  else if (cell.kind === 'voo') add('voo', l('anel azul: voo', 'blue ring: flight'));
-  else if (cell.kind === 'terra') add('terra', l('anel lilás: serviço em terra', 'lilac ring: ground duty'));
+  const nU = (cell.ring || []).filter((x) => x === 'unk').length, cut = nU > 0;   // com um código no mesmo dia, o anel do serviço é uma fatia
+  if (count > 1) add('two', cut ? l(`o anel em ${count + nU} fatias, pela hora`, `the ring in ${count + nU} slices, in time order`)
+    : l(`o anel em ${count} fatias: um serviço cada, pela hora`, `the ring in ${count} slices: one per duty, in time order`));
+  else if (cell.kind === 'voo') add('voo', cut ? l('fatia azul: voo', 'blue slice: flight') : l('anel azul: voo', 'blue ring: flight'));
+  else if (cell.kind === 'terra') add('terra', cut ? l('fatia lilás: serviço em terra', 'lilac slice: ground duty') : l('anel lilás: serviço em terra', 'lilac ring: ground duty'));
+  if (nU > 1) add('unk', l(`${nU} fatias cinzentas: códigos novos`, `${nU} grey slices: new codes`));
+  else if (nU) add('unk', count ? l('fatia cinzenta: código novo', 'grey slice: new code') : l('anel cinzento: código novo', 'grey ring: new code'));
   if (cell.kind === 'fer') add('abs', l('tracejado: férias', 'dashed: leave'));
   if (cell.kind === 'doe') add('abs', l('tracejado: baixa', 'dashed: sick leave'));
   if (cell.ns) add('ns', l('lua: dormes fora da base', 'moon: you sleep away from base'));
   if (cell.dirty) add('dirty', l('ponto âmbar: a escala mudou e falta rever', 'amber dot: the roster changed and needs a review'));
   if (cell.today) add('today', l('a tinta: hoje', 'ink: today'));
-  if (!cell.kind) add(cell.free ? 'free' : 'none', cell.free ? l('só o número: folga', 'just the number: day off') : l('só o número: sem serviços na escala', 'just the number: no duties in the roster'));
+  if (!cell.kind && !nU) add(cell.free ? 'free' : 'none', cell.free ? l('só o número: folga', 'just the number: day off') : l('só o número: sem serviços na escala', 'just the number: no duties in the roster'));
   return out;
 }
 

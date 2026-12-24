@@ -17,6 +17,8 @@ import * as FileSystem from 'expo-file-system/legacy';   // SDK 54: deleteAsync 
 // para o arranque da app NÃO rebentar em Expo Go (só se avalia ao escolher um PDF).
 import { airportCoord } from '../data/airports';
 import { serviceMoney } from '../data/perdiem';
+import { codeGroups, codesSay } from '../data/codeText';
+import { mergeUnknown, unknownByDay } from '../ftl/unknownCodes';
 import DutyFormSheet from './DutyFormSheet';
 import SheetHeader from './SheetHeader';
 import { WideButton } from './PillButton';
@@ -76,12 +78,9 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
   const unknownRead = useRef(null);
   // Os códigos que a app não conhece, como ficam DEPOIS desta leitura (os guardados fora da janela dela + os que ela traz): a
   // verificação conta-os com as duas pontas (camada 2, ftl/unknownCodes.js).
-  const unknownNow = () => {
-    const r = unknownRead.current, o = {};
-    for (const k in (rosterUnknown || {})) if (!r || !r.window || k < r.window.start || k > r.window.end) o[k] = rosterUnknown[k];
-    for (const u of ((r && r.list) || [])) if (u && u.dateISO) (o[u.dateISO] || (o[u.dateISO] = [])).push(u);
-    return o;
-  };
+  const unknownNow = () => { const r = unknownRead.current; return r ? mergeUnknown(rosterUnknown, r.list, { ...r.window, today: r.window.start }) : (rosterUnknown || {}); };
+  // … e os que esta leitura traz de hoje em diante, por dia: dizem-se na folha, porque um dia só com um código parecia uma folga.
+  const [newCodes, setNewCodes] = useState({});
   const load = async () => {
     setLoading(true); setDenied(false);
     const r = await readCalendarRoster({ rosterUnknown, companySlug: company?.slug, calendarId, duties, dayLog, base, baseAt: homeBaseAt, aeEvents, isPilot, cabinGapMin, splitAdminMin, postFlightMin, sickFirst3 });
@@ -90,7 +89,12 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
     else if (!r.ok) setDenied(true);
     setVacDates(r.vacDates); setVacSel(true);
     setSickDates(r.sickDates); setSickSel(true);
-    unknownRead.current = r.ok ? { window: r.window, list: r.unknown || [] } : null;   // os códigos que a app não conhece (gravam-se com a escala)
+    unknownRead.current = r.ok ? { window: r.window, list: r.unknown || [] } : null;
+    // Os códigos que a app não conhece guardam-se com a leitura, sem esperar pelo "Confirmar": não mexem nos serviços, e até lá o dia parecia uma
+    // folga. Os dos dias que já passaram, só de um calendário que é mesmo o da escala (trouxe serviços).
+    const ahead = (r.unknown || []).filter((u) => r.window && u.dateISO >= r.window.start);
+    if (r.ok && saveRosterUnknown) saveRosterUnknown(r.window, r.cands.length ? r.unknown : ahead);
+    setNewCodes(r.ok ? unknownByDay(mergeUnknown(null, ahead, { ...r.window, today: r.window.start }), duties, { postFlightMin }) : {});
     setCands(next);
     setLoading(false);
   };
@@ -257,8 +261,6 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
         if (e) logEntries.push({ ...e, id: `${e.id}${logEntries.length}` });
       }
       if (logEntries.length && addRosterLog) addRosterLog(logEntries);
-      // o que a app não conhece fica no dia ("código novo", o dia incerto) — substitui os da janela desta leitura
-      if (src === 'calendar' && unknownRead.current && saveRosterUnknown) saveRosterUnknown(unknownRead.current.window, unknownRead.current.list);
       let warn = 0;
       for (const c of items) {
         // Cancelado: só apaga se TU o marcaste (ausência é sinal fraco). Não-marcado → fica como está.
@@ -354,7 +356,8 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
     const sub = [
       replacesManual(c) ? l('substitui o teu manual', 'replaces your manual entry') : null,
       c.status === 'conflict' ? l('editaste este dia — o calendário sobrepõe', 'you edited this day — the calendar overrides') : null,
-      removed ? l('pode ser atraso do calendário · toca para apagar', 'may be a calendar delay · tap to delete')
+      removed ? (newCodes[iso] ? l(`no lugar está ${newCodes[iso].map((c) => c.code).join(', ')}, que a app não conhece · toca para apagar`, `${newCodes[iso].map((c) => c.code).join(', ')} is there instead, which the app doesn’t know · tap to delete`)
+        : l('pode ser atraso do calendário · toca para apagar', 'may be a calendar delay · tap to delete'))
         : c.status === 'refresh' ? l('a escala não mudou', 'the roster did not change')
         : iss.text || otherDiff(c) || metaLow(c) || null,
     ].filter(Boolean).join(' · ');
@@ -435,12 +438,15 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
   };
   const todayISO = isoDay(new Date());
   const pastCount = shown.filter((x) => x.duty.duty_date < todayISO).length;
+  // Um código que a app não conhece não entra como serviço, mas diz-se: pode sê-lo.
+  const codes = source === 'calendar' ? codeGroups(newCodes) : [];
+  const codesTxt = codes.length ? `${codesSay(codes, lang)} ${codes.length > 1 ? l('Podem ser serviços: ficam à vista na Escala.', 'They may be duties: they stay visible in the Roster.') : l('Pode ser um serviço: fica à vista na Escala.', 'It may be a duty: it stays visible in the Roster.')}` : null;
   const summary = [
     l(`Li ${shown.length} ${plural(shown.length, 'dia', 'dias')} ${source === 'paste' ? 'do PDF' : 'do calendário'}`, `Read ${shown.length} ${plural(shown.length, 'day', 'days')} from the ${source === 'paste' ? 'PDF' : 'calendar'}`),
     shown.length - fixCount ? l(`${shown.length - fixCount} ${plural(shown.length - fixCount, 'pronto', 'prontos')}`, `${shown.length - fixCount} ready`) : null,
     fixCount ? l(`${fixCount} ${plural(fixCount, 'incerto', 'incertos')}`, `${fixCount} uncertain`) : null,
     sameCount ? l(`${sameCount} ${plural(sameCount, 'igual fica', 'iguais ficam')} como ${plural(sameCount, 'está', 'estão')}`, `${sameCount} unchanged stay as they are`) : null,
-  ].filter(Boolean).join(' · ') + '.';
+  ].filter(Boolean).join(' · ') + '.' + (codesTxt ? ` ${codesTxt}` : '');
   const confirmLabel = `${saveCount ? l(`Confirmar ${saveCount} ${plural(saveCount, 'serviço', 'serviços')}`, `Confirm ${saveCount} ${plural(saveCount, 'duty', 'duties')}`) : l('Aplicar', 'Apply')}${selDelCount ? l(` · apagar ${selDelCount}`, ` · delete ${selDelCount}`) : ''}${payTotal ? ` · +${fmtEur0n(payTotal)}` : ''}`;
   const footNote = [
     nsTotal ? l(`per diem +${fmtEur0n(perDiemTotal)} · pernoitas +${fmtEur0n(nsTotal)}`, `per diem +${fmtEur0n(perDiemTotal)} · night stops +${fmtEur0n(nsTotal)}`) : null,
@@ -471,7 +477,7 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
           ) : !shown.length ? (
             <View style={s.center}>
               <Text style={[TXT3.lineVal, s.centerTxt, { color: W.ink }]}>{cands.length ? l('A escala está igual ao que tens.', 'Your roster matches what you have.') : l('Sem serviços no calendário.', 'No duties in the calendar.')}</Text>
-              <Text style={[TXT3.cardSub, s.centerTxt]}>{cands.length ? l('Não há nada para rever.', 'Nothing to review.') : l('Lê os últimos 12 meses e o mês seguinte.', 'It reads the last 12 months and next month.')}</Text>
+              <Text style={[TXT3.cardSub, s.centerTxt]}>{codesTxt || (cands.length ? l('Não há nada para rever.', 'Nothing to review.') : l('Lê os últimos 12 meses e o mês seguinte.', 'It reads the last 12 months and next month.'))}</Text>
             </View>
           ) : (
             <>

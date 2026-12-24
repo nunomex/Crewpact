@@ -12,6 +12,7 @@
 import { codesInDoubt, doneServices } from './ftlRecord';
 import { durHM } from './duration';
 import { dm, monOf } from './hotelBoard';
+import { codesSay } from './codeText';
 import { wdCase, wdLong } from './escalaDay';
 import { claimState, euros } from './changesBoard';
 
@@ -97,20 +98,13 @@ const serviceRow = ({ date, sv, idx }, { duties, l, lang, kindLabel }) => {
   };
 };
 
-// "A 5 e 25 de novembro a escala tem um código que a app não conhece (SBYX)." Os do papel (data/ftlRecord.js · codesInDoubt): os dias todos,
-// que é por eles que se procura na Escala (em vários meses, só até quatro: cada mês diz os seus), e até quatro códigos pelo nome. `told` = os
-// que o tripulante já avisou.
-const sayDoubt = (list, told, l) => {
+// "A 5 e 25 de novembro a escala tem um código que a app não conhece (SBYX). Se for um serviço, falta aqui e no registo." Os do papel
+// (data/ftlRecord.js · codesInDoubt); a frase é a de toda a app (data/codeText.js). `told` = os que o tripulante já avisou.
+const sayDoubt = (list, told, l, lang) => {
   if (!list.length) return null;
-  const days = [...new Set(list.flatMap((c) => c.days))].sort(), [d] = days, inOne = days.every((x) => x.slice(0, 7) === d.slice(0, 7));
-  const and = (xs) => [xs.slice(0, -1).join(', '), xs[xs.length - 1]].filter(Boolean).join(l(' e ', ' and '));
-  const num = (x) => String(+x.slice(8)), full = (x) => l(`${num(x)} de ${monthOf(x, 'pt')}`, `${num(x)} ${monthOf(x, 'en')}`);
-  const when = inOne ? l(`A ${and(days.map(num))} de ${monthOf(d, 'pt')}`, `On ${and(days.map(num))} ${monthOf(d, 'en')}`)
-    : days.length <= 4 ? l(`A ${and(days.map(full))}`, `On ${and(days.map(full))}`) : l(`Em ${days.length} dias`, `On ${days.length} days`);
-  const many = list.length > 1, more = list.length - 4, names = `${list.slice(0, 4).map((c) => c.code).join(', ')}${more > 0 ? l(` e mais ${more}`, ` and ${more} more`) : ''}`;
-  const done = list.every((c) => told.includes(c.code));
-  return l(`${when} a escala tem ${many ? 'códigos' : 'um código'} que a app não conhece (${names}). ${many ? 'Se forem serviços, faltam' : 'Se for um serviço, falta'} aqui e no registo. ${done ? 'Já avisaste a CrewPact.' : 'Avisa a CrewPact na Escala.'}`,
-    `${when} the roster has ${many ? 'codes' : 'a code'} the app doesn’t know (${names}). ${many ? 'If they’re duties, they’re' : 'If it’s a duty, it’s'} missing here and in the record. ${done ? 'You’ve told CrewPact.' : 'Tell CrewPact in the Roster.'}`);
+  const many = list.length > 1, done = list.every((c) => told.includes(c.code));
+  return `${codesSay(list, lang)} ${l(`${many ? 'Se forem serviços, faltam' : 'Se for um serviço, falta'} aqui e no registo. ${done ? 'Já avisaste a CrewPact.' : 'Avisa a CrewPact na Escala.'}`,
+    `${many ? 'If they’re duties, they’re' : 'If it’s a duty, it’s'} missing here and in the record. ${done ? 'You’ve told CrewPact.' : 'Tell CrewPact in the Roster.'}`)}`;
 };
 
 export function reportBoard({ duties, now, lang = 'pt', period = null, postFlightMin = 0, isPilot = false, baseAt = null, kindLabel = (k) => k, unknown = null, told = [] }) {
@@ -144,7 +138,7 @@ export function reportBoard({ duties, now, lang = 'pt', period = null, postFligh
       facts: [{ v: hours(t.flight), l: l('de voo', 'flying') }, { v: String(t.sectors), l: t.sectors === 1 ? l('setor', 'sector') : l('setores', 'sectors') }],
     },
     pill: isYear(id) ? id : thisYear ? cap(monthOf(id, lang)) : `${cap(monOf(`${id}-01`, lang))} ${id.slice(0, 4)}`,
-    doubt: sayDoubt(codesInDoubt({ unknown, duties, ...periodRange(id), asOf: now, postFlightMin }), told, l),
+    doubt: sayDoubt(codesInDoubt({ unknown, duties, ...periodRange(id), asOf: now, postFlightMin }), told, l, lang),
     note: !t.ahead ? null : t.ahead === 1 ? l('O serviço que ainda não fizeste entra quando o fizeres.', 'The duty you haven’t done yet joins once you do it.')
       : l(`Os ${t.ahead} serviços que ainda não fizeste entram quando os fizeres.`, `The ${t.ahead} duties you haven’t done yet join once you do them.`),
     line: `${say} · ${plural(t.n, l)} · ${hours(t.flight)} ${l('de voo', 'flying')}`,

@@ -57,7 +57,10 @@ Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar
 - [ ] **2.2** O mês em círculos: azul nos voos, lilás em terra, o anel em 2 fatias a 30/12, a lua a 26/12, tracejado nas férias e
       números ao centro.
 - [ ] **2.3** Toca num dia: os serviços aparecem por baixo do mês, sem saltos, com os sinais explicados.
-- [ ] **2.4** 25/12: o cartão tracejado "Código novo · SBYX · 06:00–14:00", com "os limites e o repouso deste dia ficam incertos".
+- [ ] **2.4** 25/12: o cartão tracejado "Código novo · SBYX · 06:00–14:00", com "os limites e o repouso ficam incertos". Por baixo da data diz
+      "1 código por conhecer", e em lado nenhum diz "Folga" nem "sem serviços".
+- [ ] **2.4a** No mês, o 25/12 tem um anel cinzento com `SBYX` por baixo. Percebes logo que não é uma folga? Ao tocar, a explicação diz "anel cinzento: código novo".
+- [ ] **2.4b** "O que quer dizer cada sinal? Ver no meu mês": um dos balões explica o anel cinzento e aponta para esse dia.
 - [ ] **2.5** Toca nesse cartão → "Avisar a CrewPact" → "Enviar". Agradece, e o cartão passa a "avisaste a CrewPact".
       Isto escreve uma linha verdadeira na tabela `code_reports`; apaga-a no painel do Supabase no fim.
 - [ ] **2.6** Toca num serviço: a folha sobe com o Detalhe inteiro. "Fechar" e puxar para baixo voltam ao mês.
@@ -109,6 +112,10 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **4.10** O cartão do voo: a rota inteira no título, a margem em grande à esquerda e "Dentro do limite" à direita. Não há cidades
       por extenso nem códigos por cima da linha. As legendas leem-se bem à distância do braço, e nada corta.
 - [ ] **4.11** Letra do sistema no máximo: a margem e o "Dentro do limite" não ficam um por cima do outro.
+- [ ] **4.12** Na véspera do `SBYX`, num dia sem serviço: "Folga · Código novo daqui a 1 dia", com a linha tracejada por cima do próximo voo e sem a frase calma.
+- [ ] **4.13** No próprio dia do `SBYX`: o título é "Código novo", com a hora e o código em grande, e não "Folga". Percebe-se o que fazer? Toca no cartão tracejado:
+      abre esse dia na Escala.
+- [ ] **4.14** Acrescenta um `QQAB 1000-1200` ao calendário de teste e puxa o Início para baixo: diz "1 código novo na escala", e não "Escala em dia".
 
 ## 5 · Simular
 
@@ -130,6 +137,8 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **6.4** Vista do ano: os valores cabem e os extras abrem.
 - [ ] **6.5** "Limites · agora": diz "faltam", sem percentagens. As durações são todas "18 h 30", nunca "18:30".
 - [ ] **6.6** Volta à Escala, 24/12 → "Remover deste dia" → confirma. A SNC sai do dia e dos Números.
+
+- [ ] **6.7** Dezembro: por cima de "De onde vem", uma frase diz o dia do `SBYX` e que falta nestas contas se for um serviço. As folgas mostram dois números, com e sem esse dia.
 
 ## 7 · Perfil e modo noite
 
@@ -200,6 +209,11 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.1an** Em Mudanças da escala, com um só caso: responde "Sim" a uma pergunta e tira-o da lista. O botão "Prova" sai; toca em "Desfazer" e ele volta.
 - [ ] **7.1ao** "O teu trabalho" → "Mudar ou corrigir" → "Juntar" → "Companhia": a easyJet escolhe-se; a Hi Fly, a Ryanair, a Jet2, a Volotea e a Wizz estão em "Em
       breve" e tocar nelas não faz nada. (Na Expo Go, a TAP escolhe-se, com a etiqueta TESTE: é só para os ensaios.)
+- [ ] **7.1ap** Perfil → Biblioteca: a lei, o teu acordo e os textos cabem quase num ecrã. Toca em "Mudanças e folgas": a folha mostra os valores da tua categoria.
+- [ ] **7.1aq** Nessa folha, toca numa regra: o valor em grande, como se conta e, nalgumas, um exemplo. "‹" volta ao assunto e "Fechar" fecha tudo. "Abrir o texto
+      oficial" abre o navegador no texto certo.
+- [ ] **7.1ar** "Procurar" no menu: o teclado sobe já com o cursor no campo. Escreve "folga", depois "SNC" e depois "xyz". Os resultados leem-se por cima do teclado?
+- [ ] **7.1as** Muda o idioma para inglês e volta à Biblioteca: está tudo em inglês. Muda a categoria em "O teu trabalho": os valores mudam.
 - [ ] **7.2** "A tua conta": cada janela abre depois de a folha fechar, sem prender o ecrã.
 - [ ] **7.3** "O teu trabalho" → Contrato, Base e "Na easyJet desde": as páginas novas abrem, e a roda do mês funciona.
 - [ ] **7.4** **Com a app aberta**, passa o iPhone a escuro (Definições → Ecrã e brilho). A troca é imediata.

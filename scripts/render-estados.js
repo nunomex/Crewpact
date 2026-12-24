@@ -34,6 +34,8 @@ const LOST = (why) => calendarLostWarn({ why, lastReadMs: new Date('2026-11-09T0
 const LAST = { legIdx: 2, legDep: 'LIS', legArr: 'LGW' };
 const LATE = { newHm: '13:15', oldHm: '11:05', delayMin: 130, lastArr: '16:00', end: '16:30', why: 'o avião ainda vem a caminho', verdict: { verdict: 'ok', realStr: '10:45', maxStr: '11:45', projected: true } };
 const RDP = (landed = false) => rdpWarn({ reason: 'end', dEndMin: 130 }, 45.4, 'pt', landed);
+// um código que a app não conhece (2026-12-24): pode ser um serviço
+const COD = (iso, start = '15:00', end = '19:00') => ({ iso, code: 'SBYX', title: 'SBYX', start, end, iso0: iso, live: false });
 const STATES = [
   ['Bem-vindo', 'sem calendário ligado', S.setup, '09:00'],
   ['Folga, sem serviços', 'a escala está vazia', S.vazia, '12:40'],
@@ -44,6 +46,8 @@ const STATES = [
     { iso: '2026-11-17', type: 'removed', kind: 'standby_home', kindLabel: 'Standby em casa', route: null, report: '08:00', end: '14:00', fields: [] }] } }, '12:00'],
   ['Folga, a app deixou de ler a escala', 'a permissão desligada (A2)', { ...S.folga, warns: [LOST('denied')] }, '12:00'],
   ['Folga, telemóvel novo', 'a escala veio da conta e o calendário não está ligado', { ...S.folga, warns: [LOST('new')] }, '12:00'],
+  ['Código novo', 'hoje a escala só tem um código que a app não conhece: não é folga', { ...S.folga, state: 'codigo', codesToday: [COD('2026-11-11')], codes: [COD('2026-11-11')] }, '09:00'],
+  ['Folga, com um código antes do próximo serviço', 'a folga conta até ele', { ...S.folga, codes: [COD('2026-11-12')] }, '11:00'],
   ['Folga, com o voo amanhã', 'o tempo do report de amanhã', { ...S.folgaHoras, wx: { report: { ...WXL, at: '05:30' } } }, '11:00'],
   ['Atenção', 'um documento a caducar (≤ 7 dias)', S.documento, '10:00'],
   ['Voo amanhã', 'a véspera, depois das 18:00', { ...S.vespera, wx: { report: WXL, night: { ...WXA } } }, '21:40'],
@@ -66,6 +70,7 @@ const STATES = [
   ['Formação', 'um dia em terra', S.formacao, '08:10'],
   ['Pernoita', 'fora da base', S.pernoita, '21:40'],
   ['Dia fechado', 'o dia acabou na base', { ...S.posvoo, wx: { report: { ...WXL, at: '05:30' } } }, '19:20'],
+  ['Voo feito, com um código por conhecer', 'o dia pode não ter fechado', { ...S.posvoo, codes: [COD('2026-11-13', '20:00', '23:00')], codesToday: [COD('2026-11-13', '20:00', '23:00')] }, '19:20'],
   ['Fecho do mês', 'os últimos 3 dias', S.fecho, '10:00'],
   ['Folga, o mês incerto', 'falta um dado do perfil (o dia de entrada)', S.mesIncerto, '10:00'],
   ['Férias', 'com a voz (V2)', { ...S.ferias, voice: { bold: 'Férias a sério.', tail: 'A escala não manda — desfruta.' } }, '11:00'],
