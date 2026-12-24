@@ -97,13 +97,14 @@ export const splitServicePatch = (svc = {}, cut = -1, rep2 = null, { date = null
 
 // As linhas do "Completar" de um serviço. ctx: { isPilot, ae, category, instructorRated, unknowns (fdp.unknowns), extRefused,
 // date (o dia do serviço, para os fusos), legsBroken ('before' | 'rest', do motor), canSplit (é o serviço principal do dia),
-// postFlightMin (o pós-voo do perfil: o fim do 1.º serviço quando se parte em dois) }.
+// postFlightMin (o pós-voo do perfil: o fim do 1.º serviço quando se parte em dois), uncertain (o motor disse "incerto"?) }.
 export const completeRows = (svc = {}, ctx = {}) => {
   const { isPilot = false, ae = null, category = null, instructorRated = false, unknowns = [], extRefused = null } = ctx;
   const kind = svc.kind || 'flight';
   const isFlight = kind === 'flight';
   const sp = svc.special || {};
   const unk = new Set(unknowns || []);
+  const decided = ctx.uncertain === false;   // o limite já é certo (dentro ou acima): o que falta não muda a resposta (escolha do Nuno, 2026-12-24)
   const rows = [];
   const add = (r) => rows.push(r);
 
@@ -177,7 +178,7 @@ export const completeRows = (svc = {}, ctx = {}) => {
       add({
         id: 'accommodation', title: L('Alojamento na pausa', 'Accommodation during the break'), cite: 'CS FTL.1.220(d) e (e)',
         value: !answered ? L('Por indicar', 'To fill in') : acc === 'none' ? L('Sem alojamento', 'None') : acc === 'basic' ? L('Sala', 'Lounge') : L('Quarto', 'Room'),
-        need: !answered,
+        need: !answered && !decided,
         sheet: { intro: L('Num serviço repartido, o PSV máximo depende do alojamento que a companhia deu na pausa.', 'On a split duty, the max FDP depends on the accommodation the operator gave during the break.'),
           fields: [{ key: 'acc', type: 'choice', value: answered ? (acc === 'suitable' ? true : acc) : null, options: [
             { id: 'none', label: L('Sem alojamento', 'No accommodation'), sub: L('O PSV não pode ser prolongado', 'The FDP cannot be extended') },
@@ -193,7 +194,7 @@ export const completeRows = (svc = {}, ctx = {}) => {
       add({
         id: 'fcReport', title: L('Apresentação dos pilotos', 'Pilots\' report time'), cite: 'ORO.FTL.205(c)',
         value: fc ? L(fc, fc) : unk.has('pilotReport') ? L('Por indicar', 'To fill in') : L('Igual à tua', 'Same as yours'),
-        need: unk.has('pilotReport') && !fc,
+        need: unk.has('pilotReport') && !fc && !decided,
         sheet: { intro: L('O PSV máximo da cabine conta-se pela hora a que os pilotos se apresentaram; o teu PSV conta da tua apresentação.', 'The cabin max FDP is based on the pilots\' report time; your FDP counts from your own report.'),
           fields: [{ key: 'fc', type: 'time', label: L('Hora de apresentação dos pilotos', 'Pilots\' report time'), value: fc || '' }] },
         apply: (v) => ({ special: withSpecial(sp, { fcReport: isClock(v.fc) ? v.fc : null }) }),
@@ -257,7 +258,7 @@ export const completeRows = (svc = {}, ctx = {}) => {
       add({
         id: 'augmented', title: L('Tripulação reforçada', 'Augmented crew'), cite: 'CS FTL.1.205(c)',
         value: aug ? L(`${2 + (aug.additionalCrew || 1)} pilotos · classe ${String(aug.restClass || 'c1').slice(1)}`, `${2 + (aug.additionalCrew || 1)} pilots · class ${String(aug.restClass || 'c1').slice(1)}`) : unk.has('augmented') ? L('Por indicar', 'To fill in') : L('Não', 'No'),
-        need: unk.has('augmented'),
+        need: unk.has('augmented') && !decided,
         sheet: { intro: L('Com pilotos extra e repouso a bordo, o PSV máximo sobe (até 3 setores).', 'With additional pilots and in-flight rest, the max FDP goes up (up to 3 sectors).'), fields },
         apply: (v) => {
           if (!v.on) return { special: withSpecial(sp, { augmented: null }) };

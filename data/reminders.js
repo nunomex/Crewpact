@@ -9,6 +9,7 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { validityLabel, reminderDate, isNoExpiryType } from './validities';
+import { dutyReminders, newCodesNotice } from './reminderPlan';
 import AsyncStorage from './secureStorage';
 import { ownPrompt } from './ownPrompt';
 
@@ -63,8 +64,6 @@ export async function requestRemindersPermission() {
   } catch { return false; }
 }
 
-const atHM = (h, m, base) => { const d = new Date(base); d.setHours(h, m, 0, 0); return d; };
-const fmtD = (iso, lang) => new Date(iso + 'T00:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'pt-PT', { day: 'numeric', month: 'short' });
 
 async function schedule(when, title, body, data) {
   const n = N();
@@ -140,8 +139,14 @@ async function rescheduleWakeUp(n, duties) {
   } catch { /* noop */ }
 }
 
-// Reagenda TODOS os lembretes (validades + report). Cancela os antigos primeiro.
-export async function syncReminders({ validities = [], isPilot, duties = {}, todayISO, lang = 'pt' } = {}) {
+// EM FILA (2026-12-24): a escala, os códigos e as validades podem mudar quase ao mesmo tempo. Uma marcação espera pela anterior, e só a última conta;
+// senão, a primeira ainda marcava depois de a segunda ter limpo, e ficavam avisos em duplicado (ou depois de desligar).
+let _queue = Promise.resolve(), _last = 0;
+const inLine = (job, always) => { const me = ++_last; _queue = _queue.then(() => (always || me === _last ? job() : null)).catch(() => {}); return _queue; };
+
+// Reagenda TODOS os lembretes (validades + serviços e códigos). Cancela os antigos primeiro.
+export const syncReminders = (args = {}) => inLine(() => placeReminders(args));
+async function placeReminders({ validities = [], isPilot, duties = {}, codes = [], todayISO, lang = 'pt' } = {}) {
   const n = N();
   if (!n) return;
   try { await ensureChannel(); await n.cancelAllScheduledNotificationsAsync(); } catch { /* noop */ }
@@ -164,21 +169,20 @@ export async function syncReminders({ validities = [], isPilot, duties = {}, tod
     }
   }
 
-  // ── Report dos próximos serviços de voo: véspera às 20:00 (ou 3 h antes se for hoje) ──
-  const today = todayISO || new Date().toISOString().slice(0, 10);
-  const upcoming = Object.entries(duties)
-    .filter(([iso, d]) => d && !d.deleted && d.report_time && iso >= today)
-    .sort((a, b) => (a[0] < b[0] ? -1 : 1))
-    .slice(0, 10);
-  for (const [iso, d] of upcoming) {
-    const [h, m] = String(d.report_time).split(':').map(Number);
-    const report = atHM(h || 0, m || 0, new Date(iso + 'T00:00:00'));
-    const when = iso === today
-      ? new Date(report.getTime() - 3 * 3600000)               // hoje → 3 h antes do report
-      : atHM(20, 0, new Date(report.getTime() - 86400000));     // véspera às 20:00
-    const route = d.route || l('serviço', 'duty');
-    await schedule(when, l('Próximo serviço', 'Next duty'), `${l('Report', 'Report')} ${d.report_time} · ${route} (${fmtD(iso, lang)}).`, { kind: 'report', iso });
-  }
+  // ── Os próximos serviços e os códigos que a app não conhece: véspera às 20:00, ou 3 h antes se for hoje (data/reminderPlan.js) ──
+  const now = new Date(), p2 = (x) => String(x).padStart(2, '0');
+  const today = todayISO || `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}`;
+  for (const r of dutyReminders({ duties, codes, todayISO: today, now, lang })) await schedule(r.when, r.title, r.body, r.data);
+}
+
+// Uma leitura do calendário trouxe códigos que a app não conhece → notificação IMEDIATA (o caller só a chama com os que são novos).
+export async function notifyNewCodes(codes = [], lang = 'pt') {
+  const n = N(), x = newCodesNotice(codes, lang);
+  if (!n || !x) return;
+  try {
+    await ensureChannel();
+    await n.scheduleNotificationAsync({ content: { ...x, ...(Platform.OS === 'android' ? { channelId: 'reminders' } : {}) }, trigger: null });
+  } catch { /* noop */ }
 }
 
 // Alteração de escala detetada → notificação IMEDIATA (o caller faz o dedupe).
@@ -223,7 +227,8 @@ export async function notifyLiveSync(count = 1, lang = 'pt') {
 
 // Cancela os lembretes AUTOMÁTICOS (interruptor desligado, ou arranque sem sessão). O lembrete para
 // acordar foi pedido à mão e fica — só o clearWakeUp (sair da conta) ou a validação o tiram.
-export async function cancelAllReminders() {
+export const cancelAllReminders = () => inLine(clearReminders, true);
+async function clearReminders() {
   const n = N();
   if (!n) return;
   try {

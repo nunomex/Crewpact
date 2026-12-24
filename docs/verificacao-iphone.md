@@ -63,6 +63,9 @@ Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar
 - [ ] **2.4b** "O que quer dizer cada sinal? Ver no meu mês": um dos balões explica o anel cinzento e aponta para esse dia.
 - [ ] **2.4c** Toca num serviço que tenha um código novo no mesmo dia: a folha diz "Incerto · 1 código por conhecer" e o que falta, o repouso diz "ou mais", e a régua mostra o
       código a cinzento. Num voo da véspera de um código novo, o limite continua certo e só o repouso diz "ou mais", com o motivo por baixo. Diz o mesmo que o Início?
+- [ ] **2.4d** Toca num voo da cabine sem códigos novos: com "Dentro do limite FTL" já não há cartão laranja "Para a lei decidir". Se o máximo tiver dois valores, uma linha
+      sem cor diz "Falta a hora de apresentação dos pilotos". O cartão laranja só volta quando o limite diz "Incerto".
+- [ ] **2.4e** Perfil → "Notificações": há "Código novo · SBYX" (ou "2 códigos novos") com o dia. Ao tocar, a janela fecha e a Escala abre nesse dia.
 - [ ] **2.5** Toca nesse cartão → "Avisar a CrewPact" → "Enviar". Agradece, e o cartão passa a "avisaste a CrewPact".
       Isto escreve uma linha verdadeira na tabela `code_reports`; apaga-a no painel do Supabase no fim.
 - [ ] **2.6** Toca num serviço: a folha sobe com o Detalhe inteiro. "Fechar" e puxar para baixo voltam ao mês.

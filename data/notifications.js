@@ -13,6 +13,9 @@
 // (design-system §14) — 'alert' (olhar) · 'stop' (parar) · null (informação). Vem dos dados, nunca do texto.
 import { validityStatus, validityLabel } from './validities';
 import { computeFlightTime, computeDutyTime } from '../ftl';
+import { codeHours, codesSay } from './codeText';
+import { longDay, oncePerEvent } from './reminderPlan';
+import { durHM } from './duration';
 
 // Termos/privacidade: quando o founder PUBLICAR uma revisão, põe aqui a data ISO
 // ('2026-08-01') → nasce a notificação legal (obrigação de comunicar). null = nada.
@@ -58,6 +61,24 @@ export function buildNotifications(profile, lang = 'pt', opts = {}) {
     });
   }
 
+  // ── 1b · Códigos que a app não conhece (2026-12-24): apareceram na escala e podem ser serviços. Incerto = neutro (o mapa das cores); `codes` =
+  //        os que ainda não acabaram. O toque abre a Escala nesse dia, onde se avisa a CrewPact.
+  const cs = oncePerEvent(opts.codes);
+  if (cs.length) {
+    const [c] = cs, n = cs.length;
+    list.push({
+      id: 'codes:' + cs.map((x) => `${x.code}@${x.iso0 || x.iso}`).sort().join(','),
+      action: 'codes',
+      iso: c.iso,
+      level: null,
+      tag: en ? 'ROSTER' : 'ESCALA',
+      time: en ? 'Calendar' : 'Calendário',
+      title: n === 1 ? (en ? `New code · ${c.code}` : `Código novo · ${c.code}`) : (en ? `${n} new codes` : `${n} códigos novos`),
+      body: n === 1 ? `${longDay(c.iso, lang)} · ${codeHours(c, lang)}. ${en ? 'It may be a duty. Tap to see the day.' : 'Pode ser um serviço. Toca para ver o dia.'}`
+        : `${[...cs.slice(0, 3).map((x) => `${x.code} ${en ? 'on' : 'a'} ${longDay(x.iso, lang)}`), n > 3 ? (en ? `and ${n - 3} more` : `e mais ${n - 3}`) : null].filter(Boolean).join(' · ')}. ${en ? 'They may be duties. Tap to see the first.' : 'Podem ser serviços. Toca para ver o primeiro.'}`,
+    });
+  }
+
   // ── 2 · Validades a caducar/caducadas — entrar na janela de aviso é o evento ──
   const vits = (opts.validities || [])
     .map((v) => ({ v, st: validityStatus(v.expiry) }))
@@ -80,13 +101,18 @@ export function buildNotifications(profile, lang = 'pt', opts = {}) {
 
   // ── 3 · Limite FTL a aproximar-se — CRUZAR os 90% é o evento (id em degraus de
   //        5% para re-avisar quando piora, sem churn a cada voo) ──
-  if (opts.dayLog && Object.keys(opts.dayLog).length) {
+  //        Um limite que só passa com o que a escala não diz (um código por conhecer, um serviço sem horas) é incerto: neutro, com até onde pode ir.
+  if (opts.windows || (opts.dayLog && Object.keys(opts.dayLog).length)) {
     const now = opts.now || new Date();
-    const wins = [...computeFlightTime(opts.dayLog, now), ...computeDutyTime(opts.dayLog, now)]
-      .filter((w) => w.limit && w.done / w.limit >= 0.9);
+    const all = (opts.windows || [...computeFlightTime(opts.dayLog, now), ...computeDutyTime(opts.dayLog, now)]).filter((w) => w.limit);
+    const unc = (w) => !w.over && !!w.uncertain && w.doneMaxMin != null;
+    const upTo = (w) => { const cs2 = w.unkCodes || [], many = cs2.length > 1, names = cs2.length > 1 ? `${cs2.slice(0, -1).join(', ')} ${en ? 'and' : 'e'} ${cs2[cs2.length - 1]}` : cs2[0];
+      return `, ${en ? 'up to' : 'até'} ${durHM(w.doneMaxMin)} ${names ? (en ? `if ${names} ${many ? 'are duties' : 'is a duty'}` : `se ${names} ${many ? 'forem serviços' : 'for um serviço'}`) : (en ? 'with what the roster leaves unsaid' : 'com o que a escala não diz')}`; };
+    const name = (w) => `${w.key === 'voo' ? (en ? 'Flight' : 'Voo') : (en ? 'Duty' : 'Serviço')} ${w.days}d: ${r0(w.done)}/${r0(w.limit)} h`;
+    const wins = all.filter((w) => w.done / w.limit >= 0.9), maybe = all.filter((w) => unc(w) && !wins.includes(w));
     if (wins.length) {
       const sig = wins.map((w) => `${w.key}:${w.id}:${Math.floor((w.done / w.limit) * 20)}`).sort().join(',');
-      const wLine = (w) => `${w.key === 'voo' ? (en ? 'Flight' : 'Voo') : (en ? 'Duty' : 'Serviço')} ${w.days}d: ${r0(w.done)}/${r0(w.limit)} h${w.over ? (en ? ' — OVER' : ' — ACIMA') : ''}`;
+      const wLine = (w) => `${name(w)}${w.over ? (en ? ' — OVER' : ' — ACIMA') : unc(w) ? upTo(w) : ''}`;
       const over = wins.some((w) => w.over);
       list.push({
         id: 'ftl90:' + sig,
@@ -98,11 +124,23 @@ export function buildNotifications(profile, lang = 'pt', opts = {}) {
         body: wins.map(wLine).join(' · ') + (en ? '. Tap for the numbers.' : '. Toca para ver os números.'),
       });
     }
+    if (maybe.length) {
+      list.push({
+        id: 'ftlunc:' + maybe.map((w) => `${w.key}:${w.id}:${(w.unkCodes || []).join('+')}`).sort().join(','),
+        action: 'stats',
+        level: null,
+        tag: 'FTL',
+        time: 'ORO.FTL.210',
+        title: en ? 'Uncertain limit' : 'Limite incerto',
+        body: maybe.map((w) => `${name(w)}${upTo(w)}`).join(' · ') + (en ? '. Tap for the numbers.' : '. Toca para ver os números.'),
+      });
+    }
   }
 
   // ── 4 · Mês fechado — o resumo (caller calcula; só o mês anterior, só com atividade) ──
   const ms = opts.monthSummary;
   if (ms && ms.ym) {
+    const many = (ms.codes || []).length > 1, gap = codesSay(ms.codes, lang);   // com um código por conhecer, o mês pode não estar completo
     list.push({
       id: 'month:' + ms.ym,
       action: 'stats',
@@ -110,7 +148,7 @@ export function buildNotifications(profile, lang = 'pt', opts = {}) {
       tag: en ? 'MONTH' : 'MÊS',
       time: ms.label || ms.ym,
       title: en ? 'Month closed' : 'Mês fechado',
-      body: `${ms.flightHm || '0:00'} ${en ? 'flight' : 'de voo'}${ms.totalEur != null ? ` · ${ms.totalEur}` : ''}${en ? '. Tap for the year.' : '. Toca para ver o ano.'}`,
+      body: `${ms.flightHm || '0:00'} ${en ? 'flight' : 'de voo'}${ms.totalEur != null ? ` · ${ms.totalEur}` : ''}${gap ? `. ${gap} ${en ? (many ? 'If they are duties, they are missing here' : 'If it is a duty, it is missing here') : (many ? 'Se forem serviços, faltam aqui' : 'Se for um serviço, falta aqui')}` : ''}${en ? '. Tap for the year.' : '. Toca para ver o ano.'}`,
     });
   }
 
@@ -152,11 +190,13 @@ export function buildNotifications(profile, lang = 'pt', opts = {}) {
 // As notificações locais (data/reminders.js) levam um `data.kind`; tocar numa delas abre o sítio dela — antes a app abria onde
 // estava (e a "Escala alterada" dizia "Toca para rever"). PURO; golden scripts/notifications.test.js. `now` só para os parâmetros
 // que se repetem (a Escala abre a revisão de cada vez que o valor muda).
+//   code     → a Escala, no dia do código novo
 //   roster   → a revisão na Escala · livesync → a Escala (sincronizar pelo calendário) · validity → as Validades (o Perfil por baixo)
 //   report · wake → o Início (o próximo serviço e o lembrete para acordar vivem lá) · outra → null (fica onde está)
 export function notifRoute(data, now = Date.now()) {
   const kind = data && data.kind;
   if (kind === 'roster') return { root: 'Escala', screen: 'EscalaMain', params: { review: now } };
+  if (kind === 'code') return { root: 'Escala', screen: 'EscalaMain', params: data.iso ? { flashDuty: data.iso, flashTs: now } : null };
   if (kind === 'livesync') return { root: 'Escala', screen: 'EscalaMain', params: null };
   if (kind === 'validity') return { root: 'Perfil', screen: 'Validades', params: null, initial: false };
   if (kind === 'report' || kind === 'wake') return { root: 'Início', screen: null, params: null };

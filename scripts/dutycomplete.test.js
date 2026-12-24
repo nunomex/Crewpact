@@ -53,6 +53,16 @@ eq('com a sala respondida já não falta o alojamento', d2.fdp.unknowns.includes
 eq('… e a linha deixa de faltar', C.completeRows({ ...rep, ...patchAcc }, { isPilot: true, ae: ejPil, category: 'FO', unknowns: d2.fdp.unknowns }).find((r) => r.id === 'accommodation').need, false);
 
 // ── O special: cada facto muda só o seu campo, e fica null quando tudo está vazio ──
+// 2026-12-24 (escolha do Nuno): um dado só "falta para a lei decidir" quando o limite é mesmo incerto. Com o veredicto certo (dentro ou acima), a
+// apresentação dos pilotos, o alojamento e a tripulação reforçada não pedem nada — o cartão laranja não aparece.
+{
+  const fcNeed = (x) => C.completeRows(voo, { isPilot: false, ae: ejCab, category: 'CM', unknowns: ['pilotReport'], ...x }).find((r) => r.id === 'fcReport').need;
+  eq('cabine, limite incerto: a apresentação dos pilotos falta', fcNeed({ uncertain: true }), true);
+  eq('cabine, limite certo: já não falta', fcNeed({ uncertain: false }), false);
+  eq('sem se saber o veredicto: como antes', fcNeed({}), true);
+  eq('piloto, repartido com o limite certo: o alojamento não falta', C.completeRows(rep, { isPilot: true, ae: ejPil, category: 'FO', unknowns: d.fdp.unknowns, uncertain: false }).find((r) => r.id === 'accommodation').need, false);
+  eq('as horas das pernas que não batem certo faltam sempre (o repouso também depende delas)', C.completeRows(rep, { isPilot: true, ae: ejPil, category: 'FO', unknowns: ['legTimes'], uncertain: false }).some((r) => r.id === 'legTimes' ? r.need : false), true);
+}
 const disc = C.completeRows(voo, { isPilot: true, ae: ejPil, category: 'FO' }).find((r) => r.id === 'discretion');
 eq('discrição usada → special.discretion', disc.apply({ on: true }), { special: { discretion: true } });
 eq('discrição desligada → special null', disc.apply({ on: false }), { special: null });

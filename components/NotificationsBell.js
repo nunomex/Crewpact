@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { RADIUS, SPACE, PELE, PELE_FONT, BRAND, CARD, TXT3 } from '../data/constants';
 import { buildNotifications } from '../data/notifications';
+import { codeGroups } from '../data/codeText';
+import { unknownAhead } from '../ftl/unknownCodes';
 import { prettyRoute, wdShort } from '../data/escalaDay';
 import { aeMonthTotal } from '../data/perdiem';
 import { eventCounts } from '../data/aeEvents';
@@ -32,7 +34,7 @@ const REVIEW_AFTER_MS = 450;   // no iOS, uma janela só abre depois de a outra 
 // os dias que mudaram À VISTA por baixo da linha · a única ação (rever as alterações) num botão largo no fundo.
 // `onReview` (o Início, 2026-12-23): a revisão abre por cima de onde se está; sem ele, abre na Escala.
 export default function NotificationsBell({ variant = 'bell', onReview }) {
-  const { profile, lang, readNotifIds, setReadNotifIds, rosterChanges, validities, isPilot, dayLog, duties, ae, aeAt, crewAt, crewFleet, aeEvents, serviceStart, serviceStartExact, largada, crewHistory, companyHistory, lifestyle, homeBaseAt } = useContext(AppContext);
+  const { profile, lang, readNotifIds, setReadNotifIds, rosterChanges, validities, isPilot, dayLog, duties, ae, aeAt, crewAt, crewFleet, aeEvents, serviceStart, serviceStartExact, largada, crewHistory, companyHistory, lifestyle, homeBaseAt, rosterUnknown, codesByDay, postFlightMin } = useContext(AppContext);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const [open, setOpen] = useState(false);
@@ -64,8 +66,8 @@ export default function NotificationsBell({ variant = 'bell', onReview }) {
       if (tot != null) totalEur = `${tot.toFixed(2).replace('.', ',')} €`;
     }
     const label = (() => { const m = new Date(`${ym}-15T12:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' }); return m.charAt(0).toUpperCase() + m.slice(1); })();
-    return { ym, label, flightHm, totalEur };
-  }, [duties, ae, crewAt, crewFleet, aeEvents, locale]); // eslint-disable-line react-hooks/exhaustive-deps
+    return { ym, label, flightHm, totalEur, codes: codeGroups(codesByDay, ym) };
+  }, [duties, codesByDay, ae, crewAt, crewFleet, aeEvents, locale]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Linha do tempo das tabelas do AE → evento "acordo atualizado" (só se recente).
   const aeInfo = (ae && Array.isArray(ae.TABLE_VERSIONS) && ae.TABLE_VERSIONS.length)
@@ -76,13 +78,16 @@ export default function NotificationsBell({ variant = 'bell', onReview }) {
   const descOf = (it) => (it.route ? prettyRoute(it.route) : null) || t('duties.kind.' + (it.kind || 'flight'), lang);
 
 
-  const notifs = buildNotifications(profile, lang, { rosterChanges, validities, isPilot, dayLog, monthSummary, aeInfo });
+  const codes = unknownAhead(rosterUnknown, duties, new Date(), { postFlightMin });   // os que ainda não acabaram
+  const notifs = buildNotifications(profile, lang, { rosterChanges, codes, validities, isPilot, dayLog, monthSummary, aeInfo });
   const unread = notifs.filter(n => !readNotifIds.has(n.id)).length;
   const close = () => { setOpen(false); setReadNotifIds(new Set(notifs.map(n => n.id))); };
   const openRoster = () => { close(); if (onReview) { setTimeout(onReview, REVIEW_AFTER_MS); return; } navigation.navigate('Escala', { screen: 'EscalaMain', params: { review: Date.now() } }); };
   // Ação por notificação (doutrina: acionável — toca → o sítio onde se resolve/vê).
   const actionFor = (n) => {
     if (n.action === 'roster') return openRoster;
+    // um código novo: a Escala nesse dia, onde se vê e se avisa a CrewPact (o mesmo sítio do cartão do Início)
+    if (n.action === 'codes') return () => { close(); navigation.navigate('Escala', { screen: 'EscalaMain', params: { flashDuty: n.iso, flashTs: Date.now() } }); };
     // as Validades abrem na aba onde estás (o Início e o Perfil têm-nas na pilha — F1 de design/abrir-dia.html, 2026-11-16)
     if (n.action === 'validades') return () => { close(); navigation.navigate('Validades'); };
     if (n.action === 'stats') return () => { close(); navigation.navigate('Estatísticas'); };
@@ -105,6 +110,7 @@ export default function NotificationsBell({ variant = 'bell', onReview }) {
   const markOf = (n) => {
     if (n.level === 'stop') return { bg: W.stop, glyph: '✕' };
     if (n.level === 'alert') return { bg: W.alert, glyph: '!' };
+    if (n.action === 'codes') return { bg: W.neutral, icon: 'cal' };
     if (n.action === 'validades') return { bg: W.neutral, icon: 'doc' };
     if (n.action === 'stats') return { bg: W.neutral, icon: 'stats' };
     if (n.action === 'library') return { bg: W.neutral, icon: 'book' };

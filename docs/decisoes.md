@@ -281,11 +281,22 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        - **No Início:** um voo já acima do limite, com um código no mesmo dia, mostrava também um cartão "Limite incerto". Já não (`dayLegal`).
        - **Onde está:** `data/serviceLimits.js` (golden `scripts/servicelimits.test.js`, 74, dentro de `test:unknown`) · `data/homeCards.js` (`dayLegal`, `restWhyText`;
          848) · `data/escalaDay.js` (`dayRuler`; 155) · `screens/DutyDetailScreen.js` · `components/DayRuler.js`.
-       - **POR DECIDIR (o Nuno):** o cartão laranja "Para a lei decidir, falta 1 dado: apresentação dos pilotos" aparece na folha dos voos da cabine mesmo com "Dentro do
-         limite FTL", porque a escala não traz essa hora. Proposta: só o mostrar quando o limite é mesmo incerto.
+       - **O cartão laranja "Para a lei decidir, falta 1 dado" (sim do Nuno, 2026-12-24; NO CÓDIGO, POR VER NO IPHONE):** só aparece quando o limite é mesmo
+         incerto (`ctx.uncertain`, `data/dutyComplete.js`; golden `test:dutycomplete`, 58). As horas de calços que faltam pedem-se sempre. Num voo da cabine com
+         dois máximos, dentro ou fora do limite, o motivo fica numa linha sem cor: "Falta a hora de apresentação dos pilotos (ORO.FTL.205(c))".
        - **Visto e por fazer:** "Dentro do limite FTL" na folha olha só ao PSV desse serviço, não aos 7, 14 e 28 dias.
+     - **Os lembretes e o sino contam com os códigos novos (2026-12-24; pedido do Nuno). NO CÓDIGO, POR VER NO IPHONE** (o sino vê-se na Expo Go; os
+       lembretes só no dev build, `docs/dev-build.md` ponto 1).
+       - **O sino:** "Código novo · SBYX", com o dia e as horas, neutro; tocar abre a Escala nesse dia. O "Mês fechado" diz os códigos que podem faltar nas
+         contas. "Limite incerto" (neutro) quando 7, 14 ou 28 dias só passariam o limite se o código fosse um serviço.
+       - **Os lembretes:** o do serviço diz o código desse dia, um dia só com código tem o seu, e uma leitura do calendário com um código novo avisa logo. A
+         hora não mudou: véspera às 20:00, ou 3 h antes se for hoje. É convenção da app.
+       - **Um erro antigo, encontrado e corrigido:** com a escala a mudar duas vezes seguidas ficavam avisos em duplicado, e desligar os lembretes a meio não os
+         tirava. As marcações passaram a fazer fila, e só a última conta.
+       - **Onde está:** `data/reminderPlan.js` (novo, o que se marca e quando) · `data/reminders.js` · `data/notifications.js` · `components/NotificationsBell.js`
+         · `App.js`; golden `test:notifications`, 55.
      - **Por fazer, visto agora** (o código por conhecer ainda não chega a estes sítios):
-       os lembretes e o sino; a Família e os Hotéis; a Simulação; o PDF importado; a tabela para o Excel; os códigos sem horas nos limites de 7, 14 e 28 dias; as horas de
+       a Família e os Hotéis; a Simulação; o PDF importado; a tabela para o Excel; os códigos sem horas nos limites de 7, 14 e 28 dias; as horas de
        voo que faltam no ano; as pernoitas pagas; a cópia dos teus dados (RGPD).
      - **Onde está:** `data/menuDock.js` (a lista; golden `test:menu`, 350) · `components/TabBar.js` · `data/reportBoard.js` (`test:reports`, 79) ·
        `data/ftlRecord.js` (`test:record`, 72; `codesInDoubt` serve a página e o papel) · `ftl/unknownCodes.js` (`unknownOutside`; `test:unknown`, 88;

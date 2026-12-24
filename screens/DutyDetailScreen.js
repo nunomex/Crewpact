@@ -171,7 +171,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
   // COMPLETAR (data/dutyComplete.js): só as linhas que contam para este tripulante e este serviço; as que faltam para a lei
   // decidir (`need`, o motor disse "incerto" por esse facto) vêm primeiro e sobem a secção para logo a seguir ao FTL.
   const rows = completeRows(duty, { isPilot: isPilotD, ae, category: catD, instructorRated: !!ctxAll.instructorRated,
-    unknowns: (d && d.fdp && d.fdp.unknowns) || [], extRefused: d ? d.extRefused : null, date, standbyRoster: (d && d.standbyBefore && d.standbyBefore.roster) || null,
+    unknowns: (d && d.fdp && d.fdp.unknowns) || [], uncertain: !!(d && d.fdp && d.fdp.uncertain), extRefused: d ? d.extRefused : null, date, standbyRoster: (d && d.standbyBefore && d.standbyBefore.roster) || null,
     legsBroken: d ? d.legsBroken || null : null, canSplit: !(idx > 0), postFlightMin: ctxAll.postFlightMin || 0 });
   const needRows = rows.filter((r) => r.need);
   const money = (ae && catD) ? serviceMoney(ae, catD, duty, { date, fleet: crewAt(date).fleet, daySvcs: [duty, ...(Array.isArray(duty.extra) ? duty.extra : [])], baseAt: ctxAll.homeBaseAt, duties }) : null;
@@ -441,7 +441,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
             (!sbAccD && over && d.extRefused === '2in7') && { k: l('Prolongamento (205(d))', 'Extension (205(d))'), v: l('3.º em 7 dias — o limite é 2', '3rd in 7 days — the limit is 2'), color: PELE.red },
             (!sbAccD && sbNote) && { k: l('Assistência antes do voo', 'Standby before the flight'), note: sbNote },
             (!sbAccD && !over && d.fdp.uncertain) && { k: l('Incerto', 'Uncertain'), note: l(`Falta ${unknownsText(d.fdp.unknowns, 'pt')}.`, `Missing: ${unknownsText(d.fdp.unknowns, 'en')}.`) },
-            (!sbAccD && over && d.fdp.exact === false && (d.fdp.unknowns || []).length > 0) && { k: l('Dois máximos', 'Two maximums'), note: l(`Falta ${unknownsText(d.fdp.unknowns, 'pt')}.`, `Missing: ${unknownsText(d.fdp.unknowns, 'en')}.`) },
+            (!sbAccD && (over || (!d.fdp.uncertain && psv && psv.two)) && d.fdp.exact === false && (d.fdp.unknowns || []).length > 0) && { k: l('Dois máximos', 'Two maximums'), note: l(`Falta ${unknownsText(d.fdp.unknowns, 'pt')}.`, `Missing: ${unknownsText(d.fdp.unknowns, 'en')}.`) },
             (hasEnd && SL.rest) && { k: l('Repouso mínimo depois', 'Min rest after'), v: SL.rest.text, prova: provaFor('repouso', provaCtx) },
             (hasEnd && SL.rest && SL.rest.note) && { k: l('Porque não é certo', 'Why it is not certain'), note: SL.rest.note },
             fat && { k: l('Fadiga', 'Fatigue'), node: fatPill },

@@ -23,6 +23,10 @@
    toggle honesto, não liga). No dev build volta tudo sem mexer em nada: agendamento
    por-dia do report, deduped. Validar: ativar o toggle no Perfil e receber a
    notificação de teste.
+   **+ Os códigos que a app não conhece (2026-12-24):** validar três avisos: o do serviço diz o código desse
+   dia ("Antes disso, às 06:00, há um código que a app não conhece"); um dia só com código tem "Código novo
+   amanhã"; uma leitura com um código novo avisa logo. Tocar abre a Escala nesse dia. Mudar a escala duas
+   vezes seguidas não pode deixar avisos em duplicado.
    **+ Lembrete para acordar (Início v6, 2026-11-03):** a 1.ª tecla da véspera ("Lembrete
    05:05" = report − 75 min) chama `scheduleWakeUp` (`data/reminders.js`). Na Expo Go diz,
    num aviso âmbar, que só funciona na app instalada. No dev build: pede autorização, marca a

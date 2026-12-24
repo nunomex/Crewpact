@@ -42,7 +42,7 @@ import { detectWindow, diffUpcoming } from './data/rosterDiff';
 import { dutyToFtlDay, dayFtlFromDuties, reconcileDayLog } from './ftl';
 import { freshUnknown, mergeUnknown, unknownAhead, unknownByDay } from './ftl/unknownCodes';
 import { countersToEvents } from './data/aeEvents';
-import { syncReminders, notifyRosterChange, notifyLiveSync, cancelAllReminders, requestRemindersPermission, remindersUnavailableReason, clearWakeUp, validateWakeUp, onReminderTap } from './data/reminders';
+import { syncReminders, notifyRosterChange, notifyNewCodes, notifyLiveSync, cancelAllReminders, requestRemindersPermission, remindersUnavailableReason, clearWakeUp, validateWakeUp, onReminderTap } from './data/reminders';
 import { notifRoute } from './data/notifications';
 import { purgeDeletedAccounts, clearDeletionMark } from './data/accountPurge';
 import { clearFamilyNames } from './data/arrivalShares';
@@ -269,6 +269,9 @@ export default function App() {
   // (signupMode MORREU 2026-07-09: o criar-conta é uma vista do LoginScreen — conta primeiro.)
 
   const [lang, setLang]                 = useState(() => { const c = getLocales?.()[0]?.languageCode?.toLowerCase(); return c === 'pt' ? 'pt' : 'en'; });   // device: PT→PT, resto→EN
+  // para a leitura do calendário, que corre fora do desenho: só avisa com os lembretes ligados, e na língua de agora
+  const remindersOnRef = useRef(remindersOn), langRef = useRef(lang);
+  remindersOnRef.current = remindersOn; langRef.current = lang;
   // (theme/setTheme EXTINTOS 2026-07-10 — a pele é paper + noturno POR-ESTADO da LI;
   //  o toggle do Perfil saiu; cp_theme deixa de se ler/gravar.)
   const [readNotifIds, setReadNotifIds] = useState(new Set());
@@ -1093,7 +1096,10 @@ export default function App() {
       let codes = { fresh: 0, ahead: unknownAhead(rosterUnknownRef.current, dutiesRef.current, new Date()).length };
       if (nf.ok) {
         const prev = rosterUnknownRef.current, next = mergeUnknown(prev, nf.unknown || [], { ...window, today: window.start });
-        codes = { fresh: freshUnknown(prev, next, window.start).length, ahead: unknownAhead(next, dutiesRef.current, new Date()).length };
+        const fresh = freshUnknown(prev, next, window.start), ahead = unknownAhead(next, dutiesRef.current, new Date());
+        codes = { fresh: fresh.length, ahead: ahead.length };
+        const news = ahead.filter((c) => fresh.some((f) => f.code === c.code && f.iso === c.iso0));   // os lembretes ligados: avisa quando aparece um código novo
+        if (news.length && remindersOnRef.current) notifyNewCodes(news, langRef.current);
         rosterUnknownRef.current = next;
         setRosterUnknown(next);
       }
@@ -1114,6 +1120,7 @@ export default function App() {
 
   // Lembretes locais (premium · #3) — opt-in. Reagenda quando validades/duties mudam e
   // notifica quando a escala muda. (isPilot/lang lidos por closure → fora das deps p/ evitar TDZ.)
+  const codesNow = () => unknownAhead(rosterUnknown, duties, new Date(), { postFlightMin });   // os códigos por conhecer que ainda não acabaram
   const lastRosterSig = useRef(null);
   const toggleReminders = async (on) => {
     if (on) {
@@ -1130,12 +1137,12 @@ export default function App() {
       const granted = await requestRemindersPermission();
       if (!granted) return;                       // sem permissão → fica desligado
       setRemindersOn(true);
-      syncReminders({ validities: lawValidities, isPilot, duties, todayISO: isoDay(), lang });
+      syncReminders({ validities: lawValidities, isPilot, duties, codes: codesNow(), todayISO: isoDay(), lang });
     } else { setRemindersOn(false); cancelAllReminders(); }
   };
   useEffect(() => {
-    if (remindersOn) syncReminders({ validities: lawValidities, isPilot, duties, todayISO: isoDay(), lang });
-  }, [remindersOn, lawValidities, duties]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (remindersOn) syncReminders({ validities: lawValidities, isPilot, duties, codes: codesNow(), todayISO: isoDay(), lang });
+  }, [remindersOn, lawValidities, duties, rosterUnknown]); // eslint-disable-line react-hooks/exhaustive-deps
   // Lembrete para acordar (Início v6): se a escala mudou o report ou apagou o serviço, o lembrete cai —
   // com ou sem o interruptor dos lembretes ligado (foi pedido à mão). Só depois de os dados carregarem.
   useEffect(() => { if (loadedUserId && user?.id && loadedUserId === user.id) validateWakeUp(duties); }, [duties, loadedUserId, user?.id]);

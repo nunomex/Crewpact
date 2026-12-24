@@ -99,8 +99,9 @@ PERFIL (SettingsScreen)
 - **A Simulação** (acima) e o **aviso no topo** (Toast, com "Desfazer" onde há apagar).
 - **Sem rede** (OfflineBanner).
 - (A gestão dos extras, ExtrasManager, saiu a 2026-11-16 — os extras veem-se nos Números, achado 4.)
-- **Notificações locais** (`data/reminders.js`): o lembrete para acordar · "Escala alterada · Toca para rever" · "Sincroniza a escala".
-  Tocar numa delas leva ao sítio dela (achado 1, feito): a revisão na Escala · a Escala · as Validades · o Início.
+- **Notificações locais** (`data/reminders.js`): o lembrete para acordar · "Escala alterada · Toca para rever" · "Sincroniza a escala" · o próximo
+  serviço · "Código novo na escala". Tocar numa delas leva ao sítio dela (achado 1, feito): a revisão na Escala · a Escala (no dia do código) · as Validades ·
+  o Início. No sino do Perfil, "Código novo" abre também a Escala nesse dia.
 - **Ligações de fora** (`crewpact://`): o esquema existe no `app.json`, mas nenhuma ligação abre um ecrã (não há ligações a usar por
   agora — a entrada é por código, não por link).
 
