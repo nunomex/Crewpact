@@ -396,9 +396,16 @@ check('Prova limites (en): "12 consecutive calendar months"', /12 consecutive ca
 {
   has('Anexo I dos pilotos easyJet: brutos', EZY.pilot, 'Todas as quantidades indicadas sao brutas');
   has('Anexo I da cabine easyJet: brutos', EZY.cabin, 'Todas as quantias indicadas são valores brutos');
-  // N1 (2026-11-14): o topo dos Números diz "Ganhos brutos de <mês/ano>" e, por baixo do número, "estimado" — a regra fica: bruto e
-  // estimado, sempre.
-  check('Números: o título dos ganhos diz "bruto" e o número diz "estimado"', /Ganhos brutos de/.test(src('screens/StatsScreen.js')) && /l\('estimado', 'estimated'\)/.test(src('screens/StatsScreen.js')));
+  // O mês passou a título (a 3 de design/topo-uma-linha-3.html, 2026-12-24) e a frase por cima do total diz as duas coisas — a regra
+  // fica: bruto e estimado, sempre. Só o total sem número ("Incerto") diz apenas "Ganhos brutos".
+  {
+    const what = (src('screens/StatsScreen.js').match(/^\s*what: .*Ganhos brutos.*$/m) || [''])[0];
+    check('Números: a frase por cima do total diz "brutos" e "estimados" (ou "incertos")',
+      /: l\('Ganhos brutos, estimados', 'Gross earnings, estimated'\),\s*$/.test(what)
+      && /\(isYear && A\.uncertain\) \? l\('Ganhos brutos, incertos', 'Gross earnings, uncertain'\)/.test(what));
+    check('Números: só o total "Incerto", sem número, fica sem "estimados"',
+      /what: baseRangeUnc \? l\('Ganhos brutos', 'Gross earnings'\) :/.test(what) && /giant: baseRangeUnc \? \{ l1: l\('Incerto', 'Uncertain'\)/.test(src('screens/StatsScreen.js')));
+  }
   check('Início: o € do mês diz "bruto"', /estimado · bruto/.test(src('data/homeCards.js')));   // o texto do Início 3.0 vive no homeCards (2026-11-11)
 }
 
