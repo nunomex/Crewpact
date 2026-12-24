@@ -14,7 +14,7 @@ import useReduceMotion from '../hooks/useReduceMotion';
 import useStateShift, { useColorPass } from '../hooks/useStateShift';
 import useDark from '../hooks/useDark';
 import { durHM } from '../data/duration';
-import { homeCards, topGiant, unknownLegal } from '../data/homeCards';
+import { homeCards, topGiant, unknownLegal, dayLegal } from '../data/homeCards';
 import { calendarLostWhy, calendarLostWarn } from '../data/calendarLost';
 import { calErrWarn, recordWarn, rdpWarn, rdpDetail, readResult } from '../data/homeWarns';
 import { stateVoice } from '../data/stateVoice';
@@ -870,15 +870,14 @@ export default function HomeScreen({ navigation }) {
     if (!b) return null;
     const latest = psvLatest ? psvLatest.replace(/\s*\(\+1\)/, '') : null;
     // um código que a app não conhece nesse dia (o mapa da app, 2026-11-16): o limite deixa de dizer "dentro" — incerto, com o que falta
-    const unkLegal = noCodes ? null : unknownLegal((codesByDay || {})[flight.dateISO] || [], lang);
-    const legal = unkLegal || (() => {
+    const legal = dayLegal(noCodes ? [] : (codesByDay || {})[flight.dateISO] || [], (() => {
       if (!isToday || !legalIt || !legalIt.raw) return null;
       const k = legalIt.raw.kind;
       // um período do 210 que só passa o limite no máximo possível (serviços sem apresentação; códigos que a app não conhece)
       if (k === 'limitUncertain' || k === 'unknownToday') { const cs = legalIt.raw.unkCodes || []; return { status: 'uncertain', missing: cs.length ? unknownLegal(cs.map((code) => ({ code })), lang).missing : null }; }
       if (k === 'psvUncertain' || k === 'nightUncertain') return { status: 'uncertain', missing: k === 'psvUncertain' && (legalIt.raw.unknowns || []).length ? unknownsText(legalIt.raw.unknowns, lang) : null };
       return legalIt.status === 'bad' ? { status: 'bad' } : legalIt.status === 'ok' ? { status: 'ok' } : null;
-    })();
+    })(), lang);
     const pay = (svc && ae && crewCategory && b.kind !== 'flight') ? (() => {
       try { const o = serviceMoney(ae, crewCategory, svc, { date: flight.dateISO, fleet: crewFleet, baseAt: homeBaseAt, duties }).other; return o && o.eur > 0 ? { eur: o.eur, lbl: o.lbl ? (o.lbl[lang] || o.lbl.pt) : null } : null; } catch { return null; }
     })() : null;

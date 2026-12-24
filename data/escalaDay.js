@@ -341,7 +341,7 @@ export function svcTimes(iso, svc, postFlightMin = 0) {
 
 // ── B3 · a régua das 24 h ──
 // ordered/prevOrdered: os serviços do dia e da véspera (pela hora). ns/prevNs: há pernoita fora no dia / na véspera.
-export function dayRuler({ iso, ordered = [], prevOrdered = [], ns = false, prevNs = false, base = null, postFlightMin = 0, nowMin = null, lang = 'pt', locale = 'pt-PT' }) {
+export function dayRuler({ iso, ordered = [], prevOrdered = [], codes = [], prevCodes = [], ns = false, prevNs = false, base = null, postFlightMin = 0, nowMin = null, lang = 'pt', locale = 'pt-PT' }) {
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const prevIso = addDays(iso, -1);
   const blocks = [];
@@ -361,6 +361,11 @@ export function dayRuler({ iso, ordered = [], prevOrdered = [], ns = false, prev
   const ends = timed.map((t) => t.end).filter((x) => x != null);
   const lastEnd = ends.length ? Math.max(...ends) : null;
   if (ns && lastEnd != null && lastEnd < 1440) blocks.push({ a: lastEnd, b: 1440, color: 'rest', toEnd: true });
+  // um código que a app não conhece (ftl/unknownCodes.js · unknownByDay): a cinzento, por cima do repouso, porque pode ser um serviço. Sem horas não se desenha
+  const drawn = [], hour = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : null; };
+  const paint = (c, a, b, x) => { blocks.push({ a, b, color: 'unk', ...x }); if (!drawn.includes(c.code)) drawn.push(c.code); };
+  for (const c of prevCodes || []) { const a = hour(c.start), b = hour(c.end); if (a != null && b != null && b < a && b > 0) paint(c, 0, b, { fromStart: true }); }
+  for (const c of codes || []) { const a = hour(c.start), b = hour(c.end); if (a != null && b != null) paint(c, a, b > a ? b : 1440, b > a ? {} : { toEnd: true }); }
   // a WOCL: um voo que começa na base e lhe toca (no dia ou, depois da meia-noite, no dia seguinte)
   const W = [[WOCL.start, WOCL.end], [WOCL.start + 1440, WOCL.end + 1440]];
   const B = String(base || '').toUpperCase();
@@ -387,6 +392,7 @@ export function dayRuler({ iso, ordered = [], prevOrdered = [], ns = false, prev
     blocks,
     wocl: woclNote ? { a: WOCL.start, b: WOCL.end, note: l(`WOCL ${fmtHm(WOCL.start)}–${fmtHm(WOCL.end - 1)} · ${woclNote}`, `WOCL ${fmtHm(WOCL.start)}–${fmtHm(WOCL.end - 1)} · ${woclNote}`) } : null,
     endNote,
+    codeNote: !drawn.length ? null : drawn.length === 1 ? l(`a cinzento, o código ${drawn[0]}`, `in grey, code ${drawn[0]}`) : l(`a cinzento, os códigos ${drawn.slice(0, -1).join(', ')} e ${drawn[drawn.length - 1]}`, `in grey, codes ${drawn.slice(0, -1).join(', ')} and ${drawn[drawn.length - 1]}`),
     now: nowMin != null ? Math.max(0, Math.min(1439, nowMin)) : null,
   };
 }

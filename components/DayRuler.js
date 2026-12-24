@@ -13,7 +13,7 @@ export default function DayRuler({ ruler, C, label }) {
   const [w, setW] = useState(0);
   if (!ruler || (!ruler.blocks.length && !ruler.wocl)) return null;
   const x = (min) => (min / 1440) * w;
-  const tone = (c) => (c === 'flight' ? C.flight : c === 'ground' ? C.ground : c === 'rest' ? C.rest : C.neutral);
+  const tone = (c) => (c === 'flight' ? C.flight : c === 'ground' ? C.ground : c === 'rest' ? C.rest : c === 'unk' ? C.caption : C.neutral);   // 'unk' = um código por conhecer: o cinzento do anel da Escala
   const wl = ruler.wocl ? x(ruler.wocl.a) : 0, ww = ruler.wocl ? x(ruler.wocl.b) - wl : 0;
   return (
     <View style={s.wrap} accessible accessibilityRole="image" accessibilityLabel={label}>
@@ -36,10 +36,11 @@ export default function DayRuler({ ruler, C, label }) {
         ) : null}
       </View>
       <View style={s.ticks}>
-        {['00', '06', '12', '18', '24'].map((t) => <Text key={t} style={[TXT.caption, s.tick, { color: C.caption }]} allowFontScaling={false}>{t}</Text>)}
+        {['00', '06', '12', '18', '24'].map((t) => <Text key={t} style={[TXT.caption, s.tick, { color: C.tabSub }]} allowFontScaling={false}>{t}</Text>)}
       </View>
-      {ruler.wocl ? <Text style={[TXT.caption, { color: C.caption }]} numberOfLines={2}>{ruler.wocl.note}</Text> : null}
-      {ruler.endNote ? <Text style={[TXT.caption, { color: C.caption }]} numberOfLines={1}>{ruler.endNote}</Text> : null}
+      {ruler.wocl ? <Text style={[TXT.caption, { color: C.tabSub }]} numberOfLines={2}>{ruler.wocl.note}</Text> : null}
+      {ruler.codeNote ? <Text style={[TXT.caption, { color: C.tabSub }]} numberOfLines={2}>{ruler.codeNote}</Text> : null}
+      {ruler.endNote ? <Text style={[TXT.caption, { color: C.tabSub }]} numberOfLines={1}>{ruler.endNote}</Text> : null}
     </View>
   );
 }

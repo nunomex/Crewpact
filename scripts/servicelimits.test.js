@@ -1,0 +1,90 @@
+/*
+ * Golden do que A FOLHA DO SERVIÇO diz dos limites (data/serviceLimits.js, 2026-12-24). A folha e o Início têm de dizer o mesmo: um
+ * código que a app não conhece nesse dia torna o limite incerto (nunca apaga um "acima do limite"), e o repouso a seguir é o do
+ * restUntilAfter, com as duas pontas quando a lei não o fecha. Não há aqui contas novas: só se confere que a folha usa as que já há.
+ * Executar:  node scripts/servicelimits.test.js   (ou: npm run test:unknown)
+ */
+process.env.TZ = 'Europe/Lisbon';   // as noites da mudança da hora (29 de março e 25 de outubro de 2026)
+const path = require('path');
+const fs = require('fs');
+const Module = require('module');
+const babel = require(path.resolve('node_modules/@babel/core'));
+let cjsPlugin;
+try { cjsPlugin = require.resolve('@babel/plugin-transform-modules-commonjs'); } catch { cjsPlugin = null; }
+const transform = (src, filename) => babel.transformSync(src, {
+  filename, babelrc: false, configFile: false,
+  presets: cjsPlugin ? [] : [[require.resolve('@babel/preset-env'), { targets: { node: 'current' } }]],
+  plugins: cjsPlugin ? [cjsPlugin] : [],
+}).code;
+const origJs = Module._extensions['.js'];
+Module._extensions['.js'] = function (m, filename) {
+  if (filename.includes('node_modules')) return origJs(m, filename);
+  m._compile(transform(fs.readFileSync(filename, 'utf8'), filename), filename);
+};
+
+const { serviceLimits } = require(path.resolve('data/serviceLimits.js'));
+const { ftlForDuty } = require(path.resolve('ftl/index.js'));
+const { restUntilAfter } = require(path.resolve('data/today.js'));
+const { unknownByDay } = require(path.resolve('ftl/unknownCodes.js'));
+
+let ok = 0, fail = 0;
+const nb = (x) => JSON.stringify(x === undefined ? null : x).replace(/\u00a0/g, ' ');
+const eq = (label, got, exp) => { if (nb(got) === nb(exp)) ok++; else { fail++; console.log(`✗ ${label}: ${nb(got)} ≠ ${nb(exp)}`); } };
+
+const F = (rep, on, route = 'LIS-FNC-LIS', x = {}) => ({ kind: 'flight', report_time: rep, block_off: rep, block_on: on, route, sectors: 2, flight_minutes: 240, ...x });
+const U = (code, start, end) => ({ code, title: code, start, end });
+const DAY = '2026-12-24';
+const C = { baseAt: () => 'LIS', postFlightMin: 30, isPilot: false };
+const at = (duties, unknown = {}, { iso = DAY, idx = 0, lang = 'pt' } = {}) => {
+  const svc = idx ? duties[iso].extra[idx - 1] : duties[iso];
+  const d = ftlForDuty(svc, { postFlightMin: 30, isPilot: false, base: 'LIS', date: iso, cabinGapMin: 0, splitAdminMin: 0, duties });
+  return serviceLimits({ duties, iso, svc, ftl: d, codes: unknownByDay(unknown, duties, { postFlightMin: 30 })[iso] || [], unknown, over: !!(d && d.isFdp && d.fdp && d.fdp.over), ctx: C, lang });
+};
+const early = { [DAY]: F('05:45', '14:10') };
+const sb = (a, b) => ({ [DAY]: [U('SBYX', a, b)] });
+
+// ═══ 1 · O LIMITE ═══
+eq('sem códigos não há dúvida', at(early).doubt, null);
+eq('um código no mesmo dia: incerto, com o que falta', at(early, sb('18:00', '22:00')).doubt, { txt: 'Incerto · 1 código por conhecer', note: 'Falta saber o que é o código SBYX (a app não o conhece).', unless: 'O máximo e a hora dos calços só valem se o código não for serviço.' });
+eq('um código sem horas também', at(early, { [DAY]: [U('QQ', null, null)] }).doubt.txt, 'Incerto · 1 código por conhecer');
+eq('dois códigos', at(early, { [DAY]: [U('SBYX', '18:00', '19:00'), U('ADX', '20:00', '22:00')] }).doubt, { txt: 'Incerto · 2 códigos por conhecer', note: 'Falta saber o que são os códigos SBYX e ADX (a app não os conhece).', unless: 'O máximo e a hora dos calços só valem se os códigos não forem serviço.' });
+eq('um código dentro do voo não conta (já está no serviço)', at(early, sb('08:00', '10:00')).doubt, null);
+eq('um código noutro dia não mexe no limite deste', at(early, { '2026-12-27': [U('SBYX', '06:00', '14:00')] }).doubt, null);
+eq('acima do limite continua acima: um código não o apaga', at({ [DAY]: F('05:00', '20:00') }, sb('21:00', '22:00')).doubt, null);
+eq('um serviço em terra com um código ao lado também fica incerto', at({ [DAY]: { kind: 'office', report_time: '09:00', block_on: '17:00' } }, sb('18:00', '20:00')).doubt.txt, 'Incerto · 1 código por conhecer');
+eq('em inglês', at(early, sb('18:00', '22:00'), { lang: 'en' }).doubt, { txt: 'Uncertain · 1 unknown code', note: 'Missing: what code SBYX is (the app doesn’t know it).', unless: 'The maximum and the on-blocks time only hold if the code is not a duty.' });
+
+// ═══ 2 · O REPOUSO A SEGUIR ═══
+eq('certo: o mínimo, sem nota', at(early).rest, { text: '12 h', note: null });
+eq('um código a seguir, no mesmo dia: só a ponta de baixo; a nota do limite já o explica', at(early, sb('18:00', '22:00')).rest, { text: '12 h ou mais', note: null });
+eq('um código colado antes: as duas pontas', at({ [DAY]: F('12:00', '20:00') }, sb('06:00', '11:30')).rest, { text: '12 h a 18 h 30', note: null });
+eq('um código no dia seguinte: a folha diz qual', at({ [DAY]: F('14:00', '23:00') }, { '2026-12-25': [U('SBYX', '06:00', '14:00')] }).rest, { text: '12 h ou mais', note: 'A escala tem um código que a app não conhece (SBYX).' });
+eq('… e o limite desse voo continua certo', at({ [DAY]: F('14:00', '23:00') }, { '2026-12-25': [U('SBYX', '06:00', '14:00')] }).doubt, null);
+eq('um código três dias depois não mexe', at(early, { '2026-12-27': [U('SBYX', '06:00', '14:00')] }).rest, { text: '12 h', note: null });
+const ns = { [DAY]: F('12:00', '20:00', 'LIS-LGW', { nightStop: true, sectors: 1 }) };
+eq('fora da base: 10 h', at(ns).rest, { text: '10 h', note: null });
+eq('fora da base com um código na manhã seguinte', at(ns, { '2026-12-25': [U('SBYX', '05:00', '09:00')] }).rest, { text: '10 h ou mais', note: 'A escala tem um código que a app não conhece (SBYX).' });
+eq('um serviço a seguir sem hora de início', at({ ...early, '2026-12-25': { kind: 'flight', report_time: null, block_on: '15:00', route: 'LIS-OPO-LIS', sectors: 2 } }).rest, { text: '12 h ou mais', note: 'Há um serviço sem hora de início.' });
+eq('a viagem que falta na escala', at({ ...early, '2026-12-25': F('12:00', '18:00', 'LGW-LIS') }).rest, { text: '10 h ou mais', note: 'Falta na escala a viagem de LIS para LGW.' });
+eq('depois de um prolongamento leva as horas a mais, como no Início (golden "Repouso até": +4 h)', at({ [DAY]: F('07:00', '20:40') }).rest, { text: '18 h 10', note: null });
+eq('em inglês, um intervalo', at({ [DAY]: F('12:00', '20:00') }, sb('06:00', '11:30'), { lang: 'en' }).rest, { text: '12 h to 18 h 30', note: null });
+// Com dois serviços no dia, o repouso até ao dia seguinte é o do último; o do primeiro fica como o motor o dá.
+const two = { [DAY]: { kind: 'standby_airport', report_time: '05:00', block_on: '09:00', extra: [F('10:00', '16:00')] } };
+eq('o último serviço do dia', at(two, {}, { idx: 1 }).rest, { text: '12 h', note: null });
+eq('um que não é o último: o do próprio serviço', at(two).rest, { text: '12 h', note: null });
+eq('sem hora de fim não há repouso para dizer', at({ [DAY]: F('05:45', null) }).rest, null);
+
+// ═══ 3 · A FOLHA E O INÍCIO NUNCA DISCORDAM ═══
+{
+  const hm = (n) => { const m = /^(\d+) h(?: (\d+))?/.exec(n.replace(/\u00a0/g, ' ')); return +m[1] * 60 + (+m[2] || 0); };
+  const flights = [F('05:45', '14:10'), F('07:00', '20:40'), F('14:00', '23:00'), F('18:30', '02:10'), F('12:00', '20:00', 'LIS-LGW', { nightStop: true, sectors: 1 })];
+  const codes = [{}, sb('18:00', '22:00'), sb('01:00', '05:00'), { '2026-12-25': [U('SBYX', '06:00', '14:00')] }, { '2026-12-23': [U('SBYX', '15:00', '23:30')] }];
+  for (const [i, f] of flights.entries()) for (const [j, unknown] of codes.entries()) {
+    const duties = { [DAY]: f }, ru = restUntilAfter(duties, DAY, { ...C, unknown }), r = at(duties, unknown).rest;
+    eq(`voo ${i}, códigos ${j}: a ponta de baixo`, hm(r.text), ru.uncertain ? ru.requiredLoMin : ru.requiredMin);
+    eq(`voo ${i}, códigos ${j}: "ou mais" ou as duas pontas só quando é incerto`, / ou mais| a /.test(r.text.replace(/\u00a0/g, ' ')), !!ru.uncertain);
+  }
+}
+
+console.log(`\nA folha do serviço: ${ok} certos, ${fail} errados`);
+if (fail) process.exit(1);

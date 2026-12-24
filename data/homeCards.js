@@ -119,6 +119,28 @@ export function unknownLegal(list = [], lang = 'pt') {
     : (en ? `what codes ${joinE(codes, 'and')} are (the app doesn’t know them)` : `saber o que são os códigos ${joinE(codes, 'e')} (a app não os conhece)`);
   return { status: 'uncertain', missing };
 }
+// O limite do dia, com os códigos por conhecer: um "dentro" passa a incerto; um "acima" fica (o código não o desfaz — data/hojeItems.js, igual).
+export const dayLegal = (codes = [], legal = null, lang = 'pt') => (legal && legal.status === 'bad' ? legal : unknownLegal(codes, lang) || legal);
+
+// O REPOUSO INCERTO (2026-11-12, "a lei é que manda"): o motivo, numa frase curta. Serve o Início e a folha do serviço (data/serviceLimits.js).
+export const restWhyText = (u, lang = 'pt') => {
+  const l = (pt, en) => (lang === 'en' ? en : pt);
+  return ({
+    standbyHome: l('a companhia fixa o repouso depois da assistência', 'the operator sets the rest after standby'),
+    extAfterStandby: l('o prolongamento pede mais 2 h ou 4 h', 'the extension adds 2 h or 4 h'),
+    extPreRest: l('o prolongamento pede mais 2 h ou 4 h', 'the extension adds 2 h or 4 h'),
+    rotationNights: l('a lei não diz se as noites locais ainda se pedem', 'the law does not say if local nights still apply'),
+    groundBetween: l('não se sabe se as horas a mais do voo ainda contam', 'unclear if the flight’s extra hours still apply'),
+    legTimes: l('as horas das pernas não batem certo', 'the leg times do not add up'),
+    breakOrRest: l('serviço repartido ou dois serviços', 'one split duty or two duties'),
+    reducedRestAfter: l('aumenta se o repouso anterior foi reduzido', 'longer if the previous rest was reduced'),
+    noReport: l(`falta a hora de apresentação do serviço de ${u.estDay || '…'}`, `the duty on ${u.estDay || '…'} has no report time`),
+    noEnd: l(`falta a hora de fim do serviço de ${u.estDay || '…'}`, `the duty on ${u.estDay || '…'} has no end time`),
+    unknownCode: u.unkWhy === 'noStart' ? l('há um serviço sem hora de início', 'a duty has no start time') : u.unkWhy === 'noTimes' ? l('há um serviço sem horas', 'a duty has no times') : u.unkWhy === 'noEnd' ? l('há um serviço sem hora de fim', 'a duty has no end time')
+      : l(`a escala tem um código que a app não conhece (${u.unkCode || '…'})`, `the roster has a code the app does not know (${u.unkCode || '…'})`),
+    placeGap: l(`falta na escala a viagem de ${u.gapFrom || '…'} para ${u.gapDep || '…'}`, `the trip from ${u.gapFrom || '…'} to ${u.gapDep || '…'} is not on the roster`),
+  }[u.why] || l('falta um dado', 'a fact is missing'));
+};
 
 export function homeCards(H = {}) {
   const lang = H.lang === 'en' ? 'en' : 'pt';
@@ -524,22 +546,7 @@ export function homeCards(H = {}) {
   const marginFact = () => (live.marginMin != null
     ? (live.marginMin < 0 ? fact(F.dur(Math.abs(live.marginMin)), l('depois do limite do PSV', 'past the FDP limit')) : withWhy(fact(F.dur(live.marginMin), l('de margem no PSV', 'FDP margin')), marginWhy()))
     : null);
-  // O REPOUSO INCERTO (2026-11-12, "a lei é que manda"): o motivo, numa frase curta, e o mínimo nas duas pontas.
-  const restWhy = (u) => ({
-    standbyHome: l('a companhia fixa o repouso depois da assistência', 'the operator sets the rest after standby'),
-    extAfterStandby: l('o prolongamento pede mais 2 h ou 4 h', 'the extension adds 2 h or 4 h'),
-    extPreRest: l('o prolongamento pede mais 2 h ou 4 h', 'the extension adds 2 h or 4 h'),
-    rotationNights: l('a lei não diz se as noites locais ainda se pedem', 'the law does not say if local nights still apply'),
-    groundBetween: l('não se sabe se as horas a mais do voo ainda contam', 'unclear if the flight’s extra hours still apply'),
-    legTimes: l('as horas das pernas não batem certo', 'the leg times do not add up'),
-    breakOrRest: l('serviço repartido ou dois serviços', 'one split duty or two duties'),
-    reducedRestAfter: l('aumenta se o repouso anterior foi reduzido', 'longer if the previous rest was reduced'),
-    noReport: l(`falta a hora de apresentação do serviço de ${u.estDay || '…'}`, `the duty on ${u.estDay || '…'} has no report time`),
-    noEnd: l(`falta a hora de fim do serviço de ${u.estDay || '…'}`, `the duty on ${u.estDay || '…'} has no end time`),
-    unknownCode: u.unkWhy === 'noStart' ? l('há um serviço sem hora de início', 'a duty has no start time') : u.unkWhy === 'noTimes' ? l('há um serviço sem horas', 'a duty has no times') : u.unkWhy === 'noEnd' ? l('há um serviço sem hora de fim', 'a duty has no end time')
-      : l(`a escala tem um código que a app não conhece (${u.unkCode || '…'})`, `the roster has a code the app does not know (${u.unkCode || '…'})`),
-    placeGap: l(`falta na escala a viagem de ${u.gapFrom || '…'} para ${u.gapDep || '…'}`, `the trip from ${u.gapFrom || '…'} to ${u.gapDep || '…'} is not on the roster`),
-  }[u.why] || l('falta um dado', 'a fact is missing'));
+  const restWhy = (u) => restWhyText(u, lang);   // o mínimo diz-se nas duas pontas
   const minRange = (lo, hi) => (hi != null && hi !== lo ? `${l('mínimo', 'minimum')} ${F.dur(lo)} ${l('a', 'to')} ${F.dur(hi)}` : `${l('mínimo', 'minimum')} ${F.dur(lo)} ${l('ou mais', 'or more')}`);
   const minChip = (lo, hi) => (hi != null && hi !== lo ? `${l('mín.', 'min')} ${F.dur(lo)}–${F.dur(hi)}` : `${l('mín.', 'min')} ${F.dur(lo)} ${l('ou mais', 'or more')}`);
   // "cumpre-se" enquanto o repouso não chega à hora; "cumprido" quando chega (a barra a 100 %) — às 22:07, "05:20 cumprido" lia-se

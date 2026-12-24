@@ -701,7 +701,8 @@ no código quando migra a primeira página que a usa.
   entre as duas, um fio com ✈ e a duração no selo do intervalo (`TXT3.dur`) — a peça das duas horas do cartão do Início.
   O número do voo numa faixa por cima; a hora Zulu só quando difere da local. (Corrigido a 2026-11-13 com o esboço da
   Escala: o Nuno aprovou as horas grandes.) → folha do dia, Detalhe do serviço, imagem de partilha.
-- **B3 · A régua das 24 h.** 00:00–24:00 com o serviço (apresentação → fim) na cor do tipo e o repouso. A faixa da WOCL só
+- **B3 · A régua das 24 h.** 00:00–24:00 com o serviço (apresentação → fim) na cor do tipo e o repouso. Um código que a app não conhece desenha-se a
+  cinzento, com o nome por baixo (2026-12-24). A faixa da WOCL só
   se desenha quando o motor a devolve para esse serviço (depende do fuso de aclimatação, ORO.FTL.105); a régua não calcula
   nada. Como se mostra o que passa a meia-noite decide-se no esboço. → folha do dia, Detalhe do serviço.
 - **B4 · O estado vazio.** Mosaico de contorno tracejado com uma frase e uma ação ("Sem serviços em dezembro · Ler a

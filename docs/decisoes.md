@@ -271,7 +271,20 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        - **Sem categoria no perfil** diz "exemplo de FA"; **sem acordo na app** mostra só a lei e os textos; **com o acordo fora de prazo** diz que acabou.
        - **Onde está:** `data/libraryBoard.js` (golden `test:library`, 1313; as citações conferem-se em `test:citacoes`) · `screens/BibliotecaScreen.js` ·
          `components/RuleSheet.js`. O `data/infoCatalog.js` ficou só com a TAP, para a vez dela. Saiu o `InfoScreen`.
-     - **Por fazer, visto agora** (o código por conhecer ainda não chega a estes sítios): a folha do serviço dá por certo um limite ou um repouso que o Início diz incerto;
+     - **A folha do serviço diz o mesmo que o Início (2026-12-24; pedido do Nuno). NO CÓDIGO, POR VER NO IPHONE.** Não há contas novas: a folha passou a usar as que
+       o Início já usa.
+       - **O limite:** com um código por conhecer nesse dia fica "Incerto · 1 código por conhecer", com o que falta, sem "faltam" nem "garantido". Um limite já passado
+         continua a vermelho: o código não o desfaz.
+       - **O repouso a seguir:** é o do `restUntilAfter`, com as duas pontas ("12 h a 18 h 30") ou "ou mais", e o motivo. Por isso a folha passa também a contar as horas a
+         mais de um voo com prolongamento (num exemplo, 14 h 10 passa a 18 h 10: ORO.FTL.205(d)(1)(ii)) e a dizer a viagem que falta na escala.
+       - **A régua das 24 horas:** o código desenha-se a cinzento, com o nome por baixo.
+       - **No Início:** um voo já acima do limite, com um código no mesmo dia, mostrava também um cartão "Limite incerto". Já não (`dayLegal`).
+       - **Onde está:** `data/serviceLimits.js` (golden `scripts/servicelimits.test.js`, 74, dentro de `test:unknown`) · `data/homeCards.js` (`dayLegal`, `restWhyText`;
+         848) · `data/escalaDay.js` (`dayRuler`; 155) · `screens/DutyDetailScreen.js` · `components/DayRuler.js`.
+       - **POR DECIDIR (o Nuno):** o cartão laranja "Para a lei decidir, falta 1 dado: apresentação dos pilotos" aparece na folha dos voos da cabine mesmo com "Dentro do
+         limite FTL", porque a escala não traz essa hora. Proposta: só o mostrar quando o limite é mesmo incerto.
+       - **Visto e por fazer:** "Dentro do limite FTL" na folha olha só ao PSV desse serviço, não aos 7, 14 e 28 dias.
+     - **Por fazer, visto agora** (o código por conhecer ainda não chega a estes sítios):
        os lembretes e o sino; a Família e os Hotéis; a Simulação; o PDF importado; a tabela para o Excel; os códigos sem horas nos limites de 7, 14 e 28 dias; as horas de
        voo que faltam no ano; as pernoitas pagas; a cópia dos teus dados (RGPD).
      - **Onde está:** `data/menuDock.js` (a lista; golden `test:menu`, 350) · `components/TabBar.js` · `data/reportBoard.js` (`test:reports`, 79) ·

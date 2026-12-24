@@ -61,6 +61,8 @@ Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar
       "1 código por conhecer", e em lado nenhum diz "Folga" nem "sem serviços".
 - [ ] **2.4a** No mês, o 25/12 tem um anel cinzento com `SBYX` por baixo. Percebes logo que não é uma folga? Ao tocar, a explicação diz "anel cinzento: código novo".
 - [ ] **2.4b** "O que quer dizer cada sinal? Ver no meu mês": um dos balões explica o anel cinzento e aponta para esse dia.
+- [ ] **2.4c** Toca num serviço que tenha um código novo no mesmo dia: a folha diz "Incerto · 1 código por conhecer" e o que falta, o repouso diz "ou mais", e a régua mostra o
+      código a cinzento. Num voo da véspera de um código novo, o limite continua certo e só o repouso diz "ou mais", com o motivo por baixo. Diz o mesmo que o Início?
 - [ ] **2.5** Toca nesse cartão → "Avisar a CrewPact" → "Enviar". Agradece, e o cartão passa a "avisaste a CrewPact".
       Isto escreve uma linha verdadeira na tabela `code_reports`; apaga-a no painel do Supabase no fim.
 - [ ] **2.6** Toca num serviço: a folha sobe com o Detalhe inteiro. "Fechar" e puxar para baixo voltam ao mês.

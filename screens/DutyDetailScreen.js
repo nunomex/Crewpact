@@ -11,6 +11,7 @@ import { select, warning, success } from '../data/haptics';
 import { AppContext, isoDay, toZulu } from '../data/appContext';
 import { ftlForDuty, fatigueFromDuty } from '../ftl';
 import { unknownsText } from '../data/ftlUnknowns';
+import { serviceLimits } from '../data/serviceLimits';
 import { roleEurFor, serviceMoney } from '../data/perdiem';
 import { nightStopStation, hotelMapsUrl, hotelTelUrl } from '../data/hotels';
 import HotelSheet from '../components/HotelSheet';
@@ -208,6 +209,11 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
     secLbl,
     duty.nightStop ? l('pernoita', 'night stop') : null,
   ].filter(Boolean);
+  // Os códigos que a app não conhece e o repouso a seguir: as MESMAS contas do Início (data/serviceLimits.js, 2026-12-24), para a folha nunca
+  // dar por certo o que o Início diz incerto.
+  const dayCodes = (ctxAll.codesByDay || {})[date] || [];
+  const SL = serviceLimits({ duties, iso: date, svc: duty, ftl: d, codes: dayCodes, unknown: ctxAll.rosterUnknown || {}, over: over || aeOver,
+    ctx: { baseAt: ctxAll.homeBaseAt, postFlightMin: ctxAll.postFlightMin || 0, isPilot: isPilotD }, lang });
   // Pílula de estado FTL (verde dentro / vermelho excede / neutra sem dados de fim).
   const statusPill = (!d || !hasEnd)
     ? { tone: 'neutral', txt: l('sem dados de fim', 'no end data') }
@@ -215,6 +221,8 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
       ? { tone: 'red', txt: l('Excede o limite do acordo', 'Exceeds the agreement limit') }
     : over
       ? { tone: 'red', txt: l('Excede o limite FTL', 'Exceeds FTL limit') }
+    : SL.doubt
+      ? { tone: 'unc', txt: SL.doubt.txt }
     : (d && d.isFdp && d.fdp && d.fdp.uncertain)
       ? { tone: 'unc', txt: needRows.length ? (needRows.length === 1 ? l('Incerto · falta 1 dado', 'Uncertain · 1 fact missing') : l(`Incerto · faltam ${needRows.length} dados`, `Uncertain · ${needRows.length} facts missing`)) : l('Incerto', 'Uncertain') }
       : { tone: 'ok', txt: l('Dentro do limite FTL', 'Within FTL limit') };
@@ -240,7 +248,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
           // sem cortar — visto no iPhone a 2026-11-13: numa linha só, o motivo ficava "falta quantas horas de assistência houve antes d…".
           if (it.note) return (
             <View key={i} style={[s.row, s.rowNote, i === 0 && s.rowFirst]}>
-              <Text style={[s.rowK, { flex: 0 }, it.color ? { color: it.color } : null]}>{it.k}</Text>
+              <Text style={[s.rowNoteK, it.color ? { color: it.color } : null]}>{it.k}</Text>
               <Text style={s.rowNoteT}>{it.note}</Text>
             </View>
           );
@@ -305,10 +313,10 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
   const prevDay = duties[addDayIso(date, -1)];
   const nowD = new Date();
   const ruler = dayRuler({ iso: date, ordered: orderServices(day), prevOrdered: orderServices(prevDay), ns: hasNs(day), prevNs: hasNs(prevDay), base: baseD,
-    postFlightMin: ctxAll.postFlightMin || 0, nowMin: date === todayISO ? nowD.getHours() * 60 + nowD.getMinutes() : null, lang, locale });
+    postFlightMin: ctxAll.postFlightMin || 0, nowMin: date === todayISO ? nowD.getHours() * 60 + nowD.getMinutes() : null, codes: dayCodes, prevCodes: (ctxAll.codesByDay || {})[addDayIso(date, -1)] || [], lang, locale });
   const schedule = (
     <Card kind={l('Horário', 'Schedule')} src={srcLbl}>
-      <DayRuler ruler={ruler} C={C3} label={l('O dia em 24 horas: os serviços e o repouso', 'The day in 24 hours: duties and rest')} />
+      <DayRuler ruler={ruler} C={C3} label={[l('O dia em 24 horas: os serviços e o repouso', 'The day in 24 hours: duties and rest'), ruler.codeNote].filter(Boolean).join(', ')} />
       <Panel rows={[
         timeRow(l('Apresentação', 'Report'), 'report_time', duty.report_time ? toZulu(date, duty.report_time) : null),
         timeRow(l('Calços fora', 'Off-blocks'), 'block_off', duty.block_off ? (zOf(firstLeg, 'off') || toZulu(date, duty.block_off)) : null),
@@ -374,7 +382,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
           {psv.act != null ? hm(psv.act) : l('por calcular', 'not yet')}
           <Text style={[TXT3.line, { color: C3.tabSub }]}>{`  /${hm(psv.lo)}${psv.two ? `–${hm(psv.hi)}` : ''}`}</Text>
         </Text>
-        {psv.act != null ? (
+        {psv.act != null && !SL.doubt ? (
           <Text style={[TXT3.lineVal, { color: psv.over ? PELE.red : C3.ink }]}>
             {psv.over ? l(`passa ${hm(psv.act - psv.hi)}`, `over by ${hm(psv.act - psv.hi)}`)
               : psv.two ? l(`faltam ${hm(Math.max(0, psv.lo - psv.act))}–${hm(psv.hi - psv.act)}`, `${hm(Math.max(0, psv.lo - psv.act))}–${hm(psv.hi - psv.act)} left`)
@@ -407,10 +415,11 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
           {psvBar}
           {statusRow}
           <Panel rows={[
+            SL.doubt && { k: l('O que falta', 'What is missing'), note: [SL.doubt.note, psv ? SL.doubt.unless : null].filter(Boolean).join(' ') },
             aeStricter
               ? { k: l('Calços até às', 'On-blocks by'), v: `${fmtClock(aeFdp.latestOnBlock)}${aeFdp.latestOnBlock - (dayNum(date) * 1440) >= 1440 ? ' (+1)' : ''}`,
                   node: aeTagged(`${fmtClock(aeFdp.latestOnBlock)}${aeFdp.latestOnBlock - (dayNum(date) * 1440) >= 1440 ? ' (+1)' : ''}`), prova: aePsvProva }
-              : (!sbAccD && d.latestOnBlockStr) && { k: d.fdp.exact === false ? l('Calços até às (garantido)', 'On-blocks by (guaranteed)') : l('Calços até às', 'On-blocks by'), v: `${d.latestOnBlockStr}${d.latestOnBlockNextDay ? ' (+1)' : ''}`, prova: provaFor('psvMax', provaCtx) },
+              : (!sbAccD && d.latestOnBlockStr) && { k: d.fdp.exact === false && !SL.doubt ? l('Calços até às (garantido)', 'On-blocks by (guaranteed)') : l('Calços até às', 'On-blocks by'), v: `${d.latestOnBlockStr}${d.latestOnBlockNextDay ? ' (+1)' : ''}`, prova: provaFor('psvMax', provaCtx) },
             psv && !aeStricter && { k: l('PSV máximo', 'FDP max'), v: d.fdp.exact === false ? `${durText(d.fdp.maxFdpStr)}–${durText(d.fdp.maxHiStr)}` : durText(d.fdp.maxFdpStr), prova: provaFor('psvMax', provaCtx) },
             aeOver && { k: l('Excesso (acordo)', 'Excess (agreement)'), v: fmtDur(aeFdp.value - aeFdp.limit), color: PELE.red },
             aeNext && { k: l('Próxima saída de calços', 'Next off-blocks'), v: `${fmtClock(aeNext.at)}${Math.floor(aeNext.at / 1440) > dayNum(date) ? ' (+1)' : ''}`,
@@ -433,7 +442,8 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
             (!sbAccD && sbNote) && { k: l('Assistência antes do voo', 'Standby before the flight'), note: sbNote },
             (!sbAccD && !over && d.fdp.uncertain) && { k: l('Incerto', 'Uncertain'), note: l(`Falta ${unknownsText(d.fdp.unknowns, 'pt')}.`, `Missing: ${unknownsText(d.fdp.unknowns, 'en')}.`) },
             (!sbAccD && over && d.fdp.exact === false && (d.fdp.unknowns || []).length > 0) && { k: l('Dois máximos', 'Two maximums'), note: l(`Falta ${unknownsText(d.fdp.unknowns, 'pt')}.`, `Missing: ${unknownsText(d.fdp.unknowns, 'en')}.`) },
-            (hasEnd && d.rest && d.rest.restStr) && { k: l('Repouso mínimo depois', 'Min rest after'), v: durText(d.rest.restStr), prova: provaFor('repouso', provaCtx) },
+            (hasEnd && SL.rest) && { k: l('Repouso mínimo depois', 'Min rest after'), v: SL.rest.text, prova: provaFor('repouso', provaCtx) },
+            (hasEnd && SL.rest && SL.rest.note) && { k: l('Porque não é certo', 'Why it is not certain'), note: SL.rest.note },
             fat && { k: l('Fadiga', 'Fatigue'), node: fatPill },
           ]} />
           {tapAe && aeFdp && aeFdp.limit == null ? (
@@ -601,6 +611,7 @@ const s = StyleSheet.create({
   rowFirst: { borderTopWidth: 0 },
   rowK: { ...TXT3.line, flex: 1, color: C3.ink },
   rowNote: { flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', gap: SPACE.xxs },
+  rowNoteK: { ...TXT3.line, color: C3.ink },
   rowNoteT: { ...TXT3.cardSub, color: C3.soft },
   rowV: { ...TXT3.lineVal, color: C3.ink, fontVariant: ['tabular-nums'], textAlign: 'right' },
   rowLaw: { ...TXT.caption, color: C3.tabSub, marginTop: SPACE.xxs },   // § inline da PROVA (metadado; abre a folha da lei)

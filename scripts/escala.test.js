@@ -207,6 +207,15 @@ const late = { '2026-11-20': voo('LIS-FNC-LIS', '22:00', [leg('EZY1', 'LIS', '22
 const R21 = E.dayRuler({ iso: '2026-11-21', ordered: [], prevOrdered: E.orderServices(late['2026-11-20']), base: 'LIS', postFlightMin: 30 });
 eq('o voo da véspera que acaba às 03:25 abre a régua e toca na WOCL deste dia', [R21.blocks.map((b) => [b.a, b.b]), R21.wocl && R21.wocl.note], [[[0, 205]], 'WOCL 02:00–05:59 · o serviço da véspera passa por ela']);
 
+// Um código que a app não conhece desenha-se a cinzento, por cima do repouso: pode ser um serviço (2026-12-24)
+const RU = E.dayRuler({ iso: '2026-11-13', ordered: E.orderServices(D['2026-11-13']), ns: true, base: 'LIS', postFlightMin: 30, codes: [{ code: 'SBYX', start: '15:00', end: '19:00' }] });
+eq('régua: o código fica por cima da pernoita', RU.blocks.map((b) => [b.a, b.b, b.color]), [[330, 570, 'flight'], [570, 1440, 'rest'], [900, 1140, 'unk']]);
+eq('régua: diz-se o que é o cinzento', RU.codeNote, 'a cinzento, o código SBYX');
+const RUn = E.dayRuler({ iso: '2026-11-13', ordered: E.orderServices(D['2026-11-13']), base: 'LIS', postFlightMin: 30, codes: [{ code: 'SBYX', start: '22:00', end: '02:00' }, { code: 'QQ', start: null, end: null }], prevCodes: [{ code: 'ADX', start: '23:00', end: '03:00' }, { code: 'ZZZ', start: '10:00', end: '12:00' }] });
+eq('régua: um código que passa a meia-noite, nos dois dias; sem horas não se desenha', RUn.blocks.filter((b) => b.color === 'unk').map((b) => [b.a, b.b, !!b.toEnd, !!b.fromStart]), [[0, 180, false, true], [1320, 1440, true, false]]);
+eq('régua: a nota diz só os que estão desenhados', RUn.codeNote, 'a cinzento, os códigos ADX e SBYX');
+eq('régua: sem códigos não há nota', R13.codeNote, null);
+
 // ════════ textos e cartões ════════
 eq('durações: 50 min · 4 h · 6 h 30 · 1 h 05', [E.fmtDur(50), E.fmtDur(240), E.fmtDur(390), E.fmtDur(65)], ['50 min', '4 h', '6 h 30', '1 h 05']);
 eq('repartido (220)', E.betweenText(gRest), { strong: '6 h 30 entre os dois', rest: 'um só serviço repartido (CS FTL.1.220)' });

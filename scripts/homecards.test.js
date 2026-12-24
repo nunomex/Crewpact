@@ -122,6 +122,13 @@ eq('antes · a linha do limite em inglês', homeCards({ ...S.antes, lang: 'en' }
   eq('códigos novos · dois', (unknownLegal([{ code: 'SBYX' }, { code: 'XQT' }, { code: 'SBYX' }], 'pt') || {}).missing, 'saber o que são os códigos SBYX e XQT (a app não os conhece)');
   eq('código novo · em inglês', (unknownLegal([{ code: 'SBYX' }], 'en') || {}).missing, 'what code SBYX is (the app doesn’t know it)');
   eq('sem códigos novos → nada', unknownLegal([], 'pt'), null);
+  // Um código no dia tira a certeza a um "dentro", mas nunca desfaz um limite já passado (2026-12-24)
+  const { dayLegal } = require(path.resolve('data/homeCards.js'));
+  eq('código novo num dia dentro → incerto', dayLegal([{ code: 'SBYX' }], { status: 'ok' }).status, 'uncertain');
+  eq('código novo sem mais nada → incerto', dayLegal([{ code: 'SBYX' }], null).status, 'uncertain');
+  eq('código novo num dia já acima → continua acima', dayLegal([{ code: 'SBYX' }], { status: 'bad' }), { status: 'bad' });
+  eq('sem códigos → o que o dia já dizia', [dayLegal([], { status: 'ok' }), dayLegal([], null)], [{ status: 'ok' }, null]);
+  eq('acima, com um código: sem o cartão "Limite incerto"', homeCards({ ...S.antes, hero: { ...S.antes.hero, legal: dayLegal([{ code: 'SBYX' }], { status: 'bad' }) } }).cards.filter((c) => c.id === 'limit').length, 0);
   const U = homeCards({ ...S.antes, hero: { ...S.antes.hero, legal: unknownLegal([{ code: 'SBYX' }], 'pt') } });
   const lim = U.cards.find((c) => c.id === 'limit');
   eq('código novo · sem "Dentro do limite", o cartão incerto diz o que falta', [U.cards.some((c) => !!c.quiet), !!(lim && lim.dashed), !!(lim && /falta saber o que é o código SBYX/.test(lim.sub || ''))], [false, true, true]); }
