@@ -103,7 +103,6 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
   // ORO.FTL.205(c): a cabine (dessa data) leva a apresentação dos pilotos — do serviço, ou desconhecida.
   const gapD = isPilotD ? undefined : (ctxAll.cabinGapMin !== undefined ? ctxAll.cabinGapMin : null);
   const d = ftlForDuty(duty, { postFlightMin: ctxAll.postFlightMin || 0, isPilot: isPilotD, base: baseD, date, cabinGapMin: gapD, splitAdminMin: ctxAll.splitAdminMin, duties });
-  const fat = (d && hasEnd && d.isFdp) ? fatigueFromDuty(d) : null;
   // A assistência de antes deste voo, por palavras: a da escala, a que indicaste, e o que tira ao PSV máximo (CS FTL.1.225).
   const sbNote = (() => {
     const b = d && d.standbyBefore;
@@ -342,6 +341,8 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
   ) : null;
 
 
+  // A estimativa da fadiga conta com o período inteiro, como o limite. Com um código por conhecer no dia não se estima: o período pode ser maior.
+  const fat = !(d && hasEnd && d.isFdp) || SL.doubt ? null : joint ? joint.fatigue : fatigueFromDuty(d);
   const fatPill = fat ? (
     <View style={[s.fatPill, { backgroundColor: fat.band === 'high' ? PELE.warnSoft : C3.raised }]}>
       <View style={[s.fatDot, { backgroundColor: fatDotC(fat.band) }]} />

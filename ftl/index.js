@@ -1840,6 +1840,24 @@ export const fatigueFromDuty = (d, { restMin = null, consecutiveDisruptive = 0 }
   });
 };
 
+// A fadiga de um PSV do dia que pode juntar vários serviços (2026-12-24): o mesmo modelo, com o PERÍODO INTEIRO — da apresentação do primeiro aos
+// calços do último voo, os setores todos e o máximo desse período. `block` = { psv, members } (dayFtlFromDuties, `withBlocks`). O repouso
+// mínimo é o do lugar onde o período acaba, e nunca menos do que o serviço todo (ORO.FTL.235). Sem PSV → null. Um serviço sozinho dá o mesmo
+// que `fatigueFromDuty` (golden).
+export const fatigueFromBlock = (block, opts = {}) => {
+  const psv = block && block.psv, members = (block && block.members) || [];
+  if (!psv || psv.fdp === false || psv.max == null || psv.result == null || !members.length || !members.some((m) => isFdpDuty(m))) return null;
+  const first = members[0], last = members[members.length - 1];
+  const d = ftlForDuty(last, { ...opts, autoStandby: false });
+  const a = parseHhmm(first.report_time), b = parseHhmm(last.report_time);
+  const whole = (d && a != null && b != null) ? ((b - a + 1440) % 1440) + (d.dutyPeriodMin || 0) : 0;
+  return computeFatigue({
+    reportMin: parseHhmm(psv.start), endMin: parseHhmm(psv.end), sectors: psv.sectors,
+    maxFdpMin: parseHhmm(psv.max), actualFdpMin: parseHhmm(psv.result),
+    restMin: d && d.rest ? (members.length > 1 ? Math.max(d.rest.restMin, whole) : d.rest.restMin) : null,
+  });
+};
+
 export {
   computeFdp, computeFdpByBand, computeRest, computeFlightTime, computeDutyTime, validateLimits, limitsAround, sumCalendarYearMin,
   validateDuty, validateRest, isNightDuty, overlapsWOCL,

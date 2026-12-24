@@ -1255,10 +1255,11 @@ export default function App() {
     <SafeAreaProvider>
       <AppContext.Provider value={ctx}>
         <StatusBar style={!splashHidden ? 'light' : 'auto'} />
-        <NavigationContainer ref={navRef} theme={navTheme} onReady={goTap} onStateChange={() => { if (pendingTap.current) goTap(); }}>
-          {renderScreen()}
-        </NavigationContainer>
-        <OfflineBanner />
+        <OfflineBanner>
+          <NavigationContainer ref={navRef} theme={navTheme} onReady={goTap} onStateChange={() => { if (pendingTap.current) goTap(); }}>
+            {renderScreen()}
+          </NavigationContainer>
+        </OfflineBanner>
         {onboarded ? <SimulationFlow visible={simulateOpen && !shut} onClose={() => setSimulateOpen(false)} /> : null}
         <Toast toast={toast} lang={lang} onHide={() => setToast(null)} />
         <FaceOffer visible={askLock} lang={lang} onEnable={() => { setLockEnabled(true); markOffered(); }} onSkip={markOffered} />

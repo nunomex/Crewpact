@@ -461,5 +461,16 @@ for (const [who, C, ct] of [['cabine', CAB, 'cabin'], ['piloto', PIL, 'pilot']])
   }
 }
 
+// ───────────────────────────────────────────────────────────────────────────────────────────────────
+// A fadiga conta com o período inteiro (2026-12-24), como o PSV; com um código por conhecer no dia, não se estima.
+{
+  const D = '2026-12-24', ap = { [D]: { kind: 'standby_airport', report_time: '05:00', block_on: '09:00', sectors: 0, flight_minutes: 0 } };
+  const fly = sim(D, { kind: 'flight', report_time: '09:00', block_off: '09:00', block_on: '18:00', route: 'LIS-FNC-LIS', sectors: 2, flight_minutes: 240 });
+  const f = (r) => [r.fatigue && r.fatigue.band, r.fatigue && r.fatigue.score, !!r.fatigueDoubt];
+  eq('Fadiga: um voo depois de assistência no aeroporto conta desde a assistência', f(simulateDuty(fly, { duties: ap, ...PIL, mode: 'append' })), ['moderate', 47, false]);
+  eq('Fadiga: o mesmo voo sozinho', f(simulateDuty(fly, { duties: {}, ...PIL })), ['low', 7, false]);
+  eq('Fadiga: com um código por conhecer nesse dia não se estima', f(simulateDuty(fly, { duties: {}, ...PIL, unknown: { [D]: [{ code: 'SBYX', title: 'SBYX', start: '20:00', end: '22:00' }] } })), [null, null, true]);
+}
+
 console.log(`\nSimulação: ${ok} ok · ${fail} falha(s)`);
 if (fail) process.exit(1);

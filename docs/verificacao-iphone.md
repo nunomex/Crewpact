@@ -69,6 +69,7 @@ Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar
 - [ ] **2.4e** Perfil → "Notificações": há "Código novo · SBYX" (ou "2 códigos novos") com o dia. Ao tocar, a janela fecha e a Escala abre nesse dia.
 - [ ] **2.4f** 18/1, toca no voo: a folha diz "Excede o limite FTL" e, na linha "Um só PSV", que o período conta desde as 05:00, a hora da assistência no aeroporto:
       14 h 30 para um máximo de 12 h. Toca também na assistência: diz o mesmo. Antes, a folha contava só o voo e dizia que estava dentro.
+- [ ] **2.4h** No mesmo voo de 18/1, a linha "Fadiga" diz "Moderado", porque conta desde a assistência. No dia de um código novo a linha não aparece.
 - [ ] **2.4g** 28/12, o escritório: a linha "Sem PSV" lê-se inteira e não há um cartão de pagamento vazio.
 - [ ] **2.5** Toca nesse cartão → "Avisar a CrewPact" → "Enviar". Agradece, e o cartão passa a "avisaste a CrewPact".
       Isto escreve uma linha verdadeira na tabela `code_reports`; apaga-a no painel do Supabase no fim.
@@ -125,6 +126,8 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **4.13** No próprio dia do `SBYX`: o título é "Código novo", com a hora e o código em grande, e não "Folga". Percebe-se o que fazer? Toca no cartão tracejado:
       abre esse dia na Escala.
 - [ ] **4.14** Acrescenta um `QQAB 1000-1200` ao calendário de teste e puxa o Início para baixo: diz "1 código novo na escala", e não "Escala em dia".
+- [ ] **4.15** Liga o modo de avião: por baixo do relógio aparece a pílula "Sem ligação · sincroniza ao reconectar" e o ecrã desce para lhe dar lugar. Vê-o no Início,
+      na Escala, no Perfil e nas Validades: o título e os botões de cima ficam livres, e as horas do iPhone leem-se. Desliga o modo de avião: volta tudo ao sítio.
 
 ## 5 · Simular
 

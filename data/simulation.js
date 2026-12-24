@@ -13,7 +13,7 @@
 //   • todos os períodos do ORO.FTL.210 que contêm o dia, para trás e para a frente (A-165);
 //   • os limites do acordo da TAP, o mais apertado (A-258).
 // Sem um facto de que a lei precisa → "incerto" com o que falta, nunca um valor inventado ("a lei é que manda").
-import { reconcileDayLog, dayFtlFromDuties, ftlForDuty, fatigueFromDuty, limitsAround, localNightsIn, isFdpDuty, parseHhmm, durationMin, nightClockOf } from '../ftl';
+import { reconcileDayLog, dayFtlFromDuties, ftlForDuty, fatigueFromDuty, fatigueFromBlock, limitsAround, localNightsIn, isFdpDuty, parseHhmm, durationMin, nightClockOf } from '../ftl';
 import { NIGHT_SECTOR_LIMIT } from '../ftl/rules/fdpRules';
 import { restAround, recoveryIssues } from './today';
 import { fdpForDuty, evaluateTapLimits } from '../ae/tapLimits';
@@ -264,7 +264,8 @@ export const simulateDuty = (sim, ctx = {}) => {
   if (psvSim && psvSim.sbOver) add('bad', { type: 'standby', kind: 'maxStandby', rule: R.standby });     // standby fora do aeroporto > 16 h
   const d = day.incomplete ? null : ftlForDuty(me, opts);
   if (d && d.isFdp && d.fdp && d.fdp.stdbyOver) add('bad', { type: 'standby', kind: d.fdp.stdbyOverKind, rule: R.standby });   // CS FTL.1.225
-  const fatigue = d && d.isFdp ? fatigueFromDuty(d) : null;
+  // A fadiga conta com o período inteiro, como o PSV: um voo depois de assistência no aeroporto, ou dois serviços sem repouso no meio.
+  const fatigue = !(d && d.isFdp) ? null : (block && block.members.length > 1) ? fatigueFromBlock(block, opts) : fatigueFromDuty(d);
 
   // ── Os outros dias que o simulado muda (dayLog com e sem ele, os mesmos cálculos do Início) ──
   const rc = { postFlightMin, isPilot, base, baseAt, cabinGapMin, splitAdminMin, unknown };
@@ -412,7 +413,8 @@ export const simulateDuty = (sim, ctx = {}) => {
   return {
     verdict, ok: verdict === 'ok', issues, psv, day: dayOut, windows, tightest,
     servico28: w28('servico') ? w28('servico').doneMin / 60 : 0, voo28: w28('voo') ? w28('voo').doneMin / 60 : 0,
-    rest: ra, fatigue, ae,
+    // Com um código por conhecer no dia, o período pode ser maior: não se estima (`fatigueDoubt`).
+    rest: ra, fatigue: dayCodes.length ? null : fatigue, fatigueDoubt: !!(fatigue && dayCodes.length), ae,
   };
 };
 

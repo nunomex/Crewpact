@@ -295,7 +295,20 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
          - **Dois erros de desenho, corrigidos:** nesses serviços a palavra "PSV" ficava tapada pelo texto ao lado, e o cartão do pagamento aparecia vazio quando o
            acordo não paga nada por esse dia.
          - **Onde está:** `data/serviceLimits.js` (golden `scripts/servicelimits.test.js`, 90) · `screens/DutyDetailScreen.js`.
-         - **Visto e por fazer:** a fadiga na folha ainda se estima só com o serviço aberto, não com o período inteiro.
+       - **A fadiga estimada conta com o período inteiro (2026-12-24; "grava e continua", do Nuno). NO CÓDIGO, POR VER NO IPHONE.** Contava só o serviço aberto,
+         na folha e na Simulação: um voo depois de 4 h de assistência no aeroporto dava "Baixo" (7) e dá "Moderado" (47). O modelo e os pesos não mudaram, só o que
+         entra nele. É uma estimativa da app, não é lei.
+         - **Com um código por conhecer no dia não se estima**, na folha nem na Simulação: o período pode ser maior. Numa troca de vários dias também não se diz
+           qual é o mais cansativo.
+         - **Conferido:** um serviço sozinho dá o mesmo de antes (4000 dias inventados, 0 diferenças); a folha e a Simulação discordam em 3 de 2919 dias, todos do
+           mesmo caso raro (duas assistências coladas no aeroporto, sem voo).
+         - **Onde está:** `ftl/index.js` (`fatigueFromBlock`; `test:ftl`, 1021) · `data/serviceLimits.js` (91) · `data/simulation.js` (127) · `data/simSheet.js` (115).
+         - **Visto e por decidir pelo Nuno:** o "repouso curto" da estimativa usa o repouso mínimo da lei (10 h fora da base), e não o que a escala dá. Por isso uma
+           noite fora soma sempre 10 pontos, mesmo com 20 h de repouso. Recomendo contar o repouso verdadeiro, e nada quando não se sabe.
+     - **A faixa "sem ligação" dá lugar aos ecrãs (2026-12-24). NO CÓDIGO, POR VER NO IPHONE.** Era uma camada por cima da app: tapava o topo de cada ecrã e pintava de
+       escuro a zona do relógio do iPhone, que de dia também é escuro. Agora é uma pílula de tinta por baixo do relógio, e o conteúdo desce a altura dela (25 pontos).
+       Vale para todos os ecrãs de uma vez, porque a faixa os envolve (`components/OfflineBanner.js`, `App.js`). A letra passou de 11 para 13.
+       - **Verificado no computador:** Início, Escala, Validades e Perfil, 390 e 375, português e inglês, dia e noite: nenhum botão tapado e nada cortado.
      - **Os lembretes e o sino contam com os códigos novos (2026-12-24; pedido do Nuno). NO CÓDIGO, POR VER NO IPHONE** (o sino vê-se na Expo Go; os
        lembretes só no dev build, `docs/dev-build.md` ponto 1).
        - **O sino:** "Código novo · SBYX", com o dia e as horas, neutro; tocar abre a Escala nesse dia. O "Mês fechado" diz os códigos que podem faltar nas

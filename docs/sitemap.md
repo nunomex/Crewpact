@@ -97,7 +97,7 @@ PERFIL (SettingsScreen)
 ## 4. Por cima de tudo e de fora
 
 - **A Simulação** (acima) e o **aviso no topo** (Toast, com "Desfazer" onde há apagar).
-- **Sem rede** (OfflineBanner).
+- **Sem rede** (OfflineBanner): uma pílula por baixo do relógio; envolve os ecrãs, que descem para lhe dar lugar.
 - (A gestão dos extras, ExtrasManager, saiu a 2026-11-16 — os extras veem-se nos Números, achado 4.)
 - **Notificações locais** (`data/reminders.js`): o lembrete para acordar · "Escala alterada · Toca para rever" · "Sincroniza a escala" · o próximo
   serviço · "Código novo na escala". Tocar numa delas leva ao sítio dela (achado 1, feito): a revisão na Escala · a Escala (no dia do código) · as Validades ·

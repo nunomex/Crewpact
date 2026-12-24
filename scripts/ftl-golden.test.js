@@ -45,7 +45,7 @@ const {
   computeFdp, computeInflightRest, computeFlightCrewFdp, computeStandby, computeReducedRest,
   computeTimeZoneRest, computeDelayedReporting, computeDiscretion,
   computeDutyTime, computeFlightTime, overlapsWOCL, isNightDuty, isoDay,
-  computeRest, classifyDisruptive, computeRestSequence, computeFatigue, fatigueFromDuty, computeDuty,
+  computeRest, classifyDisruptive, computeRestSequence, computeFatigue, fatigueFromDuty, fatigueFromBlock, computeDuty,
 } = ftl;
 
 // ── Harness mínimo ──
@@ -575,6 +575,33 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
 {
   const d = computeDuty({ state: 'acc', report: '22:00', end: '06:30', sectors: 2 });
   eq('fatigueFromDuty: WOCL = 35', fatigueFromDuty(d).factors.wocl, 35);
+}
+// A fadiga de um PSV que junta vários serviços do dia conta o período inteiro (2026-12-24): antes contava só o serviço aberto, e um voo depois de
+// 4 h de assistência no aeroporto dava "Baixo · 7".
+{
+  const O = { postFlightMin: 30, isPilot: true, base: 'LIS', splitAdminMin: null, date: '2026-12-24' };
+  const fl = (rep, on, route = 'LIS-FNC-LIS', sectors = 2) => ({ kind: 'flight', report_time: rep, block_off: rep, block_on: on, route, sectors, flight_minutes: 180 });
+  const blocks = (list) => ftl.dayFtlFromDuties(list, { ...O, duties: { '2026-12-24': { ...list[0], extra: list.slice(1) } }, withBlocks: true }).blocks;
+  const f = (list, i = 0) => fatigueFromBlock(blocks(list)[i], O);
+  // 05:00 → 18:00: 1 h de WOCL = 9 · PSV 13:00 de 12:00 = 30 · 2 setores = 0 · início matinal = 8 → 47
+  const ap = f([{ kind: 'standby_airport', report_time: '05:00', block_on: '09:00', sectors: 0, flight_minutes: 0 }, fl('09:00', '18:00')]);
+  eq('Fadiga, período: assistência no aeroporto + voo = 47', ap.score, 47);
+  eq('Fadiga, período: … moderada', ap.band, 'moderate');
+  eq('Fadiga, período: … os fatores', JSON.stringify(ap.factors), JSON.stringify({ wocl: 9, fdpLoad: 30, sectors: 0, disruptive: 8, shortRest: 0, consecutive: 0 }));
+  // 06:00 → 19:00, 4 setores = 6, PSV 13:00 de 12:00 = 30 → 36
+  eq('Fadiga, período: dois voos com 4 h em terra = 36', f([fl('06:00', '10:00'), fl('14:00', '19:00')]).score, 36);
+  // Fora da base (mín. 10 h), 11 h 30 de serviço no período inteiro → repouso mínimo 11 h 30 → (720 − 690) / 180 × 15 = 3 (só com o último: 10);
+  // PSV 11:00 de 13:00 → 18.
+  const out = f([fl('06:00', '09:00', 'LIS-OPO', 1), fl('10:00', '17:00', 'OPO-LGW', 1)]);
+  eq('Fadiga, período: o repouso mínimo é o do período inteiro', `${out.factors.shortRest} ${out.score}`, '3 21');
+  // Um serviço sozinho: o mesmo de sempre.
+  let dif = 0;
+  for (let i = 0; i < 288; i++) { const c = (m) => `${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const x = fl(c(i * 5), c(i * 5 + 240 + (i % 9) * 65), i % 2 ? 'LIS-OPO' : 'LIS-FNC-LIS', 1 + (i % 5)), d = ftl.ftlForDuty(x, { ...O, duties: { '2026-12-24': x } });
+    if (JSON.stringify(fatigueFromBlock(blocks([x])[0], O)) !== JSON.stringify(fatigueFromDuty(d))) dif++; }
+  eq('Fadiga, período: um serviço sozinho dá o mesmo que fatigueFromDuty (288 horas de início)', dif, 0);
+  eq('Fadiga, período: sem PSV não há estimativa', fatigueFromBlock(blocks([{ kind: 'office', report_time: '09:00', block_on: '17:00', sectors: 0, flight_minutes: 0 }])[0], O), null);
+  eq('Fadiga, período: sem bloco', fatigueFromBlock(null, O), null);
 }
 
 // ─────────── Estado de um candidato do import (à prova de falha) — 2026-11-03 ───────────

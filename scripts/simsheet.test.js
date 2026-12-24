@@ -300,10 +300,12 @@ eq('códigos · a folha do dia de folga', seqDayCards(dOf(FC, 'a'), { lang: 'pt'
 eq('códigos · o dinheiro diz o que não sabe', cardsOf(FC, 'pt', { money: seqMoney(FC.days, moneyOf) }).result.find((c) => c.id === 'money').sub, 'qui +0,00 € · sex +154,51 € · sem contar o que o código SBYX possa pagar');
 const DC = seq([E_SEX], UC({ '2026-11-20': [{ code: 'ADX', title: 'ADX', start: null, end: null }] }, { duties: {} }));
 eq('códigos · um voo num dia com um código: incerto, com o motivo', [cardsOf(DC).top.title, cardsOf(DC).top.dashed, cardsOf(DC).top.sub], ['Incerto', true, 'código por conhecer nesse dia (ADX, sem horas); se for um serviço, os limites mudam']);
+eq('códigos · a fadiga não se estima num dia com um código', cardsOf(DC).result.some((c) => c.id === 'fatigue'), false);
 eq('códigos · na linha do dia, curto', cardsOf(DC).rows[0].card.sub, '06:00 → 11:50 · incerto — 1 código por conhecer');
 // o código de sábado deixa incerto o sábado e o mínimo a seguir à sexta: é UMA falha, e conta no sábado
 const TW = seq([E_SEX, E_SAB], UC({ '2026-11-21': [{ code: 'SBYX', title: 'SBYX', start: '02:00', end: '04:00' }] }, { duties: {} }));
 eq('códigos · uma falha, um dia', cardsOf(TW).top.title, 'Incerto no sábado');
+eq('códigos · sem o sábado certo não se diz qual é o dia mais cansativo', cardsOf(TW).result.some((c) => c.id === 'fatigue'), false);
 
 console.log(`folha da simulação — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);
 if (fail) process.exit(1);

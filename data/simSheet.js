@@ -539,7 +539,8 @@ export function seqCards(seq, { lang = 'pt', postFlightMin = 0, money = null, va
         title: l('Validades nos dias', 'Documents on the days'), sub: validity.text });
     }
     // a fadiga: a do dia mais cansativo (uma estimativa do modelo, não um limite — sem cor)
-    const fat = live.filter((y) => y.sim && y.sim.fatigue).sort((a, b) => (b.sim.fatigue.score || 0) - (a.sim.fatigue.score || 0))[0];
+    // Com um dia por estimar (um código por conhecer) não se diz qual é o mais cansativo.
+    const fat = live.some((y) => y.sim && y.sim.fatigueDoubt) ? null : live.filter((y) => y.sim && y.sim.fatigue).sort((a, b) => (b.sim.fatigue.score || 0) - (a.sim.fatigue.score || 0))[0];
     if (fat) {
       const band = fat.sim.fatigue.band;
       const bandLbl = band === 'high' ? l('Alta', 'High') : band === 'elevated' ? l('Elevada', 'Elevated') : band === 'low' ? l('Baixa', 'Low') : l('Moderada', 'Moderate');

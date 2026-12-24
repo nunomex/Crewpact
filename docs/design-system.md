@@ -264,6 +264,8 @@ Cada ecrã migrado vê-se no iPhone antes de fechar — passar de 12,5 para 13 m
   capa do multitarefas é a mesma, sem se tocar; tapa também as folhas abertas (no iPhone vai para a janela, `FullWindowOverlay`) e não aparece por
   cima de uma janela do iPhone que a própria app abriu; (4) "Sair da conta" está na página da outra forma, nunca na porta, e pergunta antes; (5)
   nada da app fica por cima da porta (a faixa "sem ligação", os avisos). A placa de tinta (`Porta`, 2026-11-02) e a faixa de `Pagina` acabaram.
+- **Sem rede (`components/OfflineBanner.js`, 2026-12-24)** — uma pílula de tinta por baixo do relógio do iPhone, com letra 13. Envolve os ecrãs, que descem
+  para lhe dar lugar: um aviso da app inteira nunca tapa o topo de um ecrã nem a zona do relógio.
 - **A entrada (`components/Entrada.js`, 2026-12-23, a B de `design/primeira-vez.html` no aspeto do Início, escolha do Nuno)** — entrar e a
   primeira vez: o fundo do Início, a fila com "CrewPact", ‹ ou uma ação escrita à esquerda e uma pílula de contorno à direita ("Exemplo",
   "3 de 3"), o título 34, a folha branca de raio 32 com o passo e UMA ação larga no fundo. Regras: (1) os avisos e os erros ficam no

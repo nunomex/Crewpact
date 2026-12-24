@@ -1,31 +1,39 @@
+// CrewPact · A FAIXA "SEM LIGAÇÃO". Só aparece sem rede: o que se escreve fica no telemóvel e segue quando ela volta (flushDuties no App, pelo NetInfo).
+//
+// ENVOLVE os ecrãs e dá-lhes lugar (2026-12-24). Antes era uma camada por cima: tapava o topo de cada ecrã e pintava de escuro a zona do relógio do
+// iPhone, que de dia também é escuro. Agora fica por baixo do relógio e o conteúdo desce a altura dela. Cada ecrã já traz a sua margem do topo
+// (insets.top); por isso o corpo sobe essa margem, e o que se lê começa mesmo por baixo da faixa, seja qual for o tamanho da letra.
 import React, { useContext } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { PELE as P, PELE_FONT as F } from '../data/constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CARD, PELE as P, TXT3, SPACE, RADIUS } from '../data/constants';
 import Icon from './Icon';
 import { AppContext } from '../data/appContext';
 import { t } from '../data/i18n';
 
-// Banner fino no topo quando não há ligação. Só aparece offline — as escritas
-// continuam locais (marcadas `dirty`) e sincronizam ao reconectar (flushDuties
-// no App, disparado pelo NetInfo). `pointerEvents:none` não bloqueia toques.
-export default function OfflineBanner() {
+export default function OfflineBanner({ children }) {
   const ctx = useContext(AppContext);
   const insets = useSafeAreaInsets();
-  if (!ctx || ctx.online) return null;
+  const off = !!ctx && ctx.online === false;
   return (
-    <View pointerEvents="none" style={[styles.wrap, { paddingTop: insets.top + 5 }]}>
-      <Icon name="cloud" size={13} color={P.onSlab} />
-      <Text style={styles.txt}>{t('common.offline', ctx.lang)}</Text>
+    <View style={[s.root, { backgroundColor: CARD.auto.desk }]}>
+      {off ? (
+        <View pointerEvents="none" style={[s.wrap, { paddingTop: insets.top }]}>
+          <View style={[s.pill, { backgroundColor: P.slab }]}>
+            <Icon name="cloud" size={13} color={P.onSlab} />
+            <Text style={[TXT3.cardSub, s.txt, { color: P.onSlab }]}>{t('common.offline', ctx.lang)}</Text>
+          </View>
+        </View>
+      ) : null}
+      <View style={[s.body, off && { marginTop: -insets.top }]}>{children}</View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    position: 'absolute', top: 0, left: 0, right: 0, zIndex: 200,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: 6, paddingBottom: 6, paddingHorizontal: 16, backgroundColor: P.slab,   // a placa, sempre escura (N3): uma faixa clara no topo encandeava à noite
-  },
-  txt: { color: P.onSlab, fontSize: 11, fontFamily: F.body, letterSpacing: 0.2 },
+const s = StyleSheet.create({
+  root: { flex: 1 },
+  body: { flex: 1 },
+  wrap: { zIndex: 1, alignItems: 'center', paddingHorizontal: SPACE.lg },   // acima do corpo, que lhe passa por baixo na margem do topo
+  pill: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, borderRadius: RADIUS.pill, paddingHorizontal: SPACE.md, paddingVertical: SPACE.xs },
+  txt: { flexShrink: 1, textAlign: 'center' },
 });
