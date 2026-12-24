@@ -8,6 +8,7 @@
  *     volta dele fica incerto, salvo quando é certo ou curto em todas as leituras.
  * Executar:  node scripts/incomplete.test.js   (ou: npm run test:incomplete)
  */
+process.env.TZ = 'Europe/Lisbon';   // as noites da mudança da hora (29 de março e 25 de outubro de 2026)
 const path = require('path');
 const fs = require('fs');
 const Module = require('module');
@@ -120,6 +121,8 @@ const sp = (duties, o = C) => incompleteSpans(duties, o).map((u) => [u.iso, u.wh
   const ON3 = { kind: 'flight', report_time: null, block_off: null, block_on: '03:00', route: 'LIS-FNC-LIS', sectors: 2, flight_minutes: 200 };
   const Dn = { '2026-07-01': F('05:00', '09:00'), '2026-07-02': ON3, '2026-07-03': F('14:00', '18:00') };
   eq('só calços dentro às 03:00: pode ser a madrugada do dia seguinte', sp(Dn), [['2026-07-02', 'noStart', '2 00:00', '3 03:30', false, true, true]]);
+  // Na noite da mudança da hora, a madrugada seguinte é à mesma hora do relógio (somavam-se 24 h certas: 04:30 em março, 02:30 em outubro).
+  eq('… também na noite da mudança da hora', ['2026-03-28', '2026-10-24'].map((d) => sp({ [d]: { ...Dn['2026-07-02'], duty_date: d } })[0][3]), ['29 03:30', '25 03:30']);
   const r = restStatus(Dn, '2026-07-02', at('2026-07-02', '12:00'), C);
   eq('… o voo das 14:00 de 3/7 (10 h 30 depois, nessa leitura) → incerto', [r.status, r.kind, r.unkWhy], ['warn', 'unknownCode', 'noStart']);
 }

@@ -213,7 +213,7 @@ export default function SettingsScreen({ navigation }) {
     companyName: company?.name || null, startISO: serviceStart, contract: ae ? crewContract : null, width: topW / big, nameWidth: (topW - bellW - SPACE.sm) / big });
   const giant = topGiant(top, topW);
   // As linhas: cada uma com a resposta do quadro da página que abre (os mesmos motores, para nunca dizerem coisas diferentes).
-  const report = useMemo(() => reportBoard({ duties, now, lang: lg, postFlightMin: postFlightMin || 0, isPilot, baseAt: homeBaseAt, serviceStart }).short, [duties, now, lg, postFlightMin, isPilot, homeBaseAt, serviceStart]);
+  const report = useMemo(() => reportBoard({ duties, now, lang: lg, postFlightMin: postFlightMin || 0, isPilot, baseAt: homeBaseAt }).short, [duties, now, lg, postFlightMin, isPilot, homeBaseAt]);
   const hotelsNow = useMemo(() => hotelBoard({ hotels, duties, base: homeBaseAt || base, now: nowParts(now), lang }), [hotels, duties, homeBaseAt, base, now, lang]);
   const hasClaims = !!(ae && ae.SNC_EUR != null);
   const owed = useMemo(() => {

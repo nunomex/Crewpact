@@ -5,6 +5,8 @@
 //   reportUnknownCode() — o aviso opcional de um "código novo": SÓ o código, a companhia, o mês e a versão da app, na tabela
 //                         `code_reports`, SEM ligação à conta (a base de dados recusa o que não tiver a forma de um código). Só quando
 //                         o tripulante toca em "Enviar". A política de privacidade di-lo (legal/privacidade.html).
+//   loadTold/saveTold() — o que este tripulante já avisou, por companhia e código (`toldKey`), só no telemóvel: a Escala não o pede outra
+//                         vez, e a frase dos Relatórios também não.
 // As tabelas: supabase/roster-codes.sql (corre-se no editor de SQL do Supabase). Sem as tabelas, a app segue com os seus códigos.
 import { supabase } from './supabase';
 import Storage from './secureStorage';
@@ -28,6 +30,12 @@ export async function loadRemoteCodes({ force = false } = {}) {
     return cached && Array.isArray(cached.rows) ? cached.rows : [];
   }
 }
+
+export const toldKey = (airline, code) => `${airline || ''}|${code}`;
+export async function loadTold(uid) {
+  try { const list = JSON.parse(await Storage.getItem(`cp_reported_codes_${uid}`)); return Array.isArray(list) ? list : []; } catch (_e) { return []; }
+}
+export const saveTold = (uid, list) => Storage.setItem(`cp_reported_codes_${uid}`, JSON.stringify(list)).catch(() => {});
 
 export async function reportUnknownCode({ airline, code, month, appVersion = null }) {
   try {

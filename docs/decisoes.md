@@ -234,10 +234,19 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        tipo e a rota, e "1 de 2" em vez de "1/2", que o Excel lê como 1 de fevereiro.
      - **Erros antigos corrigidos (golden primeiro):** o Registo 245 afirmava o repouso à volta de um código que a app não conhece (agora "—"); na madrugada do
        dia 1 não se dizia que faltava o voo de ontem; dois toques seguidos pediam o PDF duas vezes.
-     - **EM ABERTO:** com um código por conhecer no período, nem a página nem o PDF o dizem; no PDF só aparece "—" no repouso. Pode faltar um serviço num papel que
-       se assina. Falta escrever a frase.
-     - **Onde está:** `data/menuDock.js` (a lista; golden `test:menu`, 350) · `components/TabBar.js` · `data/reportBoard.js` (`test:reports`, 61) ·
-       `data/ftlRecord.js` (`test:record`, 56) · `screens/RelatoriosScreen.js`.
+     - **Um código que a app não conhece (com o sim do Nuno, 2026-12-24):** pode ser um serviço que falta num papel que se assina, e nada o dizia. Agora diz-se antes
+       da lista ("A 5 e 25 de novembro a escala tem um código que a app não conhece (SBYX). Se for um serviço, falta aqui e no registo. Avisa a CrewPact na Escala.",
+       ou "Já avisaste a CrewPact.") e no PDF, mesmo por cima da declaração. Contam os do período que já acabaram, como os serviços; um que está inteiro dentro de um
+       serviço não é um serviço em falta; um evento de mais de 24 h conta em cada dia, como os códigos conhecidos (A-229), também no mês seguinte.
+       **O PDF diz só os dias, nunca o código:** o papel vai para outras pessoas, e um compromisso pessoal em maiúsculas também passa por código.
+       O Processo de carreira fica como está: já diz que são só os registos da app.
+     - **Um erro antigo, corrigido com o golden primeiro:** na noite da mudança da hora, as contas dos códigos novos e dos serviços sem hora de início somavam 24 h
+       certas em vez de passarem ao dia seguinte, e o máximo do ORO.FTL.210 ficava 1 h ao lado (`ftl/unknownCodes.js`).
+     - **POR DECIDIR (precisa de esboços):** no mês da Escala, um dia que só tem um código por conhecer não leva sinal nenhum e o VoiceOver diz "sem serviço". Só se vê
+       ao abrir o dia.
+     - **Onde está:** `data/menuDock.js` (a lista; golden `test:menu`, 350) · `components/TabBar.js` · `data/reportBoard.js` (`test:reports`, 79) ·
+       `data/ftlRecord.js` (`test:record`, 72; `codesInDoubt` serve a página e o papel) · `ftl/unknownCodes.js` (`unknownOutside`; `test:unknown`, 88;
+       `test:incomplete`, 49) · `data/remoteCodes.js` (o que já se avisou) · `screens/RelatoriosScreen.js`.
    - **Bloqueio, Face ID e conta por apagar: a A nos três (`design/bloqueio-3.html`, escolha do Nuno, 2026-12-23). NO CÓDIGO (2026-12-24), POR VER NO IPHONE.** Eram
      os últimos ecrãs da `Porta` (a placa de tinta), que acabou, com a `Pagina` e o `BiometricOfferScreen`. Se no iPhone o "Abrir" não se perceber logo,
      passa-se à B do bloqueio (o botão largo, por extenso).

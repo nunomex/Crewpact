@@ -6,9 +6,10 @@
 // doneServices): só os que já se fizeram. As mudanças da escala sem nada por reclamar abrem-se do Perfil. Imagens do Nuno: 3441 (o
 // período numa pílula) · 3407 e 3439 (o ano em meses) · 3417 (a folha com campos). Mobbin: Venmo e Lightyear (o extrato: tipo, período,
 // PDF) · Canva (a folha) · Ladder (a lista que sobe do botão redondo).
-import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, Share, Keyboard, AppState, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { getLocales } from 'expo-localization';
 import AsyncStorage from '../data/secureStorage';
@@ -31,6 +32,7 @@ import { buildRecordModel, recordHtml, doneServices, dutiesCsv } from '../data/f
 import { buildCareerModel, careerHtml } from '../data/careerRecord';
 import { reportBoard, reportPeriods, claimCards, signalCount, periodRange, csvName } from '../data/reportBoard';
 import { claimMoney } from '../data/changesBoard';
+import { loadTold, toldKey } from '../data/remoteCodes';
 import { printToPdfAndShare } from '../data/pdf';
 import { disruptionsByDuty, stabilityCandidates } from '../data/disruption';
 // Fontes da pele embebidas nos PDFs — módulo partilhado (245 + disrupção).
@@ -58,7 +60,11 @@ export default function RelatoriosScreen({ navigation }) {
   const [pickOpen, setPickOpen] = useState(false);
   const data = { duties, now, lang: lg, postFlightMin: postFlightMin || 0, isPilot, baseAt: homeBaseAt };
   const kindLabel = (k) => t(`duties.kind.${k}`, lang);
-  const b = useMemo(() => reportBoard({ ...data, period, kindLabel }), [duties, now, lg, period, postFlightMin, isPilot, homeBaseAt]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Os códigos por conhecer que já se avisaram na Escala: lê-se ao voltar à página, para a frase não o pedir outra vez.
+  const [toldKeys, setToldKeys] = useState([]);
+  useFocusEffect(useCallback(() => { if (user?.id) loadTold(user.id).then(setToldKeys); }, [user?.id]));
+  const told = Object.values(rosterUnknown || {}).flat().map((u) => u && u.code).filter((code) => code && toldKeys.includes(toldKey(company?.slug, code)));
+  const b = useMemo(() => reportBoard({ ...data, period, kindLabel, unknown: rosterUnknown, told }), [duties, now, lg, period, postFlightMin, isPilot, homeBaseAt, rosterUnknown, toldKeys, company?.slug]);   // eslint-disable-line react-hooks/exhaustive-deps
   const range = b.period ? periodRange(b.period) : null;
   const scroll = useRef(null);
   const pickPeriod = (id) => { setPeriod(id); scroll.current?.scrollTo({ y: 0, animated: false }); };
@@ -98,7 +104,7 @@ export default function RelatoriosScreen({ navigation }) {
       duties: Object.fromEntries(Object.entries(duties || {}).filter(([d]) => d >= range.start && d < range.end)), dayLog, rosterLog,   // o arquivo das mudanças: as correções das horas vão com a linha
       // Serviço até ao sign-off/pós-voo e o repouso que houve até ao serviço seguinte, mesmo fora do período (A-168). Só o que já se fez.
       asOf: now, postFlightMin: postFlightMin || 0, isPilot, cabinGapMin, splitAdminMin, baseAt: homeBaseAt, allDuties: duties,
-      unknown: rosterUnknown,   // um código que a app não conhece pode ser um serviço: o repouso à volta dele não se afirma
+      ...range, unknown: rosterUnknown,   // um código que a app não conhece pode ser um serviço: o papel di-lo, e não afirma o repouso à volta dele
       name: recForm.name, crewId: recForm.crewId, operator: company?.name || '', email: user?.email || '',
       generatedAt: new Date().toLocaleString(locale),
     });
@@ -204,6 +210,7 @@ export default function RelatoriosScreen({ navigation }) {
                 <Text style={[TXT3.pill, s.flex, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{b.head.what}</Text>
                 <Text style={[TXT3.cardSub, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{b.head.unit}</Text>
               </View>
+              {b.doubt ? <Text style={[TXT3.cardSub, s.note]} maxFontSizeMultiplier={MAX}>{b.doubt}</Text> : null}
               <View style={[s.list, { backgroundColor: C.neutral }]}>{b.rows.map(row)}</View>
               {b.note ? <Text style={[TXT3.cardSub, s.note]} maxFontSizeMultiplier={MAX}>{b.note}</Text> : null}
             </>

@@ -60,7 +60,7 @@ const knownIntervals = (duties, iso, postFlightMin) => {
       const so = hm(s.signOff), on = hm(s.block_on);
       const en = so != null ? so : (on != null ? on + ((s.kind || 'flight') === 'flight' ? (postFlightMin || 0) : 0) : null);
       if (st == null || en == null) continue;
-      const a = at(day, st); let b = at(day, en % 1440, Math.floor(en / 1440)); if (+b <= +a) b = new Date(+b + DAY_MS);
+      const add = Math.floor(en / 1440), a = at(day, st); let b = at(day, en % 1440, add); if (+b <= +a) b = at(day, en % 1440, add + 1);   // o dia seguinte, também na noite da mudança da hora
       out.push([+a, +b]);
     }
   }
@@ -79,6 +79,34 @@ const minus = (a, b, cuts) => {
     parts = next;
   }
   return parts;
+};
+
+// Um evento de mais de 24 h é um serviço POR DIA, como nos códigos que a app conhece (auditoria A-229, data/calendarParse.js
+// mapNonFlightDays); até 24 h fica no dia em que começa, mesmo que passe a meia-noite.
+const perDay = ({ iso, start, end }) => {
+  if (+end - +start <= DAY_MS) return [{ iso, start, end }];
+  const out = [];
+  for (let a = start; +a < +end;) {
+    const mid = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1), b = +mid < +end ? mid : end;
+    out.push({ iso: isoOf(a), start: a, end: b });
+    a = b;
+  }
+  return out;
+};
+// OS CÓDIGOS QUE PODEM SER UM SERVIÇO EM FALTA, um por evento e por dia: { iso, code, end (null = não se sabe) }. Um que está inteiro
+// dentro de um serviço conhecido não é um serviço que falta (a mesma regra do máximo do 210); um sem horas pode sê-lo.
+export const unknownOutside = (unknown, duties = {}, { postFlightMin = 0 } = {}) => {
+  const out = [];
+  for (const iso of Object.keys(unknown || {}).sort()) {
+    if (!ISO_RE.test(iso) || !Array.isArray(unknown[iso])) continue;
+    for (const u of unknown[iso]) {
+      if (!u) continue;
+      const [span] = unknownSpans({ [iso]: [u] }), code = u.code || '?';
+      if (!span) { out.push({ iso, code, end: null }); continue; }
+      for (const p of perDay(span)) if (minus(+p.start, +p.end, knownIntervals(duties, p.iso, postFlightMin)).length) out.push({ iso: p.iso, code, end: p.end });
+    }
+  }
+  return out;
 };
 
 // OS SERVIÇOS A QUE FALTAM HORAS: o tempo que cada um pode ter ocupado (ver as convenções no topo).
@@ -118,7 +146,7 @@ export const incompleteSpans = (duties = {}, { postFlightMin = 0 } = {}) => {
           // serviço que se apresenta à noite): um fim até ao meio-dia conta até ao dia seguinte (`amb`; `endLo` = o fim no próprio dia).
           const start = at(iso, 0), endLo = at(iso, endC % 1440, Math.floor(endC / 1440));
           const amb = endC <= 720;
-          const end = amb ? new Date(+endLo + DAY_MS) : endLo;
+          const end = amb ? at(iso, endC % 1440, Math.floor(endC / 1440) + 1) : endLo;
           if (+end > +start) out.push({ ...base, why: 'noStart', start, end, endLo, amb, c210: !counted, rest: true });
         } else out.push({ ...base, why: 'noTimes', start: at(iso, 0), end: at(iso, 0, 1), c210: !counted, rest: true });
       }

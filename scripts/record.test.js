@@ -23,7 +23,7 @@ Module._extensions['.js'] = function (m, filename) {
   m._compile(transform(fs.readFileSync(filename, 'utf8'), filename), filename);
 };
 
-const { buildRecordModel } = require(path.resolve('data/ftlRecord.js'));
+const { buildRecordModel, recordHtml } = require(path.resolve('data/ftlRecord.js'));
 
 let pass = 0, fail = 0; const fails = [];
 const eq = (name, got, want) => {
@@ -128,6 +128,33 @@ eq('245: extra sem horas é ignorado → 1 linha, data limpa', [m3.rows.length, 
   eq('um código por conhecer no meio: o repouso fica em aberto', rest(X('2026-07-02', '09:00', '17:00')), '—');
   eq('fora desse repouso não muda nada', [rest(X('2026-07-04', '12:00', '14:00')), rest(X('2026-06-30', '09:00', '17:00')), rest({}), rest(null)], ['68 h', '68 h', '68 h', '68 h']);
   eq('o serviço que se assina continua a ser só o que se conhece', buildRecordModel({ duties: days, dayLog: {}, unknown: X('2026-07-02', '09:00', '17:00') }).rows.length, 2);
+  // … e o papel di-lo (2026-12-24, com o sim do Nuno): pode faltar um serviço no que se assina. Diz-se o código e o dia; só os do período,
+  // só os que já acabaram (como os serviços), e nunca os que estão inteiros dentro de um serviço conhecido.
+  const july = { duties: days, dayLog: {}, start: '2026-07-01', end: '2026-08-01' };
+  const codes = (unknown, x = {}) => buildRecordModel({ ...july, unknown, ...x }).codes;
+  const two = { ...X('2026-07-02', '09:00', '17:00'), '2026-07-09': [{ code: 'ADTY', start: '09:00', end: '17:00' }, { code: 'XYZ', start: '18:00', end: '19:00' }, { code: 'XYZ', start: '20:00', end: '21:00' }] };
+  eq('o código por conhecer, com o dia', codes(X('2026-07-02', '09:00', '17:00')), [{ code: 'XYZ', days: ['2026-07-02'] }]);
+  eq('um por código, com os dias todos (cada dia uma vez)', codes(two), [{ code: 'XYZ', days: ['2026-07-02', '2026-07-09'] }, { code: 'ADTY', days: ['2026-07-09'] }]);
+  eq('os de outro mês não são deste papel', codes({ ...X('2026-06-30', '09:00', '17:00'), ...X('2026-08-01', '09:00', '17:00') }), []);
+  eq('no fim do mês, depois do último serviço, também conta', codes(X('2026-07-31', '09:00', '17:00')).length, 1);
+  eq('o que ainda não acabou não é deste papel; entra quando acaba', ['16:59', '17:00'].map((t) => codes(X('2026-07-20', '09:00', '17:00'), { asOf: new Date(`2026-07-20T${t}:00`) }).length), [0, 1]);
+  eq('sem horas, entra quando o dia passa', ['2026-07-20T23:00:00', '2026-07-21T00:10:00'].map((t) => codes({ '2026-07-20': [{ code: 'XYZ', start: null, end: null }] }, { asOf: new Date(t) }).length), [0, 1]);
+  eq('inteiro dentro de um serviço, não falta nada', codes(X('2026-07-01', '07:00', '09:00')), []);
+  eq('sem códigos, nada', [codes({}), codes(null), buildRecordModel({}).codes], [[], [], []]);
+  eq('sem o período, vale o dos serviços', ['2026-06-30', '2026-07-02', '2026-07-05'].map((d) => buildRecordModel({ duties: days, dayLog: {}, unknown: X(d, '09:00', '17:00') }).codes.length), [0, 1, 0]);
+  const paper = (unknown, lang = 'pt') => recordHtml(buildRecordModel({ ...july, unknown }), lang), says = (h) => (h.match(/<p class="codes">(.*?)<\/p>/) || [])[1];
+  // O papel vai para outras pessoas e um compromisso pessoal em maiúsculas passa por código ("AA", "IVF"): diz os dias, nunca o código, que
+  // só se vê na página. O dia e o mês não se separam no fim da linha (espaço que não parte).
+  const nb = (x) => x && x.replace(/\u00a0/g, '~');
+  eq('no papel: um código', nb(says(paper(X('2026-07-02', '09:00', '17:00')))), 'A 2~JUL, a escala tem um código que a aplicação não conhece. Se for um período de serviço, não está neste registo.');
+  eq('no papel: vários dias, por ordem', nb(says(paper({ ...X('2026-07-05', '09:00', '17:00'), '2026-07-09': [{ code: 'ADTY', start: '09:00', end: '17:00' }], ...X('2026-07-25', '09:00', '17:00') }))),
+    'A 5~JUL, 9~JUL e 25~JUL, a escala tem códigos que a aplicação não conhece. Se forem períodos de serviço, não estão neste registo.');
+  eq('no papel: dois códigos no mesmo dia', nb(says(paper({ '2026-07-09': two['2026-07-09'] }))), 'A 9~JUL, a escala tem códigos que a aplicação não conhece. Se forem períodos de serviço, não estão neste registo.');
+  eq('no papel, em inglês', [says(paper(X('2026-07-02', '09:00', '17:00'), 'en')), says(paper(two, 'en'))].map(nb), ['On 2~JUL, the roster has a code the app does not know. If it is a duty period, it is not in this record.',
+    'On 2~JUL and 9~JUL, the roster has codes the app does not know. If they are duty periods, they are not in this record.']);
+  eq('o código nunca vai no papel', [paper(two).includes('XYZ'), paper(two).includes('ADTY')], [false, false]);
+  eq('no papel, antes da declaração que se assina', ((h) => h.indexOf('class="codes"') > h.indexOf('</table>') && h.indexOf('class="codes"') < h.indexOf('class="decl"'))(paper(two)), true);
+  eq('no papel, sem códigos não se diz nada', [says(paper({})), paper({}).includes('não conhece')], [undefined, false]);
 }
 
 // ── SÓ O QUE JÁ ACONTECEU (2026-12-23) ──

@@ -5,10 +5,11 @@
 //     ecrã e o PDF não podem dizer números diferentes;
 //   · os serviços, um a um, com as horas que vão no papel (a ideia 2 de design/botao-menu-3.html, escolhida pelo Nuno a 2026-12-23);
 //     num ano são os meses, e cada um leva ao seu;
+//   · um código que a app não conhece pode ser um serviço que falta: a página di-lo antes de se fazer o papel, que leva os mesmos;
 //   · os três papéis, que se escolhem na lista do botão do menu. O de todos os meses fica em baixo, ao pé do polegar;
 //   · o que está por reclamar (SNC/RDP), um cartão por mês;
 //   · a carreira, que não depende do mês.
-import { doneServices } from './ftlRecord';
+import { codesInDoubt, doneServices } from './ftlRecord';
 import { durHM } from './duration';
 import { dm, monOf } from './hotelBoard';
 import { wdCase, wdLong } from './escalaDay';
@@ -96,7 +97,23 @@ const serviceRow = ({ date, sv, idx }, { duties, l, lang, kindLabel }) => {
   };
 };
 
-export function reportBoard({ duties, now, lang = 'pt', period = null, postFlightMin = 0, isPilot = false, baseAt = null, kindLabel = (k) => k }) {
+// "A 5 e 25 de novembro a escala tem um código que a app não conhece (SBYX)." Os do papel (data/ftlRecord.js · codesInDoubt): os dias todos,
+// que é por eles que se procura na Escala (em vários meses, só até quatro: cada mês diz os seus), e até quatro códigos pelo nome. `told` = os
+// que o tripulante já avisou.
+const sayDoubt = (list, told, l) => {
+  if (!list.length) return null;
+  const days = [...new Set(list.flatMap((c) => c.days))].sort(), [d] = days, inOne = days.every((x) => x.slice(0, 7) === d.slice(0, 7));
+  const and = (xs) => [xs.slice(0, -1).join(', '), xs[xs.length - 1]].filter(Boolean).join(l(' e ', ' and '));
+  const num = (x) => String(+x.slice(8)), full = (x) => l(`${num(x)} de ${monthOf(x, 'pt')}`, `${num(x)} ${monthOf(x, 'en')}`);
+  const when = inOne ? l(`A ${and(days.map(num))} de ${monthOf(d, 'pt')}`, `On ${and(days.map(num))} ${monthOf(d, 'en')}`)
+    : days.length <= 4 ? l(`A ${and(days.map(full))}`, `On ${and(days.map(full))}`) : l(`Em ${days.length} dias`, `On ${days.length} days`);
+  const many = list.length > 1, more = list.length - 4, names = `${list.slice(0, 4).map((c) => c.code).join(', ')}${more > 0 ? l(` e mais ${more}`, ` and ${more} more`) : ''}`;
+  const done = list.every((c) => told.includes(c.code));
+  return l(`${when} a escala tem ${many ? 'códigos' : 'um código'} que a app não conhece (${names}). ${many ? 'Se forem serviços, faltam' : 'Se for um serviço, falta'} aqui e no registo. ${done ? 'Já avisaste a CrewPact.' : 'Avisa a CrewPact na Escala.'}`,
+    `${when} the roster has ${many ? 'codes' : 'a code'} the app doesn’t know (${names}). ${many ? 'If they’re duties, they’re' : 'If it’s a duty, it’s'} missing here and in the record. ${done ? 'You’ve told CrewPact.' : 'Tell CrewPact in the Roster.'}`);
+};
+
+export function reportBoard({ duties, now, lang = 'pt', period = null, postFlightMin = 0, isPilot = false, baseAt = null, kindLabel = (k) => k, unknown = null, told = [] }) {
   const l = L(lang), data = { duties, now, postFlightMin, isPilot, baseAt };
   const by = tally(data);
   const id = period && by[period] && by[period].n ? period : openingPeriod(by, now);
@@ -106,7 +123,7 @@ export function reportBoard({ duties, now, lang = 'pt', period = null, postFligh
   const h = Math.floor(years.reduce((t, k) => t + by[k].flight, 0) / 60);
   const since = l(`desde ${monthOf(from, 'pt')} de ${from.slice(0, 4)}`, `since ${monthOf(from, 'en')} ${from.slice(0, 4)}`);
   const career = years.length ? `${since} · ${l(`${group(h, ' ')} h registadas`, `${group(h, ',')} h logged`)}` : null;
-  if (!id) return { period: null, top: null, can: false, rows: [], head: null, papers: [], lead: l('Os papéis fazem-se com os serviços que já fizeste.', 'Documents are made from the duties you have done.'), pill: null, note: null, line: null, short: null, career };
+  if (!id) return { period: null, top: null, can: false, rows: [], head: null, papers: [], lead: l('Os papéis fazem-se com os serviços que já fizeste.', 'Documents are made from the duties you have done.'), pill: null, doubt: null, note: null, line: null, short: null, career };
   const t = by[id], say = sayPeriod(id, now, lang), thisYear = id.slice(0, 4) === String(now.getFullYear());
   const months = () => Object.keys(by).filter((k) => !isYear(k) && k.slice(0, 4) === id && by[k].n).sort().reverse().map((k) => {
     const title = cap(k === ymOf(now) ? sayPeriod(k, now, lang) : monthOf(k, lang)), sub = plural(by[k].n, l), val = hours(by[k].flight);
@@ -127,6 +144,7 @@ export function reportBoard({ duties, now, lang = 'pt', period = null, postFligh
       facts: [{ v: hours(t.flight), l: l('de voo', 'flying') }, { v: String(t.sectors), l: t.sectors === 1 ? l('setor', 'sector') : l('setores', 'sectors') }],
     },
     pill: isYear(id) ? id : thisYear ? cap(monthOf(id, lang)) : `${cap(monOf(`${id}-01`, lang))} ${id.slice(0, 4)}`,
+    doubt: sayDoubt(codesInDoubt({ unknown, duties, ...periodRange(id), asOf: now, postFlightMin }), told, l),
     note: !t.ahead ? null : t.ahead === 1 ? l('O serviço que ainda não fizeste entra quando o fizeres.', 'The duty you haven’t done yet joins once you do it.')
       : l(`Os ${t.ahead} serviços que ainda não fizeste entram quando os fizeres.`, `The ${t.ahead} duties you haven’t done yet join once you do them.`),
     line: `${say} · ${plural(t.n, l)} · ${hours(t.flight)} ${l('de voo', 'flying')}`,

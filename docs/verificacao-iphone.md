@@ -174,6 +174,8 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.1z** Toca no círculo "Fazer" e escolhe "Registo de tempos": a folha pede o nome e o número (usa um nome inventado). "Fazer o PDF" abre a partilha do iPhone. Abre o
       ficheiro: os serviços, as horas e os acumulados são os do ecrã. Fecha a partilha: nenhum cartão abre sozinho por baixo.
 - [ ] **7.1aa** Escolhe o mês a decorrer: diz "até hoje", e uma frase diz quantos serviços ainda não fizeste. No PDF não aparece nenhum deles.
+      Depois de passar o dia do `SBYX`: por cima da lista, uma frase diz o dia e o código que a app não conhece. No PDF, a frase está por cima da declaração e
+      só diz o dia. Lê-se antes de fazeres o papel? Se avisares a CrewPact na Escala, a frase passa a "Já avisaste a CrewPact."
 - [ ] **7.1ab** "Fazer" → "Escala em tabela": o ficheiro abre no Numbers ou no Excel com uma coluna por campo (data, serviço do dia, tipo, rota, horas)?
       Se vier tudo numa coluna só, aponta-o, e diz que região tem o telemóvel e em que programa abriste.
 - [ ] **7.1ac** Com uma SNC por reclamar, o cartão laranja está em cima e abre "Mudanças da escala" nesse caso. Sem nenhuma, os Relatórios não falam delas: abrem-se do Perfil.

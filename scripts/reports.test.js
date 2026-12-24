@@ -5,6 +5,7 @@
  *             (data/ftlRecord.js · doneServices).
  *   Parte 2b — os serviços um a um (a ideia 2 de design/botao-menu-3.html, 2026-12-23): o que se vê é o que se assina. Num ano, os meses.
  *   Parte 2c — os três papéis da lista que sobe do botão do menu.
+ *   Parte 2d — um código que a app não conhece pode ser um serviço que falta: a página di-lo, com os mesmos códigos do papel (2026-12-24).
  *   Parte 3 — o que está por reclamar: por mês, sem os já registados; o incerto não é dinheiro certo.
  *   Parte 4 — a carreira, que não depende do mês.
  * Executar:  node scripts/reports.test.js   (ou: npm run test:reports)
@@ -120,6 +121,40 @@ eq('de cima para baixo; o de todos os meses ao pé do polegar', B().papers, [
   { key: 'csv', icon: 'stats', title: 'Escala em tabela', sub: 'para o Excel' },
   { key: '245', icon: 'doc', title: 'Registo de tempos', sub: 'para assinares, em PDF' }]);
 eq('em inglês', B({ lang: 'en' }).papers.map((x) => [x.title, x.sub]), [['Career record', 'records since March 2025, as a PDF'], ['Roster as a table', 'for Excel'], ['Times record', 'for you to sign, as a PDF']]);
+
+// ── Parte 2d — um código que a app não conhece ──
+{
+  const U = (code, start = '06:00', end = '14:00') => ({ code, title: code, start, end });
+  const D = (unknown, x = {}) => B({ unknown, ...x }).doubt;
+  eq('sem códigos, a página não diz nada', [D(null), D({}), D(undefined, { duties: {} })], [null, null, null]);
+  eq('um código, num dia', D({ '2026-11-25': [U('SBYX')] }), 'A 25 de novembro a escala tem um código que a app não conhece (SBYX). Se for um serviço, falta aqui e no registo. Avisa a CrewPact na Escala.');
+  eq('o mesmo código em vários dias', D({ '2026-11-05': [U('SBYX')], '2026-11-25': [U('SBYX')] }), 'A 5 e 25 de novembro a escala tem um código que a app não conhece (SBYX). Se for um serviço, falta aqui e no registo. Avisa a CrewPact na Escala.');
+  eq('os dias por ordem, sejam de que código forem', D({ '2026-11-05': [U('SBYX')], '2026-11-09': [U('ADTY')], '2026-11-25': [U('SBYX')] }).slice(0, 26), 'A 5, 9 e 25 de novembro a ');
+  eq('vários códigos no mesmo dia', D({ '2026-11-25': [U('SBYX', '06:00', '09:00'), U('ADTY', '10:00', '14:00')] }), 'A 25 de novembro a escala tem códigos que a app não conhece (SBYX, ADTY). Se forem serviços, faltam aqui e no registo. Avisa a CrewPact na Escala.');
+  // Num mês dizem-se todos os dias (é por eles que se procura na Escala); num ano, até quatro — cada mês diz os seus.
+  const six = Object.fromEntries(['A1', 'B2', 'C3', 'D4', 'E5', 'F6'].map((c, i) => [`2026-11-0${i + 3}`, [U(c)]]));
+  eq('muitos códigos: os primeiros quatro e quantos mais; os dias todos', D(six).slice(0, 101), 'A 3, 4, 5, 6, 7 e 8 de novembro a escala tem códigos que a app não conhece (A1, B2, C3, D4 e mais 2).');
+  eq('num ano, em meses diferentes', [D({ '2026-10-06': [U('SBYX')], '2026-11-05': [U('SBYX')], '2026-11-25': [U('SBYX')] }, { period: '2026' }).slice(0, 57), D({ ...six, '2026-10-06': [U('A1')] }, { period: '2026' }).slice(0, 28), D(six, { period: '2026' }).slice(0, 31)],
+    ['A 6 de outubro, 5 de novembro e 25 de novembro a escala t', 'Em 7 dias a escala tem códig', 'A 3, 4, 5, 6, 7 e 8 de novembro']);
+  eq('já avisaste: a frase deixa de o pedir', [D({ '2026-11-25': [U('SBYX')] }, { told: ['SBYX'] }).slice(-23), D({ '2026-11-05': [U('SBYX')], '2026-11-25': [U('ADTY')] }, { told: ['SBYX'] }).slice(-29), D({ '2026-11-25': [U('SBYX')] }, { told: ['SBYX'], lang: 'en' }).slice(-21)],
+    ['Já avisaste a CrewPact.', 'Avisa a CrewPact na Escala.'.padStart(29, '. ').slice(-29), 'You’ve told CrewPact.']);
+  eq('em inglês', [D({ '2026-11-25': [U('SBYX')] }, { lang: 'en' }), D({ '2026-11-05': [U('SBYX')], '2026-11-25': [U('ADTY')] }, { lang: 'en' })], [
+    'On 25 November the roster has a code the app doesn’t know (SBYX). If it’s a duty, it’s missing here and in the record. Tell CrewPact in the Roster.',
+    'On 5 and 25 November the roster has codes the app doesn’t know (SBYX, ADTY). If they’re duties, they’re missing here and in the record. Tell CrewPact in the Roster.']);
+  eq('só os do mês que se vê; o ano leva-os todos', [D({ '2026-10-06': [U('SBYX')] }), D({ '2026-10-06': [U('SBYX')] }, { period: '2026' }).slice(0, 14)], [null, 'A 6 de outubro']);
+  eq('o que ainda não acabou não conta', [D({ '2026-12-23': [U('SBYX')] }, { period: '2026-12' }), D({ '2026-12-23': [U('SBYX', '06:00', '11:30')] }, { period: '2026-12' }).slice(0, 16)], [null, 'A 23 de dezembro']);
+  eq('todo dentro de um serviço, não falta nenhum', D({ '2026-11-02': [U('MEAL', '08:00', '08:30')] }), null);
+  eq('num mês sem serviços feitos não há papel, nem frase', B({ duties: { '2026-12-28': F(300) }, unknown: { '2026-11-25': [U('SBYX')] } }).doubt, null);
+  // O que a página diz é o que o papel leva: os mesmos códigos e os mesmos dias.
+  const both = (unknown, { all = duties, pf = 30 } = {}) => [
+    buildRecordModel({ duties: Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith('2026-11'))), allDuties: all, dayLog: {}, asOf: now, postFlightMin: pf, unknown, ...periodRange('2026-11') }).codes.flatMap((c) => c.days.map((d) => `${c.code} ${+d.slice(8)}`)).join(', '),
+    ((s) => s && s.split(' a escala')[0])(D(unknown, { duties: all, postFlightMin: pf }))];
+  eq('a página e o papel falam dos mesmos', both({ '2026-11-02': [U('MEAL', '08:00', '08:30')], '2026-11-05': [U('SBYX')], '2026-11-25': [U('ADTY')], '2026-12-02': [U('XQT')] }), ['SBYX 5, ADTY 25', 'A 5 e 25 de novembro']);
+  eq('… no dia 1, antes do primeiro serviço do mês', both({ '2026-11-01': [U('SBYX')] }), ['SBYX 1', 'A 1 de novembro']);
+  eq('… dentro do serviço da noite do mês anterior, em nenhum', both({ '2026-11-01': [U('SBYX', '02:00', '02:30')] }, { all: { ...duties, '2026-10-31': F(300, { report_time: '20:00', block_off: '21:00', block_on: '03:00' }) } }), ['', null]);
+  eq('… dentro do pós-voo, em nenhum; sem pós-voo, nos dois', [30, 0].map((pf) => both({ '2026-11-02': [U('SBYX', '11:00', '11:30')] }, { pf })), [['', null], ['SBYX 2', 'A 2 de novembro']]);
+  eq('… num evento de vários dias que vem do mês anterior, os dias deste mês', both({ '2026-10-29': [{ ...U('TRN4', '08:00', '17:00'), endISO: '2026-11-02' }] }), ['TRN4 1, TRN4 2', 'A 1 e 2 de novembro']);
+}
 
 // ── Parte 3 — por reclamar ──
 const c = (date, type, x = {}) => ({ id: `${type}${date}`, dutyDate: date, type, ...x });

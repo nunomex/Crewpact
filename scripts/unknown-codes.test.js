@@ -6,6 +6,7 @@
  *   · recuperação (ORO.FTL.235(d)) e noites seguidas (CS FTL.1.205(a)(1)) — o que só uma leitura dá fica incerto.
  * Executar:  node scripts/unknown-codes.test.js   (ou: npm run test:unknown)
  */
+process.env.TZ = 'Europe/Lisbon';   // as noites da mudança da hora (29 de março e 25 de outubro de 2026)
 const path = require('path');
 const fs = require('fs');
 const Module = require('module');
@@ -23,7 +24,7 @@ Module._extensions['.js'] = function (m, filename) {
   m._compile(transform(fs.readFileSync(filename, 'utf8'), filename), filename);
 };
 
-const { unknownSpans, unknownDayMax, withUnknownAs, hasUnknown } = require(path.resolve('ftl/unknownCodes.js'));
+const { unknownSpans, unknownDayMax, unknownOutside, withUnknownAs, hasUnknown } = require(path.resolve('ftl/unknownCodes.js'));
 const { reconcileDayLog, limitsAround, computeDutyTime } = require(path.resolve('ftl/index.js'));
 const { restStatus, restUntilAfter, restVerdicts, restAround, legalStatus, recoveryIssues } = require(path.resolve('data/today.js'));
 const { nightSectorIssues, simulateDuty, issueText } = require(path.resolve('data/simulation.js'));
@@ -53,6 +54,26 @@ const C = { base: 'LIS', postFlightMin: 30, isPilot: true };
   eq('máximo: um código todo dentro de um serviço não acrescenta nada', unknownDayMax({ '2026-07-01': [U('MEAL', '07:00', '07:30')] }, { '2026-07-01': F('05:00', '10:00') }, { postFlightMin: 30 }), {});
   // A assistência em casa só conta 25 % (CS FTL.1.225(b)(3)): o código por cima dela pode ser um serviço inteiro — não se desconta.
   eq('máximo: por cima de uma assistência em casa não se desconta', unknownDayMax(unk, { '2026-07-01': { kind: 'standby_home', report_time: '06:00', block_on: '14:00', sectors: 0 } })['2026-07-01'].min, 480);
+  // Os que podem ser um serviço que FALTA na escala (o Registo de tempos, data/ftlRecord.js): um por evento, com o fim em instantes.
+  const out = (u, d = {}) => unknownOutside(u, d, { postFlightMin: 30 }).map((x) => [x.iso, x.code, x.end ? `${x.end.getDate()} ${x.end.getHours()}:${String(x.end.getMinutes()).padStart(2, '0')}` : null]);
+  eq('em falta: todos, também o que não tem horas (não se sabe)', out(unk), [['2026-07-01', 'SBYX', '1 14:00'], ['2026-07-02', 'XQT', '3 6:30'], ['2026-07-04', 'ZZ', null]]);
+  eq('em falta: um código todo dentro de um serviço não falta', out({ '2026-07-01': [U('MEAL', '07:00', '07:30')] }, { '2026-07-01': F('05:00', '10:00') }), []);
+  eq('em falta: o que sai do serviço conta', out({ '2026-07-01': [U('SBYX', '06:00', '14:00')] }, { '2026-07-01': F('05:00', '10:00') }).length, 1);
+  eq('em falta: por cima de uma assistência em casa também', out({ '2026-07-01': [U('SBYX', '07:00', '09:00')] }, { '2026-07-01': { kind: 'standby_home', report_time: '06:00', block_on: '14:00', sectors: 0 } }).length, 1);
+  eq('em falta: um serviço apagado não o tapa', out({ '2026-07-01': [U('SBYX', '07:00', '07:30')] }, { '2026-07-01': { ...F('05:00', '10:00'), deleted: true } }).length, 1);
+  eq('em falta: com o início igual ao fim não se sabe quanto durou (achado 11), nem se está todo dentro do serviço', out({ '2026-07-01': [U('MEAL', '07:00', '07:00')] }, { '2026-07-01': F('05:00', '10:00') }), [['2026-07-01', 'MEAL', null]]);
+  // Mais de 24 h num só evento é um serviço por dia, como nos códigos que a app conhece (A-229, data/calendarParse.js mapNonFlightDays): sem isto,
+  // um curso de 29 de junho a 3 de julho não se dizia no mês de julho. Os dias do meio acabam à meia-noite.
+  const multi = (iso, start, end, endISO) => ({ [iso]: [{ code: 'TRN4', start, end, endISO }] }), trn = multi('2026-06-29', '08:00', '17:00', '2026-07-03');
+  eq('em falta: vários dias num só evento, um por dia', out(trn), [['2026-06-29', 'TRN4', '30 0:00'], ['2026-06-30', 'TRN4', '1 0:00'], ['2026-07-01', 'TRN4', '2 0:00'], ['2026-07-02', 'TRN4', '3 0:00'], ['2026-07-03', 'TRN4', '3 17:00']]);
+  eq('em falta: … menos o dia que é todo de um serviço conhecido', out(trn, { '2026-07-01': F('00:00', '23:59') }).map((x) => x[0]), ['2026-06-29', '2026-06-30', '2026-07-02', '2026-07-03']);
+  eq('em falta: o que acaba à meia-noite não passa ao dia seguinte', out(multi('2026-07-06', '08:00', '00:00', '2026-07-08')).map((x) => x[0]), ['2026-07-06', '2026-07-07']);
+  eq('em falta: até 24 h é um só, no dia em que começa', out(multi('2026-07-06', '20:00', '20:00', '2026-07-07')).map((x) => x[0]), ['2026-07-06']);
+  // A noite da mudança da hora: o serviço acaba à hora do relógio, não 24 h certas depois (errava 1 h, também no máximo do 210).
+  const night = (d0, d1, s, e) => { const u = { [d1]: [U('SBYX', s, e)] }, d = { [d0]: F('20:00', '05:00') }; return [unknownDayMax(u, d, { postFlightMin: 30 }), out(u, d).length]; };
+  eq('mudança da hora, março: logo a seguir ao serviço (até às 05:30) conta inteiro', night('2026-03-28', '2026-03-29', '05:30', '06:30'), [{ '2026-03-29': { min: 60, codes: ['SBYX'], voo: 60 } }, 1]);
+  eq('mudança da hora, outubro: dentro do serviço não acrescenta nada', night('2026-10-24', '2026-10-25', '04:30', '05:30'), [{}, 0]);
+  eq('em falta: sem nada, ou com lixo, não rebenta', [out(null), out({}), out({ x: [U('A', '06:00', '07:00')], '2026-07-01': null, '2026-07-02': [null] })], [[], [], []]);
   // As leituras "é um serviço": entram na escala (só para comparar).
   const asOfc = withUnknownAs({ '2026-07-01': F('15:00', '19:00') }, unk, 'office');
   eq('leitura "serviço em terra": junta-se ao dia que já tem serviço, cria o dia que não tem',

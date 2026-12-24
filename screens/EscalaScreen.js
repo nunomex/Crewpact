@@ -6,7 +6,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import GuideBubble from '../components/GuideBubble';
 import AsyncStorage from '../data/secureStorage';   // wrapper de cifra-em-repouso (flag OFF por agora = passthrough)
 import Constants from 'expo-constants';
-import { reportUnknownCode } from '../data/remoteCodes';
+import { loadTold, reportUnknownCode, saveTold, toldKey } from '../data/remoteCodes';
 import { RADIUS, GUTTER, SPACE, TXT, TXT3, TYPE, CARD, PELE, PELE_FONT, BRAND } from '../data/constants';
 import Icon from '../components/Icon';
 import IconButton from '../components/IconButton';
@@ -244,9 +244,9 @@ export default function EscalaScreen({ navigation, route }) {
   const [reportedCodes, setReportedCodes] = useState([]);
   useEffect(() => {
     if (!user?.id) { setReportedCodes([]); return; }
-    AsyncStorage.getItem(`cp_reported_codes_${user.id}`).then((v) => { try { setReportedCodes(v ? (JSON.parse(v) || []) : []); } catch (_e) { setReportedCodes([]); } }).catch(() => {});
+    loadTold(user.id).then(setReportedCodes);
   }, [user?.id]);
-  const reportKey = (code) => `${(company && company.slug) || ''}|${code}`;
+  const reportKey = (code) => toldKey(company && company.slug, code);
   const extraRange = (tp, cat, iso) => {
     if (tp === 'sickDays') return null;
     const ymX = iso ? String(iso).slice(0, 7) : undefined;
@@ -442,7 +442,7 @@ export default function EscalaScreen({ navigation, route }) {
           if (!r.ok) { Alert.alert(l('Avisar a CrewPact', 'Tell CrewPact'), l('Não foi possível enviar agora. Tenta mais tarde.', 'Could not send right now. Try again later.')); return; }
           const next = [...new Set([...reportedCodes, reportKey(o.code)])];
           setReportedCodes(next);
-          if (user?.id) AsyncStorage.setItem(`cp_reported_codes_${user.id}`, JSON.stringify(next)).catch(() => {});
+          if (user?.id) saveTold(user.id, next);
           notify && notify(l('Obrigado — a CrewPact vai ver este código', 'Thanks — CrewPact will look at this code'), null, 'ok');
         } }]);
     }
