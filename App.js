@@ -10,6 +10,7 @@ TextInput.defaultProps = TextInput.defaultProps || {};
 TextInput.defaultProps.maxFontSizeMultiplier = 1.4;
 import { NavigationContainer, DefaultTheme, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
 import useDark from './hooks/useDark';
+import useItemSync from './hooks/useItemSync';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -229,7 +230,7 @@ export default function App() {
   const [profile, setProfile] = useState({ company: null }); // FTL/cabine: só o operador (crewType fixo 'cabin')
   const [aeExtras, setAeExtras] = useState({});              // LEGADO: contadores antigos — migram p/ eventos no arranque e ficam vazios
   const [aeEvents, setAeEvents] = useState([]);              // Extras do mês como EVENTOS DATADOS [{id, date, type}] — a fonte única
-  const [hotels, setHotels] = useState({});                  // Hotéis de pernoita POR ESTAÇÃO { IATA: {name, phone?, note?} } — local
+  const [hotels, setHotels] = useState({});                  // Hotéis de pernoita POR ESTAÇÃO { IATA: {name, phone?, note?} } — na conta (useItemSync)
   // Multi-hotel (3 níveis): o ATUAL no topo, os outros em `others[]` (data/hotels.js).
   // saveHotel preserva os outros (o antigo substituía o registo inteiro e apagava-os).
   const saveHotel = (station, h) => setHotels((prev) => { const k = String(station).toUpperCase(); return { ...prev, [k]: hotelSetCurrent(prev[k], h) }; });
@@ -241,7 +242,7 @@ export default function App() {
   const removeHotel = (station) => setHotels((prev) => { const n = { ...prev }; delete n[String(station).toUpperCase()]; return n; });
   // ARQUIVO de alterações de escala (disrupção SNC/RDP): cada alteração CONFIRMADA no import
   // fica com antes→depois + carimbo de DETEÇÃO — a testemunha com memória (o eCrew reescreve
-  // a história; a prova só existe se alguém guardar as versões). Local, cap 400 entradas.
+  // a história; a prova só existe se alguém guardar as versões). Na conta desde 2026-12-24 (useItemSync), cap 400 entradas.
   const [rosterLog, setRosterLog] = useState([]);
   const addRosterLog = (list) => setRosterLog((prev) => [...prev, ...(list || [])].slice(-400));
   // OS CÓDIGOS QUE A APP NÃO CONHECE, por dia (o mapa da app, 2026-11-16).
@@ -253,14 +254,14 @@ export default function App() {
   const saveRosterUnknown = (win, list) => setRosterUnknown((prev) => mergeUnknown(prev, list, { ...win, today: isoDay() }));
   const rosterUnknownRef = useRef(rosterUnknown);
   rosterUnknownRef.current = rosterUnknown;
-  // O que o tripulante respondeu em cada mudança (as duas perguntas, a prova feita, o que não se aplica): data/changesBoard.js. Só local.
+  // O que o tripulante respondeu em cada mudança (as duas perguntas, a prova feita, o que não se aplica): data/changesBoard.js. Na conta.
   const [claims, setClaims] = useState({});
   const addAeEvents = (list) => setAeEvents((prev) => [
     ...prev,
     ...(list || []).filter((e) => e && e.type && e.date).map((e, i) => ({ id: e.id || `ev${Date.now().toString(36)}${prev.length + i}`, date: e.date, type: e.type })),
   ]);
   const removeAeEvent = (id) => setAeEvents((prev) => prev.filter((e) => e.id !== id));
-  const [validities, setValidities] = useState([]);          // Validades & docs (premium v1) — local: [{ id, type, expiry, note }]
+  const [validities, setValidities] = useState([]);          // Validades & docs (premium v1) — na conta: [{ id, type, expiry, note }]
   const [remindersOn, setRemindersOn] = useState(false);     // Lembretes locais (premium · #3) — opt-in (precisa permissão + dev build)
   const [calendarId, setCalendarId] = useState(null);        // calendário do telemóvel ESCOLHIDO (id); null = não ligado. Lemos SÓ este.
   const [calendarName, setCalendarName] = useState(null);    // nome do calendário escolhido — só para o selo "Calendário · <nome>"
@@ -298,6 +299,12 @@ export default function App() {
   // Estado de ligação (NetInfo): controla o banner offline e dispara o flush da
   // outbox na transição offline→online. Otimista por omissão (começa online).
   const [online, setOnline] = useState(true);
+  // TROCAR DE TELEMÓVEL SEM PERDER NADA (2026-12-24, docs/plano-troca-telemovel.md): estas cinco listas também vivem na conta. Os dias de
+  // doença não: ficam só aqui (data/itemsSync.js).
+  const [itemsUid, setItemsUid] = useState(null);   // a conta cujas listas já foram lidas deste telemóvel
+  useItemSync({ uid: user?.id || null, readyUid: itemsUid, online,
+    state: { rosterlog: rosterLog, claim: claims, validity: validities, hotel: hotels, ae_event: aeEvents },
+    set: { rosterlog: setRosterLog, claim: setClaims, validity: setValidities, hotel: setHotels, ae_event: setAeEvents } });
   const onlineRef = useRef(true);
 
   // Duties (registo bruto da escala) — offline-first com sync Supabase. Mapa por
@@ -693,6 +700,7 @@ export default function App() {
   // Carregam quando o utilizador entra; ficam gravados para esse utilizador.
   useEffect(() => {
     hydrated.current = false;
+    setItemsUid(null);   // antes de ler: as listas ainda podem ser de quem saiu
     if (!user?.id) { setReadNotifIds(new Set()); setDayLog({}); setValidities([]); setRemindersOn(false); setCalendarId(null); setCalendarName(null); setRosterChanges(NO_CHANGES); cancelAllReminders(); setLoadedUserId(null); return; }
     let cancelled = false;
     (async () => {
@@ -744,6 +752,7 @@ export default function App() {
         setClaims(readClaims(clm));
         try { setRosterUnknown(runk ? (JSON.parse(runk) || {}) : {}); } catch { setRosterUnknown({}); }  // os códigos que a app não conhece
         try { setValidities(vd ? (JSON.parse(vd) || []) : []); } catch { setValidities([]); }  // validades & docs
+        setItemsUid(user.id);   // as cinco listas de cima já são desta conta: pode juntar-se com o que ela tem
         setRemindersOn(rm === '1');                                                          // lembretes opt-in
         // Catálogo de companhias (global): cache instantânea → refresca do servidor.
         if (al) setAirlines(JSON.parse(al));

@@ -14,7 +14,7 @@ export const FATIGUE_WEIGHTS = {
   fdpLoad: 30,     // utilização actualFdp/maxFdp acima de 60 %
   sectors: 15,     // carga de setores acima de 2 (picos de descolagem/aterragem)
   disruptive: 12,  // início matinal / largada tardia (235a)
-  shortRest: 15,   // repouso < 12 h antes do próximo serviço (235 / 235c)
+  shortRest: 15,   // repouso < 12 h antes deste serviço (235 / 235c)
   consecutive: 12, // dias disruptivos consecutivos (235d — base do recovery)
 };
 

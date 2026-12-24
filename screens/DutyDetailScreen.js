@@ -9,9 +9,9 @@ import { completeRows, plannedOf } from '../data/dutyComplete';
 import { t } from '../data/i18n';
 import { select, warning, success } from '../data/haptics';
 import { AppContext, isoDay, toZulu } from '../data/appContext';
-import { ftlForDuty, fatigueFromDuty } from '../ftl';
+import { ftlForDuty } from '../ftl';
 import { unknownsText } from '../data/ftlUnknowns';
-import { limitLine, serviceLimits, servicePsv } from '../data/serviceLimits';
+import { limitLine, serviceFatigue, serviceLimits, servicePsv } from '../data/serviceLimits';
 import { roleEurFor, serviceMoney } from '../data/perdiem';
 import { nightStopStation, hotelMapsUrl, hotelTelUrl } from '../data/hotels';
 import HotelSheet from '../components/HotelSheet';
@@ -341,8 +341,9 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
   ) : null;
 
 
-  // A estimativa da fadiga conta com o período inteiro, como o limite. Com um código por conhecer no dia não se estima: o período pode ser maior.
-  const fat = !(d && hasEnd && d.isFdp) || SL.doubt ? null : joint ? joint.fatigue : fatigueFromDuty(d);
+  // A estimativa da fadiga conta com o período inteiro e com o repouso que houve antes (serviceFatigue). Com um código por conhecer no dia não se
+  // estima: o período pode ser maior.
+  const fat = !hasEnd || SL.doubt ? null : serviceFatigue({ duties, iso: date, svc: duty, ftl: d, joint, unknown: ctxAll.rosterUnknown || {}, ctx: { baseAt: ctxAll.homeBaseAt, postFlightMin: ctxAll.postFlightMin || 0, isPilot: isPilotD } });
   const fatPill = fat ? (
     <View style={[s.fatPill, { backgroundColor: fat.band === 'high' ? PELE.warnSoft : C3.raised }]}>
       <View style={[s.fatDot, { backgroundColor: fatDotC(fat.band) }]} />

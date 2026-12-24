@@ -143,7 +143,7 @@ export default function ValiditySheet({ visible, init, onClose, onSave, onSaveMa
                 <Icon name="chevron" size={13} color={W.tabSub} />
               </TouchableOpacity>
             )}
-            <Text style={[TXT.caption, s.note]}>{l('Fica só no teu telemóvel. Nenhuma foto, nenhum ficheiro.', 'Stored only on your phone. No photos, no files.')}</Text>
+            <Text style={[TXT.caption, s.note]}>{l('Fica guardado na tua conta. Nenhuma foto, nenhum ficheiro.', 'Saved to your account. No photos, no files.')}</Text>
           </>
         ) : annual ? (
           <>

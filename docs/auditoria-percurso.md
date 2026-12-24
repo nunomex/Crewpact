@@ -42,7 +42,7 @@ mudança vista tarde pode ficar fora das 48 h.
 → Acertar já os dois textos. Pôr a leitura em segundo plano no `docs/dev-build.md` (o iOS não garante a hora).
 `screens/OnboardingScreen.js` · `screens/EscalaScreen.js` · `data/reminders.js` `notifyRosterChange`.
 
-**3. Trocar de telemóvel perde a prova das mudanças, e nada o diz.**
+**3. Trocar de telemóvel perde a prova das mudanças, e nada o diz.** *(✅ No código a 2026-12-24: `docs/plano-troca-telemovel.md`. O Nuno correu `supabase/user-items.sql` no mesmo dia; falta ver com a app verdadeira. A cópia dos dados já inclui tudo.)*
 Só a escala e o perfil estão na conta. Ficam no telemóvel o arquivo das alterações (a prova da SNC e do RDP), as SNC e as férias
 registadas, as validades e os hotéis. A cópia do iCloud também não os leva: a biblioteca de armazenamento exclui-os por omissão. O
 "Exportar os teus dados" não inclui o arquivo, as validades nem os hotéis, e não há como repor.

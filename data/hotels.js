@@ -1,7 +1,7 @@
 // Hotéis de pernoita — catálogo pessoal POR ESTAÇÃO (a companhia usa o mesmo hotel em
 // cada destino; regista-se uma vez, reutiliza-se sempre). Módulo PURO.
-// Forma: { [IATA]: { name, phone?, note? } } — LOCAL no dispositivo (cp_hotels_<uid>);
-// "onde durmo" não precisa de viajar para servidor nenhum (RGPD-leve).
+// Forma: { [IATA]: { name, phone?, note? } } — no telemóvel (cp_hotels_<uid>) e na conta de quem os escreveu
+// (2026-12-24, para não se perderem ao trocar de telemóvel: data/itemsSync.js).
 //
 // SEM GPS nem APIs de lugares: a ESCALA já diz onde vais dormir (a estação deriva da
 // rota/setores, como o endsAwayReliable do motor); os mapas abrem por DEEP LINK do sistema.

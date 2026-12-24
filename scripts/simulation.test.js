@@ -469,6 +469,9 @@ for (const [who, C, ct] of [['cabine', CAB, 'cabin'], ['piloto', PIL, 'pilot']])
   const f = (r) => [r.fatigue && r.fatigue.band, r.fatigue && r.fatigue.score, !!r.fatigueDoubt];
   eq('Fadiga: um voo depois de assistência no aeroporto conta desde a assistência', f(simulateDuty(fly, { duties: ap, ...PIL, mode: 'append' })), ['moderate', 47, false]);
   eq('Fadiga: o mesmo voo sozinho', f(simulateDuty(fly, { duties: {}, ...PIL })), ['low', 7, false]);
+  const eve = { '2026-12-23': { kind: 'flight', report_time: '14:00', block_off: '14:00', block_on: '22:30', route: 'LIS-OPO', sectors: 1, flight_minutes: 240, nightStop: true } };
+  const back = (a, b) => simulateDuty(sim(D, { kind: 'flight', report_time: a, block_off: a, block_on: b, route: 'OPO-LIS', sectors: 1, flight_minutes: 60 }), { duties: eve, ...PIL }).fatigue.factors.shortRest;
+  eq('Fadiga: conta o repouso que houve antes (10 h, 20 h)', [back('09:00', '14:00'), back('19:00', '22:30')], [10, 0]);
   eq('Fadiga: com um código por conhecer nesse dia não se estima', f(simulateDuty(fly, { duties: {}, ...PIL, unknown: { [D]: [{ code: 'SBYX', title: 'SBYX', start: '20:00', end: '22:00' }] } })), [null, null, true]);
 }
 

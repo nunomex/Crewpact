@@ -129,7 +129,7 @@ export default function HoteisScreen({ navigation }) {
               <Icon name="chevron" size={13} color={C.tabSub} />
             </TouchableOpacity>
           ))}
-          {!b.total ? <Text style={[TXT3.cardSub, s.foot]} maxFontSizeMultiplier={MAX}>{l('As pernoitas vêm da tua escala. O nome, o telefone e a nota ficam só neste telemóvel.', 'Night stops come from your roster. The name, phone and note stay only on this phone.')}</Text> : null}
+          {!b.total ? <Text style={[TXT3.cardSub, s.foot]} maxFontSizeMultiplier={MAX}>{l('As pernoitas vêm da tua escala. O nome, o telefone e a nota ficam guardados na tua conta.', 'Night stops come from your roster. The name, phone and note are saved to your account.')}</Text> : null}
         </ScrollView>
       </View>
       <HotelSheet view visible={open} onClose={() => setOpen(false)} station={station} />

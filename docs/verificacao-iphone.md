@@ -69,7 +69,7 @@ Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar
 - [ ] **2.4e** Perfil → "Notificações": há "Código novo · SBYX" (ou "2 códigos novos") com o dia. Ao tocar, a janela fecha e a Escala abre nesse dia.
 - [ ] **2.4f** 18/1, toca no voo: a folha diz "Excede o limite FTL" e, na linha "Um só PSV", que o período conta desde as 05:00, a hora da assistência no aeroporto:
       14 h 30 para um máximo de 12 h. Toca também na assistência: diz o mesmo. Antes, a folha contava só o voo e dizia que estava dentro.
-- [ ] **2.4h** No mesmo voo de 18/1, a linha "Fadiga" diz "Moderado", porque conta desde a assistência. No dia de um código novo a linha não aparece.
+- [ ] **2.4h** No mesmo voo de 18/1, a linha "Fadiga" diz "Moderado", porque conta desde a assistência. No dia de um código novo a linha não aparece. O repouso que conta é o que houve antes do voo.
 - [ ] **2.4g** 28/12, o escritório: a linha "Sem PSV" lê-se inteira e não há um cartão de pagamento vazio.
 - [ ] **2.5** Toca nesse cartão → "Avisar a CrewPact" → "Enviar". Agradece, e o cartão passa a "avisaste a CrewPact".
       Isto escreve uma linha verdadeira na tabela `code_reports`; apaga-a no painel do Supabase no fim.
@@ -335,6 +335,18 @@ Com a escala do guião já importada. Na Expo Go, a permissão é a da própria 
 - [ ] **11.6** Entra na mesma conta noutro telemóvel, se tiveres um: "Liga a escala neste telemóvel".
 
 **Faz esta parte no fim de tudo**, porque apaga o calendário de teste.
+
+## 12 · Trocar de telemóvel (faz esta antes da 11)
+
+O `supabase/user-items.sql` já foi corrido no Supabase (2026-12-24). Precisa de rede. Com a conta de teste do guião.
+
+- [ ] **12.1** Com um documento nas Validades, um hotel e um caso respondido nas Mudanças da escala, espera uns segundos. No Supabase, em
+      Table Editor → `user_items`, estão lá as linhas, e nenhuma fala de doença ("sick").
+- [ ] **12.2** Apaga a Expo Go do iPhone, instala-a outra vez, abre a app e entra na mesma conta. O documento, o hotel, o caso e as férias
+      voltaram. A app pede o calendário outra vez.
+- [ ] **12.3** Em modo de voo, muda a nota de um hotel. Desliga o modo de voo e espera uns segundos: a linha no Supabase tem a nota nova.
+- [ ] **12.4** Apaga o hotel. No Supabase a linha fica com `deleted` ligado e sem dados. Fecha e abre a app: não volta.
+- [ ] **12.5** Sai da conta e entra com outra conta de teste: não aparece nada da primeira. Volta à primeira: está tudo lá.
 
 ## O que este guião não cobre
 

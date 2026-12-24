@@ -1286,6 +1286,12 @@ export function restAround(duties = {}, pick, ctx = {}) {
   return { before: beforeR, after: afterR, need };
 }
 
+// O REPOUSO QUE HOUVE ANTES de um serviço, em minutos, quando se sabe mesmo (a estimativa da fadiga, 2026-12-24). null sem serviço anterior, ou com
+// alguma coisa por saber pelo meio — um código por conhecer, uma viagem que falta, um serviço sem horas, uma chamada na assistência: aí o repouso
+// verdadeiro pode ter sido menor do que o que se vê. `ra` = o resultado do restAround.
+const REST_UNSURE = new Set(['unknownCode', 'placeGap', 'noReport', 'noPrevEnd', 'standbyCall']);
+export const restBeforeSure = (ra) => { const b = ra && ra.before; return b && b.actualMin != null && !REST_UNSURE.has(b.kind) ? b.actualMin : null; };
+
 // "Repouso até": o fim do último serviço de `iso` + o mínimo a seguir — a MESMA regra do restStatus (a pílula e esta
 // frase nunca podem discordar). Sem o serviço seguinte conhecido, um prolongamento conta como opção (i) ou (ii) pelo
 // repouso anterior. null sem dados.

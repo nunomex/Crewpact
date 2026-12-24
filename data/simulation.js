@@ -15,7 +15,7 @@
 // Sem um facto de que a lei precisa → "incerto" com o que falta, nunca um valor inventado ("a lei é que manda").
 import { reconcileDayLog, dayFtlFromDuties, ftlForDuty, fatigueFromDuty, fatigueFromBlock, limitsAround, localNightsIn, isFdpDuty, parseHhmm, durationMin, nightClockOf } from '../ftl';
 import { NIGHT_SECTOR_LIMIT } from '../ftl/rules/fdpRules';
-import { restAround, recoveryIssues } from './today';
+import { restAround, restBeforeSure, recoveryIssues } from './today';
 import { fdpForDuty, evaluateTapLimits } from '../ae/tapLimits';
 import { isProblem, fmtClock, clauseShort, ruleTitle } from './tapLimitsText';
 import { unknownsText } from './ftlUnknowns';
@@ -264,8 +264,6 @@ export const simulateDuty = (sim, ctx = {}) => {
   if (psvSim && psvSim.sbOver) add('bad', { type: 'standby', kind: 'maxStandby', rule: R.standby });     // standby fora do aeroporto > 16 h
   const d = day.incomplete ? null : ftlForDuty(me, opts);
   if (d && d.isFdp && d.fdp && d.fdp.stdbyOver) add('bad', { type: 'standby', kind: d.fdp.stdbyOverKind, rule: R.standby });   // CS FTL.1.225
-  // A fadiga conta com o período inteiro, como o PSV: um voo depois de assistência no aeroporto, ou dois serviços sem repouso no meio.
-  const fatigue = !(d && d.isFdp) ? null : (block && block.members.length > 1) ? fatigueFromBlock(block, opts) : fatigueFromDuty(d);
 
   // ── Os outros dias que o simulado muda (dayLog com e sem ele, os mesmos cálculos do Início) ──
   const rc = { postFlightMin, isPilot, base, baseAt, cabinGapMin, splitAdminMin, unknown };
@@ -291,6 +289,10 @@ export const simulateDuty = (sim, ctx = {}) => {
   const ra = (scope === 'day' && restLine
     ? restAround(duties, (s, iso) => iso === date && s === duties[date], { postFlightMin, isPilot, base, baseAt, svcs: restLine.svcs, est: restLine.est })
     : restAround(hypo, (s) => !!(s && s[SIM]), { postFlightMin, isPilot, base, baseAt, unknown, from: addDays(date, -15), to: addDays(date, 15) })) || { before: null, after: null, need: null };
+  // A fadiga conta com o período inteiro, como o PSV (um voo depois de assistência no aeroporto, dois serviços sem repouso no meio), e com o
+  // repouso que houve antes dele, quando se sabe.
+  const restMin = restBeforeSure(ra);
+  const fatigue = !(d && d.isFdp) ? null : (block && block.members.length > 1) ? fatigueFromBlock(block, { restMin }) : fatigueFromDuty(d, { restMin });
   // O sítio (ver placeGapIssues, mais abaixo): calcula-se já, porque um repouso incerto pelo buraco de sítio ('placeGap',
   // data/today.js) é o MESMO aviso — diz-se uma vez. Na importação cada dia avisa só o que lhe chega de trás.
   const dayScope = scope === 'day';

@@ -7,7 +7,7 @@ import { FATIGUE_WEIGHTS as W, FATIGUE_THRESHOLDS as T, fatigueBand } from '../r
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // input: { reportMin, endMin, sectors, maxFdpMin, actualFdpMin, restMin?, consecutiveDisruptive? }
-//   restMin = repouso (min) ANTES do próximo serviço; null = não considerado.
+//   restMin = o repouso (min) que houve ANTES deste serviço; null = não considerado.
 //   consecutiveDisruptive = dias disruptivos seguidos terminados nesta duty (inclui-a).
 // Devolve { score 0–100, band: 'low'|'moderate'|'elevated'|'high', factors:{...} }.
 export const computeFatigue = ({

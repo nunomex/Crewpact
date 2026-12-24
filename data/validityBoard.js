@@ -134,7 +134,7 @@ const GROUPS = {
   ],
 };
 // Destes pode haver mais do que um (dois passaportes, dois tipos de avião, dois certificados); dos outros, tocar abre o que já há.
-const MANY = new Set(['passport', 'typeRating', 'instructor']);
+export const MANY = new Set(['passport', 'typeRating', 'instructor']);
 export function validityPicker(items, { isPilot = false, instructorRated = false, lang = 'pt' } = {}) {
   const l = L(lang);
   const cat = new Set(validityCatalog(isPilot, { instructorRated }).map((d) => d.id));

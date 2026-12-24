@@ -115,7 +115,21 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
      `crewpact-site`, não se tocou). Publicar outra vez, daqui: `npx wrangler pages deploy web/chegada --project-name crewpact-chegada --branch main`
      (com os temporários no D:). Confirmado no ar: a página, a imagem do link e as três letras iguais às do projeto; um link que não existe diz "Este
      link não existe". A versão antiga ficou em `D:\PROJECTOS\CrewPact-temp\voo-antigo` e na Cloudflare. **Não testado:** um link de um voo verdadeiro.
-   - **Para "vamos às leis":** rever o que a política de privacidade diz da família (já não há nomes no servidor).
+   - **Para "vamos às leis":** rever o que a política de privacidade diz da família (já não há nomes no servidor), e **juntar o que passou a ficar na conta**
+     (2026-12-24: mudanças da escala, casos, validades, hotéis, férias e extras do mês). Duas perguntas para o advogado em `docs/plano-troca-telemovel.md`.
+   - **TROCAR DE TELEMÓVEL SEM PERDER NADA (plano aprovado pelo Nuno, 2026-12-24: `docs/plano-troca-telemovel.md`). NO CÓDIGO, POR VER NO IPHONE.**
+     **O Nuno correu `supabase/user-items.sql` no Supabase a 2026-12-24** (dito por ele; não confirmado daqui, porque este PC não tem sessão no Supabase: confirma-se
+     no ponto 12.1 do guião). Sem a tabela a app segue só com o telemóvel, sem erros.
+     - **Vão para a conta:** as mudanças da escala, os casos, as validades, os hotéis e os eventos do mês. **A doença não** (decisão do Nuno): a app não a envia
+       e a tabela recusa-a. Num telemóvel novo volta a dos últimos 12 meses, se ainda estiver no calendário.
+     - **As regras:** mudou num lado, vale esse; nos dois, a mais recente; o mesmo dia ou documento escrito em dois telemóveis é um só; só se apaga na conta o que
+       alguém apagou com a app aberta. O arquivo das mudanças nunca se apaga.
+     - **Os textos** "só no teu telemóvel" (Validades e Hotéis) passaram a "na tua conta".
+     - **Conferido:** golden `test:itemsync` (50; três telemóveis e uma conta a fingir, 10 000 passos à sorte por semente, quatro sementes); a ligação verdadeira em
+       React, com duas contas no mesmo telemóvel, sem rede, sem tabela e com ficheiros estragados; o SQL num Postgres local, a tentar ler e mudar o de outra
+       conta (22 provas). **Não testado:** o Supabase verdadeiro e o iPhone.
+     - **Corrigido no plano:** os dados no telemóvel não são cifrados pela app (`data/secureStorage.js`, `ENCRYPT = false` desde julho).
+     - **Onde está:** `data/itemsSync.js` · `data/userItems.js` · `hooks/useItemSync.js` · `App.js` · `supabase/user-items.sql`.
    - **RELATÓRIOS: a A, "o mês em cima" (escolha do Nuno, 2026-12-23; `design/relatorios-3.html`), no código. POR VER NO IPHONE.** Abre no último mês
      completo e diz o que vai no papel (serviços, horas de voo, setores); a pílula abre "Que período?" (os meses, o ano, os outros anos); o círculo
      do menu é o "PDF" (abre a folha do nome, nunca faz logo o papel). O que está por reclamar sobe para cima a laranja e leva à Disrupção desse mês; o Processo
@@ -302,9 +316,12 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
            qual é o mais cansativo.
          - **Conferido:** um serviço sozinho dá o mesmo de antes (4000 dias inventados, 0 diferenças); a folha e a Simulação discordam em 3 de 2919 dias, todos do
            mesmo caso raro (duas assistências coladas no aeroporto, sem voo).
-         - **Onde está:** `ftl/index.js` (`fatigueFromBlock`; `test:ftl`, 1021) · `data/serviceLimits.js` (91) · `data/simulation.js` (127) · `data/simSheet.js` (115).
-         - **Visto e por decidir pelo Nuno:** o "repouso curto" da estimativa usa o repouso mínimo da lei (10 h fora da base), e não o que a escala dá. Por isso uma
-           noite fora soma sempre 10 pontos, mesmo com 20 h de repouso. Recomendo contar o repouso verdadeiro, e nada quando não se sabe.
+         - **Onde está:** `ftl/index.js` (`fatigueFromBlock`; `test:ftl`, 1021) · `data/serviceLimits.js` (91) · `data/simSheet.js` (115).
+         - **O repouso que conta é o que houve antes do voo (2026-12-24; "sim", do Nuno).** Entrava o repouso mínimo da lei a seguir ao serviço, e uma noite fora
+           somava sempre 10 pontos. Agora entra o repouso verdadeiro da escala: 10 h somam 10 pontos, 12 h ou mais não somam nada. Quando não se sabe, não conta:
+           sem serviço antes, com um código por conhecer pelo meio, com uma viagem que falta, sem horas, ou com uma chamada na assistência.
+           - **Conferido:** a folha e a Simulação deram o mesmo em 6000 voos inventados. Testes antigos mudados: o "repouso mínimo do período inteiro" do golden.
+           - **Onde está:** `data/today.js` (`restBeforeSure`) · `data/serviceLimits.js` (`serviceFatigue`; 97) · `data/simulation.js` (128) · `ftl/index.js`.
      - **A faixa "sem ligação" dá lugar aos ecrãs (2026-12-24). NO CÓDIGO, POR VER NO IPHONE.** Era uma camada por cima da app: tapava o topo de cada ecrã e pintava de
        escuro a zona do relógio do iPhone, que de dia também é escuro. Agora é uma pílula de tinta por baixo do relógio, e o conteúdo desce a altura dela (25 pontos).
        Vale para todos os ecrãs de uma vez, porque a faixa os envolve (`components/OfflineBanner.js`, `App.js`). A letra passou de 11 para 13.
@@ -395,7 +412,7 @@ Fica igual: na Auditoria do mês, a SNC e o RDP continuam com "Ver o dia".
 **ANTES (2026-12-23, 1.ª conversa):** sessão em Opus 5.6; tudo gravado e enviado no ramo `calculos-repouso-2`. **Para a conversa nova:**
 (1) **o Nuno percorre o guião do iPhone** (`docs/verificacao-iphone.md`, partes 1 a 11; se não for a 23/12, gerar antes o calendário com
 `node scripts/kit-easyjet.js`) — nada desta sessão foi visto no iPhone; (2) **por decidir pelo Nuno:** o que se guarda na conta ao trocar de
-telemóvel (achado 3; a recomendação é a conta, depois de rever o RGPD), o 1.7 e o 3.10 do guião; (3) **por fazer da auditoria do
+telemóvel (achado 3; **feito a 2026-12-24, ver "Trocar de telemóvel"; o Nuno já correu o SQL; falta o iPhone**), o 1.7 e o 3.10 do guião; (3) **por fazer da auditoria do
 percurso** (`docs/auditoria-percurso.md`): ~~os avisos que não se tocam (6)~~ (feito), ~~a primeira vez com 15 ecrãs (8), rever uma mudança
 sem sair do Início (9)~~ (feitos), a leitura em segundo plano (2, no dev build); (4) ~~o Mobbin~~ (vê-se); (5) continua a fila de 2026-11-18, abaixo, e os códigos da easyJet que o Nuno
 vai trazer (sessão Fable 5.2, pontos 1, 2, 5 e 6).

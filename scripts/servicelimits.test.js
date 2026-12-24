@@ -22,7 +22,7 @@ Module._extensions['.js'] = function (m, filename) {
   m._compile(transform(fs.readFileSync(filename, 'utf8'), filename), filename);
 };
 
-const { serviceLimits, servicePsv, limitLine } = require(path.resolve('data/serviceLimits.js'));
+const { serviceLimits, servicePsv, serviceFatigue, limitLine } = require(path.resolve('data/serviceLimits.js'));
 const { ftlForDuty } = require(path.resolve('ftl/index.js'));
 const { restUntilAfter } = require(path.resolve('data/today.js'));
 const { unknownByDay } = require(path.resolve('ftl/unknownCodes.js'));
@@ -43,9 +43,20 @@ const C = { baseAt: () => 'LIS', postFlightMin: 30, isPilot: false };
   eq('assistência no aeroporto e um voo: o PSV conta desde a assistência (ORO.FTL.225(d))', p(V(ap, 1)), ['16:30', '12:00', true, 'airport']);
   eq('… e a folha da assistência diz o mesmo', p(V(ap, 0)), ['16:30', '12:00', true, 'airport']);
   eq('… e diz a hora a que começou', V(ap, 1).psv.start, '05:00');
-  const fat = (r) => r && r.fatigue && [r.fatigue.band, r.fatigue.score];
+  const Fat = (duties, idx = 0, unknown = {}, iso = DAY) => { const svc = idx ? duties[iso].extra[idx - 1] : duties[iso], c = { ...C, cabinGapMin: 0, splitAdminMin: 0 };
+    return serviceFatigue({ duties, iso, svc, ftl: ftlForDuty(svc, { postFlightMin: 30, isPilot: false, base: 'LIS', date: iso, cabinGapMin: 0, splitAdminMin: 0, duties }), joint: servicePsv({ duties, iso, idx, ctx: c }), unknown, ctx: c }); };
+  const fat = (r) => r && [r.band, r.score], short = (r) => r && r.factors.shortRest;
   const ap9 = { [DAY]: { ...S('standby_airport', '05:00', '09:00'), extra: [F('09:00', '18:00')] } };
-  eq('a fadiga é a do período inteiro, igual nas duas folhas (só com o voo dava "Baixo")', [fat(V(ap9, 0)), fat(V(ap9, 1))], [['moderate', 47], ['moderate', 47]]);
+  eq('a fadiga é a do período inteiro, igual nas duas folhas (só com o voo dava "Baixo")', [fat(Fat(ap9, 0)), fat(Fat(ap9, 1))], [['moderate', 47], ['moderate', 47]]);
+  // O repouso que entra na fadiga é o que houve antes do serviço, e só quando se sabe (2026-12-24; antes: o mínimo da lei a seguir, 10 pontos por noite fora).
+  const eve = { '2026-12-23': F('14:00', '22:30', 'LIS-OPO', { sectors: 1, nightStop: true }) }, back = (a, b) => ({ ...eve, [DAY]: F(a, b, 'OPO-LIS', { sectors: 1 }) });
+  eq('a fadiga · depois de 10 h de repouso, e depois de 20 h', [short(Fat(back('09:00', '14:00'))), short(Fat(back('19:00', '22:30')))], [10, 0]);
+  eq('a fadiga · o serviço que acaba fora da base já não soma nada por isso', short(Fat(back('19:00', '22:30'), 0, {}, '2026-12-23')), 0);
+  eq('a fadiga · com um código por conhecer pelo meio, o repouso não se sabe', short(Fat(back('09:00', '14:00'), 0, { [DAY]: [{ code: 'SBYX', title: 'SBYX', start: '01:00', end: '02:00' }] })), 0);
+  eq('a fadiga · sem a viagem na escala, também não', short(Fat({ ...eve, [DAY]: F('09:00', '14:00') })), 0);
+  const apEve = { '2026-12-23': F('08:00', '18:30'), [DAY]: { ...S('standby_airport', '05:00', '09:00'), extra: [F('13:00', '18:00')] } };
+  eq('a fadiga · num período de dois serviços, o repouso é o de antes do primeiro, nas duas folhas', [short(Fat(apEve, 0)), short(Fat(apEve, 1))], [10, 10]);
+  eq('a fadiga · um serviço sem PSV não tem estimativa', Fat({ [DAY]: S('standby_home', '08:00', '12:00') }), null);
   eq('um voo sozinho: o PSV é o dele', p(V({ [DAY]: F('06:00', '14:00') })), null);
   const split = { [DAY]: { ...F('06:00', '10:00'), extra: [F('14:00', '18:00')] } };
   eq('dois voos com 4 h em terra são um só PSV', p(V(split, 0)).slice(3), ['split']);

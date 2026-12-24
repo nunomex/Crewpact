@@ -2,7 +2,7 @@
 // Módulo PURO (sem React Native), golden em scripts/changes.test.js (npm run test:changes). Os casos vêm de data/disruption.js
 // (`disruptionsByDuty`: um SNC e um RDP por serviço); aqui decide-se o que se faz com cada um:
 //   por confirmar → (duas perguntas) → confirmado → prova feita → já no mês; ou não se aplica, e sai da lista.
-// As respostas guardam-se no telemóvel (`cp_claims_<uid>`), por tipo e dia do serviço, com a ASSINATURA da mudança: se a escala mudar
+// As respostas guardam-se no telemóvel (`cp_claims_<uid>`) e na conta (data/itemsSync.js), por tipo e dia do serviço, com a ASSINATURA da mudança: se a escala mudar
 // outra vez, a resposta deixa de ser deste caso e pergunta-se de novo. Antes perdiam-se ao sair do ecrã, e o que já estava no mês
 // continuava a contar no "até X €".
 import { POST_BLOCK_MIN, pilotSncArt } from './disruption';

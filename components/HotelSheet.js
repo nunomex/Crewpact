@@ -220,7 +220,7 @@ export default function HotelSheet({ visible, onClose, station = null, idx = 0, 
           hint={l('Abre os Mapas, com o tempo e o trânsito', 'Opens Maps, with time and traffic')} style={s.wide} />
       ) : (
         <>
-          <View style={s.priv}><Icon name="lock" size={13} color={W.tabSub} /><Text style={[TXT.caption, { color: W.tabSub }]}>{l('Guardado só no teu telemóvel', 'Stored only on your phone')}</Text></View>
+          <View style={s.priv}><Icon name="lock" size={13} color={W.tabSub} /><Text style={[TXT.caption, { color: W.tabSub }]}>{l('Guardado na tua conta', 'Saved to your account')}</Text></View>
           <WideButton label={t('common.save', lang)} onPress={save} />
         </>
       )}

@@ -1828,33 +1828,28 @@ export const reconcileDayLog = (duties = {}, dayLog = {}, { postFlightMin = 0, i
 };
 
 // Índice de risco de fadiga (consultivo) a partir de um resultado de computeDuty.
-// `restMin` default = repouso mínimo calculado após esta duty; `consecutiveDisruptive`
+// `restMin` = o repouso que houve ANTES deste serviço, quando se sabe (data/today.js · restBeforeSure); null = não conta. Até 2026-12-24 entrava
+// por omissão o mínimo da lei a seguir ao serviço, e uma noite fora da base somava sempre 10 pontos. `consecutiveDisruptive`
 // = dias disruptivos seguidos (ex.: de computeRestSequence) — 0 se não fornecido.
 export const fatigueFromDuty = (d, { restMin = null, consecutiveDisruptive = 0 } = {}) => {
   if (!d || !d.fdp) return null;
   return computeFatigue({
     reportMin: d.reportMin, endMin: d.endMin, sectors: d.sectors,
     maxFdpMin: d.fdp.maxFdpMin, actualFdpMin: d.fdp.actualFdpMin,
-    restMin: restMin != null ? restMin : (d.rest ? d.rest.restMin : null),
+    restMin,
     consecutiveDisruptive,
   });
 };
 
 // A fadiga de um PSV do dia que pode juntar vários serviços (2026-12-24): o mesmo modelo, com o PERÍODO INTEIRO — da apresentação do primeiro aos
-// calços do último voo, os setores todos e o máximo desse período. `block` = { psv, members } (dayFtlFromDuties, `withBlocks`). O repouso
-// mínimo é o do lugar onde o período acaba, e nunca menos do que o serviço todo (ORO.FTL.235). Sem PSV → null. Um serviço sozinho dá o mesmo
-// que `fatigueFromDuty` (golden).
-export const fatigueFromBlock = (block, opts = {}) => {
+// calços do último voo, os setores todos e o máximo desse período. `block` = { psv, members } (dayFtlFromDuties, `withBlocks`); `restMin` como em
+// `fatigueFromDuty`. Sem PSV → null. Um serviço sozinho dá o mesmo que `fatigueFromDuty` (golden).
+export const fatigueFromBlock = (block, { restMin = null } = {}) => {
   const psv = block && block.psv, members = (block && block.members) || [];
-  if (!psv || psv.fdp === false || psv.max == null || psv.result == null || !members.length || !members.some((m) => isFdpDuty(m))) return null;
-  const first = members[0], last = members[members.length - 1];
-  const d = ftlForDuty(last, { ...opts, autoStandby: false });
-  const a = parseHhmm(first.report_time), b = parseHhmm(last.report_time);
-  const whole = (d && a != null && b != null) ? ((b - a + 1440) % 1440) + (d.dutyPeriodMin || 0) : 0;
+  if (!psv || psv.fdp === false || psv.max == null || psv.result == null || !members.some((m) => isFdpDuty(m))) return null;
   return computeFatigue({
     reportMin: parseHhmm(psv.start), endMin: parseHhmm(psv.end), sectors: psv.sectors,
-    maxFdpMin: parseHhmm(psv.max), actualFdpMin: parseHhmm(psv.result),
-    restMin: d && d.rest ? (members.length > 1 ? Math.max(d.rest.restMin, whole) : d.rest.restMin) : null,
+    maxFdpMin: parseHhmm(psv.max), actualFdpMin: parseHhmm(psv.result), restMin,
   });
 };
 

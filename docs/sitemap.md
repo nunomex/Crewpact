@@ -89,6 +89,7 @@ PERFIL (SettingsScreen)
   ├ Família (FamiliaScreen) · folha: Enviar a chegada (FlightShareCard, 2026-12-23; também na linha do Perfil e no Início) · a imagem: ArrivalImage · o link abre web/chegada (voo.crewpact.app)
   ├ Validades (ValidadesScreen) · folha: ValiditySheet (2026-12-23)
   ├ Hotéis (HoteisScreen) · folha: HotelSheet, a ver ou a escrever (2026-12-23; eram três ecrãs)
+  │   (as validades, os hotéis, os casos, as mudanças e as férias também vivem na conta desde 2026-12-24: `hooks/useItemSync.js`)
   ├ Mudanças da escala (DisrupcaoScreen), quando o acordo as paga
   ├ Relatórios (RelatoriosScreen) · a lista do botão: Registo de tempos · Escala em tabela · Processo de carreira (2026-12-24) · folhas: Que período? (PeriodSheet, 2026-12-23) · Nome e nº (RecordIdentitySheet) · o serviço (ServiceSheet) → Mudanças da escala (DisrupcaoScreen, no caso do mês do que está por reclamar; folhas: o caso, ClaimSheet, 2026-12-23 → Nome e nº) · Estabilidade (EstabilidadeScreen, só TAP) — Nome e nº em cada um
   └ Biblioteca (BibliotecaScreen, 2026-12-24) · folha: RuleSheet, um assunto → uma regra na mesma folha, ou todos os textos → o texto oficial, no navegador
