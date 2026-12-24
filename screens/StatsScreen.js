@@ -12,6 +12,7 @@ import { Field } from '../components/Field';
 import { WideButton } from '../components/PillButton';
 import { HomeTop, HomeCards, pillWidth } from '../components/HomeCards';
 import { topGiant } from '../data/homeCards';
+import { monthTitle } from '../data/escalaDay';
 import YearShareCard from '../components/YearShareCard';
 import useTabBarSpace from '../hooks/useTabBarSpace';
 import { useScrollToTop, useIsFocused } from '@react-navigation/native';
@@ -359,24 +360,24 @@ export default function StatsScreen({ navigation }) {
   // 3408 · 3415 · 3428 · 3431 · 3441 · 3462 (os limites), 3412 · 3434 (Mês | Ano), 3424 (o número em duas linhas). As contas não
   // mudaram (data/stats.js, o motor FTL, o AE). ══
   const C = CARD.auto;
-  const periodLabel = isYear ? String(year) : `${monthName} ${ym.slice(0, 4)}`;
+  // O mês (ou o ano) é o título e o botão que o muda; o total numa linha; "estimados" na frase (a 3 de design/topo-uma-linha-3.html, 2026-12-24).
+  const period = isYear ? { text: String(year), year: null } : monthTitle({ year: Number(ym.slice(0, 4)), month0: Number(ym.slice(5, 7)) - 1, todayYear: new Date().getFullYear(), locale });
+  const title = { ...period, iso: 'pick', hint: isYear ? l('Escolher o ano', 'Choose the year') : l('Escolher o mês', 'Choose the month') };
   const eurParts = (n) => { const [i0, d0] = Number(Math.abs(n || 0)).toFixed(2).split('.'); const g = i0.replace(/\B(?=(\d{3})+(?!\d))/g, lang === 'en' ? ',' : ' '); return lang === 'en' ? [`€${g}`, `.${d0}`] : [g, `,${d0} €`]; };
   const baseRangeUnc = !isYear && A.baseRange;
   const gainAbove = Math.max(0, total - (A.base || 0));
   const [bigI, bigD] = eurParts(total);
   const top = mode === 'money' ? {
-    pill: null,
-    pill2: { text: periodLabel, iso: 'pick', chevron: true, hint: isYear ? l('Escolher o ano', 'Choose the year') : l('Escolher o mês', 'Choose the month') },
-    what: isYear ? l(`Ganhos brutos de ${year}`, `Gross earnings in ${year}`) : l(`Ganhos brutos de ${monthName.toLowerCase()}`, `Gross earnings in ${monthName}`),
+    title,
+    what: baseRangeUnc ? l('Ganhos brutos', 'Gross earnings') : (isYear && A.uncertain) ? l('Ganhos brutos, incertos', 'Gross earnings, uncertain') : l('Ganhos brutos, estimados', 'Gross earnings, estimated'),
     giant: baseRangeUnc ? { l1: l('Incerto', 'Uncertain'), unit: null, l2: null, l2Grey: false }
-      : { l1: bigI, unit: bigD, l2: (isYear && A.uncertain) ? l('incerto', 'uncertain') : l('estimado', 'estimated'), l2Grey: true },
+      : { l1: bigI, unit: bigD, l2: null, l2Grey: false },
     // SÓ o total (L1 de design/topo-lado.html): o € do ano não deixa factos ao lado no tamanho comum. O "acima da base" (ou, com a
     // base incerta, as duas pontas do total) está no cartão "De onde vem", logo por baixo; as horas de voo na linha "Voo".
     facts: null,
   } : {
-    pill: null,
-    pill2: { text: periodLabel, iso: 'pick', chevron: true, hint: isYear ? l('Escolher o ano', 'Choose the year') : l('Escolher o mês', 'Choose the month') },
-    what: isYear ? l(`Horas de voo em ${year}`, `Flight hours in ${year}`) : l(`Horas de voo de ${monthName.toLowerCase()}`, `Flight hours in ${monthName}`),
+    title,
+    what: l('Horas de voo', 'Flight hours'),
     giant: { l1: Number(flightShownH).toLocaleString(locale, { maximumFractionDigits: 1 }), unit: 'h', l2: null, l2Grey: false },
     facts: null,   // os voos estão na linha "Voo" e o limite mais cheio no cartão "Limites · agora"
   };

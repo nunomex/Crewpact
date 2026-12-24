@@ -22,7 +22,7 @@ Module._extensions['.js'] = function (m, filename) {
   if (filename.includes('node_modules')) return origJs(m, filename);
   m._compile(babel.transformSync(fs.readFileSync(filename, 'utf8'), { filename, babelrc: false, configFile: false, plugins: [cjsPlugin] }).code, filename);
 };
-const { homeCards, topGiant, commonGiant, fmt, toMin } = require(path.resolve('data/homeCards.js'));
+const { homeCards, topGiant, commonGiant, titleFit, titleWidth, TITLE, fmt, toMin } = require(path.resolve('data/homeCards.js'));
 
 let ok = 0, fail = 0;
 const eq = (label, got, exp) => {
@@ -482,20 +482,32 @@ const sameTop = (label, t) => {
 for (const [k, r] of all) sameTop(`Início · ${k}`, r.top);
 for (const [k, v] of Object.entries(S)) sameTop(`Início en · ${k}`, homeCards({ ...v, lang: 'en' }).top);
 eq('en · antes de ligar a escala: "Link" (o "Connect" não cabia ao lado)', homeCards({ ...S.setup, lang: 'en' }).top.giant.l1, 'Link');
-// A Escala (o topo é feito em screens/EscalaScreen.js): os casos mais compridos — "serviços", o per diem de quatro algarismos.
-const ESC = {
-  '11 serviços':  { giant: { l1: '11', l2: 'serviços' }, facts: [{ v: '6', l: 'pernoitas' }, { v: '1 732,80 €', l: 'per diem previsto' }] },
-  '31 serviços':  { giant: { l1: '31', l2: 'serviços' }, facts: [{ v: '15', l: 'pernoitas' }, { v: '4 999,99 €', l: 'per diem previsto' }] },
-  '1 serviço':    { giant: { l1: '1', l2: 'serviço' }, facts: [{ v: '0', l: 'pernoitas' }] },
-  'en 31 duties': { giant: { l1: '31', l2: 'duties' }, facts: [{ v: '15', l: 'night stops' }, { v: '€4,999.99', l: 'est. per diem' }] },
-};
-for (const [k, t] of Object.entries(ESC)) sameTop(`Escala · ${k}`, t);
-// Os Números (screens/StatsScreen.js): SÓ o total no topo, sem factos.
+// A ESCALA E OS NÚMEROS: O MÊS É O TÍTULO (a 3 de design/topo-uma-linha-3.html, escolha do Nuno, 2026-12-24). A Escala deixou de ter número
+// grande: o mês em título, que é o botão, e uma linha com o resto (data/escalaDay.js · rosterLine, golden: test:escala). O título nunca se
+// corta: ao lado cabe sempre "Sincronizar" (ou Mês | Ano), se preciso com o título até 26. O "Hoje" só entra com o título a 29 ou mais.
+{
+  const { monthTitle } = require(path.resolve('data/escalaDay.js')), { textWidth } = require(path.resolve('data/fontMetrics.js'));
+  const pill = (t) => Math.ceil(2 * 16 + 3 + textWidth(t, 13, 'b'));
+  const months = (locale, year) => Array.from({ length: 12 }, (_, m) => monthTitle({ year, month0: m, todayYear: 2026, locale }));
+  for (const [locale, sync, hoje, seg] of [['pt-PT', 'Sincronizar', 'Hoje', ['Mês', 'Ano']], ['en-GB', 'Sync', 'Today', ['Month', 'Year']]]) {
+    const all12 = [...months(locale, 2026), ...months(locale, 2027)];
+    for (const W of [350, 335]) {
+      const one = W - pill(sync) - 8, two = one - pill(hoje) - 8, sg = W - (pill(seg[0]) + pill(seg[1]) - 16) - 8;
+      yes(`título do mês · ${locale} a ${W}: cabe sempre ao lado do botão de ler a escala`, all12.every((t) => titleFit(t, one).fits), all12.filter((t) => !titleFit(t, one).fits).map((t) => t.text).join(' '));
+      yes(`título do mês · ${locale} a ${W}: cabe sempre ao lado de Mês | Ano`, all12.every((t) => titleFit(t, sg).fits), all12.filter((t) => !titleFit(t, sg).fits).map((t) => t.text).join(' '));
+      yes(`título do mês · ${locale} a ${W}: neste ano, com um só botão, fica no tamanho inteiro`, months(locale, 2026).every((t) => titleFit(t, one).size === TITLE.size));
+      yes(`título do mês · ${locale} a ${W}: quando diz que cabe, cabe`, all12.every((t) => { const f = titleFit(t, two); return !f.fits || titleWidth(t, f.size) <= two; }));
+    }
+  }
+  yes('título do mês · a 390, neste ano, o "Hoje" cabe em todos os meses, com o título a 29 ou mais', months('pt-PT', 2026).every((t) => { const f = titleFit(t, 350 - pill('Sincronizar') - pill('Hoje') - 16); return f.fits && f.size >= TITLE.withToday; }));
+  yes('título do mês · nunca desce abaixo do mínimo', titleFit({ text: 'Setembro muito comprido', year: '2027' }, 120).size === TITLE.min && !titleFit({ text: 'Setembro muito comprido', year: '2027' }, 120).fits);
+}
+// Os Números (screens/StatsScreen.js): SÓ o total no topo, numa linha e sem factos; "estimados" ou "incertos" está na frase por cima.
 const NUM = {
-  'mês 15 137,64 €':  { giant: { l1: '15 137', unit: ',64 €', l2: 'estimado' }, facts: null },
-  'ano 127 912,70 €': { giant: { l1: '127 912', unit: ',70 €', l2: 'estimado' }, facts: null },
-  'ano 199 999,99 €': { giant: { l1: '199 999', unit: ',99 €', l2: 'incerto' }, facts: null },
-  'en €199,999.99':   { giant: { l1: '€199,999', unit: '.99', l2: 'uncertain' }, facts: null },
+  'mês 15 137,64 €':  { giant: { l1: '15 137', unit: ',64 €', l2: null }, facts: null },
+  'ano 127 912,70 €': { giant: { l1: '127 912', unit: ',70 €', l2: null }, facts: null },
+  'ano 199 999,99 €': { giant: { l1: '199 999', unit: ',99 €', l2: null }, facts: null },
+  'en €199,999.99':   { giant: { l1: '€199,999', unit: '.99', l2: null }, facts: null },
   'incerto':          { giant: { l1: 'Incerto', unit: null, l2: null }, facts: null },
   'horas do ano':     { giant: { l1: '612,5', unit: 'h', l2: null }, facts: null },
 };

@@ -957,7 +957,8 @@ function oneFull(cards) {
 // aba no seu tamanho (86 · 62 · 86 — a queixa: "o header tem tamanhos diferentes"). Medido com as larguras da Hanken lidas do
 // .ttf (data/fontMetrics.js). Golden: test:homecards ("o topo lado a lado e igual nas três abas").
 export const GIANT = { max: 86, min: 40, step: 2, ls: -0.046, unitSize: 34, unitLs: -1, unitGap: 6, gap: 16, sidePad: 16, sideRule: 1.5, factSize: 20, factLblSize: 13, factIc: 18, factIcGap: 4, zuluGap: 8 };
-// Os topos mais compridos de cada aba (as referências do tamanho comum).
+// Os topos mais compridos de cada aba (as referências do tamanho comum). Desde 2026-12-24 a Escala já não tem número grande (o mês é o
+// título, em baixo) e o total dos Números cabe numa linha; as referências FICAM, porque são elas que dão o 60 · 56 a todos os topos.
 export const GIANT_REFS = [
   { giant: { l1: '31', l2: 'serviços' }, facts: [{ v: '15', l: 'pernoitas' }, { v: '4 999,99 €', l: 'per diem previsto' }] },
   { giant: { l1: '31', l2: 'duties' }, facts: [{ v: '15', l: 'night stops' }, { v: '€4,999.99', l: 'est. per diem' }] },
@@ -991,6 +992,19 @@ export function fitGiant(t, availW) {
 // O tamanho comum das três abas nesta largura (60 a 390, 56 a 375).
 export function commonGiant(availW) {
   return Math.min(...GIANT_REFS.map((t) => fitGiant(t, availW).size));
+}
+// ── O TÍTULO-BOTÃO da Escala e dos Números (a 3 de design/topo-uma-linha-3.html, escolha do Nuno, 2026-12-24) ──
+// O mês na letra do título do Início (TXT3.stateTitle: 34, −0,8), o ano mais pequeno (TXT3.fact) e a seta. Só desce, de 1 em 1 até 26,
+// quando os botões ao lado não deixam ("September 2027" ao lado de Month | Year, a 375). O "Hoje" da Escala só entra com o título a 29
+// ou mais (`withToday`): um botão a mais não justifica um título pequeno. Golden: test:homecards.
+export const TITLE = { size: 34, min: 26, withToday: 29, ls: -0.8, yearSize: 20, gap: 8, chevron: 18 };
+export function titleWidth(t, z) {
+  return Math.ceil(textWidth(t.text, z, 'x', TITLE.ls) + (t.year ? textWidth(` ${t.year}`, TITLE.yearSize, 'b') : 0) + TITLE.gap + TITLE.chevron);
+}
+export function titleFit(t, availW) {
+  let z = TITLE.size;
+  while (z > TITLE.min && titleWidth(t, z) > availW) z -= 1;
+  return { size: z, fits: titleWidth(t, z) <= availW };
 }
 // O tamanho do número no topo de uma aba: o comum; só desce se um topo imprevisto não couber (nunca se corta — e o golden garante
 // que todos os conhecidos ficam no comum, para o topo ser igual).

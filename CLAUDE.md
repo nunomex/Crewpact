@@ -54,7 +54,7 @@ fadiga (FTL — Reg. UE 83/2014 · CS-FTL.1) e a remuneração prevista pelos ac
    `screens/DutyDetailScreen.js` — **a mesma folha no Início e nos Números**, F1 de `design/abrir-dia.html`, 2026-11-16); a legenda:
    na 1.ª vez a guiada, depois o dia escolhido explica os seus sinais (`design/escala-legenda-5.html`, P1). **As guias da app** (balões na 1.ª vez, só onde
    faz sentido): regras e sítios em `docs/guias.md`; a peça é `components/GuideBubble.js`; o piloto é a Escala;
-   `data/escalaDay.js` (golden `test:escala`); o topo é o `HomeTop` do Início. Aplica-se ecrã a ecrã; o que ainda não migrou segue o 2.0. **Uma só app:** as
+   `data/escalaDay.js` (golden `test:escala`); o topo é o `HomeTop`, com o mês em título (na Escala e nos Números, 2026-12-24). Aplica-se ecrã a ecrã; o que ainda não migrou segue o 2.0. **Uma só app:** as
    referências de `referencias/Para a app/` traduzem-se para esta linguagem (índice no README de lá; peças em §14).
    **Em CADA janela, página e esboço (regra do Nuno, 2026-11-14): consultar esse índice e citar as imagens que se aplicam**, ao lado do Mobbin.
    **A regra das folhas (2026-11-14):** nas folhas que sobem por cima, campos (rótulo pequeno, valor grande, fio — `Field`/`FieldInput`);

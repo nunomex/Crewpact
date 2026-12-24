@@ -75,7 +75,8 @@ Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar
       Isto escreve uma linha verdadeira na tabela `code_reports`; apaga-a no painel do Supabase no fim.
 - [ ] **2.6** Toca num serviço: a folha sobe com o Detalhe inteiro. "Fechar" e puxar para baixo voltam ao mês.
 - [ ] **2.7** Na folha: a Prova abre a partir do "§", o hotel da pernoita abre a 26/12, e nenhum dia tem "Completar".
-- [ ] **2.8** Muda para janeiro: a pílula diz "Janeiro 2027" e os botões "Hoje" e "Sincronizar" cabem lado a lado.
+- [ ] **2.8** O mês é o título: "Dezembro ▾", com uma linha por baixo (serviços, pernoitas e per diem). Percebe-se que se toca no mês? Muda para janeiro: diz "Janeiro 2027", com o ano mais
+      pequeno, e nada se corta. Se o "Hoje" não aparecer, toca outra vez na aba Escala: volta a dezembro.
 
 ## 3 · Mudanças e horas em falta
 
@@ -117,7 +118,7 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
       Se tiveres a app aberta às 18:00, a troca é animada.
 - [ ] **4.6** A linha do dia (report, parte, chega, fim) não tem textos por cima uns dos outros, com os 4 setores.
 - [ ] **4.7** A meteorologia aparece no topo, com "Meteorologia: MET Norway" por baixo dos cartões.
-- [ ] **4.8** O topo tem a mesma altura no Início, na Escala e nos Números.
+- [ ] **4.8** Troca entre o Início, a Escala, os Números e o Perfil: o título (ou o nome) fica sempre na mesma linha, em cima, e o ecrã não salta.
 - [ ] **4.9** Muda uma hora de um voo no calendário de teste e puxa o Início para baixo: aparece "A escala mudou" sem fechar a app.
 - [ ] **4.10** O cartão do voo: a rota inteira no título, a margem em grande à esquerda e "Dentro do limite" à direita. Não há cidades
       por extenso nem códigos por cima da linha. As legendas leem-se bem à distância do braço, e nada corta.
@@ -145,7 +146,7 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 
 ## 6 · Números
 
-- [ ] **6.1** Dezembro: o total sozinho no topo, sem cêntimos cortados. "De onde vem" soma o total.
+- [ ] **6.1** Dezembro em título e o total sozinho numa linha, sem cêntimos cortados; por cima, "Ganhos brutos, estimados". "De onde vem" soma o total. Em "Ano", o título passa a 2026.
 - [ ] **6.2** "Extras ›" abre a folha com a SNC a 60,00 €. Não há botão de apagar.
 - [ ] **6.3** Janeiro: a doença diz "no total do mês".
 - [ ] **6.4** Vista do ano: os valores cabem e os extras abrem.

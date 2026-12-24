@@ -222,7 +222,7 @@ Cada ecrã migrado vê-se no iPhone antes de fechar — passar de 12,5 para 13 m
   um item dentro de um chip (✕ pequeno inline) não é navegação e fica fora desta regra.
 - **Os botões do topo escrevem-se** (S1, 2026-11-13, `design/botoes-escritos.html`): "Notificações" no Início, "Sincronizar"
   (ou "Importar") na Escala — a palavra inteira, como as interfaces em pt-PT; a contagem num círculo laranja no canto.
-  A pílula do mês (M3): o mês por extenso e o ano só quando não é o deste ano ("Dezembro"; "Fevereiro 2027") — `monthPillLabel`.
+  O mês (era a pílula M3): **desde 2026-12-24 é o TÍTULO da Escala e dos Números**, por extenso, com o ano só quando não é o deste ano — `monthTitle`; ver §14.
 - **A ação principal de uma janela** vai num botão largo no fundo (`WideButton`), onde o polegar chega: "Fechar" em cima, a ação
   em baixo (C1).
 - **As linhas das janelas (`MarkRow`):** o quadradinho diz **o dia quando a linha é um dia** ("14 sáb", `DayTile`), o ícone quando
@@ -305,6 +305,8 @@ golden `npm run test:homecards`, que tranca as regras de conteúdo de baixo) · 
 do número gigante calcula-se com as larguras da Hanken lidas do `.ttf` (`data/fontMetrics.js`) — **desde 2026-11-14 (L1 de
 `design/topo-lado.html`) é UM tamanho para o Início, a Escala e os Números, lado a lado: o maior em que tudo cabe com os factos à
 direita (a Escala é a mais apertada; os Números só com o total), 62 a 390 e 58 a 375, nas duas línguas; `topGiant`/`commonGiant`**
+· **Desde 2026-12-24 (a 3 de `design/topo-uma-linha-3.html`) a Escala e os Números têm o mês em título**, na letra do título do Início (`TXT3.stateTitle`), que é o botão que o
+muda: `top.title` e `top.line` no `HomeTop`, a largura por `titleFit` (34, até 26). A Escala já não tem número grande; nos Números o total fica numa linha, a 60 · 56
 · a barra: `components/TabBar.js`. Dois pares do esboço corrigidos por contraste: o rótulo do cartão passa de 72 % para 80 %
 de opacidade (no laranja dava 4,35) e as abas inativas de #77776F para #5E5E57 (3,93 → 5,68).
 

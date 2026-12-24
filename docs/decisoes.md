@@ -117,9 +117,14 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
      link não existe". A versão antiga ficou em `D:\PROJECTOS\CrewPact-temp\voo-antigo` e na Cloudflare. **Não testado:** um link de um voo verdadeiro.
    - **Para "vamos às leis":** rever o que a política de privacidade diz da família (já não há nomes no servidor), e **juntar o que passou a ficar na conta**
      (2026-12-24: mudanças da escala, casos, validades, hotéis, férias e extras do mês). Duas perguntas para o advogado em `docs/plano-troca-telemovel.md`.
-   - **O TOPO DA ESCALA E DOS NÚMEROS NUMA LINHA: a 3 (`design/topo-uma-linha-3.html`, escolha do Nuno, 2026-12-24). POR CONSTRUIR.** O mês é o título (o
-     resto numa linha; o calendário sobe 120 pontos). Muda a escolha do Nuno de 2026-11-14 (L1, o número em duas linhas, igual nas três abas); o Início fica como está.
-     Medido no pior mês (31 serviços, 15 pernoitas, 4 999,99 €) a 375, em português e inglês: cabe nas três. Sem código da app.
+   - **O TOPO DA ESCALA E DOS NÚMEROS: O MÊS É O TÍTULO (a 3 de `design/topo-uma-linha-3.html`, escolha do Nuno, 2026-12-24). NO CÓDIGO, POR VER NO IPHONE.**
+     Muda a escolha de 2026-11-14 (L1, o número em duas linhas, igual nas três abas); o Início fica como está.
+     - **Escala:** "Dezembro ▾" em título, que é o botão do ano em meses, e uma linha por baixo ("13 serviços · 2 pernoitas · 756,00 € per diem"). O calendário sobe 120 pontos.
+     - **Números:** o mês ou o ano em título, "Ganhos brutos, estimados" (ou "incertos") na frase, e o total sozinho numa linha.
+     - **Fora do esboço:** noutro mês há também o "Hoje". Entra quando cabe com o título a 29 ou mais (a 390, em todos os meses deste ano); quando não cabe, tocar outra
+       vez na aba Escala volta ao mês de hoje. O ano só aparece quando não é o deste ano, mais pequeno.
+     - **Onde está:** `data/homeCards.js` (`titleFit`, golden `test:homecards`) · `data/escalaDay.js` (`monthTitle`, `rosterLine`, golden `test:escala`) · `HomeTop` (`top.title`, `top.line`).
+     - **Conferido no ensaio** com os ecrãs verdadeiros: 390 e 375, português e inglês, dia e noite (a noite só a 390 em português). O 60 · 56 do número grande não mudou.
    - **TROCAR DE TELEMÓVEL SEM PERDER NADA (plano aprovado pelo Nuno, 2026-12-24: `docs/plano-troca-telemovel.md`). NO CÓDIGO, POR VER NO IPHONE.**
      **O Nuno correu `supabase/user-items.sql` no Supabase a 2026-12-24** (dito por ele; não confirmado daqui, porque este PC não tem sessão no Supabase: confirma-se
      no ponto 12.1 do guião). Sem a tabela a app segue só com o telemóvel, sem erros.

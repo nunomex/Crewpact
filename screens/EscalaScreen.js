@@ -16,7 +16,7 @@ import SheetHeader from '../components/SheetHeader';
 import PeleSheet from '../components/PeleSheet';
 import { HomeCards, HomeTop, pillWidth } from '../components/HomeCards';
 import ServiceSheet from '../components/ServiceSheet';
-import { topGiant } from '../data/homeCards';
+import { titleFit, TITLE } from '../data/homeCards';
 import { t } from '../data/i18n';
 import { select, success } from '../data/haptics';
 import { AppContext, isoDay } from '../data/appContext';
@@ -24,7 +24,7 @@ import { monthlyAe, serviceMoney, aeIndex, awayNights } from '../data/perdiem';
 import { disruptionsByDuty } from '../data/disruption';
 import { nightStopStation, hotelMapsUrl } from '../data/hotels';
 import { baseCityName } from '../data/countries';
-import { monthCells, orderServices, dayCards, yearMonths, legendTour, daySigns, monthPillLabel } from '../data/escalaDay';
+import { monthCells, orderServices, dayCards, yearMonths, legendTour, daySigns, monthTitle, rosterLine } from '../data/escalaDay';
 import { codeCount, codeGroups, codeHours, codesSay } from '../data/codeText';
 import { readResult } from '../data/homeWarns';
 import HotelSheet from '../components/HotelSheet';
@@ -105,10 +105,12 @@ export default function EscalaScreen({ navigation, route }) {
   const selRef = useRef(null); selRef.current = selIso;
   // O ouvinte da aba e o gesto não veem o estado novo: chamam a versão mais recente por estas refs.
   const closeDayRef = useRef(null), openDayRef = useRef(null);
-  // Re-tocar na aba Escala: com um dia aberto, volta ao mês; com o mês, sobe ao topo.
+  const backToMonthRef = useRef(null);   // noutro mês, a função que volta ao de hoje; no de hoje, null
+  // Re-tocar na aba Escala: com um dia aberto, volta ao mês; noutro mês, volta ao de hoje; no de hoje, sobe ao topo.
   useEffect(() => navigation.addListener('tabPress', () => {
     if (!navigation.isFocused()) return;
     if (selRef.current) { closeDayRef.current?.(); return; }
+    if (backToMonthRef.current) backToMonthRef.current();
     scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
   }), [navigation, reduceMotion]);
 
@@ -207,7 +209,7 @@ export default function EscalaScreen({ navigation, route }) {
   }, [ym]); // eslint-disable-line react-hooks/exhaustive-deps
   const monthName = monthDate.toLocaleDateString(locale, { month: 'long' });
   const monthCap = monthName.charAt(0).toUpperCase() + monthName.slice(1);
-  const monthLabel = monthPillLabel({ year: y, month0: m0, todayYear: new Date().getFullYear(), locale });   // M3: sem o ano deste ano
+  const title = monthTitle({ year: y, month0: m0, todayYear: new Date().getFullYear(), locale });   // o mês é o título; sem o ano deste ano
 
   const monthDutyDays = Object.keys(duties).filter((iso) => iso.startsWith(ym) && duties[iso] && !duties[iso].deleted).sort();
 
@@ -215,6 +217,7 @@ export default function EscalaScreen({ navigation, route }) {
   const changeMonth = (dir) => { select(); if (tourRef.current != null) endTourRef.current(); setMonthDate((d) => new Date(d.getFullYear(), d.getMonth() + dir, 1)); };
   // "Hoje" (noutro mês): o mês de hoje, com hoje aberto.
   const goToday = () => { select(); const t0 = new Date(); setMonthDate(new Date(t0.getFullYear(), t0.getMonth(), 1)); openDayRef.current?.(today); };
+  backToMonthRef.current = isCurrentMonth ? null : () => { if (tourRef.current != null) endTourRef.current(); const t0 = new Date(); setMonthDate(new Date(t0.getFullYear(), t0.getMonth(), 1)); };
   // Arrastar ← / → em cima da GRELHA muda de mês (o único gesto para o lado na Escala).
   const changeMonthRef = useRef(changeMonth); changeMonthRef.current = changeMonth;
   const swipeDir = (g) => ((Math.abs(g.dx) > 30 || Math.abs(g.vx) > 0.25) ? (g.dx < 0 ? 1 : -1) : 0);
@@ -450,28 +453,25 @@ export default function EscalaScreen({ navigation, route }) {
   };
   const cardsOf = (list, ctx) => <HomeCards cards={list} C={C} onOpen={(o) => onCardOpen(o, ctx)} l={l} />;
 
-  // ── O TOPO: o do Início ("11 serviços" em duas linhas e os factos à direita, com o fio — L1, design/topo-lado.html) ──
+  // ── O TOPO: o mês é o título, e o botão que o muda; por baixo, uma linha (a 3 de design/topo-uma-linha-3.html, 2026-12-24) ──
   const { width: winW } = Dimensions.get('window');
   const plural = (n, one, many) => `${n === 1 ? one : many}`;
+  const lineOf = { services: serviceCount, nights: nightCount, perDiem: perDiemTotal != null ? fmtEur(perDiemTotal) : null, lang };
   const top = {
-    pill: null,
-    pill2: { text: monthLabel, iso: 'month', chevron: true, hint: l('Escolher o mês', 'Choose the month') },
-    what: l(`A tua escala de ${monthName}`, `Your ${monthCap} roster`),
-    giant: { l1: String(serviceCount), l2: plural(serviceCount, l('serviço', 'duty'), l('serviços', 'duties')), l2Grey: true },
-    facts: [
-      { v: String(nightCount), l: plural(nightCount, l('pernoita', 'night stop'), l('pernoitas', 'night stops')) },
-      perDiemTotal != null ? { v: fmtEur(perDiemTotal), l: l('per diem previsto', 'est. per diem'), tone: 'gain' } : null,   // o dinheiro a verde
-    ].filter(Boolean),
+    title: { ...title, iso: 'month', hint: l('Escolher o mês', 'Choose the month') },
+    line: rosterLine(lineOf),
+    lineA11y: `${rosterLine(lineOf).map((p) => p.t).join('').replace(/ · /g, ', ')}${lineOf.perDiem && (serviceCount || nightCount) ? l(' previsto', ', estimated') : ''}`,
   };
-  const giant = topGiant(top, winW - SPACE.lgPlus * 2);   // o tamanho comum das três abas, lado a lado (L1, design/topo-lado.html)
-  // A pílula do mês nunca pode sair (é a maneira de mudar de mês): se a fila não couber, sai o "Hoje" (o mês atual fica no ano em meses).
   // O botão da direita é escrito (S1, esboço design/botoes-escritos.html, 2026-11-13): "Sincronizar" com o calendário ligado,
-  // "Importar" sem ele — abre a janela do calendário. A contagem do que mudou e falta rever vai no círculo laranja do canto.
+  // "Importar" sem ele — abre a janela do calendário. A contagem do que mudou e falta rever vai no círculo laranja do canto, por isso
+  // fica sempre. O "Hoje" só entra quando o título cabe ao lado dos dois (data/homeCards.js · titleFit); sem ele, tocar outra vez em
+  // Escala volta ao mês de hoje, que também está no ano em meses.
   const syncLabel = calendarId ? l('Sincronizar', 'Sync') : l('Importar', 'Import');
   const syncW = pillWidth(syncLabel);
-  const baseRowW = pillWidth(monthLabel) + 12 + SPACE.sm + SPACE.sm + syncW;
-  const showHoje = !isCurrentMonth && baseRowW + pillWidth(l('Hoje', 'Today')) + SPACE.sm <= winW - SPACE.lgPlus * 2;
-  const hojeW = showHoje ? pillWidth(l('Hoje', 'Today')) + SPACE.sm : 0;
+  const hojeFull = pillWidth(l('Hoje', 'Today')) + SPACE.sm;
+  const withHoje = titleFit(title, winW - SPACE.lgPlus * 2 - syncW - hojeFull - SPACE.sm);
+  const showHoje = !isCurrentMonth && withHoje.fits && withHoje.size >= TITLE.withToday;
+  const hojeW = showHoje ? hojeFull : 0;
   const topRight = (
     <View style={s.topRight}>
       {showHoje ? (
@@ -692,8 +692,8 @@ export default function EscalaScreen({ navigation, route }) {
           </>
         ) : (
           <>
-            {/* O topo do Início: "Novembro 2026 ▾" abre o ano em meses; à direita, ler a escala. Com um dia aberto, só a fila. */}
-            <HomeTop top={top} C={C} size={giant.size} compact={isOpen} onPill2={() => { select(); setPickYear(y); setMonthPickerOpen(true); }} right={topRight} rightW={topRightW} l={l} />
+            {/* "Novembro ▾" abre o ano em meses; à direita, ler a escala. Com um dia aberto, só a fila. */}
+            <HomeTop top={top} C={C} compact={isOpen} onPill2={() => { select(); setPickYear(y); setMonthPickerOpen(true); }} right={topRight} rightW={topRightW} l={l} />
             {/* A FOLHA: o mês inteiro (o círculo A); por baixo, a legenda — ou, com um dia escolhido, os serviços dele. */}
             <View style={[s.sheet, { backgroundColor: C.sheet }]}>
               <ScrollView ref={scrollRef} style={s.flex} contentContainerStyle={[s.list, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}

@@ -145,15 +145,30 @@ export function agendaRows({ ym, duties = {}, absences = {}, today = null, money
   return out;
 }
 
-// O ano em meses (A1, 3439): quantos dias com serviço tem cada mês; o mês em que se está; os meses sem escala.
-// A pílula do mês (M3, design/botoes-escritos.html, 2026-11-13): o mês por extenso e o ano SÓ quando não é o deste ano, como o
-// Calendário do iPhone ("Dezembro"; "Fevereiro 2027"). Nunca abreviado — as palavras inteiras, como os botões escritos (S1).
-export function monthPillLabel({ year, month0, todayYear, locale = 'pt-PT' }) {
+// O mês em título (a 3 de design/topo-uma-linha-3.html, 2026-12-24; era a pílula M3): por extenso, e o ano SÓ quando não é o deste ano,
+// como o Calendário do iPhone. O ano vai à parte, porque se desenha mais pequeno.
+export function monthTitle({ year, month0, todayYear, locale = 'pt-PT' }) {
   const name = new Date(year, month0, 15, 12).toLocaleDateString(locale, { month: 'long' });
-  const cap = name.charAt(0).toUpperCase() + name.slice(1);
-  return year === todayYear ? cap : `${cap} ${year}`;
+  return { text: name.charAt(0).toUpperCase() + name.slice(1), year: year === todayYear ? null : String(year) };
 }
 
+// O mesmo, escrito seguido ("Dezembro"; "Fevereiro 2027") — a janela de ler a escala (components/RosterImportSheet.js).
+export function monthPillLabel(x) {
+  const t = monthTitle(x);
+  return t.year ? `${t.text} ${t.year}` : t.text;
+}
+
+// A linha por baixo do título: "13 serviços · 2 pernoitas · 756,00 € per diem". `b` = a negrito; `gain` = o dinheiro, a verde. `perDiem` já
+// vem escrito (com cêntimos); sem acordo não há. Um mês sem serviços diz só isso.
+export function rosterLine({ services = 0, nights = 0, perDiem = null, lang = 'pt' }) {
+  const l = (pt, en) => (lang === 'en' ? en : pt);
+  const svc = [{ t: String(services), b: true }, { t: ` ${services === 1 ? l('serviço', 'duty') : l('serviços', 'duties')}` }];
+  if (!services && !nights) return svc;
+  return [...svc, { t: ' · ' }, { t: String(nights), b: true }, { t: ` ${nights === 1 ? l('pernoita', 'night stop') : l('pernoitas', 'night stops')}` },
+    ...(perDiem ? [{ t: ' · ' }, { t: perDiem, gain: true }, { t: ' per diem' }] : [])];
+}
+
+// O ano em meses (A1, 3439): quantos dias com serviço tem cada mês; o mês em que se está; os meses sem escala.
 export function yearMonths({ year, duties = {}, today = null, codes = null, lang = 'pt' }) {
   const names = lang === 'en' ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] : ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
   return names.map((label, i) => {

@@ -14,7 +14,7 @@ import GuideBubble from './GuideBubble';
 import useReduceMotion from '../hooks/useReduceMotion';
 import { select } from '../data/haptics';
 import { CARD, TXT3, SPACE, RADIUS, BRAND, PELE_FONT } from '../data/constants';
-import { GIANT } from '../data/homeCards';
+import { GIANT, TITLE, titleFit } from '../data/homeCards';
 import { textWidth } from '../data/fontMetrics';
 
 // Largura de uma pílula do topo (Hanken 700 · 13, 16 de cada lado, fio de 1,5; o ponto amarelo leva 7 + 8).
@@ -177,8 +177,10 @@ function GainChip({ text }) {
 // das guias aponta o primeiro número sublinhado (`guide` — quem guarda que já foi visto é o ecrã; `onGuideDone` ao fechar).
 const GUIDE_W = 280;
 // `left` (as Validades, 2026-12-23): o voltar, à esquerda na fila das pílulas, num ecrã empilhado que usa este topo.
+// `top.title` (a Escala e os Números, 2026-12-24, a 3 de design/topo-uma-linha-3.html): o mês é o título e o botão que o muda, no lugar das
+// pílulas; `top.line` é a linha por baixo (data/escalaDay.js · rosterLine) e a Escala não tem número grande.
 // `shift` (M2, o Início): { go, from } de hooks/useStateShift.js — durante uma passagem, o topo anterior para o título e os algarismos.
-export function HomeTop({ top, C, size, onPill2, right, rightW = 44, l, compact = false, titled = false, why = null, onOpen = null, guide = false, onGuideDone = null, shift = null, left = null }) {
+export function HomeTop({ top, C, size = GIANT.min, onPill2, right, rightW = 44, l, compact = false, titled = false, why = null, onOpen = null, guide = false, onGuideDone = null, shift = null, left = null }) {
   const { width: winW } = useWindowDimensions();
   const AL = a11yLang(l);
   const [lay, setLay] = React.useState({});   // as medidas do herói, da coluna dos factos e do 1.º número com porquê (para o balão)
@@ -237,6 +239,15 @@ export function HomeTop({ top, C, size, onPill2, right, rightW = 44, l, compact 
             {titleGo ? <ShiftText go={titleGo} out dy={SHIFT.title} style={[TXT3.stateTitle, s.titleOld, { color: fC.ink }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{fT.pill.text}</ShiftText> : null}
           </View>
         ) : null}
+        {top.title ? (
+          <TouchableOpacity style={s.titleBtn} onPress={() => onPill2 && onPill2(top.title.iso)} activeOpacity={0.7} accessibilityRole="button" accessibilityLanguage={AL}
+            accessibilityLabel={[top.title.text, top.title.year].filter(Boolean).join(' ')} accessibilityHint={top.title.hint}>
+            <Text style={[TXT3.stateTitle, s.titleTxt, { fontSize: titleFit(top.title, winW - 2 * SPACE.lgPlus - rightW - SPACE.sm).size, color: C.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15}>
+              {top.title.text}{top.title.year ? <Text style={[TXT3.fact, { color: C.soft }]}>{` ${top.title.year}`}</Text> : null}
+            </Text>
+            <Icon name="chevron" rot={90} size={TITLE.chevron} color={C.ink} />
+          </TouchableOpacity>
+        ) : null}
         {top.pill && !titled ? (
           <View style={[s.pill, { backgroundColor: C.ink, borderColor: C.ink }]} accessible accessibilityLanguage={AL} accessibilityLabel={top.pill.text}>
             {top.pill.live ? <View style={[s.pillDot, { backgroundColor: BRAND.signal }]} /> : null}
@@ -249,7 +260,7 @@ export function HomeTop({ top, C, size, onPill2, right, rightW = 44, l, compact 
             {top.pill2.chevron ? <Icon name="chevron" rot={90} size={12} color={C.ink} /> : null}
           </P2>
         ) : null}
-        <View style={s.grow} />
+        {top.title ? null : <View style={s.grow} />}
         {right}
       </View>
       {compact ? null : head && top.pill2 ? (
@@ -260,8 +271,13 @@ export function HomeTop({ top, C, size, onPill2, right, rightW = 44, l, compact 
             {top.pill2.iso ? <Icon name="chevron" size={11} color={C.ink} /> : null}
           </P2>
         </ShiftView>
-      ) : <ShiftText go={whatGo} style={[TXT3.what, { color: C.soft }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{top.what}</ShiftText>}
-      {compact ? null : <View style={s.hero} accessible={!hasWhy} accessibilityLanguage={AL} accessibilityLabel={heroA11y} onLayout={setL('hero')}>
+      ) : !top.what ? null : <ShiftText go={whatGo} style={[TXT3.what, { color: C.soft }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{top.what}</ShiftText>}
+      {compact || !top.line ? null : (
+        <Text style={[TXT3.what, { color: C.soft }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15} accessibilityLanguage={AL} accessibilityLabel={top.lineA11y}>
+          {top.line.map((p, i) => <Text key={i} style={p.gain ? [s.lineB, { color: C.gainOut }] : p.b ? [s.lineB, { color: C.ink }] : null}>{p.t}</Text>)}
+        </Text>
+      )}
+      {compact || !top.giant ? null : <View style={s.hero} accessible={!hasWhy} accessibilityLanguage={AL} accessibilityLabel={heroA11y} onLayout={setL('hero')}>
         <TouchableOpacity disabled={!whyOf('g')} activeOpacity={0.7} onPress={() => openWhy(whyOf('g'))} onLayout={setL('giant')}
           style={{ marginTop: -Math.round(size * GIANT_LINE.trim), marginBottom: -Math.round(size * GIANT_LINE.trim) }}
           accessible={hasWhy} accessibilityRole={whyOf('g') ? 'button' : undefined} accessibilityLanguage={AL}
@@ -883,6 +899,8 @@ const s = StyleSheet.create({
   pillDot: { width: 7, height: 7, borderRadius: RADIUS.pill },
   titleWrap: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, flexShrink: 1, minWidth: 0 },
   titleTxt: { flexShrink: 1 },
+  titleBtn: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, minHeight: 44, flexShrink: 1, minWidth: 0, marginRight: 'auto' },   // o mês em título: a largura vem de titleFit
+  lineB: { fontFamily: PELE_FONT.bodyBold },
   whatRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.sm },
   whatTxt: { flex: 1, minWidth: 0 },
   pillSm: { height: 30, paddingHorizontal: SPACE.md, borderRadius: RADIUS.pill, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, flexShrink: 0 },

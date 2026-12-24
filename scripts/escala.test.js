@@ -310,14 +310,31 @@ const tres = { '2026-11-10': { ...voo('LIS-OPO', '18:00', [leg('EZY1', 'LIS', '1
 eq('três serviços: o primeiro dos outros pela hora e "e mais 1"', E.agendaRows({ ym: '2026-11', duties: tres, today: '2026-11-01', kindLabel, fmtEur }).find((r) => r.iso === '2026-11-10').also, 'e Assistência em casa · 06:00–10:00 · e mais 1');
 eq('em inglês: "and …"', E.agendaRows({ ym: '2026-11', duties: D, today: '2026-11-13', lang: 'en', kindLabel, fmtEur }).find((r) => r.iso === '2026-11-19').also, 'and Assistência em casa · 06:00–12:00');
 
-// ── M3 (design/botoes-escritos.html, 2026-11-13): a pílula do mês diz o mês por extenso e o ano SÓ quando não é o deste ano,
-//    como o Calendário do iPhone ("Dezembro"; "Fevereiro 2027"); nunca abreviado (as palavras inteiras, como a S1). ──
-eq('M3: o mês deste ano, sem o ano', E.monthPillLabel({ year: 2026, month0: 11, todayYear: 2026, locale: 'pt-PT' }), 'Dezembro');
-eq('M3: o mês atual, sem o ano', E.monthPillLabel({ year: 2026, month0: 10, todayYear: 2026, locale: 'pt-PT' }), 'Novembro');
-eq('M3: outro ano, com o ano', E.monthPillLabel({ year: 2027, month0: 1, todayYear: 2026, locale: 'pt-PT' }), 'Fevereiro 2027');
-eq('M3: o ano passado, com o ano', E.monthPillLabel({ year: 2025, month0: 8, todayYear: 2026, locale: 'pt-PT' }), 'Setembro 2025');
-eq('M3: em inglês', E.monthPillLabel({ year: 2026, month0: 11, todayYear: 2026, locale: 'en-GB' }), 'December');
-eq('M3: em inglês, outro ano', E.monthPillLabel({ year: 2027, month0: 0, todayYear: 2026, locale: 'en-GB' }), 'January 2027');
+// ── O MÊS É O TÍTULO (a 3 de design/topo-uma-linha-3.html, 2026-12-24; antes, a pílula M3): o mês por extenso e o ano SÓ quando não é o
+//    deste ano, como o Calendário do iPhone; nunca abreviado. O ano vai à parte, porque se desenha mais pequeno. ──
+const MT = (year, month0, locale = 'pt-PT') => E.monthTitle({ year, month0, todayYear: 2026, locale });
+eq('título: o mês deste ano, sem o ano', MT(2026, 11), { text: 'Dezembro', year: null });
+eq('título: outro ano, com o ano', MT(2027, 1), { text: 'Fevereiro', year: '2027' });
+eq('título: o ano passado, com o ano', MT(2025, 8), { text: 'Setembro', year: '2025' });
+eq('título: em inglês', MT(2026, 11, 'en-GB'), { text: 'December', year: null });
+eq('título: em inglês, outro ano', MT(2027, 0, 'en-GB'), { text: 'January', year: '2027' });
+eq('o mês escrito seguido, na janela de ler a escala', [[2026, 11], [2027, 1]].map(([year, month0]) => E.monthPillLabel({ year, month0, todayYear: 2026, locale: 'pt-PT' })), ['Dezembro', 'Fevereiro 2027']);
+
+// ── A LINHA por baixo do título: os serviços, as pernoitas e o per diem do mês, com os números a negrito e o dinheiro a verde. ──
+const TL = (x) => E.rosterLine(x).map((p) => p.t).join('');
+eq('linha: o mês cheio', TL({ services: 13, nights: 2, perDiem: '756,00 €' }), '13 serviços · 2 pernoitas · 756,00 € per diem');
+eq('linha: um de cada', TL({ services: 1, nights: 1, perDiem: '58,15 €' }), '1 serviço · 1 pernoita · 58,15 € per diem');
+eq('linha: sem pernoitas, diz zero', TL({ services: 13, nights: 0, perDiem: '756,00 €' }), '13 serviços · 0 pernoitas · 756,00 € per diem');
+eq('linha: sem acordo não há per diem', TL({ services: 4, nights: 1 }), '4 serviços · 1 pernoita');
+eq('linha: um mês sem serviços diz só isso', TL({ services: 0, nights: 0, perDiem: '0,00 €' }), '0 serviços');
+eq('linha: em inglês', TL({ services: 13, nights: 2, perDiem: '€756.00', lang: 'en' }), '13 duties · 2 night stops · €756.00 per diem');
+eq('linha: só o dinheiro é verde, só os números são a negrito', E.rosterLine({ services: 13, nights: 2, perDiem: '756,00 €' }).filter((p) => p.gain || p.b).map((p) => [p.t, !!p.gain]), [['13', false], ['2', false], ['756,00 €', true]]);
+{
+  const { textWidth } = require(path.resolve('data/fontMetrics.js'));
+  const w = (x) => E.rosterLine(x).reduce((n, p) => n + textWidth(p.t, 15, p.gain || p.b ? 'b' : 'm'), 0);
+  const worst = [w({ services: 31, nights: 15, perDiem: '4 999,99 €' }), w({ services: 31, nights: 15, perDiem: '€4,999.99', lang: 'en' })];
+  eq('linha: o mês mais cheio cabe num iPhone de 375 (335 úteis), nas duas línguas', worst.map((x) => x <= 335), [true, true]);
+}
 
 console.log(`\n${fail ? '✗' : '✓'} escala (escalaDay): ${ok} certos, ${fail} errados`);
 process.exit(fail ? 1 : 0);
