@@ -28,7 +28,7 @@ import useMenuPage from '../hooks/useMenuPage';
 import { t } from '../data/i18n';
 import { select, success } from '../data/haptics';
 import { AppContext } from '../data/appContext';
-import { buildRecordModel, recordHtml, doneServices, dutiesCsv } from '../data/ftlRecord';
+import { buildRecordModel, recordHtml, doneCodes, doneServices, dutiesCsv } from '../data/ftlRecord';
 import { buildCareerModel, careerHtml } from '../data/careerRecord';
 import { reportBoard, reportPeriods, claimCards, signalCount, periodRange, csvName } from '../data/reportBoard';
 import { claimMoney } from '../data/changesBoard';
@@ -144,7 +144,8 @@ export default function RelatoriosScreen({ navigation }) {
   const onCsv = async () => {
     if (busy) return;
     select(); setRecFor('csv'); setBusy(true);
-    const csv = dutiesCsv(doneServices({ ...data, ...range, asOf: now }).list, { lang: lg, kindLabel, decimal: getLocales()[0]?.decimalSeparator }), file = csvName(b.period, lg);
+    const csv = dutiesCsv(doneServices({ ...data, ...range, asOf: now }).list, { lang: lg, kindLabel, decimal: getLocales()[0]?.decimalSeparator,
+      codes: doneCodes({ unknown: rosterUnknown, duties, ...range, asOf: now, postFlightMin: postFlightMin || 0 }) }), file = csvName(b.period, lg);
     try {
       // FICHEIRO .csv real, que abre direto no Excel/Numbers. BOM UTF-8 para os acentos não partirem no Excel. Apaga-se depois.
       const uri = `${FileSystem.cacheDirectory}${file}`;

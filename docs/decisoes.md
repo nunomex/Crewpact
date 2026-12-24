@@ -295,9 +295,22 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
          tirava. As marcações passaram a fazer fila, e só a última conta.
        - **Onde está:** `data/reminderPlan.js` (novo, o que se marca e quando) · `data/reminders.js` · `data/notifications.js` · `components/NotificationsBell.js`
          · `App.js`; golden `test:notifications`, 55.
+     - **A Simulação, a Família, a tabela e a cópia dos dados contam com os códigos novos (2026-12-24; "continua", do Nuno). NO CÓDIGO, POR VER NO IPHONE.**
+       - **A Simulação** já os contava no repouso e nos 7, 14 e 28 dias. Faltava o próprio dia: um serviço simulado num dia com um código diz "Incerto" e o
+         código, em vez de "Dentro do limite" (um limite já passado continua a vermelho). Uma **Folga** simulada deixa o dia livre também do código: "No lugar do
+         código SBYX", com o aviso de que a app não o conhece e, no dinheiro da troca, "sem contar o que o código SBYX possa pagar". As contas da lei são as mesmas.
+       - **A Família** já não diz "Hoje não tens voo" num dia com um código: diz o código e que, se for um voo, a app não consegue enviar a chegada.
+       - **A tabela para o Excel** tem uma linha por código que já passou ("código por conhecer (SBYX, 18:00–22:00)"), com os setores e os minutos vazios.
+       - **A cópia dos teus dados (RGPD, art. 15.º e 20.º)** devia levar tudo e deixava de fora: os códigos por conhecer, o 2.º serviço de um dia, as validades, os
+         hotéis, os casos e as mudanças da escala, o nome e o número dos papéis, os links da chegada, o calendário e a data da largada. Agora leva-os. Ficam de fora
+         o que se experimentou na Simulação, as preferências (língua, bloqueio, lembretes) e as marcas internas da sincronização.
+       - **Os Hotéis não precisam de nada:** as pernoitas vêm das rotas dos voos, e "nenhuma pernoita marcada" é verdade.
+       - **O Perfil** lê agora o nome e o número pelo mesmo caminho dos Relatórios (`data/secureStorage.js`); hoje davam no mesmo.
+       - **Onde está:** `ftl/unknownCodes.js` (`unknownWithout`; `scripts/unknown-codes.test.js`, 119) · `data/simulation.js` · `data/simSheet.js` (`test:simsheet`, 113)
+         · `data/arrivalBoard.js` (`test:arrival`, 78) · `data/ftlRecord.js` (`doneCodes`, `dutiesCsv`; `test:record`, 74) · `data/dataExport.js` (golden, 35).
      - **Por fazer, visto agora** (o código por conhecer ainda não chega a estes sítios):
-       a Família e os Hotéis; a Simulação; o PDF importado; a tabela para o Excel; os códigos sem horas nos limites de 7, 14 e 28 dias; as horas de
-       voo que faltam no ano; as pernoitas pagas; a cópia dos teus dados (RGPD).
+       o PDF importado; os códigos sem horas nos limites de 7, 14 e 28 dias, as horas de voo que faltam no ano e as pernoitas pagas (são contas: Fable 5.2,
+       sessão própria).
      - **Onde está:** `data/menuDock.js` (a lista; golden `test:menu`, 350) · `components/TabBar.js` · `data/reportBoard.js` (`test:reports`, 79) ·
        `data/ftlRecord.js` (`test:record`, 72; `codesInDoubt` serve a página e o papel) · `ftl/unknownCodes.js` (`unknownOutside`; `test:unknown`, 88;
        `test:incomplete`, 49) · `data/remoteCodes.js` (o que já se avisou) · `screens/RelatoriosScreen.js`.

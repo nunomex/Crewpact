@@ -110,6 +110,26 @@ export const unknownOutside = (unknown, duties = {}, { postFlightMin = 0 } = {})
   return out;
 };
 
+// A ESCALA DE UMA TROCA (a Simulação, 2026-12-24): um dia de folga fica livre — os códigos desse dia saem, como saem os serviços (de um evento de
+// vários dias sai só essa parte); e um código que estava dentro de um serviço que a troca tira sai com ele. `free` = os dias livres; `near` = os dias
+// da troca. Sem nada a tirar devolve o mesmo objeto.
+export const unknownWithout = (unknown, duties = {}, { free = [], near = [] } = {}, opts = {}) => {
+  if (!hasUnknown(unknown) || !near.length) return unknown;
+  const F = new Set(free), N = new Set(near.flatMap((d) => [-1, 0, 1].map((k) => isoOf(at(d, 0, k))))), left = unknownOutside(unknown, duties, opts), out = {};
+  const put = (iso, u) => (out[iso] || (out[iso] = [])).push(u);
+  let same = true;
+  for (const iso of Object.keys(unknown)) {
+    if (!Array.isArray(unknown[iso])) continue;
+    for (const u of unknown[iso]) {
+      const parts = left.filter((x) => x.u === u), keep = parts.filter((x) => !F.has(x.iso));
+      if (parts.length ? keep.length === parts.length : !N.has(iso)) { put(iso, u); continue; }
+      same = false;
+      for (const x of keep) { const e = isoOf(x.end); put(x.iso, { code: x.code, title: u.title, start: clk(x.start), end: clk(x.end), ...(e > x.iso ? { endISO: e } : {}) }); }
+    }
+  }
+  return same ? unknown : out;
+};
+
 // OS MESMOS, COMO OS ECRÃS OS MOSTRAM (2026-12-24): { 'AAAA-MM-DD': [{ code, title, start, end ('HH:MM' ou null), iso0 }] }, pela hora. Um dia que
 // só tem um código não é uma folga — a app não sabe o que é. A Escala, os Números e o Início leem todos daqui.
 const clk = (t) => `${pad(t.getHours())}:${pad(t.getMinutes())}`;

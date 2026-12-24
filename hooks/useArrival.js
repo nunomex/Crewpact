@@ -1,7 +1,7 @@
 import { useCallback, useContext, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../data/secureStorage';
 import { AppContext, isoDay } from '../data/appContext';
 import { arrivalBoard } from '../data/arrivalBoard';
 import { getShares } from '../data/arrivalShares';
@@ -11,7 +11,7 @@ import { select } from '../data/haptics';
 // A chegada ao vivo na Família e no Perfil: o quadro (data/arrivalBoard.js) com os links guardados e o atraso que o Início já sabe
 // (`cp_livehold_<uid>`), e o que a folha de enviar precisa. As horas andam: relê ao voltar ao ecrã e à app, e de 30 em 30 s.
 export default function useArrival() {
-  const { user, duties, lang } = useContext(AppContext);
+  const { user, duties, codesByDay, lang } = useContext(AppContext);
   const uid = user?.id;
   const [data, setData] = useState({ shares: [], hold: null });
   const [card, setCard] = useState(null);
@@ -29,7 +29,7 @@ export default function useArrival() {
     return () => { clearInterval(id); sub.remove(); };
   }, [reload]));
 
-  const board = arrivalBoard({ duties, shares: data.shares, hold: data.hold, nowMs: Date.now(), todayISO: isoDay(), lang });
+  const board = arrivalBoard({ duties, shares: data.shares, hold: data.hold, codes: (codesByDay || {})[isoDay()] || [], nowMs: Date.now(), todayISO: isoDay(), lang });
   const send = (f) => { select(); setCard(shareCardFor(f.lg, f.date, { todayISO: isoDay(), offMs: f.offMs, landMs: f.landMs, lateMin: f.lateMin })); };
   // Reenviar leva sempre o mesmo link; se o voo ainda está no quadro, com a hora de agora.
   const resend = (r) => {

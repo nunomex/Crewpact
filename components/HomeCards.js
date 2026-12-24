@@ -662,7 +662,7 @@ function Lines({ c, C, onOpen, l }) {
       {c.foot ? <View style={[s.lines, s.foot, { borderTopColor: CARD.rule }]}>{c.foot.map(row)}</View> : null}
       {(c.note || c.link) ? (
         <View style={s.noteRow}>
-          {c.note ? <Text style={[TXT3.cardSub, { color: T.sub }]} maxFontSizeMultiplier={MAX_SCALE}>{c.note}</Text> : null}
+          {c.note ? <Text style={[TXT3.cardSub, s.noteTxt, { color: T.sub }]} maxFontSizeMultiplier={MAX_SCALE}>{c.note}</Text> : null}
           {c.link ? (
             <TouchableOpacity onPress={() => onOpen(c.link.open)} hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }} accessibilityRole="link" accessibilityLanguage={AL} accessibilityLabel={c.link.label}>
               <Text style={[TXT3.cardSub, s.underline, { color: T.fg }]} maxFontSizeMultiplier={MAX_SCALE}>{c.link.label}</Text>
@@ -985,5 +985,6 @@ const s = StyleSheet.create({
   lineK: { flex: 1, minWidth: 0 },
   foot: { borderTopWidth: 1, paddingTop: SPACE.sm },
   noteRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: SPACE.xs },
+  noteTxt: { flexShrink: 1 },
   underline: { textDecorationLine: 'underline' },
 });

@@ -7,6 +7,7 @@ import { incompleteSpans, unknownOutside, unknownSpans } from '../ftl/unknownCod
 
 import { BRAND } from './constants';
 import { durHM, durText } from './duration';
+import { codeHours } from './codeText';
 // Escape de HTML — toda a entrada dinâmica passa por aqui (nome, ID, operador…).
 export const esc = (v) => String(v == null ? '' : v)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -130,12 +131,11 @@ export const doneServices = ({ duties = {}, start = null, end = null, asOf = nul
 // OS CÓDIGOS QUE A APP NÃO CONHECE, num período: { code, days } por ordem. Cada um pode ser um serviço que falta no que se assina, e então a
 // página e o papel dizem-no (2026-12-24). Como os serviços, só os que já acabaram; sem horas, quando o dia passa. `end` = o dia a seguir ao
 // último do período.
-export const codesInDoubt = ({ unknown = null, duties = {}, start = null, end = null, asOf = null, postFlightMin = 0 } = {}) => {
+export const doneCodes = ({ unknown = null, duties = {}, start = null, end = null, asOf = null, postFlightMin = 0 } = {}) => unknownOutside(unknown, duties, { postFlightMin })
+  .filter((u) => !((start && u.iso < start) || (end && u.iso >= end) || (asOf && !(u.end ? +u.end <= +asOf : u.iso < isoOf(asOf)))));
+export const codesInDoubt = (o = {}) => {
   const by = new Map();
-  for (const u of unknownOutside(unknown, duties, { postFlightMin })) {
-    if ((start && u.iso < start) || (end && u.iso >= end) || (asOf && !(u.end ? +u.end <= +asOf : u.iso < isoOf(asOf)))) continue;
-    by.set(u.code, [...(by.get(u.code) || []).filter((d) => d !== u.iso), u.iso]);
-  }
+  for (const u of doneCodes(o)) by.set(u.code, [...(by.get(u.code) || []).filter((d) => d !== u.iso), u.iso]);
   return [...by].map(([code, days]) => ({ code, days }));
 };
 
@@ -161,11 +161,15 @@ const CSV = {
   en: ['date', 'duty of the day', 'type', 'route', 'report', 'off-block', 'on-block', 'sectors', 'flight minutes'],
 };
 const csvCell = (v) => { const x = String(v).replace(/^(?=[=+\-@\t\r])/, "'"); return /[;,"\r\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
-export const dutiesCsv = (list, { lang = 'pt', kindLabel = (k) => k, decimal = null } = {}) => {
+// `codes` (doneCodes) = os códigos que a app não conhece: uma linha cada um, por baixo dos serviços do dia, com os setores e os minutos vazios (não zero).
+export const dutiesCsv = (list, { lang = 'pt', kindLabel = (k) => k, decimal = null, codes = [] } = {}) => {
   const en = lang === 'en', sep = (decimal ? decimal === ',' : !en) ? ';' : ',', days = new Map();
   for (const x of list || []) days.set(x.date, [...(days.get(x.date) || []), x]);
-  const rows = [...days.values()].reverse().flat().map(({ date, sv, idx, n }) => [date, n > 1 ? `${idx + 1} ${en ? 'of' : 'de'} ${n}` : '', kindLabel(sv.kind || 'flight'), sv.route || '',
-    sv.report_time || '', sv.block_off || '', sv.block_on || '', sv.sectors || 0, sv.flight_minutes || 0]);
+  const clock = (t) => (t ? `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : null);
+  const duty = ({ date, sv, idx, n }) => [date, n > 1 ? `${idx + 1} ${en ? 'of' : 'de'} ${n}` : '', kindLabel(sv.kind || 'flight'), sv.route || '',
+    sv.report_time || '', sv.block_off || '', sv.block_on || '', sv.sectors || 0, sv.flight_minutes || 0];
+  const code = (u) => [u.iso, '', `${en ? 'unknown code' : 'código por conhecer'} (${u.code}, ${codeHours({ start: clock(u.start), end: clock(u.end) }, lang)})`, '', '', '', '', '', ''];
+  const rows = [...new Set([...days.keys(), ...codes.map((u) => u.iso)])].sort().reverse().flatMap((d) => [...(days.get(d) || []).map(duty), ...codes.filter((u) => u.iso === d).map(code)]);
   return [CSV[en ? 'en' : 'pt'], ...rows].map((r) => r.map(csvCell).join(sep)).join('\n');
 };
 

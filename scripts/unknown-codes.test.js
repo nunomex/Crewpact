@@ -24,7 +24,7 @@ Module._extensions['.js'] = function (m, filename) {
   m._compile(transform(fs.readFileSync(filename, 'utf8'), filename), filename);
 };
 
-const { unknownSpans, unknownDayMax, unknownOutside, unknownByDay, unknownAhead, mergeUnknown, freshUnknown, withUnknownAs, hasUnknown } = require(path.resolve('ftl/unknownCodes.js'));
+const { unknownSpans, unknownDayMax, unknownOutside, unknownByDay, unknownAhead, mergeUnknown, freshUnknown, withUnknownAs, hasUnknown, unknownWithout } = require(path.resolve('ftl/unknownCodes.js'));
 const { reconcileDayLog, limitsAround, computeDutyTime } = require(path.resolve('ftl/index.js'));
 const { restStatus, restUntilAfter, restVerdicts, restAround, legalStatus, recoveryIssues } = require(path.resolve('data/today.js'));
 const { nightSectorIssues, simulateDuty, issueText } = require(path.resolve('data/simulation.js'));
@@ -372,6 +372,37 @@ const C = { base: 'LIS', postFlightMin: 30, isPilot: true };
   eq('leitura: sem nada guardado', mergeUnknown(null, [L('2026-12-26', 'SBYX')], win), { '2026-12-26': [E('SBYX')] });
   eq('novos: os que esta leitura trouxe, de hoje em diante', freshUnknown(prev, nx, '2026-12-24'), [{ iso: '2026-12-28', code: 'NEW' }]);
   eq('novos: a hora que mudou não é um código novo', freshUnknown(prev, mergeUnknown(prev, [L('2026-12-26', 'SBYX', '16:00', '20:00')], win), '2026-12-24'), []);
+}
+
+// ── A SIMULAÇÃO (2026-12-24): o dia livre e o próprio dia ──
+{
+  const F2 = (report, on) => ({ kind: 'flight', report_time: report, block_on: on, sectors: 2, flight_minutes: 200, route: 'LIS-OPO-LIS' });
+  const saved = { '2026-07-10': F2('05:00', '10:00') }, u = { '2026-07-10': [U('MEAL', '07:00', '07:30'), U('SBYX', '18:00', '22:00')], '2026-07-11': [U('ADX', null, null)], '2026-07-13': [U('XQT', '08:00', '09:00')] };
+  const wo = (free, near, x = u, d = saved) => unknownWithout(x, d, { free, near }, { postFlightMin: 30 });
+  eq('dia livre: saem todos os códigos desse dia, os outros ficam', wo(['2026-07-10'], ['2026-07-10']), { '2026-07-11': u['2026-07-11'], '2026-07-13': u['2026-07-13'] });
+  eq('dia livre: também um sem horas', Object.keys(wo(['2026-07-11'], ['2026-07-11'])), ['2026-07-10', '2026-07-13']);
+  eq('um serviço que sai leva o código que tinha lá dentro; o de fora fica', wo([], ['2026-07-10'])['2026-07-10'], [u['2026-07-10'][1]]);
+  eq('longe da troca nada muda', wo([], ['2026-07-20']), u);
+  eq('sem códigos, ou sem troca, devolve o mesmo', [wo(['2026-07-10'], ['2026-07-10'], null), wo([], []) === u], [null, true]);
+  // um evento de vários dias: só sai a parte do dia livre (das 09:00 de 14 às 17:00 de 16)
+  const days = { '2026-07-14': [U('LONG', '09:00', '17:00')].map((c) => ({ ...c, endISO: '2026-07-16' })) };
+  eq('evento de vários dias: só sai o dia livre', unknownSpans(wo(['2026-07-15'], ['2026-07-15'], days, {})).map((s) => [s.iso, s.start.getDate(), s.start.getHours(), s.end.getDate(), s.end.getHours()]), [['2026-07-14', 14, 9, 15, 0], ['2026-07-16', 16, 0, 16, 17]]);
+
+  // o código no PRÓPRIO dia: um "dentro" passa a incerto, dito uma vez; um PSV já acima continua acima
+  const sim = { duty_date: '2026-07-20', ...F2('14:00', '20:00') };
+  const go = (codes, s = sim) => simulateDuty(s, { duties: {}, dayLog: {}, ...C, unknown: codes.length ? { '2026-07-20': codes } : {} });
+  const kinds = (r) => [r.verdict, r.issues.map((i) => `${i.level}:${i.type}`)];
+  eq('no próprio dia: sem códigos, dentro', kinds(go([])), ['ok', []]);
+  eq('no próprio dia: um código sem horas → incerto', kinds(go([U('ADX', null, null)])), ['unc', ['unc:dayCode']]);
+  eq('no próprio dia: um código por cima do voo → incerto', kinds(go([U('SBYX', '15:00', '18:00')])), ['unc', ['unc:dayCode']]);
+  eq('no próprio dia: antes do voo → incerto, dito uma vez (o repouso não o repete)', kinds(simulateDuty(sim, { duties: { '2026-07-19': F2('06:00', '12:00') }, dayLog: {}, ...C, unknown: { '2026-07-20': [U('SBYX', '06:00', '08:00')] } })), ['unc', ['unc:dayCode']]);
+  eq('no próprio dia: dentro do voo que já lá está não muda nada', kinds(simulateDuty({ ...sim, duty_date: '2026-07-10', ...F2('05:00', '10:00') }, { duties: saved, dayLog: {}, ...C, unknown: { '2026-07-10': [u['2026-07-10'][0]] } })), ['ok', []]);
+  const far = go([U('SBYX', '23:00', '23:30')], { ...sim, report_time: '05:00', block_on: '21:30' });
+  eq('no próprio dia: um PSV já acima continua acima', [far.verdict, far.issues.some((i) => i.type === 'dayCode')], ['bad', false]);
+  eq('no próprio dia: a importação não muda aqui', simulateDuty(sim, { duties: { '2026-07-20': F2('14:00', '20:00') }, dayLog: {}, ...C, scope: 'day', unknown: { '2026-07-20': [U('ADX', null, null)] } }).issues.some((i) => i.type === 'dayCode'), false);
+  const say = (codes, lang) => issueText(go(codes).issues[0], lang, '2026-07-20');
+  eq('no próprio dia: a frase', [say([U('SBYX', '06:00', '08:00')], 'pt'), say([U('SBYX', '06:00', '08:00'), U('ADX', null, null)], 'en')],
+    ['código por conhecer nesse dia (SBYX, 06:00–08:00); se for um serviço, os limites mudam', 'unknown codes that day (SBYX, ADX); if they are duties, the limits change']);
 }
 
 console.log(`\ncódigos novos (camada 2) — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);

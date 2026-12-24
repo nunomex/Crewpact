@@ -1,8 +1,7 @@
 import React, { useContext, useState, useRef, useEffect, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, Alert, Animated, Share, Linking, AppState, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import Storage from '../data/secureStorage';
+import Storage from '../data/secureStorage';   // o mesmo caminho dos Relatórios e das Mudanças: o nome e o número têm de ser os mesmos
 import { markDeletion } from '../data/accountPurge';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useScrollToTop, useIsFocused } from '@react-navigation/native';
@@ -41,6 +40,7 @@ import { dataExportJson } from '../data/dataExport';
 import useArrival from '../hooks/useArrival';
 import FlightShareCard from '../components/FlightShareCard';
 import { arrivalCard } from '../data/arrivalBoard';
+import { getShares } from '../data/arrivalShares';
 
 // A linha da folha "A tua conta" (a REGRA DAS FOLHAS, design-system §11): rótulo pequeno, valor grande, fio; toca → a ação.
 function AccField({ label, value, sub, onPress, danger, last }) {
@@ -59,7 +59,7 @@ function AccField({ label, value, sub, onPress, danger, last }) {
 }
 
 export default function SettingsScreen({ navigation }) {
-  const { user, company, crewType, ae, employment, aeCovered, duties, dayLog, crewCategory, crewContract, crewFleet, postFlightMin, postFlightSource, vacationDaysYear, crewHistory, companyHistory, baseHistory, serviceStart, largada, base, baseObj, lifestyle, instructorRated, aeExtras, aeEvents, lang, setLang, lockEnabled, remindersOn, toggleReminders, logout, setUser, validities, isPilot, hotels, homeBaseAt, rosterLog, aeAt, crewAt, claims: said } = useContext(AppContext);
+  const { user, company, crewType, ae, employment, aeCovered, duties, dayLog, crewCategory, crewContract, crewFleet, postFlightMin, postFlightSource, vacationDaysYear, crewHistory, companyHistory, baseHistory, serviceStart, largada, base, baseObj, lifestyle, instructorRated, aeExtras, aeEvents, lang, setLang, lockEnabled, remindersOn, toggleReminders, logout, setUser, validities, isPilot, hotels, homeBaseAt, rosterLog, aeAt, crewAt, claims: said, rawValidities, rosterUnknown, calendarName, serviceStartExact } = useContext(AppContext);
   const C = CARD.auto;
   const { width: winW, fontScale } = useWindowDimensions();
   const isFocused = useIsFocused();
@@ -193,11 +193,11 @@ export default function SettingsScreen({ navigation }) {
   const [recOpen, setRecOpen] = useState(false);
   useEffect(() => {
     if (!user?.id || !isFocused) return;
-    AsyncStorage.getItem(`cp_record_${user.id}`).then((v) => { if (v) { try { setRec(JSON.parse(v) || { name: '', crewId: '' }); } catch { /* corrompido */ } } }).catch(() => {});
+    Storage.getItem(`cp_record_${user.id}`).then((v) => { if (v) { try { setRec(JSON.parse(v) || { name: '', crewId: '' }); } catch { /* corrompido */ } } }).catch(() => {});
   }, [user?.id, isFocused]);
   const saveRec = async () => {
     setRecOpen(false);
-    if (user?.id) AsyncStorage.setItem(`cp_record_${user.id}`, JSON.stringify(rec)).catch(() => {});
+    if (user?.id) Storage.setItem(`cp_record_${user.id}`, JSON.stringify(rec)).catch(() => {});
     const nm = String(rec.name || '').trim();
     if (nm && nm !== user?.name) { const r = await updateProfile({ name: nm }, lang); if (r.ok && r.user) setUser(r.user); }   // o nome da conta segue o dos documentos
     success();
@@ -234,12 +234,15 @@ export default function SettingsScreen({ navigation }) {
 
   // RGPD — exportar TODOS os meus dados num JSON (conta+perfil+escala+FTL+AE),
   // partilhado pela folha do sistema (sem sair para servidor; o user escolhe o destino).
+  // 2026-12-24: leva também o que só vive neste telemóvel (validades, hotéis, casos, códigos por conhecer, links da chegada, calendário).
   const exportData = async () => {
     try {
+      const arrivalLinks = await getShares(user?.id);
       const json = dataExportJson({
         account: { email: user?.email, name: user?.name },
-        profile: { company: company?.slug || null, crewType, crewCategory, crewContract, crewFleet, crewHistory, companyHistory, baseHistory, base, serviceStart, largada, lifestyle, instructorRated, postFlightMin, vacationDaysYear, employment, aeCovered },
+        profile: { company: company?.slug || null, crewType, crewCategory, crewContract, crewFleet, crewHistory, companyHistory, baseHistory, base, serviceStart, serviceStartExact, largada, lifestyle, instructorRated, postFlightMin, vacationDaysYear, employment, aeCovered },
         duties, dayLog, aeExtras, aeEvents,
+        validities: rawValidities, hotels, claims: said, rosterLog, unknownCodes: rosterUnknown, document: rec.name || rec.crewId ? rec : null, arrivalLinks, calendar: calendarName,
       });
       await Share.share({ message: json, title: 'CrewPact — ' + l('os meus dados', 'my data') });
       success();

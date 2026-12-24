@@ -22,7 +22,8 @@ import { unknownsText } from './ftlUnknowns';
 import { NONFLIGHT_KINDS } from './calendarParse';
 import { durHM, durText } from './duration';
 import { placeGaps } from './placeGap';
-import { unknownSpans, incompleteSpans } from '../ftl/unknownCodes';
+import { unknownSpans, incompleteSpans, unknownByDay } from '../ftl/unknownCodes';
+import { codeHours } from './codeText';
 
 // A regra de cada aviso (o artigo; onde é o acordo, a cláusula vai no próprio aviso).
 export const SIM_RULES = {
@@ -31,7 +32,7 @@ export const SIM_RULES = {
   recovery168: 'ORO.FTL.235(d)', recovery60: 'CS FTL.1.235(a)(2)', transitionNight: 'CS FTL.1.235(a)(1)',
   recoveryDays: 'ORO.FTL.235(d)', baseChange: 'CS FTL.1.200(b)',
   nightSectors: 'CS FTL.1.205(a)(1)', limit: 'ORO.FTL.210',
-  placeGap: 'ORO.FTL.235(a)/(b)',
+  placeGap: 'ORO.FTL.235(a)/(b)', dayCode: 'ORO.FTL.225 · ORO.FTL.105(12)',
 };
 
 const SIM = '_sim';   // marca o serviço simulado dentro da escala hipotética (não sai deste módulo)
@@ -305,6 +306,18 @@ export const simulateDuty = (sim, ctx = {}) => {
     add('unc', { type: 'needUnc', unkCode: ra.need.unkCode || null, unkIso: ra.need.unkIso, unkWhy: ra.need.unkWhy || null, unkGlued: !!ra.need.unkGlued, rule: R.restAfter });
   }
 
+  // ── Um código que a app não conhece no próprio dia (2026-12-24) ── pode ser um serviço: uma assistência antes do voo encurta o PSV
+  // (ORO.FTL.225), um serviço em terra antes dele conta para o PSV (ORO.FTL.105(12)), e um sem horas não se situa no repouso. É a regra do
+  // Início (data/homeCards.js · dayLegal): um "dentro" passa a incerto; um PSV já acima continua acima. Diz-se uma vez: o repouso incerto pelo
+  // mesmo código não o repete (o cartão do repouso continua a dizer "incerto").
+  const dayCodes = dayScope || (psvSim && psvSim.over) ? [] : unknownByDay(unknown, duties, { postFlightMin })[date] || [];
+  if (dayCodes.length) {
+    const same = (i) => i.level === 'unc' && !i.unkWhy && i.unkIso === date && dayCodes.some((c) => c.code === i.unkCode)
+      && (i.type === 'needUnc' || ((i.type === 'restBefore' || i.type === 'restAfter') && i.kind === 'unknownCode'));
+    const others = issues.filter((i) => !same(i));
+    issues.splice(0, issues.length, { type: 'dayCode', date, codes: dayCodes.map(({ code, start, end }) => ({ code, start, end })), rule: R.dayCode, level: 'unc' }, ...others);
+  }
+
   // ── Recuperação: os avisos que o simulado cria, e os que caem no próprio dia ──
   const rcx = { postFlightMin, base, baseAt, disruptiveType, unknown };
   const rkey = (x) => `${x.type}|${x.date || ''}|${x.month || ''}`;
@@ -432,6 +445,11 @@ export const issueText = (it, lang = 'pt', simDate = null) => {
     case 'missingTimes': return it.why === 'noEnd' ? l('falta a hora de fim: o dia entra incerto (conta, no máximo, até ao serviço seguinte ou 24 h)', 'missing the end time: the day goes in as uncertain (it counts, at most, until the next duty or 24 h)')
       : it.why === 'noStart' ? l('falta a hora de início: o dia entra incerto (conta, no máximo, desde as 00:00)', 'missing the start time: the day goes in as uncertain (it counts, at most, from 00:00)')
       : l('faltam as horas: o dia entra incerto (conta, no máximo, o dia inteiro)', 'missing the times: the day goes in as uncertain (it counts, at most, the whole day)');
+    case 'dayCode': {
+      const n = it.codes.length, what = n > 1 ? it.codes.map((c) => c.code).join(', ') : `${it.codes[0].code}, ${codeHours(it.codes[0], lang)}`;   // curto: cabe em duas linhas do cartão
+      return n > 1 ? l(`códigos por conhecer nesse dia (${what}); se forem serviços, os limites mudam`, `unknown codes that day (${what}); if they are duties, the limits change`)
+        : l(`código por conhecer nesse dia (${what}); se for um serviço, os limites mudam`, `unknown code that day (${what}); if it is a duty, the limits change`);
+    }
     case 'needUnc': return l(`repouso a seguir: o mínimo fica incerto — ${unkWhat(it, 'pt')}`, `rest after: the minimum is uncertain — ${unkWhat(it, 'en')}`);
     case 'standby': return it.kind === 'maxStandby' ? l('standby acima de 16 h', 'standby over 16 h') : it.kind === 'awake' ? l('standby + PSV acima de 18 h acordado', 'standby + FDP over 18 h awake') : l('standby + PSV acima de 16 h', 'standby + FDP over 16 h');
     case 'restBefore':

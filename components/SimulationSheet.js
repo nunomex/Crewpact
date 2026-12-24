@@ -240,7 +240,7 @@ export default function SimulationSheet({ visible, onClose }) {
             <TouchableOpacity style={s.row} activeOpacity={0.85} onPress={() => { select(); setCalcOpen(true); }} accessibilityRole="button">
               <View style={s.grow}>
                 <Text style={[TXT3.slimTitle, { color: C.ink }]}>{l('Calculadoras da lei', 'Law calculators')}</Text>
-                <Text style={[TXT3.slimSub, { color: C.neutralSub }]} numberOfLines={1}>{l('Repouso a bordo · standby · posicionamento · adiamento', 'In-flight rest · standby · positioning · delay')}</Text>
+                <Text style={[TXT3.slimSub, { color: C.neutralSub }]} numberOfLines={2}>{l('Repouso a bordo · standby · posicionamento · adiamento', 'In-flight rest · standby · positioning · delay')}</Text>
               </View>
               <Icon name="chevron" size={16} color={C.ink} />
             </TouchableOpacity>

@@ -14,6 +14,8 @@ import { homeCards, fmt } from './homeCards';
 import { issueText, simulateDuty } from './simulation';
 import { durHM } from './duration';
 import { t } from './i18n';
+import { unknownByDay, unknownWithout } from '../ftl/unknownCodes';
+import { codeCount } from './codeText';
 
 const clk = (s) => { const m = /^(\d{1,2}):([0-5]\d)$/.exec(String(s == null ? '' : s).trim()); return m && +m[1] < 24 ? +m[1] * 60 + +m[2] : null; };
 const hhmm = (min) => { const x = ((Math.round(min) % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
@@ -269,6 +271,7 @@ const sigOf = (days, exceptId, lo) => JSON.stringify(days.filter((x) => x.id !==
 
 export function simSequence(entries = [], { duties = {}, dayLog = {}, ctx = {}, base = null, baseAt = null, lang = 'pt', memos = null, run = simulateDuty } = {}) {
   const baseOf = (iso) => (typeof baseAt === 'function' ? baseAt(iso) : base);
+  const byDay = unknownByDay(ctx.unknown, duties, { postFlightMin: ctx.postFlightMin || 0 });
   // o mesmo dia duas vezes (os Pormenores podem mudar o dia): o 2.º não se verifica — fica à espera que mude (`dup`)
   const seen = new Set();
   const days = entries.filter((e) => e && e.form).slice().sort((a, b) => String(a.form.date || '').localeCompare(String(b.form.date || ''))).map((e, i) => {
@@ -279,15 +282,17 @@ export function simSequence(entries = [], { duties = {}, dayLog = {}, ctx = {}, 
     const missing = dup ? [] : simMissing(f, lang);
     const duty = dup || folga || missing.length ? null : simDutyOf(f, { base: baseOf(f.date) });
     const had = f.date && duties && duties[f.date] && !duties[f.date].deleted ? duties[f.date] : null;
-    return { id: e.id != null ? e.id : `#${i}`, date: f.date || null, form: f, folga, dup, missing, duty, had, sim: null };
+    return { id: e.id != null ? e.id : `#${i}`, date: f.date || null, form: f, folga, dup, missing, duty, had, codes: (f.date && byDay[f.date]) || [], sim: null };
   });
+  // os códigos que a app não conhece: um dia de folga fica livre, também deles (ftl/unknownCodes.js · unknownWithout)
+  const unknown = unknownWithout(ctx.unknown, duties, { free: days.filter((x) => x.folga).map((x) => x.date), near: days.filter((x) => x.folga || x.duty).map((x) => x.date) }, { postFlightMin: ctx.postFlightMin || 0 });
   // a memória das contas (o que só depende da escala): uma por dia E pelos outros dias — cada dia corre numa escala diferente
   if (memos && memos.size > 60) memos.clear();
   const memoFor = (id, v, sig) => { if (!memos) return undefined; const k = `${id}|${v}|${sig}`; if (!memos.has(k)) memos.set(k, new Map()); return memos.get(k); };
   const twoEnds = days.some((x) => legless(x.duty));
   for (const x of days) {
     if (!x.duty) continue;
-    const go = (lo) => run(lo ? noFlight(x.duty) : x.duty, { ...ctx, duties: rosterFor(duties, days, x.id, lo), dayLog: logFor(dayLog, days, x.id),
+    const go = (lo) => run(lo ? noFlight(x.duty) : x.duty, { ...ctx, unknown, duties: rosterFor(duties, days, x.id, lo), dayLog: logFor(dayLog, days, x.id),
       mode: 'replace', memo: memoFor(x.id, lo ? 'lo' : 'hi', sigOf(days, x.id, lo)) });
     const hi = go(false);
     x.sim = twoEnds ? simFlightRange(hi, go(true), { lang }) : hi;
@@ -328,13 +333,17 @@ const timesOf = (d, postFlightMin) => {
 };
 const hadLbl = (had, lang) => had.route || t(`duties.kind.${had.kind || 'flight'}`, lang);
 
-// a folga de um dia: o que sai (o serviço guardado) ou que já não havia serviço
+// a folga de um dia: o que sai (o serviço guardado, e os códigos que a app não conhece) ou que já não havia serviço
+const codesOf = (x, lang) => { const cs = [...new Set((x.codes || []).map((c) => c.code))]; return { n: cs.length, names: joinE(cs, lang === 'en' ? 'and' : 'e') }; };
 function folgaBits(x, lang) {
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const was = x.had ? (routeOf(x.had) || t(`duties.kind.${x.had.kind || 'flight'}`, lang)) : null;
   const more = x.had && Array.isArray(x.had.extra) ? x.had.extra.filter(Boolean).length : 0;
   const plus = more ? l(` e mais ${more} ${more === 1 ? 'serviço' : 'serviços'}`, ` and ${more} more ${more === 1 ? 'duty' : 'duties'}`) : '';
-  return was ? { title: l(`No lugar de ${was}${plus}`, `Instead of ${was}${plus}`), sub: l('o serviço e o que ele paga saem da conta', 'the duty and its pay come out') }
+  const c = codesOf(x, lang), many = c.n > 1;
+  return was ? { title: l(`No lugar de ${was}${plus}`, `Instead of ${was}${plus}`), sub: c.n ? l(`o serviço, o que ele paga e ${many ? 'os códigos' : 'o código'} ${c.names} saem da conta`, `the duty, its pay and ${many ? 'codes' : 'code'} ${c.names} come out`) : l('o serviço e o que ele paga saem da conta', 'the duty and its pay come out') }
+    : c.n ? { title: l(`No lugar ${many ? 'dos códigos' : 'do código'} ${c.names}`, `Instead of ${many ? 'codes' : 'code'} ${c.names}`),
+      sub: many ? l('a app não os conhece; se forem serviços, saem da conta', 'the app doesn’t know them; if they are duties, they come out') : l('a app não o conhece; se for um serviço, sai da conta', 'the app doesn’t know it; if it is a duty, it comes out') }
     : { title: l('Sem serviço nesse dia', 'No duty that day'), sub: null };
 }
 
@@ -374,7 +383,7 @@ function rowCard(x, { lang, postFlightMin }) {
   let tail = null;
   if (s.verdict === 'bad' || s.verdict === 'unc') {
     const it = firstIssue(s);
-    tail = it ? (it.text || issueText(it, lang, x.date)) : null;
+    tail = it ? (it.type === 'dayCode' ? codeCount(it.codes.length, lang) : it.text || issueText(it, lang, x.date)) : null;   // na linha do dia, curto: o motivo por extenso está em cima
     if (s.verdict === 'unc' && tail) tail = l(`incerto — ${tail}`, `uncertain — ${tail}`);
   } else if (s.verdict === 'none') tail = kind === 'reserve' ? l('reserva: sem limites a verificar', 'reserve: no limits to check') : null;
   else { const d = dayCardOf(s, x.duty, { lang, postFlightMin }); const q = d && d.quiet; tail = q ? `${q.r.k} ${q.r.v}` : null; }
@@ -432,7 +441,8 @@ export function seqCards(seq, { lang = 'pt', postFlightMin = 0, money = null, va
   const ownIssues = (y) => ((y.sim && y.sim.issues) || []).filter((it) => {
     if (it.type !== 'restAfter') return true;
     const nx = live.find((z) => z.date === it.nextIso);
-    return !(nx && nx.sim && (nx.sim.issues || []).some((u) => u.type === 'restBefore' && u.level === it.level));
+    // (o código no próprio dia de depois já o diz — 'dayCode')
+    return !(nx && nx.sim && (nx.sim.issues || []).some((u) => (u.type === 'restBefore' && u.level === it.level) || (u.type === 'dayCode' && it.unkIso === nx.date && it.kind === 'unknownCode')));
   });
   let top;
   const dupDay = days.find((y) => y.dup);
@@ -477,9 +487,12 @@ export function seqCards(seq, { lang = 'pt', postFlightMin = 0, money = null, va
       result.push({ t: 'text', id: 'replace', color: 'neutral', kind: l('Os dias que trocas', 'The days you swap'), text });
     }
     const signed = (v) => F.eur(Math.abs(v), v < 0 ? '−' : '+');
+    // o que paga um código que a app não conhece não se sabe: um dia que se dá pode tirar mais do que a conta diz
+    const gone = codesOf({ codes: days.filter((y) => y.folga).flatMap((y) => y.codes) }, lang);
+    const unpaid = gone.n ? l(` · sem contar o que ${gone.n > 1 ? 'os códigos' : 'o código'} ${gone.names} ${gone.n > 1 ? 'possam' : 'possa'} pagar`, ` · not counting what ${gone.n > 1 ? 'codes' : 'code'} ${gone.names} may pay`) : '';
     if (money && money.rows && money.rows.length) {
       result.push({ t: 'slim', id: 'money', color: 'neutral', title: l('Quanto recebes com a troca', 'What you earn with the swap'),
-        sub: money.rows.map((r) => `${lbl(r.date)} ${signed(r.delta)}`).join(' · '), value: signed(money.total), gain: money.total >= 0 });
+        sub: money.rows.map((r) => `${lbl(r.date)} ${signed(r.delta)}`).join(' · ') + unpaid, value: signed(money.total), gain: money.total >= 0 });
     }
     // o repouso antes de cada dia simulado e o mínimo depois do último
     const restRows = [];

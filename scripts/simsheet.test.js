@@ -285,5 +285,25 @@ eq('bordo · uma folga repetida diz "Folga", na cor do repouso', [DUPF.rows[1].c
 const TWOSAT = seq([E_SAB, { id: 's2', form: { ...E_SAB.form, date: '2026-11-28', on: '' } }], { duties: {} });
 eq('bordo · "falta" com dois sábados diz qual', seqCards(TWOSAT, { lang: 'pt', postFlightMin: 30 }).top.text, 'Falta o último calço de sábado 28 — o veredicto aparece aqui.');
 
+// ── 19 · OS CÓDIGOS QUE A APP NÃO CONHECE numa troca (2026-12-24): a folga deixa o dia livre, e o código desse dia sai com ele — e diz-se ──
+const UC = (unknown, o = {}) => ({ ...o, ctx: { ...SEQ_CTX.ctx, unknown } });
+const SBYX = [{ code: 'SBYX', title: 'SBYX', start: '18:00', end: '22:00' }];
+const cardsOf = (S0, lang = 'pt', o = {}) => seqCards(S0, { lang, postFlightMin: 30, ...o });
+const FC = seq([E_QUI, E_SEX], UC({ '2026-11-19': SBYX }, { duties: {} }));
+eq('códigos · folga num dia que só tem um código: nunca "sem serviço"', [cardsOf(FC).rows[0].card.title, cardsOf(FC).rows[0].card.sub], ['No lugar do código SBYX', 'a app não o conhece; se for um serviço, sai da conta']);
+eq('códigos · e o dia livre não deixa a sexta incerta', [FC.verdict, dOf(FC, 'b').sim.verdict], ['ok', 'ok']);
+eq('códigos · sem a folga, a sexta fica incerta', seq([E_SEX], UC({ '2026-11-19': SBYX }, { duties: {} })).verdict, 'unc');
+const FS = seq([E_QUI, E_SEX], UC({ '2026-11-19': [...SBYX, { code: 'ADX', title: 'ADX', start: null, end: null }] }));
+eq('códigos · folga num dia com serviço e dois códigos', [cardsOf(FS).rows[0].card.title, cardsOf(FS).rows[0].card.sub], ['No lugar de LIS → OPO → LIS', 'o serviço, o que ele paga e os códigos SBYX e ADX saem da conta']);
+eq('códigos · em inglês', cardsOf(FS, 'en').rows[0].card.sub, 'the duty, its pay and codes SBYX and ADX come out');
+eq('códigos · a folha do dia de folga', seqDayCards(dOf(FC, 'a'), { lang: 'pt' }).verdict.sub, 'No lugar do código SBYX — a app não o conhece; se for um serviço, sai da conta');
+eq('códigos · o dinheiro diz o que não sabe', cardsOf(FC, 'pt', { money: seqMoney(FC.days, moneyOf) }).result.find((c) => c.id === 'money').sub, 'qui +0,00 € · sex +154,51 € · sem contar o que o código SBYX possa pagar');
+const DC = seq([E_SEX], UC({ '2026-11-20': [{ code: 'ADX', title: 'ADX', start: null, end: null }] }, { duties: {} }));
+eq('códigos · um voo num dia com um código: incerto, com o motivo', [cardsOf(DC).top.title, cardsOf(DC).top.dashed, cardsOf(DC).top.sub], ['Incerto', true, 'código por conhecer nesse dia (ADX, sem horas); se for um serviço, os limites mudam']);
+eq('códigos · na linha do dia, curto', cardsOf(DC).rows[0].card.sub, '06:00 → 11:50 · incerto — 1 código por conhecer');
+// o código de sábado deixa incerto o sábado e o mínimo a seguir à sexta: é UMA falha, e conta no sábado
+const TW = seq([E_SEX, E_SAB], UC({ '2026-11-21': [{ code: 'SBYX', title: 'SBYX', start: '02:00', end: '04:00' }] }, { duties: {} }));
+eq('códigos · uma falha, um dia', cardsOf(TW).top.title, 'Incerto no sábado');
+
 console.log(`folha da simulação — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);
 if (fail) process.exit(1);

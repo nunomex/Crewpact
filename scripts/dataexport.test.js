@@ -63,10 +63,29 @@ eq('counts.duties', r.counts.duties, 1);
 eq('counts.ftlDays', r.counts.ftlDays, 1);
 eq('counts.aeMonths', r.counts.aeMonths, 1);
 
+// TUDO o que a app guarda sobre a pessoa (RGPD art. 15.º; 2026-12-24): faltavam as validades, os hotéis, o que se reclamou, as mudanças da
+// escala, os códigos por conhecer, o nome e o número dos documentos, os links da chegada, o calendário e o 2.º serviço de um dia.
+{ const F2 = { report_time: '18:00', block_on: '19:10', kind: 'positioning', route: 'OPO-LIS', dirty: true };
+  const all = buildDataExport({ ...INPUT, duties: { '2026-06-10': { ...INPUT.duties['2026-06-10'], extra: [F2, null] } },
+    profile: { ...INPUT.profile, serviceStartExact: true, largada: '2017-03-01' },
+    validities: [{ id: 'v1', type: 'medical', expires: '2027-02-03', dirty: true, updated_at: 'x' }, { id: 'v2', type: 'crm', deleted: true }],
+    hotels: { LGW: { name: 'Hotel Um', phone: '+44 1', note: 'porta 2' } }, claims: { a: 'claimed' }, rosterLog: [{ date: '2026-06-01', kind: 'changed' }],
+    unknownCodes: { '2026-06-12': [{ code: 'SBYX', title: 'SBYX', start: '06:00', end: '14:00' }] }, document: { name: 'Ana', crewId: '123' },
+    arrivalLinks: [{ flightNo: 'EZY1', url: 'https://x' }], calendar: 'Escala' });
+  const x = all.duties['2026-06-10'].extra;
+  eq('tudo: o 2.º serviço do dia, sem marcas internas', [x.length, x[0].route, x[0].kind, 'dirty' in x[0]], [1, 'OPO-LIS', 'positioning', false]);
+  eq('tudo: as validades, sem as apagadas nem as marcas internas', all.validities, [{ id: 'v1', type: 'medical', expires: '2027-02-03' }]);
+  eq('tudo: os hotéis, com o telefone e a nota', all.hotels, { LGW: { name: 'Hotel Um', phone: '+44 1', note: 'porta 2' } });
+  eq('tudo: o resto', [all.claims, all.rosterChanges, all.unknownCodes['2026-06-12'][0].code, all.document, all.arrivalLinks.length, all.calendar], [{ a: 'claimed' }, [{ date: '2026-06-01', kind: 'changed' }], 'SBYX', { name: 'Ana', crewId: '123' }, 1, 'Escala']);
+  eq('tudo: a data de entrada exata e a largada', [all.profile.serviceStartExact, all.profile.largada], [true, '2017-03-01']);
+  eq('tudo: as contagens', [all.counts.validities, all.counts.hotels], [1, 1]);
+}
+
 // Robustez: input vazio não rebenta
 const empty = buildDataExport({});
 eq('vazio: duties {}', empty.counts.duties, 0);
 eq('vazio: conta null', empty.account.email, null);
+eq('vazio: o resto', [empty.validities, empty.hotels, empty.claims, empty.rosterChanges, empty.unknownCodes, empty.document, empty.arrivalLinks, empty.calendar], [[], {}, {}, [], {}, null, [], null]);
 ok('vazio: exportedAt gerado', typeof empty.exportedAt === 'string' && empty.exportedAt.length > 0);
 
 // JSON serializa e volta a parsear

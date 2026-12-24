@@ -49,6 +49,10 @@ eq('o próximo voo', done.next, { day: '26', mon: 'dez', city: 'Porto', sub: 'EZ
 
 const off = B(D(sat));
 eq('sem voo hoje', [off.main, off.lead, off.next.city], [null, 'Hoje não tens voo. No dia, envias a chegada daqui.', 'Porto']);
+// um código que a app não conhece (2026-12-24): pode ser um voo, por isso não se diz "hoje não tens voo"
+const cod = (codes, d = {}, x = {}) => B(d, '09:41', { codes: codes.map((code) => ({ code })), ...x }).lead;
+eq('hoje só com um código: não se diz que não há voo', [cod(['SBYX'], D(sat)), cod(['SBYX', 'ADX'], {}, { lang: 'en' })], ['A escala de hoje tem um código que a app não conhece (SBYX). Se for um voo, a app não consegue enviar a chegada.', 'Today’s roster has codes the app doesn’t know (SBYX, ADX). If one is a flight, the app can’t send the arrival.']);
+eq('com um voo hoje, o código não muda nada', B(D(day), '09:41', { codes: [{ code: 'SBYX' }] }).lead, null);
 eq('sem voos na escala', [B({}).lead, B({}).next], ['Quando a escala tiver um voo, envias a chegada daqui.', null]);
 eq('uma folga ou um curso não é voo', B(D({ duty_date: T, kind: 'off' }, sat)).lead, 'Hoje não tens voo. No dia, envias a chegada daqui.');
 eq('um dia apagado não conta', B(D({ ...day, deleted: true })).main, null);

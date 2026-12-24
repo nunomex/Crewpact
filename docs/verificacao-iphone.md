@@ -133,6 +133,8 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **5.7** "Tirar este dia da simulação" e "Limpar a simulação" têm "Desfazer".
 - [ ] **5.8** Fecha a Simulação e volta: a lista continua lá. Amanhã começa limpa.
 - [ ] **5.9** "Pormenores" e "Calculadoras da lei" abrem e voltam. As calculadoras ainda têm o desenho antigo.
+- [ ] **5.10** Simula um voo no dia do `SBYX`: diz "Incerto" e o código, e não "Dentro do limite". Percebe-se porquê, sem ler duas vezes?
+- [ ] **5.11** No mesmo dia escolhe "Folga": diz "No lugar do código SBYX" e que a app não o conhece.
 
 ## 6 · Números
 
@@ -174,6 +176,7 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **7.1n** Envia para ti próprio: a imagem diz a cidade em português, o link abre a página ao vivo, e a Família mostra "Links a funcionar" com a hora.
 - [ ] **7.1o** Envia o mesmo voo outra vez: a folha diz "o mesmo link", e continua a haver uma só linha.
 - [ ] **7.1p** Num dia sem voo: "Hoje não tens voo" e o próximo voo num cartão tracejado. Em modo de avião, "Enviar" diz que não há ligação.
+      No dia do `SBYX`: diz o código, e não "Hoje não tens voo".
 - [ ] **7.1q** A imagem nova: cartão azul com a hora em grande e a perna por baixo. Vê-a no WhatsApp, em pequeno na conversa: lê-se a hora sem abrir?
 - [ ] **7.1r** A página nova já está publicada: num dia com voo, abre o link antes de partir ("Ainda não partiu"), no ar e depois de aterrar. **Num voo que sai atrasado, vê se diz "No ar" ainda no chão**; se disser, aponta a hora.
 - [ ] **7.1s** O menu novo, nas quatro abas: a cápsula com os quatro nomes e o círculo "Simular". Lê-se como menu, ou parece mais um cartão? As abas têm espaço para o dedo?
@@ -192,6 +195,8 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
       só diz o dia. Lê-se antes de fazeres o papel? Se avisares a CrewPact na Escala, a frase passa a "Já avisaste a CrewPact."
 - [ ] **7.1ab** "Fazer" → "Escala em tabela": o ficheiro abre no Numbers ou no Excel com uma coluna por campo (data, serviço do dia, tipo, rota, horas)?
       Se vier tudo numa coluna só, aponta-o, e diz que região tem o telemóvel e em que programa abriste.
+      Depois de passar o dia do `SBYX`, há uma linha "código por conhecer (SBYX, …)" com os setores e os minutos vazios.
+- [ ] **7.1at** Perfil → "A tua conta" → "Exportar (RGPD)": a partilha do iPhone abre. Guarda em Ficheiros e procura no texto um hotel e uma validade teus: estão lá.
 - [ ] **7.1ac** Com uma SNC por reclamar, o cartão laranja está em cima e abre "Mudanças da escala" nesse caso. Sem nenhuma, os Relatórios não falam delas: abrem-se do Perfil.
 - [ ] **7.1ad** "Mudanças da escala": o topo diz quanto há por reclamar e o caso mais recente está aberto a laranja, com o que estava riscado e o que passou a ser. Percebe-se sem explicação?
 - [ ] **7.1ae** "Confirmar" → responde "Não" às duas: a folha não salta e "Fazer a prova" acende. Faz o PDF (nome inventado): leva só aquele caso, e num

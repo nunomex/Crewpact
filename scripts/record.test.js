@@ -162,7 +162,7 @@ eq('245: extra sem horas é ignorado → 1 linha, data limpa', [m3.rows.length, 
 // documento levava os voos por fazer do mês a decorrer, nas linhas, nos totais e nos acumulados, e contava como repouso o tempo até um
 // serviço futuro. Com `asOf`, um serviço entra quando acaba (o fim do SERVIÇO, com o pós-voo); sem hora de fim, quando o dia passa.
 {
-  const { doneServices, doneDuties, dutiesCsv } = require(path.resolve('data/ftlRecord.js'));
+  const { doneServices, doneDuties, doneCodes, dutiesCsv } = require(path.resolve('data/ftlRecord.js'));
   const { dayFtlFromDuties } = require(path.resolve('ftl/index.js'));
   const F = (r, off, on, min, x = {}) => ({ kind: 'flight', report_time: r, block_off: off, block_on: on, sectors: 2, flight_minutes: min, ...x });
   const all = {
@@ -212,6 +212,11 @@ eq('245: extra sem horas é ignorado → 1 linha, data limpa', [m3.rows.length, 
   const head = (lang, decimal, duties = land) => dutiesCsv(doneServices({ duties, asOf: new Date('2026-12-23T22:30:00') }).list, { lang, kindLabel: kind, decimal }).split('\n')[0].replace(/[^;,]/g, '')[0];
   eq('o separador é o do Excel da região do telemóvel, seja qual for a língua da app; sem se saber a região, o da língua',
     [head('en', ','), head('pt', '.'), head('pt', ','), head('en', '.'), head('pt', null), head('en', null)], [';', ',', ';', ',', ';', ',']);
+  // Os códigos que a app não conhece (2026-12-24): uma linha própria, sem setores nem minutos (vazios, não zero), e só os que já acabaram.
+  const U = (code, start, end) => ({ code, title: code, start, end }), unk = { '2026-12-19': [U('ADX', null, null)], '2026-12-20': [U('SBYX', '18:00', '22:00')], '2026-12-29': [U('SBYX', '06:00', '14:00')] };
+  const coded = (lang) => { const asOf = new Date('2026-12-23T22:30:00'); return dutiesCsv(doneServices({ duties: { '2026-12-20': land['2026-12-20'] }, asOf, postFlightMin: 30 }).list, { lang, kindLabel: kind, codes: doneCodes({ unknown: unk, duties: land, asOf, postFlightMin: 30 }) }).split('\n').slice(1); };
+  eq('a tabela diz os códigos por conhecer', coded('pt'), ['2026-12-20;;Voo;LIS-FNC-LIS;06:00;07:00;10:00;2;120', '2026-12-20;;"código por conhecer (SBYX, 18:00–22:00)";;;;;;'.replace(/"/g, ''), '2026-12-19;;"código por conhecer (ADX, sem horas)";;;;;;'.replace(/"/g, '')].map((x) => x.replace(/(código por conhecer \([^)]*\))/, '"$1"')));
+  eq('em inglês', coded('en')[1], '2026-12-20,,"unknown code (SBYX, 18:00–22:00)",,,,,,');
   eq('em inglês, dois serviços no dia', table(all, 'en').slice(1, 3).map((x) => x.split(',')[1]), ['1 of 2', '2 of 2']);
   eq('um texto com o separador, aspas ou um sinal de conta não parte a tabela nem vira fórmula', table({ '2026-12-20': { ...F('06:00', '07:00', '10:00', 120), route: 'LIS;"X"' }, '2026-12-21': { ...F('06:00', '07:00', '10:00', 120), route: '=1+1' } }, 'pt').slice(1).map((x) => x.split('06:00')[0]), ["2026-12-21;;Voo;'=1+1;", '2026-12-20;;Voo;"LIS;""X""";']);
   // O mapa dos dias só com o que se fez (o Processo de carreira, que também se assina).

@@ -97,7 +97,8 @@ function linkRows(shares, nowMs, lang) {
 }
 
 // ── a página ──
-export function arrivalBoard({ duties, shares = [], hold = null, nowMs, todayISO, lang = 'pt' }) {
+// `codes` = os códigos de hoje que a app não conhece ({ code }): um deles pode ser um voo, por isso não se diz "hoje não tens voo" (2026-12-24).
+export function arrivalBoard({ duties, shares = [], hold = null, codes = [], nowMs, todayISO, lang = 'pt' }) {
   const l = L(lang), all = duties || {};
   const alive = (f) => f.onMs + (lateOf(f, hold) + AFTER_MIN) * MIN > nowMs;
   const today = servicesOf(todayISO, all[todayISO]);
@@ -131,7 +132,11 @@ export function arrivalBoard({ duties, shares = [], hold = null, nowMs, todayISO
     };
   } else if (today.list.length) lead = l('Os voos de hoje já acabaram.', 'Today’s flights are over.');
   else if (today.short) lead = l('Falta na escala o número ou a hora de chegada do voo de hoje. Sem isso não há chegada ao vivo.', 'Your roster is missing the number or the arrival time of today’s flight. Without it there is no live arrival.');
-  else lead = next ? l('Hoje não tens voo. No dia, envias a chegada daqui.', 'No flight today. On the day, you send the arrival from here.')
+  else if (codes.length) {
+    const cs = [...new Set(codes.map((c) => c.code))], many = cs.length > 1;
+    lead = l(`A escala de hoje tem ${many ? 'códigos' : 'um código'} que a app não conhece (${cs.join(', ')}). ${many ? 'Se algum for' : 'Se for'} um voo, a app não consegue enviar a chegada.`,
+      `Today’s roster has ${many ? 'codes' : 'a code'} the app doesn’t know (${cs.join(', ')}). ${many ? 'If one is' : 'If it is'} a flight, the app can’t send the arrival.`);
+  } else lead = next ? l('Hoje não tens voo. No dia, envias a chegada daqui.', 'No flight today. On the day, you send the arrival from here.')
     : l('Quando a escala tiver um voo, envias a chegada daqui.', 'When your roster has a flight, you send the arrival from here.');
   return { top, lead, main, others, links, next };
 }
