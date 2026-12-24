@@ -122,6 +122,9 @@ export const eventCounts = (events = [], ym, duties = null, sickFirst3 = true) =
   return counts;
 };
 
+// Este evento entra no total? A MESMA regra do eventCounts, para um só (a folha dos extras não põe valor no que o total não conta).
+export const eventCounted = (e, duties = null) => !!(e && e.type && e.date) && Object.keys(eventCounts([e], String(e.date).slice(0, 7), duties)).length > 0;
+
 // Os dias de doença a REGISTAR a partir dos dias lidos da escala (o import sugere-os, auditoria A-229/A-236). O episódio
 // INTEIRO, para pilotos e cabine (bloco 5: o motor paga os dias que o acordo paga e tira a base de todos). O 2.º argumento
 // fica por compatibilidade. Ordenado, sem repetidos.

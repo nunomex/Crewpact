@@ -47,6 +47,7 @@ import ProvaSheet from '../components/ProvaSheet';
 import ServiceSheet, { SHEET_AFTER_MS } from '../components/ServiceSheet';
 import { provaFor } from '../data/prova';
 import { yearCount, eventCounts } from '../data/aeEvents';
+import { extraNameCap } from '../data/extrasLine';
 import { liveRdp, disruptionsByDuty } from '../data/disruption';
 import { fetchFlightStatus, fetchAircraftStatus, fetchAirportStats, hasDeviation, worstDelay, arrDelayMin, recordBehindLive, settledArrZ, schedArrZ, inboundGap, airportDisruption, airportCalm, activeLegIndex, legNo, delayHold, heldEndMs } from '../data/flightStatus';
 import { nightStopStation } from '../data/hotels';
@@ -718,7 +719,7 @@ export default function HomeScreen({ navigation }) {
   const monthName = new Date().toLocaleDateString(locale, { month: 'long' });
   const monthCap = monthName.charAt(0).toUpperCase() + monthName.slice(1);
   // O que está DENTRO dos "Extras" do fecho (Nuno, 2026-11-04): a MESMA função do total (ae.monthExtras sobre os
-  // eventos do mês) → as linhas somam o valor da parcela. + o que vem da escala (papéis · escritório) e o abono.
+  // eventos do mês) → as linhas somam o valor da parcela. + cada parte que vem da escala, pelo nome, e o abono.
   const extrasItem = (homeState === 'fecho' && monthAe && ae && crewCategory) ? (() => {
     const ym = todayISO.slice(0, 7);
     const index = ae.indexFactor ? ae.indexFactor(ym) : 1;   // por mês (A-041)
@@ -731,7 +732,7 @@ export default function HomeScreen({ navigation }) {
         : kd && kd.label ? (kd.label[lang] || kd.label.pt) : it.id;
       rows.push({ k: it.each == null ? `${nm} · ${it.n} · ${l('sem valor na tabela', 'no value in the table')}` : `${nm} · ${it.n} × ${eur(it.each)}`, v: it.each == null ? '—' : eur(it.total) });
     }
-    if (monthAe.extras) rows.push({ k: l('Da escala (papéis · escritório)', 'From the roster (roles · office)'), v: eur(monthAe.extras) });
+    for (const it of monthAe.extrasItems || []) rows.push({ k: `${extraNameCap(it.id, it.n, { lang, kinds })} · ${l('da escala', 'from the roster')}`, v: eur(it.eur) });
     if (monthAe.cash) rows.push({ k: l('Abono para falhas', 'Cash-handling allowance'), v: eur(monthAe.cash) });
     const total = (monthAe.extras || 0) + (monthAe.events || 0) + (monthAe.cash || 0);
     return { id: 'extras', q: l(`Extras de ${monthName}`, `${monthCap} extras`), answer: eur(total), rows,

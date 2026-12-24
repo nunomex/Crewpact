@@ -29,6 +29,7 @@ import AuditSheet from '../components/AuditSheet';
 import ServiceSheet, { SHEET_AFTER_MS } from '../components/ServiceSheet';
 import ExtrasSheet from '../components/ExtrasSheet';
 import { yearCount } from '../data/aeEvents';
+import { extrasLine } from '../data/extrasLine';
 import { computeFlightTime, computeDutyTime, sumCalendarYearMin } from '../ftl';
 import { t } from '../data/i18n';
 import { select } from '../data/haptics';
@@ -253,12 +254,15 @@ export default function StatsScreen({ navigation }) {
           adm ? l('o dia em que entraste', 'the day you joined') : null].filter(Boolean).join(l(' e ', ' and '))
           + (its.some((it) => it.leaving) ? l(' (ano da saída: o acordo diz "proporcionalmente"; o Código do Trabalho, art. 245.º, dá também as férias vencidas)', ' (year of leaving: the agreement says "pro rata"; the Labour Code, art. 245, also gives the accrued leave)') : '');
         return l(` · até mais ${fmtEur0(up)} conforme ${why}`, ` · up to ${fmtEur0(up)} more depending on ${why}`); })() },
-    ((extrasSum !== 0) || (!isYear && A.prestCompl)) && { k: 'extras', nm: l('Extras', 'Extras'), ic: 'plus', val: extrasSum, sub: l('escala (papéis · OFC) + eventos (DDO · doença; nos dias de baixa a base sai, CT art. 255.º)', 'roster (roles · OFC) + events (DDO · sick; on sick days the base is not paid, Labour Code art. 255)')
+    ((extrasSum !== 0) || (!isYear && A.prestCompl)) && { k: 'extras', nm: l('Extras', 'Extras'), ic: 'plus', val: extrasSum, sub: [
+      // O que há NESTE período, contado e pelo nome; cada valor e a regra da baixa (CT art. 255.º) estão na folha que a linha abre.
+      extrasLine({ items: [...(A.extrasItems || []), ...(A.eventsItems || [])].filter((it) => isYear || it.id !== 'prestCompl'), cash: A.cash || 0, lang, kinds: (ae && ae.EXTRA_KINDS) || [] }),
       // Pilotos TAP: a prestação complementar (Cl. 10.ª) — certa, ou "até" quando a disponibilidade está em dúvida.
-      + ((!isYear && A.prestCompl) ? (A.prestCompl.eur > 0
-        ? l(` · prestação complementar (Cl. 10.ª): ${A.prestCompl.days} dia(s), ${fmtEur0(A.prestCompl.eur)}`, ` · complementary pay (Cl. 10): ${A.prestCompl.days} day(s), ${fmtEur0(A.prestCompl.eur)}`)
-        : l(` · prestação complementar (Cl. 10.ª): até ${fmtEur0(A.prestCompl.max)} — com férias ou baixa no mês, depende da disponibilidade`, ` · complementary pay (Cl. 10): up to ${fmtEur0(A.prestCompl.max)} — with leave or sickness in the month, it depends on availability`)) : '')
-      + (() => { const eDelta = (A.extrasMax || 0) - (A.extras || 0) - (A.prestCompl ? A.prestCompl.max - A.prestCompl.eur : 0); return (!isYear && eDelta > 0) ? l(` · e-learning: até mais ${fmtEur0(eDelta)} (o acordo não diz se as 24 h contam as 8 primeiras)`, ` · e-learning: up to ${fmtEur0(eDelta)} more (the agreement does not say if the 24 h include the first 8)`) : ''; })() },
+      (!isYear && A.prestCompl) ? (A.prestCompl.eur > 0
+        ? l(`prestação complementar (Cl. 10.ª): ${A.prestCompl.days} dia(s), ${fmtEur0(A.prestCompl.eur)}`, `complementary pay (Cl. 10): ${A.prestCompl.days} day(s), ${fmtEur0(A.prestCompl.eur)}`)
+        : l(`prestação complementar (Cl. 10.ª): até ${fmtEur0(A.prestCompl.max)} — com férias ou baixa no mês, depende da disponibilidade`, `complementary pay (Cl. 10): up to ${fmtEur0(A.prestCompl.max)} — with leave or sickness in the month, it depends on availability`)) : '',
+      (() => { const eDelta = (A.extrasMax || 0) - (A.extras || 0) - (A.prestCompl ? A.prestCompl.max - A.prestCompl.eur : 0); return (!isYear && eDelta > 0) ? l(`e-learning: até mais ${fmtEur0(eDelta)} (o acordo não diz se as 24 h contam as 8 primeiras)`, `e-learning: up to ${fmtEur0(eDelta)} more (the agreement does not say if the 24 h include the first 8)`) : ''; })(),
+    ].filter(Boolean).join(' · ') },
   ].filter(Boolean);
 
   // Janelas FTL como opções do dial da Segurança (filtradas pelo âmbito Mês/Ano; a 28 d de serviço = sempre).
@@ -423,7 +427,8 @@ export default function StatsScreen({ navigation }) {
   const parts = moneyOpts.filter((o) => o.k !== 'total');
   const posSum = parts.reduce((a, o) => a + Math.max(0, o.val || 0), 0);
   const [extrasOpen, setExtrasOpen] = useState(false);   // a folha "Os extras do mês" (X2 de design/extras-mes.html, só para ver)
-  const periodEvents = (aeEvents || []).filter((e) => e && String(e.date).startsWith(isYear ? String(year) : ym)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  // No ano, só até ao mês em que o total vai: umas férias marcadas para depois ainda não estão nele.
+  const periodEvents = (aeEvents || []).filter((e) => e && String(e.date).startsWith(isYear ? String(year) : ym) && (!isYear || Number(String(e.date).slice(5, 7)) <= (A.monthsElapsed || 12))).sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const fromCard = mode === 'money' && total > 0 ? (
     <LineCard kind={isYear ? l('De onde vem · bruto · no ano', 'Where it comes from · gross · this year') : l('De onde vem · bruto', 'Where it comes from · gross')}>
       {/* com a base incerta, o topo diz "Incerto" e as duas pontas do total ficam aqui, em primeiro (saíram do topo — L1) */}
@@ -450,7 +455,7 @@ export default function StatsScreen({ navigation }) {
                 accessibilityLabel={`${o.nm}: ${fmtEur0(o.val)}${o.sub ? `. ${o.sub}` : ''}`}>
                 <View style={[s.mSw, { backgroundColor: PART_C[o.k] || C.round }]} />
                 <View style={s.flex}>
-                  <Text style={[TXT3.line, { color: C.ink }]}>{o.nm}{isEx && periodEvents.length ? ` · ${periodEvents.length}` : ''}{pv ? <Text style={[TXT3.cardSub, { color: C.tabSub }]}>{`  § ${pv.art}`}</Text> : null}</Text>
+                  <Text style={[TXT3.line, { color: C.ink }]}>{o.nm}{pv ? <Text style={[TXT3.cardSub, { color: C.tabSub }]}>{`  § ${pv.art}`}</Text> : null}</Text>
                   {o.sub ? <Text style={[TXT3.cardSub, { color: C.tabSub }]}>{o.sub}</Text> : null}
                 </View>
                 <Money val={o.val} gain={o.k !== 'base'} />
@@ -714,8 +719,8 @@ export default function StatsScreen({ navigation }) {
       <YearShareCard visible={shareOpen} onClose={() => setShareOpen(false)} st={isYear ? st : null} year={year} companyName={company?.name} />
       <ProvaSheet visible={!!prova} onClose={() => setProva(null)} prova={prova} lang={lang} />
       <ExtrasSheet visible={extrasOpen} onClose={() => setExtrasOpen(false)} events={periodEvents} total={extrasSum}
-        parts={{ events: A.events || 0, extras: A.extras || 0, cash: A.cash || 0 }}
-        title={isYear ? l(`Os extras de ${year}`, `${year} extras`) : l(`Os extras de ${monthName}`, `${monthName} extras`)}
+        parts={{ items: A.extrasItems || [], cash: A.cash || 0, sick: ((A.eventsItems || []).find((it) => it.id === 'sickDays') || {}).eur || 0 }}
+        title={isYear ? l(`Os extras de ${year}`, `${year} extras`) : l(`Os extras de ${monthName.toLowerCase()}`, `${monthName} extras`)}
         periodLbl={isYear ? l('do ano', 'for the year') : l('do mês', 'for the month')} />
       <AuditSheet visible={!!auditOpen} onClose={() => setAuditOpen(null)} audit={audit} monthName={monthName}
         lang={lang} provaCtx={provaCtx}

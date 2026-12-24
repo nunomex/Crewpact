@@ -484,5 +484,94 @@ eq('fallback: total base+perDiem inalterado', ra.aeYtd.total, 20100);
   const ry = yearStats({}, { year: 2026, ae: tapP, category: 'CTE', contract: '12/12', now: new Date('2026-04-15T12:00:00') });
   eq('ano TAP pilotos: incerto pelo VB (tapRaise)', JSON.stringify([ry.aeYtd.uncertain, ry.aeYtd.uncertainReasons]), JSON.stringify([true, ['tapRaise']]));
 }
+// ════════ DE QUE SÃO FEITOS OS EXTRAS (2026-12-24) ════════
+// O cálculo diz cada parte (perdiem.monthlyAe → extrasItems), sem mudar o total; a linha dos Números conta-as pelo nome.
+{
+  const { monthlyAe } = require(path.resolve('data/perdiem.js'));
+  const { extraName, extrasLine, eventExtras, mergeExtras, dayName } = require(path.resolve('data/extrasLine.js'));
+  const cab = getAe('easyjet', 'cabin'), pil = getAe('easyjet', 'pilot'), tapC = getAe('tap', 'cabin'), tapP = getAe('tap', 'pilot');
+  const sum = (its) => +(its || []).reduce((a, it) => a + it.eur, 0).toFixed(2);
+  const ids = (its) => (its || []).map((it) => [it.id, it.n]);
+  const F = (o = {}) => ({ kind: 'flight', route: 'LIS-OPO-LIS', report_time: '06:00', block_on: '12:00', sectors: 2, ...o });
+  const DC = {
+    '2026-06-03': F({ dayOffWorked: 'ddo' }),
+    '2026-06-05': { kind: 'office', report_time: '09:00', block_on: '17:00' },
+    '2026-06-08': { kind: 'standby_airport', report_time: '06:00', block_on: '12:00' },
+    '2026-06-10': F({ role: 'upranker' }),
+  };
+  const mc = monthlyAe(DC, 'FA', '12/12', cab, { ym: '2026-06' });
+  eq('cabine: as partes da escala pelo nome', ids(mc.extrasItems).sort(), [['adty', 1], ['ddo', 1], ['office', 1], ['role', 1]]);
+  eq('cabine: as partes somam os extras', sum(mc.extrasItems), mc.extras);
+  const of = (its, id) => (its.find((it) => it.id === id) || {}).eur;
+  eq('cabine: o DDO vale o do acordo', of(mc.extrasItems, 'ddo'), cab.monthExtras('FA', { ddo: 1 }, { ym: '2026-06' }).total);
+  eq('cabine: a assistência no aeroporto vale a do acordo', of(mc.extrasItems, 'adty'), +cab.airportStandby('FA', { called: false, over4h: true, index: 1, ym: '2026-06-08' }).toFixed(2));
+  eq('sem nada da escala: lista vazia', monthlyAe({ '2026-06-03': F() }, 'FA', '12/12', cab, { ym: '2026-06' }).extrasItems, []);
+  // pilotos: a formação dada, a recebida e o escritório são três coisas
+  const DP = {
+    '2026-06-02': { kind: 'training', role: 'instr', report_time: '08:00', block_on: '16:00' },
+    '2026-06-04': { kind: 'training', report_time: '08:00', block_on: '16:00' },
+    '2026-06-05': { kind: 'office', report_time: '09:00', block_on: '13:00' },
+    '2026-06-09': { kind: 'office', officeType: 'ofc8', report_time: '09:00', block_on: '17:00' },
+  };
+  const mp = monthlyAe(DP, 'CPT', '12/12', pil, { ym: '2026-06' });
+  eq('piloto: instrutor, formação e escritório separados', ids(mp.extrasItems).sort(), [['course', 1], ['office', 2], ['role', 1]]);
+  eq('piloto: as partes somam os extras', sum(mp.extrasItems), mp.extras);
+  // duas esperas no mesmo serviço: 95 min paga, 40 min não (Art. 37.º-A: a partir dos 90)
+  const legs = [{ dep: 'LIS', arr: 'OPO', off: '06:00', on: '07:00' }, { dep: 'OPO', arr: 'LIS', off: '08:35', on: '09:35' }, { dep: 'LIS', arr: 'FNC', off: '10:15', on: '12:00' }];
+  const mtn = monthlyAe({ '2026-12-03': F({ route: 'LIS-OPO-LIS-FNC', sectors: 3, legs, block_on: '12:00' }) }, 'CPT', '12/12', pil, { ym: '2026-12' });
+  eq('piloto: a espera longa conta-se uma a uma', [ids(mtn.extrasItems), sum(mtn.extrasItems)], [[['turnaround', 1]], mtn.extras]);
+  eq('piloto: a espera longa pelo nome', extrasLine({ items: mtn.extrasItems }), '1 espera longa entre voos');
+  // TAP: complementos e prestação complementar também dizem o que são
+  const mt = monthlyAe({ '2026-03-15': { kind: 'standby_airport', report_time: '06:00', block_on: '12:00' } }, 'CAB2', '12/12', tapC, { ym: '2026-03' });
+  eq('TAP cabine: o complemento da assistência', [ids(mt.extrasItems), sum(mt.extrasItems)], [[['compl', null]], mt.extras]);
+  // 300 meses inventados: as partes somam SEMPRE os extras, ao cêntimo
+  {
+    let s = 7, bad = 0; const rnd = (k) => { s = (s * 1103515245 + 12345) % 2147483648; return s % k; };
+    for (let i = 0; i < 300; i++) {
+      const [ae, cat] = [[cab, 'FA'], [cab, 'CM'], [pil, 'CPT'], [pil, 'FO'], [tapC, 'CAB2'], [tapP, 'CTE']][i % 6];
+      const D = {};
+      for (let d = 1; d <= 28; d++) {
+        const iso = `2026-0${3 + rnd(4)}-${String(d).padStart(2, '0')}`;
+        const k = rnd(9);
+        if (k === 0) D[iso] = F({ dayOffWorked: ['ddo', 'ido', 'wfly', 'wfly+ddo'][rnd(4)] });
+        else if (k === 1) D[iso] = { kind: 'office', officeType: rnd(2) ? 'ofc8' : undefined, report_time: '09:00', block_on: '17:00' };
+        else if (k === 2) D[iso] = { kind: 'standby_airport', report_time: '06:00', block_on: rnd(2) ? '08:00' : '12:00' };
+        else if (k === 3) D[iso] = F({ role: ['upranker', 'cclt', 'cti', 'ltc'][rnd(4)] });
+        else if (k === 4) D[iso] = { kind: 'training', role: rnd(2) ? 'instr' : undefined, report_time: '08:00', block_on: '16:00' };
+      }
+      for (const ym of ['2026-03', '2026-04', '2026-05', '2026-06']) {
+        const m = monthlyAe(D, cat, '12/12', ae, { ym });
+        if (m && (sum(m.extrasItems) !== +(m.extras || 0).toFixed(2) || m.extrasItems.some((it) => !(it.eur > 0)))) bad++;
+      }
+    }
+    eq('300 escalas inventadas: as partes somam os extras', bad, 0);
+  }
+  // o mês e o ano levam as listas
+  const EV = [{ id: 'a', type: 'sickDays', date: '2026-06-12' }, { id: 'b', type: 'sickDays', date: '2026-06-13' }, { id: 'c', type: 'snc', date: '2026-06-20' }, { id: 'd', type: 'vacDays', date: '2026-05-22' }];
+  const H = [{ category: 'FA', contract: '12/12', from: '2025-01' }];
+  const ms = monthStats(DC, { ym: '2026-06', ae: cab, crewHistory: H, events: EV, now: new Date('2026-12-15T12:00:00') }).aeMonth;
+  eq('mês: as partes da escala e os eventos', [sum(ms.extrasItems), sum(ms.eventsItems)], [ms.extras, ms.events]);
+  const ys = yearStats(DC, { year: 2026, ae: cab, crewHistory: H, events: EV, now: new Date('2026-12-15T12:00:00') }).aeYtd;
+  eq('ano: as partes somam as do ano', [sum(ys.extrasItems), sum(ys.eventsItems)], [ys.extras, ys.events]);
+  // um evento que o total não conta (férias ou doença num dia com serviço, um RDP no dia do DDO…) não pode aparecer com valor
+  {
+    const { eventCounted, eventCounts } = require(path.resolve('data/aeEvents.js'));
+    const D = { '2026-06-03': F(), '2026-06-04': F({ dayOffWorked: 'ddo' }), '2026-06-05': { ...F(), deleted: true } };
+    eq('conta ou não conta', [['vacDays', '2026-06-03'], ['sickDays', '2026-06-03'], ['vacDays', '2026-06-05'], ['vacDays', '2026-06-10'], ['rdp', '2026-06-04'], ['rdp', '2026-06-03'], ['snc', '2026-06-03'], ['vacDays', '2026-06']]
+      .map(([type, date]) => eventCounted({ type, date }, D)), [false, false, true, true, false, true, true, true]);
+    eq('férias num dia de voo: nem na conta nem com valor', [eventCounts([{ type: 'vacDays', date: '2026-06-03' }], '2026-06', D), eventCounted({ type: 'vacDays', date: '2026-06-03' }, D)], [{}, false]);
+  }
+  // a frase
+  eq('a linha do mês', extrasLine({ items: [...ms.extrasItems, ...ms.eventsItems] }), '1 DDO · 1 SNC · 2 dias de doença e\u00a0mais\u00a03');
+  eq('a linha do mês, em inglês', extrasLine({ items: [...ms.extrasItems, ...ms.eventsItems], lang: 'en' }), '1 DDO · 1 SNC · 2 sick days and\u00a03\u00a0more');
+  eq('três cabem todos', extrasLine({ items: [{ id: 'vacDays', n: 5, eur: 1 }, { id: 'office', n: 1, eur: 1 }], cash: 20 }), '5 dias de férias · 1 dia de escritório · abono para falhas');
+  eq('a escala e os eventos do mesmo tipo juntam-se', extrasLine({ items: [{ id: 'ddo', n: 1, eur: 1 }, { id: 'ddo', n: 2, eur: 1 }] }), '3 DDO');
+  eq('doença: contam-se os dias de baixa, não só os pagos', eventExtras([{ id: 'sickDays', n: 3, total: 90 }, { id: 'sickAbsence', n: 5, total: -200 }]), [{ id: 'sickDays', n: 5, eur: -110 }]);
+  eq('sem valor na tabela: fica o nome', mergeExtras(eventExtras([{ id: 'vacDays', n: 2, each: null, total: 0, noValue: true }])), [{ id: 'vacDays', n: 2, eur: 0 }]);
+  eq('um tipo que não se conhece usa o rótulo do acordo', extraName('comandoSectors', 2, { kinds: tapP.EXTRA_KINDS }).startsWith('2 × '), true);
+  eq('nada: frase vazia', extrasLine({}), '');
+  eq('a lista vem sempre pela mesma ordem', ms.extrasItems.map((it) => it.id), ['ddo', 'role', 'office', 'adty']);
+  eq('um dia sozinho, no singular; as siglas ficam com o rótulo do acordo', [dayName('sickDays'), dayName('vacDays', { lang: 'en' }), dayName('snc')], ['Dia de doença', 'Leave day', null]);
+}
 console.log(`\n${fail === 0 ? '✅' : '❌'}  stats: ${pass} passaram, ${fail} falharam`);
 process.exit(fail === 0 ? 0 : 1);

@@ -419,7 +419,7 @@ export const monthlyAe = (duties = {}, category, contract = '12/12', ae, { ym = 
   const dailyRoles = new Set(ae.DAILY_ROLES || []);       // papéis pagos por DIA: uma vez por dia (Art. 42.º; Anexo I.16)
   const groundOnly = new Set(ae.GROUND_ONLY_ROLES || []); // instrutor dos pilotos easyJet: só em terra/simulador (Art. 42.º)
   const flightOnly = new Set(ae.FLIGHT_ONLY_ROLES || []); // LTC dos pilotos easyJet: treino em linha, só num voo (Art. 42.º, n.º 3)
-  let domEur = 0, domMaxDelta = 0, turnEur = 0;            // voo doméstico (Art. 37.º, n.º 8) e turnaround longo (Art. 37.º-A)
+  let domEur = 0, domMaxDelta = 0, turnEur = 0, turnN = 0;            // voo doméstico (Art. 37.º, n.º 8) e turnaround longo (Art. 37.º-A)
   // Dia de escritório: piloto OFC4 = 1,5 NS (Anexo I.14); cabine = 3 NS (Art. 70) — só tem
   // OFFICE_SECTORS, não OFC4/8 → sem o fallback pagava €0 ao dia de terra da cabine.
   const office4 = ae.OFFICE4_SECTORS || ae.OFFICE_SECTORS || 0;
@@ -507,6 +507,7 @@ export const monthlyAe = (duties = {}, category, contract = '12/12', ae, { ym = 
       }
       if (byDay) continue;   // TAP: os dias de calendário contam-se à parte (tapCalendarDays)
       turnEur += turnaroundOf(ae, category, s, { date, index });
+      if (typeof ae.turnaround === 'function') turnN += turnaroundsOf(s).filter((min) => ae.turnaround(category, min, index, date) > 0).length;
       const dists = sectorDistancesNM(s);
       if (!dists.length || dists.some((x) => x == null)) { missing++; continue; }  // rota incompleta
       flights.push(dists);
@@ -647,6 +648,7 @@ export const monthlyAe = (duties = {}, category, contract = '12/12', ae, { ym = 
   }
   const month = ae.computeAeMonth({ category, contract, duties: flights, nightStops, extraSectors, index, fleet, ym, fullShare, serviceStart, largada, history });
   if (!month) return null;
+  const sectorEur = month.extras || 0;   // o que os setores nominais pagam (escritório e formação), antes dos acertos
   // O mês da ENTRADA: o vencimento pelos dias desde a entrada (base ÷ 30 × dias, nunca mais do que o mês); sem o dia → incerto,
   // de 1 dia ao mês todo (antes pagava-se sempre o mês todo). Um intervalo que o acordo já desse (KPI da TAP…) escala com ele.
   const fullBase = month.base;   // a base do mês inteiro: o dia de baixa vale esta ÷ 30, mesmo no mês da entrada
@@ -703,9 +705,10 @@ export const monthlyAe = (duties = {}, category, contract = '12/12', ae, { ym = 
   if (month.annual) month.total = r2(month.total + month.annual);
   // DDO/WFLY/IDO derivados das condições — valorizados pelo monthExtras do próprio AE (a
   // lei). AE sem o item (ex. TAP) → monthExtras ignora a chave → 0 (não se inventa prestação).
-  const condEur = (ddoDaysAuto || wflyDaysAuto || idoDaysAuto) && ae.monthExtras
-    ? +(ae.monthExtras(category, { ddo: ddoDaysAuto, wfly: wflyDaysAuto, ido: idoDaysAuto }, { index, ym, contract, fullShare }).total).toFixed(2)
-    : 0;
+  const cond = (ddoDaysAuto || wflyDaysAuto || idoDaysAuto) && ae.monthExtras
+    ? ae.monthExtras(category, { ddo: ddoDaysAuto, wfly: wflyDaysAuto, ido: idoDaysAuto }, { index, ym, contract, fullShare })
+    : null;
+  const condEur = cond ? +(cond.total).toFixed(2) : 0;
   turnEur = r2(turnEur);
   month.turnaround = turnEur;   // turnaround planeado de 90 min ou mais (Art. 37.º-A) — entra nos extras da escala
   const plusEur = +(adtyEur + instrEur + condEur + turnEur).toFixed(2);
@@ -714,7 +717,20 @@ export const monthlyAe = (duties = {}, category, contract = '12/12', ae, { ym = 
     month.variable = +(((month.variable || 0) + plusEur)).toFixed(2);
     month.total = +(((month.total || 0) + plusEur)).toFixed(2);
   }
-  return { ...month, withRoute, missing, count, officeDays, adtyDays, instructorDaysAuto, trainDaysAuto, ddoDaysAuto, wflyDaysAuto, idoDaysAuto, nightStopDays: nightStops };
+  // DE QUE SÃO FEITOS OS EXTRAS da escala: { id, n, eur }, a somar sempre `month.extras` (o cêntimo do arredondamento vai para a
+  // parte maior). Só para mostrar — nenhum total nasce aqui (os nomes: data/extrasLine.js).
+  const courseEur = extraSectors > 0 ? r2((sectorEur * trainDaysAuto * (ae.ADHOC_SECTORS || 0)) / extraSectors) : 0;
+  const prestEur = prestCompl ? prestCompl.eur : 0;
+  const extrasItems = [
+    { id: 'office', n: officeDays, eur: r2(sectorEur - courseEur) }, { id: 'course', n: trainDaysAuto, eur: courseEur },
+    { id: 'adty', n: adtyDays, eur: r2(adtyEur) }, { id: 'role', n: instructorDaysAuto, eur: r2(instrEur) },
+    ...((cond && cond.items) || []).map((it) => ({ id: it.id, n: it.n, eur: r2(it.total || 0) })),
+    { id: 'turnaround', n: turnN, eur: turnEur },
+    { id: 'compl', n: null, eur: r2(complEur - prestEur) }, { id: 'prestCompl', n: null, eur: r2(prestEur) }, { id: 'chefia', n: null, eur: r2(chefia) },
+  ].filter((it) => it.eur > 0);
+  const cent = r2((month.extras || 0) - extrasItems.reduce((a, it) => a + it.eur, 0));
+  if (cent && extrasItems.length) { const big = extrasItems.reduce((a, it) => (it.eur > a.eur ? it : a)); big.eur = r2(big.eur + cent); }
+  return { ...month, extrasItems, withRoute, missing, count, officeDays, adtyDays, instructorDaysAuto, trainDaysAuto, ddoDaysAuto, wflyDaysAuto, idoDaysAuto, nightStopDays: nightStops };
 };
 
 // CAMINHO ÚNICO do total mensal AE (€) — usado por Home, Perfil e Cálculos para

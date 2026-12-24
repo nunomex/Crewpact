@@ -137,7 +137,7 @@ PERFIL (SettingsScreen)
    com as Validades vindas do Início, que levam ao Perfil. Corrigir: abrir a mesma folha do dia por cima de onde se está (escolha de
    desenho — 3 esboços).
 4. ✅ **FEITO a 2026-11-16 (X2 de `design/extras-mes.html`, só para ver):** a linha "Extras ›" dos Números abre a folha "Os extras do
-   mês" (`components/ExtrasSheet.js`): o total, cada evento com o seu € (as duas pontas onde as há) e as partes que não são eventos.
+   mês" (`components/ExtrasSheet.js`): o total, cada evento com o seu € (as duas pontas onde as há) e, desde 2026-12-24, uma linha por cada tipo que vem da escala.
    Sem apagar: vem tudo do calendário (uma férias ou doença a mais tira-se no dia, na Escala). Saiu o `ExtrasManager`.
    **A gestão dos extras não tem entrada** (já se sabia: espera o seu lugar nos Números, decisão de 2026-11-14). O € dos extras já
    está nos Números; a lista para ver e apagar é que não se abre.

@@ -148,7 +148,8 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 
 - [ ] **6.1** Dezembro em título e o total sozinho numa linha, sem cêntimos cortados; por cima, "Ganhos brutos, estimados". "De onde vem" soma o total. Em "Ano", o título passa a 2026.
 - [ ] **6.2** "Extras ›" abre a folha com a SNC a 60,00 €. Não há botão de apagar.
-- [ ] **6.3** Janeiro: a doença diz "no total do mês".
+- [ ] **6.2a** Por baixo de "Extras", a linha conta o que há nesse mês ("1 SNC · 1 dia de escritório"), e a folha tem uma linha para cada coisa que vem da escala, com o € dela. As linhas somam o total.
+- [ ] **6.3** Janeiro: a doença diz "no total do mês", e no fundo da folha está quanto ela dá e a regra (art. 255.º).
 - [ ] **6.4** Vista do ano: os valores cabem e os extras abrem.
 - [ ] **6.5** "Limites · agora": diz "faltam", sem percentagens. As durações são todas "18 h 30", nunca "18:30".
 - [ ] **6.6** Volta à Escala, 24/12 → "Remover deste dia" → confirma. A SNC sai do dia e dos Números.

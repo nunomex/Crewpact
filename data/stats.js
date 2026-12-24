@@ -5,6 +5,7 @@
 // do motor FTL), para contar TUDO o que está na escala, importado ou manual.
 import { monthlyPerDiem, monthlyAe, awayNights } from './perdiem';
 import { eventCounts } from './aeEvents';
+import { eventExtras, mergeExtras } from './extrasLine';
 import { resolveCrew, tenureAt } from './crewHistory';
 import { restVerdicts } from './today';
 import { isDayOff } from './escalaDay';
@@ -171,7 +172,7 @@ export const yearStats = (duties = {}, { year, ae = null, aeAt = null, category 
     let baseY = 0, cashY = 0, perDiemY = 0, nightY = 0, extrasY = 0, eventsY = 0, totalY = 0, wrY = 0, missY = 0, noTable = false, uncertain = false;
     const uncReasons = new Set();   // o motivo de cada mês incerto (datas de atividade, atualização do VB da TAP…)
     let posY = 0, annualY = 0, incomplete = false, seniorityUnknown = false;
-    const annualItemsY = [];
+    const annualItemsY = [], extrasItemsY = [], eventsItemsY = [];   // de que são feitos os extras (data/extrasLine.js)
     for (let mo = 0; mo < monthsElapsed; mo++) {
       const ym = `${y}-${String(mo + 1).padStart(2, '0')}`;
       const ae = monthsAe[mo];   // o AE DESTE mês (sombra intencional: o resto do ciclo usa-o)
@@ -188,6 +189,7 @@ export const yearStats = (duties = {}, { year, ae = null, aeAt = null, category 
         baseY += m.base || 0; cashY += m.cashHandling || 0; perDiemY += m.perDiem || 0;
         nightY += m.nightStops || 0; extrasY += m.extras || 0; totalY += m.total || 0;
         posY += m.positioning || 0; annualY += m.annual || 0;
+        extrasItemsY.push(...(m.extrasItems || []));
         (m.annualItems || []).forEach((it) => { annualItemsY.push({ ...it, ym }); if (it.incomplete) incomplete = true; });
         wrY += m.withRoute; missY += m.missing;
       } else {
@@ -199,6 +201,7 @@ export const yearStats = (duties = {}, { year, ae = null, aeAt = null, category 
       if (ae.monthExtras) {
         const xt = ae.monthExtras(catM, eventCounts(events, ym, duties, ae.SICK_FIRST3 !== false), { index, ym, contract: ctrM || '12/12' });
         if (xt && xt.total) { eventsY += xt.total; totalY += xt.total; }
+        if (xt) eventsItemsY.push(...eventExtras(xt.items));
       }
     }
     // O subsídio de férias da TAP sem férias registadas no ano: o mês não se sabe (fica fora dos meses; diz-se à parte).
@@ -211,6 +214,7 @@ export const yearStats = (duties = {}, { year, ae = null, aeAt = null, category 
     aeYtd = {
       base: +baseY.toFixed(2), cash: +cashY.toFixed(2), perDiem: +perDiemY.toFixed(2),
       nightStops: +nightY.toFixed(2), extras: +extrasY.toFixed(2), events: +eventsY.toFixed(2),
+      extrasItems: mergeExtras(extrasItemsY), eventsItems: mergeExtras(eventsItemsY),
       positioning: +posY.toFixed(2), annual: +annualY.toFixed(2), annualItems: annualItemsY, incomplete, pendingAnnual, seniorityUnknown,
       total: +totalY.toFixed(2), monthsElapsed, index,
       estimated, noTable, uncertain, uncertainReasons: [...uncReasons],
@@ -308,7 +312,7 @@ export const monthStats = (duties = {}, { ym, ae = null, category = null, contra
     const eventsEur = xt ? +(+xt.total).toFixed(2) : 0;
     if (m) aeMonth = {
       base: m.base, cash: m.cashHandling || 0, perDiem: m.perDiem, nightStops: m.nightStops,
-      extras: m.extras || 0, events: eventsEur, total: +((m.total || 0) + eventsEur).toFixed(2),
+      extras: m.extras || 0, events: eventsEur, extrasItems: mergeExtras(m.extrasItems || []), eventsItems: xt ? mergeExtras(eventExtras(xt.items)) : [], total: +((m.total || 0) + eventsEur).toFixed(2),
       positioning: m.positioning || 0, positioningMax: m.positioningMax || 0, annual: m.annual || 0, annualItems: m.annualItems || [],
       chefia: m.chefia || 0, perDiemMax: m.perDiemMax || null, extrasMax: m.extrasMax || null, seniority: m.seniority || null,
       prestCompl: m.prestCompl || null,   // pilotos TAP, Cl. 10.ª

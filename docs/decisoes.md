@@ -125,8 +125,19 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        vez na aba Escala volta ao mês de hoje. O ano só aparece quando não é o deste ano, mais pequeno.
      - **Onde está:** `data/homeCards.js` (`titleFit`, golden `test:homecards`) · `data/escalaDay.js` (`monthTitle`, `rosterLine`, golden `test:escala`) · `HomeTop` (`top.title`, `top.line`).
      - **Conferido no ensaio** com os ecrãs verdadeiros: 390 e 375, português e inglês, dia e noite (a noite só a 390 em português). O 60 · 56 do número grande não mudou.
+     - **O teste das citações** procurava a frase antiga ("Ganhos brutos de <mês>"); segue a nova, com a mesma regra: com número, sempre brutos e estimados (ou incertos).
+   - **OS EXTRAS DIZEM O QUE SÃO (2026-12-24; fecha a "letra miúda" da opinião sobre o desenho). NO CÓDIGO, POR VER NO IPHONE.** Texto e um rótulo errado, sem esboço.
+     - **A linha dos Números** explicava a lei, igual em todos os meses; agora conta o que há nesse mês ("1 DDO · 1 SNC · 2 dias de doença e mais 4").
+     - **O erro:** tudo o que vem da escala chamava-se "papéis e escritório", na folha dos extras e no fecho do mês do Início, mesmo um DDO, uma assistência no
+       aeroporto ou uma espera longa entre voos. Agora há uma linha por tipo, com o € de cada um. **Nenhum total mudou** (1500 meses inventados, antes e depois).
+     - **A regra da baixa (CT, art. 255.º)** passou para a folha, só quando há doença, com o que ela dá no total: as linhas passam a somar o total.
+     - **O que o total não conta** (umas férias ou uma doença num dia com serviço, um RDP no dia de um DDO) aparecia com valor; agora diz porque não conta. No ano, a
+       folha só lista até ao mês em que o total vai.
+     - **Acertos na folha:** o título alinhado e com o mês em minúscula; "Dia de doença" em vez de "Dias de doença"; saiu a conta "Extras · 3", que só contava os eventos.
+     - **Onde está:** `data/extrasLine.js` (os nomes e a frase) · `perdiem.monthlyAe` (`extrasItems`) · `data/stats.js` (`extrasItems`, `eventsItems`) · golden `test:stats` (217).
+     - **Fica como estava:** as partes da TAP (prestação complementar, e-learning "até mais") e a linha "Subsídios", que no ano ainda gasta quatro linhas.
    - **TROCAR DE TELEMÓVEL SEM PERDER NADA (plano aprovado pelo Nuno, 2026-12-24: `docs/plano-troca-telemovel.md`). NO CÓDIGO, POR VER NO IPHONE.**
-     **O Nuno correu `supabase/user-items.sql` no Supabase a 2026-12-24** (dito por ele; não confirmado daqui, porque este PC não tem sessão no Supabase: confirma-se
+     **O Nuno correu `supabase/user-items.sql` no Supabase a 2026-12-24** e a última linha deu **true** e **1** (a proteção ligada e uma regra; dito por ele, este PC não tem sessão no Supabase). Com a app verdadeira confirma-se
      no ponto 12.1 do guião). Sem a tabela a app segue só com o telemóvel, sem erros.
      - **Vão para a conta:** as mudanças da escala, os casos, as validades, os hotéis e os eventos do mês. **A doença não** (decisão do Nuno): a app não a envia
        e a tabela recusa-a. Num telemóvel novo volta a dos últimos 12 meses, se ainda estiver no calendário.
@@ -187,8 +198,8 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        inglês, dia e noite: nada cortado, contraste ≥ 4,5, o maior cartão com cerca de 172 pontos. **Não testado:** o iPhone, o VoiceOver e a
        letra do sistema no máximo.
    - **A opinião sobre o desenho (pedida pelo Nuno, 2026-12-23):** está bonito e é uma só app; afinar, por esta ordem: o Perfil (feito, acima), os
-     dois topos grandes (duas linhas na Escala e nos Números, uma nas páginas) e a letra miúda dos Números (a explicação dos Extras devia
-     estar na Prova). Os dois últimos por decidir.
+     dois topos grandes (duas linhas na Escala e nos Números, uma nas páginas) e a letra miúda dos Números (a explicação dos Extras).
+     Os dois últimos feitos a 2026-12-24 (acima).
      - **Dois erros corrigidos:** "1 paragem noturna" e "1 dia de folga" no singular (`screens/StatsScreen.js`); e o Perfil passou a contar todos os documentos
        guardados, como as Validades (`data/profileCards.js` · `saved`, golden `test:profilecards`).
    - **"Mudar de companhia": a B, "a tua linha do tempo" (escolha do Nuno, 2026-12-23; `design/mudar-companhia-3.html`). CONSTRUÍDA, falta o
