@@ -126,6 +126,9 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
       Se tiveres a app aberta às 18:00, a troca é animada.
 - [ ] **4.6** A linha do dia (report, parte, chega, fim) não tem textos por cima uns dos outros, com os 4 setores.
 - [ ] **4.7** A meteorologia aparece no topo, com "Meteorologia: MET Norway" por baixo dos cartões.
+- [ ] **4.7a** O tempo nos três momentos que faltam ver desde novembro (precisa de rede): **na véspera, depois das 18:00** (com o 4.5),
+      o terceiro número do topo é o tempo na base à hora do report de amanhã ("… às 05:45"); **em voo** (com o 8.1a), passa a ser o do
+      destino ("… em OPO à chegada"); **na pernoita** (com o 8.4), aparece o tempo da cidade onde dormes.
 - [ ] **4.8** Troca entre o Início, a Escala, os Números e o Perfil: o título (ou o nome) fica sempre na mesma linha, em cima, e o ecrã não salta.
 - [ ] **4.9** Muda uma hora de um voo no calendário de teste e puxa o Início para baixo: aparece "A escala mudou" sem fechar a app.
 - [ ] **4.10** O cartão do voo: a rota inteira no título, a margem em grande à esquerda e "Dentro do limite" à direita. Não há cidades

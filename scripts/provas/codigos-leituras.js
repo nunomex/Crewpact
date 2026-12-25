@@ -7,15 +7,32 @@
  *   · "Repouso até": o intervalo da app contém a hora de cada leitura                                              (ateBaixo · ateCima)
  * Cada falha diz se já acontece com UM código sozinho ("um:") ou só com vários ("varios:").
  *
+ * Compara-se SERVIÇO A SERVIÇO, não dia a dia (2026-12-25). Numa leitura, um código mais tarde no mesmo dia passa a ser o último serviço
+ * desse dia: o "Repouso até" do dia mudava de pergunta (o repouso depois do código, não depois do voo) e saía uma falha que não era da app.
+ *   · Se o último bloco do dia, na leitura, é só de códigos, o "Repouso até" compara-se pelo mínimo depois do último serviço CONHECIDO.
+ *   · O repouso ENTRE dois códigos não é de nenhum serviço conhecido: a app avisa do código novo e conta os códigos seguidos como um só
+ *     período (até 24 h, convenção A-229) — não entra na comparação.
+ *   · O SÍTIO: o piso é do sítio onde começa o PSV seguinte (ORO.FTL.235(a)(1)/(b)). Um código lido como voo não tem rota, e um serviço em
+ *     terra a seguir fica sem sítio (o motor põe-no na base, por omissão). Quando o serviço SEGUINTE da escala tem rota, é ele que diz
+ *     onde começa o PSV e a resposta da app (que não perdeu o sítio) é a certa: o "Repouso até" desse dia não se compara nessa leitura.
+ *
  * Executar, a partir da raiz do projeto:
  *   node scripts/provas/codigos-leituras.js 7,11 300            sementes · escalas por semente
  *   node scripts/provas/codigos-leituras.js 11 500 3 exact      3 exemplos por classe · só códigos com as duas horas
  *   node scripts/provas/codigos-leituras.js 11 500 3 exact 1    o mesmo, com as escalas dos exemplos escritas por extenso
- * Opções (4.º argumento, juntas por vírgulas): exact (só códigos com as duas horas) · flights (só voos) · max2 / max3 (códigos por escala).
+ * Opções (4.º argumento, juntas por vírgulas): exact (só códigos com as duas horas) · flights (só voos) · max2 / max3 (códigos por escala)
+ * · largo:sb / largo:ground / largo:mix (o GERADOR LARGO, abaixo).
  *
- * Não tem respostas certas escritas: compara a app com ela própria, leitura a leitura. A 2026-12-25 AINDA NÃO DÁ ZERO — o que encontra está
- * em docs/decisoes.md ("O repouso mínimo com dois ou mais códigos" → o que o conferidor ainda encontra). O objetivo de cada correção é baixar
- * estes números sem que apareça uma classe nova.
+ * Não tem respostas certas escritas: compara a app com ela própria, leitura a leitura. A 2026-12-25, com códigos com as duas horas e o
+ * gerador normal, DÁ ZERO (7 sementes, 1190 escalas). Com códigos sem horas e com o gerador largo ainda não — o que encontra está em
+ * docs/decisoes.md ("O que o conferidor do repouso ainda encontrava: as 27 escalas" → "Ficou anotado"). O objetivo de cada correção é baixar
+ * estes números sem que apareça uma classe nova, e sem falhas novas face ao motor de outro commit (ver README: ROOT).
+ *
+ * O GERADOR LARGO (revisão independente, 2026-12-25): escalas de 3 a 5 serviços com horas ao acaso (de meia em meia hora), dois serviços no
+ * mesmo dia em 30 % dos dias (o 2.º pegado ao 1.º, ou até 11 h depois), assistências em casa a qualquer hora e a passar a meia-noite, e um
+ * ou dois códigos com as duas horas postos durante, depois ou antes de um serviço. Faz também escalas que não podem existir (serviços com
+ * as horas sobrepostas): essas falhas não são da regra dos códigos. Serve para comparar dois motores — as falhas de agora têm de existir
+ * todas no motor anterior.
  */
 process.env.TZ = 'Europe/Lisbon';
 const path = require('path');
@@ -74,6 +91,47 @@ const makeGen = (seed0, opts = {}) => {
     return { duties, unknown, codes };
   };
 };
+// ── O gerador LARGO (ver o cabeçalho). `mode`: sb (mais assistências em casa) · ground (mais serviços em terra) · mix.
+const makeGenLargo = (seed0, mode) => {
+  let seed = seed0;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const pick = (xs) => xs[Math.floor(rnd() * xs.length)];
+  const hh = (x) => { const y = ((x % 1440) + 1440) % 1440; return `${String(Math.floor(y / 60)).padStart(2, '0')}:${String(y % 60).padStart(2, '0')}`; };
+  const mm = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const q = (lo, hi, st = 30) => lo + st * Math.floor(rnd() * (Math.floor((hi - lo) / st) + 1));
+  const D = (n) => `2026-07-${String(n).padStart(2, '0')}`;
+  const F = (rep, on, route) => ({ kind: 'flight', report_time: rep, block_on: on, route, sectors: route.split('-').length - 1, flight_minutes: 240 });
+  const G = (kind, a, b) => ({ kind, report_time: a, block_on: b, signOff: b, sectors: 0, flight_minutes: 0, route: '' });
+  return () => {
+    const duties = {}; let loc = 'LIS', day = 1;
+    const n = 3 + Math.floor(rnd() * 3);
+    const flight = (rep, dur) => { let route; if (rnd() < 0.55) route = loc === 'LIS' ? 'LIS-FNC-LIS' : `${loc}-LIS-${loc}`; else { const to = loc === 'LIS' ? pick(['MAD', 'OPO']) : 'LIS'; route = `${loc}-${to}`; loc = to; } return F(hh(rep), hh(rep + dur), route); };
+    const one = () => {
+      const r = rnd(), pS = mode === 'sb' ? 0.45 : 0.15, pG = mode === 'ground' ? 0.45 : 0.15, rep = q(0, 1380), dur = q(60, 720);
+      if (r < pS) return G('standby_home', hh(rep), hh(rep + q(240, 720)));
+      if (r < pS + pG) { const du = q(60, 480); return G(pick(['office', 'training', 'standby_airport']), hh(rep), hh(rep + du)); }
+      return flight(rep, Math.max(60, dur));
+    };
+    for (let i = 0; i < n; i++) {
+      const s = one(); duties[D(day)] = s;
+      if (rnd() < 0.3) {
+        const e = one(), st = mm(s.block_on) + pick([0, 0, 15, 30, 60, 180, 600, 660]);
+        if (mm(s.block_on) > mm(s.report_time) && st < 1380) { const du = ((mm(e.block_on) - mm(e.report_time)) + 1440) % 1440; e.report_time = hh(st); e.block_on = hh(st + du); if (e.signOff) e.signOff = e.block_on; s.extra = [e]; }
+      }
+      day += pick([1, 1, 1, 2, 3]);
+    }
+    const unknown = {}, codes = [], nc = 1 + Math.floor(rnd() * 2), ds = Object.keys(duties).sort();
+    for (let k = 0; k < nc; k++) {
+      const d = pick(ds), s = duties[d], rp = mm(s.report_time); let en = mm(s.block_on); if (en <= rp) en += 1440; if (s.kind === 'flight') en += 30;
+      const r = rnd(), du = q(30, 360); let st;
+      if (r < 0.3) st = q(rp, en); else if (r < 0.55) st = en + q(0, 900); else if (r < 0.8) st = rp - q(30, 1500); else st = q(0, 1410);
+      const dd = new Date(2026, 6, Number(d.slice(8)) + Math.floor(st / 1440), 12), iso = `2026-${String(dd.getMonth() + 1).padStart(2, '0')}-${String(dd.getDate()).padStart(2, '0')}`;
+      (unknown[iso] = unknown[iso] || []).push({ code: 'K' + k, title: 'K' + k, start: hh(st), end: hh(st + du) });
+      codes.push(`${iso}/K${k}`);
+    }
+    return { duties, unknown, codes };
+  };
+};
 const sub = (u, keys) => { const o = {}; for (const k of keys) { const [d, c] = k.split('/'); const x = (u[d] || []).filter((e) => e.code === c); if (x.length) o[d] = [...(o[d] || []), ...x]; } return o; };
 
 // ── As vistas: o repouso antes e depois de cada serviço, e o "Repouso até"
@@ -101,19 +159,56 @@ const readingsOf = (duties, unknown) => {
   }
   return out;
 };
+// Uma entrada da linha que vem só de códigos lidos (as leituras levam `unknownCode`).
+const isCode = (v) => !!v && (v.members ? v.members.every((m) => !!m.s.unknownCode) : !!v.s.unknownCode);
+const hasSvc = (v, s) => (v.members ? v.members.some((m) => m.s === s) : v.s === s);
+// O "Repouso até" do dia `d` numa leitura. Se o último bloco do dia é só de códigos, mede-se depois do último serviço conhecido do dia.
+const untilOf = (rd, tl, d) => {
+  const day = tl.svcs.filter((v) => v.iso === d && v.end).sort((x, y) => +y.end - +x.end);
+  const o = day[0];
+  if (!o || !isCode(o) || tl.svcs.some((v) => v.blk === o.blk && !isCode(v))) return lohi(T.restUntilAfter(rd, d, C));
+  const k = day.find((v) => !isCode(v));
+  if (!k) return null;
+  const ra = T.restAround(rd, (s) => hasSvc(k, s), { ...C, ...tl }), nd = ra && ra.need;
+  if (!nd || nd.nightsRequired) return null;
+  const end = Math.max(...tl.svcs.filter((v) => v.blk === k.blk && v.end).map((v) => +v.end));
+  const lo = nd.uncertain ? nd.requiredLoMin : nd.requiredMin, hi = nd.uncertain ? nd.requiredHiMin : nd.requiredMin;
+  return [end + lo * 60000, hi == null ? Infinity : end + hi * 60000];
+};
+// O sítio perdido só na leitura (ver o cabeçalho): o último serviço conhecido do dia tem sítio na app, não o tem na leitura, e o bloco
+// seguinte da escala tem rota.
+const hasRoute = (v) => (v.members || [{ s: v.s }]).some((m) => /-/.test(String((m.s && m.s.route) || '')));
+const lastKnown = (svcs, d) => svcs.filter((v) => v.iso === d && v.end && !isCode(v)).sort((x, y) => +y.end - +x.end)[0] || null;
+const placeLost = (tlA, tl, d) => {
+  const a = lastKnown(tlA.svcs, d), r = lastKnown(tl.svcs, d);
+  if (!a || !r || !a.placed || r.placed) return false;
+  const next = tlA.svcs.find((v) => v.blk !== a.blk && +v.start >= +a.end);
+  return !!next && tlA.svcs.some((v) => v.blk === next.blk && hasRoute(v));
+};
+// O par antes/depois do serviço escolhido, numa leitura: os dois lados são só códigos?
+const codePair = (tl, pick, side) => {
+  const me = tl.svcs.find((v) => (v.members ? v.members.some((m) => pick(m.s, m.iso)) : pick(v.s, v.iso)));
+  if (!me) return false;
+  const blk = tl.svcs.filter((v) => v.blk === me.blk), first = blk[0], last = blk[blk.length - 1];
+  if (side === 'antes') { const prev = tl.svcs.filter((v) => v.blk !== me.blk && +v.start < +first.start).sort((x, y) => +y.start - +x.start)[0]; return isCode(first) && isCode(prev); }   // o anterior do motor: o último a começar antes
+  const next = tl.svcs.find((v) => v.blk !== me.blk && +v.start > +last.start);
+  return isCode(last) && isCode(next);
+};
 const check = (duties, unknown) => {
-  const F = full(duties, unknown), flags = [];
+  const F = full(duties, unknown), flags = [], tlA = T.restTimeline(duties, { ...C, unknown });
   for (const r of readingsOf(duties, unknown)) {
     const tl = T.restTimeline(r.duties, C);
     for (const d of Object.keys(duties)) {
-      const a = T.restAround(r.duties, pickOf(d, duties[d]), { ...C, ...tl }), f = F[d];
+      const pick = pickOf(d, duties[d]);
+      const a = T.restAround(r.duties, pick, { ...C, ...tl }), f = F[d];
       for (const [side, fx, rx] of [['antes', f.b, a && a.before], ['depois', f.a, a && a.after]]) {
         const fs = stOf(fx), rs2 = stOf(rx);
+        if ((rs2 === 'bad' || rs2 === 'unc') && codePair(tl, pick, side)) continue;   // o repouso entre dois códigos
         // o silêncio da app depois do último serviço ('none' no lado "depois") não é um "certo": só conta no lado "antes"
         if ((fs === 'ok' || fs === 'na' || (fs === 'none' && side === 'antes')) && (rs2 === 'bad' || rs2 === 'unc')) flags.push({ key: `${d}/${side}`, type: 'certoFalso', msg: `${side} de ${d.slice(5)}: a app diz ${fs}, na leitura [${r.name}] sai ${rs2}${rx.kind ? ':' + rx.kind : ''} (${rx.actualMin} min)` });
         if (fs === 'bad' && (rs2 === 'ok' || rs2 === 'na')) flags.push({ key: `${d}/${side}`, type: 'curtoFalso', msg: `${side} de ${d.slice(5)}: a app diz bad, na leitura [${r.name}] sai ${rs2}` });
       }
-      const u = lohi(T.restUntilAfter(r.duties, d, C));
+      const u = placeLost(tlA, tl, d) ? null : untilOf(r.duties, tl, d);
       if (f.u && u) {
         if (f.u[0] > u[0] + 1) flags.push({ key: `${d}/ate`, type: r.name === '(nada)' ? 'ateBaixoNada' : 'ateBaixo', msg: `repouso até de ${d.slice(5)}: ponta de baixo da app ${clk(f.u[0])}, na leitura [${r.name}] ${clk(u[0])}` });
         if (f.u[1] < u[1] - 1) flags.push({ key: `${d}/ate`, type: r.name === '(nada)' ? 'ateCimaNada' : 'ateCima', msg: `repouso até de ${d.slice(5)}: teto da app ${clk(f.u[1])}, na leitura [${r.name}] ${u[1] === Infinity ? 'sem teto' : clk(u[1])}` });
@@ -125,7 +220,8 @@ const check = (duties, unknown) => {
 
 let total = 0;
 for (const seed of SEEDS) {
-  const gen = makeGen(seed, { exact: /exact/.test(O), flightsOnly: /flights/.test(O), maxCodes: /max2/.test(O) ? 2 : /max3/.test(O) ? 3 : 4 });
+  const largo = /largo:(\w+)/.exec(O);
+  const gen = largo ? makeGenLargo(seed, largo[1]) : makeGen(seed, { exact: /exact/.test(O), flightsOnly: /flights/.test(O), maxCodes: /max2/.test(O) ? 2 : /max3/.test(O) ? 3 : 4 });
   const tally = { semente: seed, escalas: 0, comFalha: 0 }, by = {}, shown = {};
   const t0 = Date.now();
   for (let t = 0; t < N; t++) {

@@ -1833,7 +1833,7 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
     const ls2 = legalStatus({ psv: { result: '05:00', max: '11:15', maxHi: '13:30', uncertain: true, unknowns: ['legTimes'] } }, { '2026-10-20': { servicoMin: 330, servico: 5.5, vooMin: 285, voo: 4.75 } }, new Date('2026-10-20T12:00:00'));
     eqj('PSV incerto sem limites excedidos → incerto', [ls2.status, ls2.kind], ['warn', 'psvUncertain']);
   }
-  eq('versão do motor: 21', ftl.ENGINE_VERSION, 21);
+  eq('versão do motor: 22', ftl.ENGINE_VERSION, 22);
 }
 
 
@@ -2159,6 +2159,27 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
   // Um VOO sem rota não se sabe onde acaba: a formação a seguir fica com o valor por omissão (na base), como antes.
   const g2 = befOf({ '2026-01-10': F('08:00', '09:00', '10:30', 'LIS-FNC'), '2026-01-11': { kind: 'flight', report_time: '10:00', block_on: '12:00', sectors: 1 }, '2026-01-12': { ...trn, report_time: '08:00', block_on: '10:00' }, '2026-01-13': F('08:00', '09:00', '10:00', 'LIS-OPO') }, '2026-01-13');
   eqj('E1: … depois de um voo sem rota o sítio não se sabe: fica na base (12:00)', [g2.status, g2.place, g2.requiredMin], ['ok', 'base', 720]);
+  // (2026-12-25, achado do conferidor por leituras.) O tripulante está no destino desde que o avião CHEGA (os calços), não desde o fim
+  // do pós-voo: um serviço em terra que começa durante o pós-voo (um escritório às 10:00, com os calços às 10:00 e o pós-voo até às
+  // 10:30) está onde o voo o deixou. Antes ficava onde estava ANTES do voo: depois de OPO→LIS + escritório, o mínimo antes de um voo
+  // a partir da base saía 10 h ("fora da base") em vez das 12 h do ORO.FTL.235(a)(1).
+  const offc = (a, b) => ({ kind: 'office', report_time: a, block_on: b, signOff: b, sectors: 0, flight_minutes: 0, route: '' });
+  const g3 = (a) => befOf({ '2026-01-10': F('15:00', '16:00', '17:00', 'LIS-OPO'), '2026-01-12': { ...F('08:00', '09:00', '10:00', 'OPO-LIS'), extra: [offc(a, '12:00')] }, '2026-01-13': F('07:30', '08:30', '09:30', 'LIS-OPO') }, '2026-01-13');
+  eqj('E1: chega à base e o escritório começa aos calços (durante o pós-voo): na base, 12:00', [g3('10:00').status, g3('10:00').place, g3('10:00').requiredMin], ['ok', 'base', 720]);
+  eqj('E1: … o mesmo com o escritório depois do pós-voo', [g3('11:00').status, g3('11:00').place, g3('11:00').requiredMin], ['ok', 'base', 720]);
+  // … e ao contrário: sai da base, e o serviço em terra aos calços é FORA da base (10:00).
+  const g4 = befOf({ '2026-01-12': { ...F('08:00', '09:00', '10:00', 'LIS-OPO'), extra: [offc('10:00', '12:00')] }, '2026-01-13': F('07:30', '08:30', '09:30', 'OPO-LIS') }, '2026-01-13');
+  eqj('E1: … sai da base e o escritório começa aos calços: fora da base, 10:00', [g4.status, g4.place, g4.requiredMin], ['ok', 'away', 600]);
+  // (Revisão independente, 2026-12-25.) O MOTOR DO DIA situa o serviço em terra com a MESMA regra, desde os calços. OPO→LIS com os calços
+  // às 07:00, escritório das 07:00 às 08:00 (durante o pós-voo) e voo às 19:00, 11 h depois: o escritório é na base, e 11 h são "intervalo
+  // ou repouso" (12 h na base). O motor do dia ainda contava o sítio desde o fim do pós-voo e dizia "repouso certo, fora da base (10 h)" —
+  // o repouso (acima) já dizia "na base". E ao contrário: LIS→OPO, escritório aos calços, voo 10 h 30 depois: fora da base, um repouso.
+  const lastGap = (d, iso) => { const df = ftl.dayFtlFromDuties([d[iso], ...d[iso].extra], { base: 'LIS', postFlightMin: 30, isPilot: true, date: iso, duties: d }); const b = df.between[df.between.length - 1]; return [b.kind, b.gapMin, b.requiredMin, b.place]; };
+  const dG5 = (a) => ({ '2026-01-10': F('15:00', '16:00', '17:00', 'LIS-OPO'), '2026-01-12': { ...F('05:00', '06:00', '07:00', 'OPO-LIS'), extra: [offc(a, '08:00'), F('19:00', '20:00', '21:00', 'LIS-OPO')] } });
+  eqj('E1: o motor do dia — o escritório aos calços é na base: 11 h até ao voo = intervalo ou repouso (12:00)', lastGap(dG5('07:00'), '2026-01-12'), ['either', 660, 720, 'base']);
+  eqj('E1: … igual com o escritório depois do pós-voo', lastGap(dG5('07:30'), '2026-01-12'), ['either', 660, 720, 'base']);
+  const dG6 = { '2026-01-12': { ...F('05:00', '06:00', '07:00', 'LIS-OPO'), extra: [offc('07:00', '08:00'), F('18:30', '19:30', '20:30', 'OPO-LIS')] } };
+  eqj('E1: … sai da base, escritório aos calços, voo 10 h 30 depois: fora da base, um repouso (10:00)', lastGap(dG6, '2026-01-12'), ['rest', 630, 600, 'away']);
 
   // ── E2 · Os pisos de 14 h são desse PSV: uma assistência depois da meia-noite não os apaga. ──
   const augX = { special: { augmented: { restClass: 1, additionalCrew: 1 } } };

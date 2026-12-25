@@ -15,13 +15,23 @@ CONTAS"). Com dois ou mais códigos por conhecer, o repouso mínimo deixou de da
 corrigidos; 6 no segundo, 5 corrigidos e 1 anotado com o REP-6) — o que cada revisão mudou está dentro de cada bloco. Os dois conferidores
 estão em `scripts/provas/` (`meses-leituras.js` e `codigos-leituras.js`). A lista das siglas que faltam está em `docs/siglas-em-falta.md`.
 Nada disto foi visto no iPhone.
-- **GRAVADO E ENVIADO a 2026-12-26, com o "podes gravar e enviar" do Nuno.** As 52 suites e a exportação para iOS passaram com o código
+- **GRAVADO E ENVIADO a 2026-12-25, com o "podes gravar e enviar" do Nuno.** As 52 suites e a exportação para iOS passaram com o código
   final.
-- **AS TRÊS RESPOSTAS DO NUNO (2026-12-26): "desde que esteja pela lei sim".** (1) "Mês" = mês do calendário: fica, dito no ecrã (a lei diz
+- **AS TRÊS RESPOSTAS DO NUNO (2026-12-25): "desde que esteja pela lei sim".** (1) "Mês" = mês do calendário: fica, dito no ecrã (a lei diz
   só "month"; é convenção). (2) A cadeia de códigos conta como um só serviço até 24 h: fica (convenção da app; a lei não diz o que é um
-  código que ela não conhece). (3) Avançar com o que o conferidor do repouso ainda encontra (o REP-6 e o que a revisão lhe juntou), **com
-  a condição dele: só o que estiver pela lei** — onde a lei decide, o artigo; onde não decide, "Incerto" com as duas pontas, nunca uma
-  escolha da app. EM CURSO.
+  código que ela não conhece). (3) Avançar com o que o conferidor do repouso ainda encontra (o REP-6 e o que a revisão lhe juntou), **com a
+  condição dele: só o que estiver pela lei** — onde a lei decide, o artigo; onde não decide, "Incerto" com as duas pontas, nunca uma escolha
+  da app. **FEITO a 2026-12-25 (à noite); GRAVADO E ENVIADO na mesma noite, com o "sim , grava e envia e corrige os 3" do Nuno; POR VER NO
+  IPHONE:** sete regras, duas revisões independentes (a 1.ª: 13 achados, todos corrigidos; a 2.ª: 4 regressões do próprio dia, todas
+  corrigidas, e 8 erros antigos, 2 corrigidos e 6 anotados) e mais três regras das verificações (R14, R15 e R21), com dois acertos no fim
+  (R18 e R21). O conferidor com códigos com as duas horas dá zero (1190 escalas; eram 27 com falha em 510). **Um erro SEM códigos
+  corrigido:** com um serviço em terra logo à chegada de um voo, o mínimo a seguir é o do sítio onde o voo chegou — 12 h depois de chegar à
+  base (saía 10 h) e 10 h depois de chegar fora (saía 12 h); **a versão do motor subiu de 21 para 22**. O detalhe está no ponto 5, "O QUE O
+  CONFERIDOR DO REPOUSO AINDA ENCONTRAVA: AS 27 ESCALAS". **Por corrigir, anotado no mesmo sítio ("Ficou anotado"):** os 6 erros antigos que
+  a 2.ª revisão apontou; os códigos junto com serviços a que faltam horas (22 escalas inventadas em 2203 em que a app não chega ao máximo de
+  uma leitura; em nenhuma ficou menos prudente do que o motor gravado); e um código sem horas que tira uma dúvida (1 escala em 900). As 52
+  suites e a exportação para iOS passaram com o código final. **O Nuno, na mesma noite: "corrige os 3"** — estes três pontos passam a EM
+  CURSO (teste primeiro em cada um; o que mudar fica no ponto 5, a seguir ao bloco das 27 escalas).
 
 **ONDE FICÁMOS (2026-12-24, sessão Fable 5.2: as contas dos códigos por conhecer):** as três contas (os limites, as 900 h do ano e as
 pernoitas pagas) estão gravadas e enviadas (`b5dd1ae`); a recuperação passou a ler cada código por si (no código; o detalhe está no ponto 5,
@@ -34,9 +44,17 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
 - **Por decidir com o Nuno:** onde se vê no Início uma recuperação incerta (hoje não tem cartão; 3 esboços, numa sessão Opus); e que motivo
   aparece na janela "Rever a escala" quando um dia tem dois (guião, 1.4).
 - **Por corrigir, pela ordem recomendada:** ~~o "Não" vermelho falso de um mês sem serviços (REC-MESLIVRE)~~ FEITO a 2026-12-25 · ~~o
-  repouso mínimo com dois ou mais códigos (REP-1 a REP-5 e REP-8)~~ FEITO a 2026-12-25, com a revisão · o que o conferidor do repouso
-  ainda encontra, a começar pelo REP-6 e pelo que a revisão lhe juntou (traz mais "Incerto" no dia a seguir a um código) · os limites com
-  dois ou mais códigos (LIM-1, LIM-2) · o resto da recuperação sem códigos (bloco A).
+  repouso mínimo com dois ou mais códigos (REP-1 a REP-5 e REP-8)~~ FEITO a 2026-12-25, com a revisão · ~~o que o conferidor do repouso
+  ainda encontra, a começar pelo REP-6 e pelo que a revisão lhe juntou~~ FEITO a 2026-12-25 (à noite), com duas revisões · os 6 erros
+  antigos do repouso com códigos que a 2.ª revisão apontou (ponto 5, "Ficou anotado": o 11 é de uma linha) e os códigos junto com
+  serviços a que faltam horas (idem) · os limites com dois ou mais códigos (LIM-1, LIM-2) · o resto da recuperação sem códigos
+  (bloco A).
+- **Do desenho, por fazer desde novembro (conferido no código a 2026-12-25; o Nuno perguntou o que eram):** as calculadoras da lei no
+  desenho novo (a folha "Calculadoras da lei" da Simulação — `components/LawCalcsSheet.js` com as cinco de `components/FtlCalcs.js` —
+  funciona, mas ainda tem o desenho antigo; 3 esboços primeiro) · tocar em "Avião" nos três sinais do Início abrir a linha da folga do
+  avião (a W2 de `design/calma-uau.html`; hoje o toque não faz nada) · a guia de três balões do Início (`docs/guias.md`: só proposta, e
+  a rever antes de desenhar, porque o Início e o menu mudaram desde então; a dica "Simula aqui." continua no lugar dela). O modo noite
+  N3 está construído desde 2026-11-17: só falta vê-lo no iPhone.
 
 **ONDE FICÁMOS (2026-12-23, 2.ª conversa):** o Nuno escolheu **a B** (a primeira vez, no aspeto do Início) e **a 1** (rever uma mudança por
 cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`: os cartões ficam) e aprovou esta ordem:
@@ -717,7 +735,263 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
          antes e depois (o 26/12 continua "falta na escala a viagem de OPO para LIS").
        - **Onde está:** `data/today.js` (`unkBeforeBlock`, `unkPeriods`, `unkTopBefore`, `unkVerdict`, `pairBoth`, `needAhead`) ·
          `scripts/unknown-codes.test.js` (secções 3b, 3c e 13) · `scripts/provas/codigos-leituras.js` (o conferidor por leituras; não corre no
-         `npm test`, porque ainda não dá zero).
+         `npm test` — desde a noite de 2026-12-25 a corrida das 7 sementes com as duas horas dá zero e pode entrar: proposta por fazer ao
+         Nuno).
+     - **O QUE O CONFERIDOR DO REPOUSO AINDA ENCONTRAVA: AS 27 ESCALAS (sessão Fable 5.2, 2026-12-25, à tarde e à noite; "desde que esteja
+       pela lei sim", do Nuno). NO CÓDIGO, POR VER NO IPHONE.** O conferidor por leituras dava 27 escalas com falha em 510 (códigos com as
+       duas horas). Vistas uma a uma, eram oito tipos: três eram do próprio conferidor e cinco da app, um deles sem códigos nenhuns. A
+       condição do Nuno cumpriu-se assim: onde a lei decide, entrou o artigo; onde não decide, a app passou a dizer "Incerto" com as duas
+       pontas e o motivo. Fez-se em quatro passos: as sete regras; a revisão independente delas (13 achados, todos corrigidos); uma
+       verificação mais larga, com escalas invulgares, que trouxe mais duas regras; e uma 2.ª revisão independente, do conjunto, que
+       apontou 4 regressões do próprio dia (todas corrigidas) e 8 erros antigos (2 corrigidos, 6 anotados), mais uma falha que o
+       conferidor apanhou numa dessas correções (corrigida: R21) e dois acertos ao voltar a conferir as escalas dela com o motor final
+       (a R18 e a R21). **Um só teste já gravado mudou, de propósito: a versão do motor, 21 → 22** (o resto são asserções novas).
+       - **1 · O sítio conta desde os calços (um erro do motor, SEM códigos).** Um serviço em terra sem rota fica onde o último voo deixou o
+         tripulante. A app contava a chegada pelo fim do serviço (com o pós-voo), por isso um serviço em terra que começa durante o pós-voo
+         ficava no sítio de ANTES do voo: depois de um voo de regresso à base, o mínimo a seguir saía 10 h ("fora da base") em vez das 12 h
+         do ORO.FTL.235(a)(1). E ao contrário: a sair da base, com o serviço em terra logo aos calços, saía 12 h ("na base") onde a lei dá
+         10 h, porque o PSV seguinte começa fora da base (ORO.FTL.235(b)). Agora a chegada é a dos calços, no repouso (`arrOf`, em
+         `buildLine`) e no cálculo do dia (`groundPlaceBefore`, em `ftl/index.js` — achado da revisão). **A versão do motor sobe para 22**:
+         os registos guardados recalculam-se sozinhos. Golden: `ftl-golden`, "E1: … o escritório começa aos calços" e "E1: o motor do dia"
+         (7 asserções, os dois sentidos).
+       - **2 · Um código no dia de um serviço em terra pode fazer do dia um voo (`unkTailFdp`, `unkAfter`).** Antes de um serviço que não é
+         PSV a lei não fixa mínimo (ORO.FTL.235(a)/(b): "antes de um PSV"), e a app dizia "sem mínimo". Mas um código no mesmo dia, sem o
+         repouso mínimo pelo meio, se for um voo é do mesmo período de serviço (a regra dos blocos do `buildLine`), e o repouso antes desse
+         PSV é o de antes do serviço em terra. Fica incerto quando antes do bloco não houve o mais que o serviço anterior pode pedir, nem
+         as noites locais; o repouso que houve é exato ("Incerto · 9 h antes do report"). Com o repouso já cumprido, ou com o código só no
+         dia seguinte, nada muda.
+       - **3 · O repouso reduzido um serviço mais atrás (o REP-6; `unkReducedBefore`).** Um código antes do serviço S pode alongar o período
+         de S; o repouso entre S e o serviço A pode então ter sido um repouso reduzido (CS FTL.1.235(c)(1)), e o repouso depois de A "is
+         extended by the difference" ((c)(3)). A app dava o mínimo depois de A como certo; agora o teto sobe pela diferença ("12 h a 18 h"
+         no exemplo do teste) e o par seguinte fica incerto dentro desse intervalo. Um nível só, como sem códigos (`reducedBefore`), e sem
+         contar a mesma diferença duas vezes. Só conta quando esse repouso PODE ter sido um repouso reduzido: 12 h ou mais na base, 10 h ou
+         mais fora ((c)(1)); abaixo disso foi curto, e o seguinte não aumenta (R9 da revisão). **Com isto saiu também "o período através de
+         um serviço conhecido", nos códigos com as duas horas** (com códigos sem horas continua: ver "Ficou anotado").
+       - **4 · Depois de uma assistência em casa num dia só dela (`unkSbTop`).** O mínimo a seguir é o piso ou o do último serviço
+         verdadeiro (a app não escolhe: CS FTL.1.225(b)(4), EASA FAQ 47630). Os códigos de antes desse serviço sobem o mais que ele pode
+         pedir, e a app não os via: "12 h a 12 h 30" passa a "12 h a 23 h 30" no exemplo do teste. Com a revisão (R3) e a verificação larga
+         (R14) contam também os códigos ENTRE esse serviço e a assistência, um a um e seguidos.
+       - **5 · O sítio em dúvida (`unkPlaceDoubt`, `unkPlace`).** O piso é do sítio onde começa o PSV seguinte: 12 h na base, 10 h fora
+         (ORO.FTL.235(a)(1) e (b)). Com um código que pode ser um voo entre a última chegada e um serviço em terra sem rota, já não se sabe
+         onde ele é: "10 h a 12 h", nos dois sentidos, e um "curto" pelo piso da base só fica certo se também for curto pelas 10 h. Salvo
+         se o serviço seguinte tem rota: aí é ele que diz onde começa o PSV (e, se não bate com a última chegada, é o aviso da viagem em
+         falta, que já existia).
+       - **6 · Um código durante a assistência em casa (`unkInBlock`).** Se o código for o serviço da chamada, a assistência acabou quando
+         ele começou ("standby ceases when the crew member reports", CS FTL.1.225(b)(5)), o período de serviço começou nele
+         (ORO.FTL.105(11)) e o repouso conta do fim desse período (ORO.FTL.105(21)). Depois da revisão (R1, R4, R5 e R12): a ponta de baixo
+         do "Repouso até" só desce quando, nessa leitura, o dia acaba MESMO mais cedo (com mais serviço depois, no mesmo bloco, não); o teto
+         é o mais que o período com o código pode pedir, contado desde o início do bloco (a 1.ª versão dizia "sem teto"); e um "curto" só
+         passa a incerto se o repouso chegar ao mínimo do repouso reduzido — 12 h na base, 10 h fora — nessa leitura. Com o código a acabar
+         à hora da assistência, nada muda.
+       - **7 · O conferidor compara serviço a serviço, não dia a dia (três tipos de falha que não eram da app).** Numa leitura, um código
+         mais tarde no mesmo dia passava a ser "o último serviço do dia" e o "Repouso até" do dia mudava de pergunta (`untilOf`); o repouso
+         ENTRE dois códigos não é de nenhum serviço conhecido e não entra (`codePair`); e quando o serviço seguinte tem rota é ele que diz
+         o sítio, por isso a leitura que o perde não se compara (`placeLost`: pela lei, a resposta da app é a certa).
+       - **A REVISÃO INDEPENDENTE DAS SETE REGRAS (no mesmo dia): 13 achados confirmados por sonda, TODOS CORRIGIDOS** (golden:
+         `unknown-codes`, secção 3e, com o cenário exato de cada um). Seis eram regressões das regras novas (R1, R9, R10, R11, R12 e o sítio
+         no motor do dia); os outros já existiam na fronteira delas.
+         - **R1** — o código durante a assistência COM mais serviço depois dela no mesmo bloco: a regra 6 contava o repouso do fim do código
+           mesmo quando o dia continuava (assistência das 06:00 às 10:00, código das 07:00 às 08:00, escritório das 14:00 às 18:00: dizia "a
+           partir das 20:00", mais cedo do que em qualquer leitura).
+         - **R12** — o par e o "Repouso até" diziam coisas diferentes (assistência das 06:00 às 18:00, código das 15:00 às 17:00, voo às
+           04:00: curto em todas as leituras, e a app dava "incerto" porque lhe bastavam 10 h na base).
+         - **R4** — o teto conta desde o início do BLOCO (voo da 01:00 às 07:30 e assistência das 09:00 às 23:00 com um código das 20:00 às
+           22:30: se for o voo da chamada, o período é 01:00–22:30).
+         - **R5** — o código na assistência antes de um voo do mesmo dia: o período do voo pode ter começado no código; e uma assistência em
+           casa pelo meio já não esconde um código de antes do bloco (`unkBeforeBlock`).
+         - **R3** — depois de uma assistência em casa, um código ENTRE o último serviço verdadeiro e ela (só se viam os de antes).
+         - **R6** — o sítio em dúvida, mais longe: o código durante a assistência no aeroporto; entre o voo e a assistência em casa do mesmo
+           dia; e sem chegada conhecida antes.
+         - **R7** — um código antes e outro depois do início do bloco (via cada um por si e dizia "sem mínimo").
+         - **R8** — à meia-noite: um código que começa durante a assistência é dela em qualquer dia do calendário.
+         - **R9** — o repouso reduzido tem mínimo próprio (CS FTL.1.235(c)(1): 12 h na base, 10 h fora); a regra 3 usava as 10 h também na
+           base.
+         - **R10 e R11** — um código INTEIRO dentro de um serviço conhecido não é uma leitura (esse tempo já é serviço, seja o código o que
+           for): não põe o sítio em dúvida nem faz do bloco "um PSV possível" (`unknownInside`, em `ftl/unknownCodes.js`).
+         - **R13** — a frase: com o código durante a assistência em casa diz-se a assistência e a chamada, não "um serviço em terra" (PT e
+           EN, no Início e na Simulação).
+         - **O sítio no motor do dia** — o `between` do dia dava "fora da base, 10 h" a um escritório aos calços depois de um voo de
+           regresso (e ao contrário): a regra 1 só tinha entrado no repouso.
+         - **Três acertos no fim** — o repouso talvez reduzido um serviço mais atrás (regra 3) passou a contar também com o teto de depois
+           de uma assistência e com os códigos de dentro do bloco anterior (R3, R4 e R5, "… depois do voo seguinte").
+       - **A VERIFICAÇÃO MAIS LARGA (o gerador da revisão, agora no conferidor: `largo:sb`, `largo:ground`, `largo:mix`).** Escalas mais
+         invulgares: dois serviços no mesmo dia, assistências a qualquer hora e a passar a meia-noite, serviços em terra, um ou dois
+         códigos. Trouxe duas regras (golden: secção 3e):
+         - **R14 · Os códigos seguidos antes da assistência (`unkSbTop` com `unkPeriods`).** Dois códigos com menos de 12 h entre eles podem
+           ser um só período de serviço: formação das 03:00 às 07:00, um código colado a ela até às 12:00 e outro das 22:00 às 02:00 são 23
+           h seguidas, e é isso que o repouso depois da assistência do dia seguinte pode ter de igualar (ORO.FTL.235(a)(1)). O teto lia cada
+           código por si (18 h) e um voo 22 h depois saía "certo". Agora "12 h a 27 h".
+         - **R15 · O código antes de uma assistência em casa com o voo logo a seguir (`unkHiBefore`, a leitura da chamada).** Se o voo é a
+           chamada, a assistência acabou com ele (CS FTL.1.225(b)(5)) e não foi repouso: o período do voo pode ter começado num código de
+           manhã cedo (código das 03:00 às 06:00, assistência das 15:00 às 19:30, voo às 20:00: das 03:00 ao fim do voo são 26 h). Com um
+           escritório conhecido nessas horas a app já dava "12 h a 26 h"; com o código lia só a linha "sem chamada" e dava "12 h a 16 h".
+           Agora lê os códigos de antes do bloco também na linha da chamada (`svcs.alt`): "12 h a 30 h".
+       - **A 2.ª REVISÃO INDEPENDENTE (do conjunto, à noite; com um gerador próprio: escalas em linha do tempo, sem sobreposições, e com
+         rota nas leituras "voo" — cerca de 13 200 escalas em 6 modos).** Apontou **4 regressões do trabalho do próprio dia, TODAS
+         CORRIGIDAS** (R16 a R19), e **8 erros antigos** (o motor gravado em `1394f22` falha igual): **2 corrigidos** (um com a R16, o outro
+         é a R20) e **6 anotados** (em "Ficou anotado", abaixo). Golden: `unknown-codes`, secção 3f, e `simsheet` (a R19).
+         - **R16 · Um código pode ligar dois serviços do mesmo dia num só período (`unkTopBefore`, `joinOf`).** Um código colado DEPOIS de
+           um serviço, no mesmo dia e sem o repouso mínimo pelo meio (a regra dos blocos do motor), pode ser a continuação do período dele:
+           o período começa então no início do bloco desse serviço (ORO.FTL.105(11)), e é essa duração que o repouso seguinte pode ter de
+           igualar (ORO.FTL.235(a)(1)). A app lia o código sozinho e dava "certo". Voo das 06:00 às 07:00, código das 17:30 às 18:30 e voo
+           das 20:30 à 01:00: o mínimo a seguir passa a "12 h a 23 h 30". Com um escritório conhecido no lugar do código a app já contava o
+           dia inteiro. De um dia para o outro os serviços não se juntam (aí o repouso entre eles é "curto", não o mesmo período), e um
+           código que começa DENTRO do bloco do serviço anterior continua a ser lido pela regra 6, sem contar duas vezes. **Corrige também
+           um dos erros antigos** (o código colado depois do serviço anterior lia-se sozinho): formação da 01:00 às 09:30, código das 13:30
+           às 23:30 e voo no dia seguinte → "10 h a 17 h" fora da base, e o par a seguir incerto.
+         - **R17 · Depois de uma assistência em casa que JÁ ACABOU não é "o mesmo período" (`unkTailFdp`).** A regra 2 juntava ao bloco um
+           código vindo depois da assistência em casa (assistência das 05:00 às 13:00, código das 17:00 às 19:00) e punha em dúvida o
+           repouso ANTES da assistência, com a frase da chamada. Mas a assistência que acaba sem chamada é seguida de um repouso (CS
+           FTL.1.225(b)(4); EASA FAQ 47630): o código depois dela é outro período. Fica só o código que começa DURANTE a assistência (a
+           chamada, CS FTL.1.225(b)(5)); com um serviço em terra conhecido no bloco a regra 2 continua como estava.
+         - **R18 · A dúvida do sítio só desce até "o serviço precedente ou 10 h" (`unkPlaceDoubt`).** Fora da base o mínimo é o serviço
+           precedente ou 10 h, o que for maior (ORO.FTL.235(b)). Se o código é o voo que levou o tripulante para fora, colado antes do
+           serviço em terra no mesmo dia, o serviço precedente começa NELE: código das 05:00 às 08:00 e escritório das 09:00 às 17:00 são
+           12 h, e fora da base o mínimo também são 12 h. A regra 5 dava "Incerto, 10 h a 12 h" onde todas as leituras dizem 12 h; agora dá
+           "curto" quando o é em todas. Com o código na véspera, ou a 10 h ou mais do serviço, a dúvida fica. Com vários códigos conta o
+           que mais faz descer o mínimo. **Acerto (as mesmas escalas da 2.ª revisão conferidas outra vez com o motor final):** a R18 tinha
+           ficado estreita de mais num bloco que ACABA numa assistência em casa. Aí, numa das leituras, o mínimo é só o piso do sítio (a
+           assistência em casa não é serviço para o repouso: GM1 CS FTL.1.225(c); EASA FAQ 47630) — 12 h na base, 10 h fora
+           (ORO.FTL.235(a)(1)/(b)), por mais longo que seja o período de antes —, e com o sítio em dúvida a ponta de baixo desce às 10 h. A
+           R18 somava o código ao "serviço precedente" também aí, e a ponta ficava 2 h acima do que uma leitura pede: assistência no
+           aeroporto a 1/7; a 2/7 um código das 07:00 às 19:00 e assistência em casa das 21:00 às 07:30 → "12 h a 28 h 30" passa a "10 h a
+           28 h 30". Vale também com um serviço de 12 h ou mais antes da assistência (escritório de 13 h e assistência em casa, com um
+           código na véspera: "12 h a 13 h" passa a "10 h a 13 h", pelo código — a dúvida do sítio nem chegava a aparecer). E, com a
+           assistência em casa a ABRIR o bloco, o período que o código faz conta até ao 1.º serviço verdadeiro (código das 03:00 às 04:00,
+           assistência em casa 05:00–09:00 e escritório 10:00–18:00: são 15 h, e a ponta de baixo fica nas 12 h; descia às 10 h sem razão)
+           — salvo com 10 h ou mais entre essa assistência e o serviço seguinte: fora da base a assistência pede 10 h e os dois já não
+           são o mesmo período (assistência em casa 02:30–10:00, escritório 20:00–23:00 e um código da 01:00 à 01:30 → "de 10 h").
+         - **R19 · Duas frases.** (a) Sem voo nenhum conhecido antes, a frase do sítio dizia "depois do teu último voo": agora diz só que
+           não se sabe onde ficaste (`unkNoArr`; no Início e na Simulação, PT e EN). (b) Na folha da Simulação, com as duas pontas iguais,
+           saía "mín. 12 h–12 h": agora "mín. 12 h" (`data/simSheet.js`; o que não se sabe é a hora de onde o repouso conta, não o mínimo).
+         - **R20 · Depois de uma assistência em casa SEM serviço conhecido antes dela (`unkSbTop`; um erro antigo).** O mínimo depois da
+           assistência pode medir-se pelo último serviço verdadeiro (regra 4), e esse pode ser um código. Com um serviço conhecido antes do
+           código a app já o via; sem nenhum, saía da conta antes de olhar para os códigos e dava "certo". Código das 16:00 às 04:00,
+           assistência em casa 12 h depois (16:00–22:00) e voo 14 h depois dela: "12 h a 18 h", incerto. Com 18 h entre o código e a
+           assistência já houve o mais que ele pode pedir: fica certo. Contam os códigos dos últimos 7 dias (`UNK_BACK_MS`, a convenção já
+           usada no `unkAlone`).
+         - **R21 · O código que liga a assistência em casa a um voo do mesmo dia (`unkTailFdp`, `unkSbLink`; apanhado pelo conferidor por
+           leituras ao voltar a verificar, depois da R17).** Um código logo depois de uma assistência em casa que já acabou, lido como um
+           serviço em terra, fica no bloco dela (a regra dos blocos), e um voo a seguir a ele no mesmo dia — conhecido, ou outro código —
+           fica no mesmo bloco sem bifurcação nenhuma: antes do voo está um serviço, não a assistência. O bloco passa a ter um PSV e começa
+           na assistência, que não é repouso ("free of all duties, standby and reserve", ORO.FTL.105(21)): o repouso antes desse PSV é o de
+           antes dela (ORO.FTL.235). Com um escritório conhecido nessas horas a app dá "curto"; com o código, a R17 tinha deixado de dizer
+           fosse o que fosse (o conferidor voltou a dar 2 escalas com falha em 1190, e 7 falhas no gerador largo que a tarde tinha fechado).
+           Agora "Incerto", com frase própria ("logo depois da tua assistência em casa…", PT e EN, no Início e na Simulação). O limiar
+           entre o código e o voo é o do serviço em terra que o código seria (a duração dele ou o piso do sítio, o que for maior), como o
+           motor faz com um escritório. Um código sozinho depois da assistência, sem voo nesse dia, continua sem dizer nada (a R17).
+           **Acerto (idem):** também quando o serviço a seguir ao código JÁ ESTÁ no bloco da assistência — outra assistência em casa, ou
+           um escritório. Lido como serviço em terra, o código cola a 2.ª assistência a um serviço verdadeiro do mesmo dia e o voo chamado
+           durante ela passa a juntar-se ao bloco (voo até às 14:00 de 1/7; a 2/7 assistência em casa até às 04:30, código das 06:30 às
+           14:30, assistência em casa às 16:00 e voo às 22:00: antes da 1.ª assistência só houve 10 h, e pedem-se 13 h 30); lido como voo, é
+           ele o PSV desse período (chamado da assistência, o repouso que conta é o de antes dela; senão, o que houve desde o fim dela, que
+           não chega). A app dizia "sem mínimo". A frase passou a servir as duas leituras: "…logo depois da tua assistência em casa, e o dia
+           continua sem o repouso mínimo pelo meio. Se houver um voo nesse período, o repouso antes dele pode não chegar: a assistência não
+           é repouso (ORO.FTL.235; ORO.FTL.105(21))". **Fica anotado:** o mesmo caso com o repouso de antes da assistência já cumprido —
+           aí a app continua sem dizer nada, e na leitura "o código é um voo que não foi a chamada" o repouso antes dele são as horas desde
+           o fim da assistência, que não chegam (precisa de um veredicto e de uma frase próprios).
+       - **O que muda para o tripulante.** Um erro corrigido, nos dois sentidos: com um serviço em terra que começa logo à chegada de um
+         voo, o mínimo a seguir é o do sítio onde o voo chegou — 12 h depois de chegar à base (saía 10 h) e 10 h depois de chegar fora dela
+         (saía 12 h). E mais "Incerto" à volta de um código por conhecer: no dia de um serviço em terra; dois serviços depois de um código
+         colado (o repouso reduzido); depois de uma assistência em casa; quando o código pode ter mudado o sítio ("10 h a 12 h"); e com um
+         código durante a assistência em casa, que tem agora frase própria e um máximo em vez de "sem teto"; e com um código logo depois
+         dela, quando o dia continua sem o repouso mínimo pelo meio (um voo, outra assistência, um escritório). Em troca, três "Incerto" que
+         não tinham razão de ser saíram (um código sozinho depois da assistência em casa; o sítio em dúvida quando todas as leituras dão 12
+         h; um "certo" que afinal era "curto"). Sem códigos por conhecer na escala, só muda o erro corrigido.
+       - **Verificado (com o código final).** Os oito conjuntos do repouso e o guardião passam: `unknown-codes` 438 (eram 294), `ftl-golden`
+         1028 (eram 1021), `reststatus` 73, `servicelimits` 97, `incomplete` 49, `simsheet` 118 (eram 115), `homecards` 868,
+         `recovery-readings` 195, e o `design` sem dívida nova. O conferidor por leituras com códigos com as duas horas
+         (`7,11,23,31,47,59,101 170 3 exact`): **0 falhas em 1190 escalas** (eram 27 escalas com falha em 510). O gerador largo (3 modos ×
+         sementes 1, 2 e 3 × 300 = 2700 escalas): 72 escalas com falha, contra 558 no motor gravado; **nenhuma falha nova**. Códigos sem
+         horas (`7,11 150`): 8 escalas com falha em 300 (26 no gravado); nenhuma nova. As escalas da 2.ª revisão, conferidas outra vez com o
+         motor final (as mesmas 13 267, em 7 ficheiros): 1137 escalas com falha, contra 4583 no motor gravado e 1281 antes das regras R16 a
+         R20. Face ao estado de antes dessas regras, **nenhuma falha nova em nenhum dos 7 ficheiros**; face ao motor gravado, nenhuma em 6
+         deles e, no dos códigos junto com serviços a que faltam horas (2203 escalas), 26 falhas novas em 22 escalas — em nenhuma a app
+         ficou menos prudente (está em "Ficou anotado"). Subconjuntos de códigos (sementes 1, 2 e 3, 900 escalas): 2 incoerências, as duas
+         na mesma escala (a 162 da semente 2), que o motor gravado também tem (está em "Ficou anotado"). Meses (`7 400`): fica só o "nomeado
+         sem decidir" (32 casos em 454 meses com aviso; menor, já anotado). Sem códigos, contra o `1394f22`: 18094 veredictos, todos iguais.
+         O cálculo do dia sem códigos (1500 dias com um serviço em terra à volta dos calços): 103 mudam, todos com o serviço em terra a
+         começar dentro do pós-voo (é a correção); nenhum fora dele. O calendário de teste do guião dá o mesmo que com o motor gravado em
+         todas as vistas e no Início: os pontos do guião do iPhone não mudam. As 52 suites e a exportação para iOS passaram com o código
+         final.
+       - **Ficou anotado, por corrigir (em NENHUM a app ficou menos prudente do que o motor gravado em `1394f22`; os erros antigos existem
+         todos nele).**
+         - **Erros antigos apontados pela 2.ª revisão, POR CORRIGIR (o motor gravado em `1394f22` falha igual; os números são os dela — o 6
+           e o 10 ficaram corrigidos, com a R20 e a R16; os dias são de julho de 2026, na base LIS):**
+           - **(5) A rota do voo seguinte tira a dúvida do sítio** (`unkPlaceDoubt`): escritório das 12:00 às 19:00 a 2/7 e voo MAD–LIS às
+             06:00 de 3/7, com um código a 1/7 (15:00–18:00) → "curto" (11 h, mín. 12 h); se o código for o voo para Madrid, o PSV começa
+             fora da base e bastavam 10 h (ORO.FTL.235(b)). É o único que dá "Não" onde uma leitura dá "Sim" (os outros dão "Sim" onde uma
+             leitura dá "Não" ou incerto). Da mesma família: a ponta de baixo do "Repouso até" com o voo seguinte a partir de fora
+             (assistência em casa 09:00–17:00 a 1/7, voo OPO–LIS–OPO às 20:00 de 4/7, código das 09:30 às 21:30 de 30/6) e dois códigos
+             que mudam o sítio (escritório 09:00–17:00 a 2/7, voo LIS–MAD às 20:00 de 4/7, códigos das 09:30 às 13:30 de 1/7 e das 12:00
+             às 16:00 de 3/7).
+           - **(7) O repouso talvez reduzido não se lê na linha da chamada** (`unkReducedBefore`): voo das 16:00 às 04:00 a 3/7 com um
+             código das 04:00 às 14:00 desse dia, assistência em casa das 22:30 às 08:00 a 4/7, voo das 11:00 às 18:30 a 5/7 e voo às 10:00
+             de 6/7. Também: voo LIS–OPO 08:30–18:30 a 1/7 com um código das 00:00 às 02:00, assistência em casa 05:00–10:00 e voo OPO–LIS
+             10:00–14:30 a 2/7, voo às 06:00 de 3/7.
+           - **(8) Depois da assistência em casa** (`unkSbTop`) falta o repouso talvez reduzido um serviço mais atrás (voo LIS–OPO
+             22:00–05:30 a 1/7 com um código da 01:00 às 13:00, voo OPO–LIS–OPO 19:00–00:30 a 2/7, assistência em casa 04:00–16:00 a 3/7,
+             voo OPO–LIS às 12:00 de 4/7) e falta a linha da chamada (assistência em casa 03:30–14:00 e voo LIS–OPO 19:00–23:30 a 1/7 com
+             um código das 00:30 à 01:00, assistência em casa 16:00–21:00 a 2/7, voo OPO–LIS às 12:00 de 3/7).
+           - **(9) Um serviço em terra num bloco só dele entre o último PSV e o seguinte:** voo 08:30–16:00 a 1/7 com um código das 17:30
+             à 01:30, voo 14:30–02:30 a 2/7, escritório 17:00–19:00 a 3/7 e voo às 10:00 de 4/7.
+           - **(11) Um código colado antes de um bloco em terra pode fazer dele um PSV** (`unkTopBefore`, com `fdp0` falso; a correção
+             sugerida é de uma linha: contar também os códigos do período que podem ser voo): assistência no aeroporto 14:00–20:30 a 3/7,
+             código das 06:30 às 12:30 e formação 12:30–13:30 a 4/7, voo às 09:30 de 5/7.
+           - **(12) O "antes" calado:** um código e depois um voo durante a mesma assistência em casa passada a meia-noite (assistência
+             19:30–07:30 a 4/7 com o código das 23:00 às 00:00, voo às 05:30 de 5/7); e o `unkAlone` não vê que um código pode fazer do
+             bloco um PSV (assistência em casa 06:30–13:30 a 1/7, códigos das 12:30 às 20:30 de 30/6 e das 12:00 às 14:00 de 1/7).
+           - **Não chegou a ver:** o `groundPlaceBefore` com sonda própria; o `restStatus` sem serviço seguinte; 9 vistas que passaram de
+             "Não" a incerto com o código no início de uma assistência; um par que passou a "certo" com serviços sem horas.
+         - **Apanhado ao voltar a conferir com o motor final, POR CORRIGIR:**
+           - **Códigos por conhecer JUNTO com serviços a que faltam horas** (o modo "e" da 2.ª revisão, 2203 escalas). Com as regras deste
+             dia, a LEITURA de um código como serviço conhecido passou a mostrar dúvidas que o motor gravado escondia em todas as vistas (um
+             serviço sem hora de apresentação colado antes de um bloco sobe o teto do repouso seguinte), e a app, com o código por conhecer,
+             nem sempre chega a esse teto: 22 escalas com falha nova em 2203 (26 falhas). Em nenhuma destas vistas a app ficou menos
+             prudente do que o motor gravado: ou diz o mesmo (13 das 26 falhas que o gravado não tinha), ou passou de "certo" a um intervalo
+             mais largo (as outras 13); o que falta é o teto certo, e 3 vistas em que uma leitura passou a dizer "incerto" e a app ainda diz
+             "cumprido". Exemplo: assistência em casa sem hora de início a 1/7, código das 00:00 às 08:00 a 2/7, voo sem hora de
+             apresentação (calços às 09:30) e voo das 17:00 às 23:00 a 3/7 → a app diz "12 h" depois de 3/7 e, com o código lido como
+             serviço, o motor diz "12 h a 15 h". A raiz mais provável: sem serviço conhecido antes do bloco na linha, o serviço sem horas
+             colado antes dele não entra no teto (`unkHiBefore`, `needAhead`).
+           - **Juntar um código SEM HORAS tira uma dúvida** (o conferidor dos subconjuntos, semente 2, escala 162; o motor gravado faz
+             igual): escritório das 14:00 às 20:00 a 4/7, assistência em casa às 06:00 de 7/7 e, a 6/7, dois códigos com horas (14:00–14:45
+             e 20:00–21:00) → "incerto" antes de 7/7; com um 3.º código sem horas nesse dia a app deixa de dizer fosse o que fosse.
+           - **A R21 com o repouso de antes da assistência já cumprido** (ver a R21, acima): falta o veredicto do código lido como um voo
+             que não foi a chamada.
+         - **Artefactos do conferidor (não são erros da app):** escalas com serviços sobrepostos, que não podem existir; a leitura junta
+           blocos de dias diferentes, e o "Repouso até" de um dia passa a ser o de outro; a leitura "voo" não tem rota e perde o sítio num
+           par.
+         - **Reais, vistos com o gerador largo:** (a) o código logo a seguir ao fim de uma assistência em casa, colado antes de um serviço
+           em terra do mesmo bloco (assistência 00:30–09:30, código 10:00–12:30, formação 10:30–18:00): a leitura "voo" dá a dúvida da
+           chamada e a app não diz nada no par (CS FTL.1.225(b)(4) e (b)(5)); (b) o código dentro de uma assistência em casa que vem logo a
+           seguir a outro serviço no MESMO bloco (voo 10:30–20:00 e assistência 21:00–08:00 com o código das 01:00 às 06:30; ou duas
+           assistências a 11 h uma da outra, com o código na segunda): a leitura "voo" dá "curto" e a app só trata o caso em que a
+           assistência começa um bloco (o "Repouso até" já sai incerto); (c) um "curto" que uma leitura "serviço em terra" desfaz quando o
+           par começa numa assistência em casa (assistência 03:00–12:30, código 13:30–15:00, voo às 22:30; também assistência em casa
+           07:00–19:00 e assistência no aeroporto 19:00–20:00 com o código das 10:30 às 15:30); (d) o teto não leva o aumento do repouso
+           talvez reduzido ANTERIOR quando o código está dentro do bloco, ou colado antes dele, e o repouso de antes fica abaixo do mínimo
+           do repouso reduzido (`largo:ground` semente 1, escalas 31, 78 e 99; `largo:sb` semente 1, escala 219: "10 h a 25 h 30" quando uma
+           leitura pede 33 h).
+         - **Anotado de antes:** o código DENTRO da assistência do bloco anterior (voo 07:00–19:00 e assistência 20:00–07:30 com o código
+           das 22:00 à 01:00; no dia seguinte assistência 18:00–05:00; depois escritório): o teto fica 3 h 30 baixo (o 2.º caso do achado 3
+           da 1.ª revisão) · um serviço em terra que começa ANTES dos calços · o motor do dia com serviços sobrepostos (decisão de
+           2026-11-12) · um código "à frente" que acaba menos de 2 h depois do serviço pode baixar o mínimo pelo sítio · os códigos sem
+           horas (14 escalas em 300), o DES-1 e a família do REP-12 · as três exclusões do conferidor (`untilOf`, `codePair`, `placeLost`) ·
+           as vistas com serviços sem hora de apresentação (por analisar) · um limite posto no código por uma suspeita da 1.ª revisão, sem
+           teste próprio (não se conseguiu construir o cenário) · o cartão do repouso com um código durante a assistência ("mín. 12 h" e uma
+           hora que não soma com o "fim de serviço") · os três menores que vinham com o REP-6.
+         - **Para reproduzir:** `node scripts/provas/codigos-leituras.js 1 300 3 largo:sb x` (e `largo:ground`, `largo:mix`; sementes 1, 2
+           e 3; o 5.º argumento escreve as escalas). O conferidor continua fora do `npm test`: a corrida das 7 sementes com as duas horas
+           já dá zero e pode entrar (proposta por fazer ao Nuno).
+       - **Onde está:** `data/today.js` (`arrOf` em `buildLine`; `unkBeforeBlock`, `unkTopBefore`, `unkReducedBefore`, `unkSbTop`,
+         `unkPlaceDoubt`, `unkHiBefore`, `unkInBlock`, `lowFloorOf`, `unkTailFdp`, `unkVerdict`, `withUnknown`, `unkBeforeNotFdp`,
+         `needAhead`, `restUntilAfter`) · `ftl/index.js` (`groundPlaceBefore`, `ENGINE_VERSION` 22) · `ftl/unknownCodes.js`
+         (`unknownInside`) · `data/hojeItems.js` e `data/simulation.js` (as frases de `unkPlace`, `unkNoArr`, `unkAfter`, `unkSb` e
+         `unkSbLink`, PT e EN) · `data/simSheet.js` (o mínimo com as duas pontas iguais) · `components/QuestionDetailSheet.js` e
+         `screens/HomeScreen.js` (uma linha cada) · `scripts/unknown-codes.test.js` (secções 3d, 3e e 3f) · `scripts/simsheet.test.js`
+         (R19) · `scripts/ftl-golden.test.js` ("E1: … calços", "E1: o motor do dia", a versão do motor) ·
+         `scripts/provas/codigos-leituras.js` (`untilOf`, `codePair`, `placeLost`, o gerador largo) e `scripts/provas/README.md`.
      - **POR CORRIGIR, da mesma sessão (anotado, não feito).** Os cenários completos estão nos registos das duas revisões, em
        `D:\PROJECTOS\CrewPact-temp\sessao\rec\wf1.json` e `wf2.json` (pasta temporária: copiar antes de a limpar).
        - **A · A recuperação, sem códigos (erros antigos; confirmados por sonda a 2026-12-24, iguais na versão gravada):**
@@ -740,24 +1014,26 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        - **B · O repouso MÍNIMO e os limites com dois ou mais códigos (a mesma família de erro):**
          - ~~REP-1, REP-2, REP-3, REP-4, REP-5 e REP-8~~ — **FEITOS a 2026-12-25** (o bloco "O REPOUSO MÍNIMO COM DOIS OU MAIS CÓDIGOS", logo
            acima).
-         - **Confirmados pelo conferidor por leituras a 2026-12-25, POR CORRIGIR (todos existem também com UM código, por isso ficaram fora
-           do que o Nuno aprovou):**
-           - **REP-6:** um código colado antes do serviço S alonga o período de S; o repouso de S até ao serviço A pode ter sido reduzido, e
+         - **Confirmados pelo conferidor por leituras a 2026-12-25 (todos existem também com UM código). O Nuno aprovou-os no mesmo dia
+           ("desde que esteja pela lei sim") e fizeram-se à noite — cada ponto diz o que ficou; o detalhe está em "O QUE O CONFERIDOR DO
+           REPOUSO AINDA ENCONTRAVA: AS 27 ESCALAS", acima:**
+           - **REP-6 (FEITO: a regra 3; os três menores que vinham com ele continuam anotados):** um código colado antes do serviço S alonga o período de S; o repouso de S até ao serviço A pode ter sido reduzido, e
              então o repouso depois de A aumenta pela diferença (CS FTL.1.235(c)(3)). A app dá o teto de depois de A como certo. Acontece com
              um código e em cadeia de dois. **Corrigir traz mais "Incerto" no dia a seguir a um código** (o teto conta 18 h ou mais): é o
              passo seguinte recomendado, com esse aviso. **Fazem-se com ele (da revisão independente do bloco, 2026-12-25):** o "+2 h ou
              +4 h" com dois códigos atrás de um voo prolongado (achado 5); um "curto" falso com um só código (voo prolongado sem serviço
              anterior, com um código antes); e um serviço conhecido sem hora de início a contar desde as 00:00 mesmo com um voo da véspera
              a acabar às 02:30.
-           - **O período através de um serviço conhecido:** um código colado DEPOIS de um serviço conhecido continua o período dele (e dos
+           - **O período através de um serviço conhecido (FEITO com as duas horas: a regra 3 e a R16; com códigos sem horas continua):** um código colado DEPOIS de um serviço conhecido continua o período dele (e dos
              códigos colados antes); o teto só conta a duração do código. (Exemplo guardado: `node scripts/provas/codigos-leituras.js 7 150
              40`, escala 143 — um voo até às 22:00 em Madrid, um código às 23:00 sem hora de fim, e o voo de dois dias depois: a app dá 24 h
              de teto e uma leitura pede 26 h 58.)
-           - **Um código colado depois de um serviço em terra pode fazer do bloco um voo:** a app diz "sem mínimo" e numa leitura o repouso sai
+           - **Um código colado depois de um serviço em terra pode fazer do bloco um voo (FEITO: a regra 2, a R17 e a R21):** a app dizia "sem mínimo" e numa leitura o repouso sai
              curto.
-           - **Códigos antes de um 1.º bloco que não é voo, ou sem serviço seguinte** (a família do REP-12): a app cala-se.
-           - **DES-1:** um código sem horas acaba às 24:00 no repouso, e pode passar a meia-noite.
-           - **Assistência em casa com um código:** a ponta de baixo fica alta de mais, e há um "curto" que uma leitura desfaz.
+           - **Códigos antes de um 1.º bloco que não é voo, ou sem serviço seguinte** (a família do REP-12): a app cala-se. (POR CORRIGIR.)
+           - **DES-1:** um código sem horas acaba às 24:00 no repouso, e pode passar a meia-noite. (POR CORRIGIR.)
+           - **Assistência em casa com um código (FEITO em parte: a regra 6 e as R1, R4, R5 e R12; fica o "curto" que uma leitura "serviço
+             em terra" desfaz, em "Ficou anotado"):** a ponta de baixo ficava alta de mais, e há um "curto" que uma leitura desfaz.
            - Os exemplos saem do conferidor: `node scripts/provas/codigos-leituras.js 7,11,23 300 3 exact 1`.
          - **Por confirmar:** REP-7 (um "curto" que depende de um repouso reduzido anterior) · REP-9 e REP-10 ("no máximo" e "pelo menos" errados)
            · REP-11 (um serviço só com a hora dos calços) · um código colado entre 10 h e 12 h antes de um serviço fora da base (a leitura
@@ -769,8 +1045,9 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
          - **Como corrigir:** o mesmo método: o teste primeiro, cada código lido por si, e o conferidor por leituras
            (`scripts/provas/codigos-leituras.js`), que tem de acabar em zero.
        - **Ordem recomendada:** a tabela dos códigos da easyJet (à espera da lista do Nuno e de um calendário verdadeiro; com ela quase deixam de
-         existir códigos por conhecer) · ~~o REC-MESLIVRE~~ e ~~o repouso com dois ou mais códigos~~ (feitos a 2026-12-25) · o REP-6 e o resto
-         do que o conferidor encontra · os limites com dois ou mais códigos (LIM-1, LIM-2) · o resto do A · e, numa sessão Opus, os 3 esboços
+         existir códigos por conhecer) · ~~o REC-MESLIVRE~~ e ~~o repouso com dois ou mais códigos~~ (feitos a 2026-12-25) · ~~o REP-6 e o resto
+         do que o conferidor encontrava~~ (feito a 2026-12-25, à noite) · os 6 erros antigos do repouso anotados pela 2.ª revisão e os
+         códigos junto com serviços a que faltam horas · os limites com dois ou mais códigos (LIM-1, LIM-2) · o resto do A · e, numa sessão Opus, os 3 esboços
          do lugar da recuperação incerta no Início.
      - **Por fazer, visto agora:** o PDF importado com códigos novos (só no dev build).
      - **Onde está:** `data/menuDock.js` (a lista; golden `test:menu`, 350) · `components/TabBar.js` · `data/reportBoard.js` (`test:reports`, 79) ·
@@ -2218,7 +2495,8 @@ motor está na versão **21**. **O que falta, por ordem:**
   hora UTC). **Ver no iPhone:** a folga de hoje com o voo de amanhã (o 3.º facto "… às 05:40"), a véspera às 18:00, o ícone ao
   lado do valor, e a hora UTC só no verão ou fora de Lisboa (no inverno em Lisboa não aparece).
 - **A meteorologia antes do report — vista ✅ no iPhone a 2026-11-14:** "16 °C · aguaceiros fracos em OPO às 15:15" no cartão do
-  dia e "Meteorologia: MET Norway" por baixo. Falta ver: a véspera (depois das 18:00), a pernoita, em voo o destino.
+  dia e "Meteorologia: MET Norway" por baixo. Falta ver: a véspera (depois das 18:00), a pernoita, em voo o destino (está no guião
+  do iPhone desde 2026-12-25: ponto 4.7a).
   No mesmo dia, o "+154,51 €" igual em LIS→OPO (13/11) e OPO→LIS (14/11) conferido no motor: conta de CPT, 68,67 € pela
   distância + 85,84 € do setor nominal doméstico (BTE 29/2026, Art. 37.º, n.º 8) — a mesma distância nos dois sentidos; certo.
 - **A meteorologia não aparece na folga:** a véspera começa às 18:00 (report a ≤ 14 h, `data/crewState.js`); de dia, com o

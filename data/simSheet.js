@@ -177,8 +177,10 @@ export function simCards(sim, duty, { lang = 'pt', missing = [], postFlightMin =
   if (need && (need.requiredMin != null || need.requiredLoMin != null)) {
     const end = endMinOf(duty, postFlightMin);
     if (need.uncertain) {
+      // (2.ª revisão independente, 2026-12-25, R19.) Com as duas pontas iguais o que não se sabe é a hora de onde o repouso conta, não o
+      // mínimo: diz-se um número só (como data/serviceLimits.js). Saía "mín. 12 h–12 h".
       const lo = need.requiredLoMin != null ? need.requiredLoMin : need.requiredMin;
-      rows.push({ k: l('Depois · o mínimo', 'After · the minimum'), v: need.requiredHiMin != null ? l(`mín. ${durHM(lo)}–${durHM(need.requiredHiMin)}`, `min ${durHM(lo)}–${durHM(need.requiredHiMin)}`) : l(`mín. ${durHM(lo)} ou mais`, `min ${durHM(lo)} or more`) });
+      rows.push({ k: l('Depois · o mínimo', 'After · the minimum'), v: need.requiredHiMin != null ? (need.requiredHiMin !== lo ? l(`mín. ${durHM(lo)}–${durHM(need.requiredHiMin)}`, `min ${durHM(lo)}–${durHM(need.requiredHiMin)}`) : l(`mín. ${durHM(lo)}`, `min ${durHM(lo)}`)) : l(`mín. ${durHM(lo)} ou mais`, `min ${durHM(lo)} or more`) });
     } else {
       const u = end != null ? end + need.requiredMin : null;
       const until = u != null ? `${hhmm(u)}${plusDay(u)}` : null;
@@ -511,7 +513,7 @@ export function seqCards(seq, { lang = 'pt', postFlightMin = 0, money = null, va
       const w = lbl(last.date);
       if (need.uncertain) {
         const lo = need.requiredLoMin != null ? need.requiredLoMin : need.requiredMin;
-        restRows.push({ k: l(`Depois de ${w} · o mínimo`, `After ${w} · the minimum`), v: need.requiredHiMin != null ? l(`mín. ${durHM(lo)}–${durHM(need.requiredHiMin)}`, `min ${durHM(lo)}–${durHM(need.requiredHiMin)}`) : l(`mín. ${durHM(lo)} ou mais`, `min ${durHM(lo)} or more`) });
+        restRows.push({ k: l(`Depois de ${w} · o mínimo`, `After ${w} · the minimum`), v: need.requiredHiMin != null ? (need.requiredHiMin !== lo ? l(`mín. ${durHM(lo)}–${durHM(need.requiredHiMin)}`, `min ${durHM(lo)}–${durHM(need.requiredHiMin)}`) : l(`mín. ${durHM(lo)}`, `min ${durHM(lo)}`)) : l(`mín. ${durHM(lo)} ou mais`, `min ${durHM(lo)} or more`) });
       } else {
         const e = endMinOf(last.duty, postFlightMin);
         const u = e != null ? e + need.requiredMin : null;

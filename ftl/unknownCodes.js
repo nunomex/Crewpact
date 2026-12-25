@@ -163,6 +163,13 @@ export const unknownOutside = (unknown, duties = {}, { postFlightMin = 0 } = {})
   return out;
 };
 
+// UM CÓDIGO SEM LEITURA NENHUMA (revisão independente, 2026-12-25): com as duas horas e INTEIRO dentro de um serviço conhecido — a mesma
+// regra do `unknownReadings` e do `unknownOutside` (esse tempo já é serviço, seja o código o que for; por cima de uma assistência, em casa
+// ou no aeroporto, o código fica: pode ser o serviço da chamada). `span` = um evento de `unknownSpans` / `unknownMaybe`. Quem lê o código
+// "como um voo" sem passar pelas leituras (o repouso, data/today.js) pergunta aqui primeiro.
+export const unknownInside = (span, duties = {}, { postFlightMin = 0 } = {}) => !!span && !span.loose && !!span.start && !!span.end
+  && perDay(span).every((p) => !minus(+p.start, +p.end, knownIntervals(duties, p.iso, postFlightMin, (s) => s.kind !== 'standby_airport')).length);
+
 // A ESCALA DE UMA TROCA (a Simulação, 2026-12-24): um dia de folga fica livre — os códigos desse dia saem, como saem os serviços (de um evento de
 // vários dias sai só essa parte); e um código que estava dentro de um serviço que a troca tira sai com ele. `free` = os dias livres; `near` = os dias
 // da troca. Sem nada a tirar devolve o mesmo objeto.

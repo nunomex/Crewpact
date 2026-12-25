@@ -63,7 +63,7 @@ function detailFor(it, lang) {
     // O repouso incerto pelo que a escala não diz (um código novo, um serviço a que faltam horas, o buraco de sítio): o que se
     // vê é o MÁXIMO que houve e o mínimo não se sabe — sem barra verde "acima do mínimo" (revisão independente, achado 14).
     if (raw.kind === 'unknownCode' || raw.kind === 'placeGap') {
-      if (raw.actualMin != null) out.rows.push({ k: (raw.unkGlued || raw.unkPrev || raw.unkExact) ? l('Repouso antes do report', 'Rest before report') : raw.unkAtLeast ? l('Repouso antes do report · pelo menos', 'Rest before report · at least') : l('Repouso antes do report · no máximo', 'Rest before report · at most'), v: fmtMin(raw.actualMin) });
+      if (raw.actualMin != null) out.rows.push({ k: (raw.unkGlued || raw.unkPrev || raw.unkAfter || raw.unkPlace || raw.unkExact) ? l('Repouso antes do report', 'Rest before report') : raw.unkAtLeast ? l('Repouso antes do report · pelo menos', 'Rest before report · at least') : l('Repouso antes do report · no máximo', 'Rest before report · at most'), v: fmtMin(raw.actualMin) });
     } else if (raw.actualMin != null && raw.requiredMin != null) {
       const ratio = raw.requiredMin ? raw.actualMin / raw.requiredMin : 0, under = raw.actualMin < raw.requiredMin;
       out.bars.push({ k: l('Repouso antes do report', 'Rest before report'),

@@ -307,5 +307,19 @@ const TW = seq([E_SEX, E_SAB], UC({ '2026-11-21': [{ code: 'SBYX', title: 'SBYX'
 eq('códigos · uma falha, um dia', cardsOf(TW).top.title, 'Incerto no sábado');
 eq('códigos · sem o sábado certo não se diz qual é o dia mais cansativo', cardsOf(TW).result.some((c) => c.id === 'fatigue'), false);
 
+// (2.ª revisão independente, 2026-12-25, R19.) O mínimo incerto com as duas pontas iguais: o que não se sabe é a HORA de onde o repouso
+// conta (um código durante a assistência em casa pode ser a chamada), não o mínimo — diz-se um número só, como na folha do serviço
+// (data/serviceLimits.js). Saía "mín. 12 h–12 h".
+{
+  const sbh19 = { duty_date: '2026-07-01', kind: 'standby_home', report_time: '06:00', block_on: '18:00', signOff: '18:00', sectors: 0, flight_minutes: 0, route: '' };
+  const roster19 = { '2026-07-03': { kind: 'flight', report_time: '08:00', block_on: '14:00', route: 'LIS-FNC-LIS', sectors: 2, flight_minutes: 240 } };
+  const sim19 = simulateDuty(sbh19, { ...CTX, duties: roster19, dayLog: {}, unknown: { '2026-07-01': [{ code: 'K', title: 'K', start: '07:00', end: '08:00' }] } });
+  const need19 = sim19.rest && sim19.rest.need;
+  const row19 = (lang) => { const c = simCards(sim19, sbh19, { lang, missing: [], postFlightMin: 30 }); const r = (c.result.find((x) => x.id === 'rest') || { rows: [] }).rows; return (r.find((x) => /mínimo|minimum/.test(x.k)) || {}).v; };
+  eq('R19: o caso — incerto, com as duas pontas do mínimo iguais', need19 && [need19.uncertain, need19.requiredLoMin, need19.requiredHiMin], [true, 720, 720]);
+  eq('R19: o mínimo com as duas pontas iguais diz-se uma vez', row19('pt'), 'mín. 12 h');
+  eq('R19: … em inglês', row19('en'), 'min 12 h');
+}
+
 console.log(`folha da simulação — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);
 if (fail) process.exit(1);

@@ -624,7 +624,7 @@ export default function HomeScreen({ navigation }) {
     const uIso = `${u.getFullYear()}-${String(u.getMonth() + 1).padStart(2, '0')}-${String(u.getDate()).padStart(2, '0')}`;
     // O mínimo depende de uma leitura que a lei não fecha: as duas pontas e o motivo (restUntilAfter; "a lei é que manda").
     const hmOf = (ms) => { const x = new Date(ms); return `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; };
-    const unc = ru.uncertain ? { lo: hmOf(ru.untilLoMs), hi: ru.untilHiMs != null ? hmOf(ru.untilHiMs) : null, minLo: Math.round((ru.untilLoMs - ru.endMs) / 60000), minHi: ru.untilHiMs != null ? Math.round((ru.untilHiMs - ru.endMs) / 60000) : null,
+    const unc = ru.uncertain ? { lo: hmOf(ru.untilLoMs), hi: ru.untilHiMs != null ? hmOf(ru.untilHiMs) : null, minLo: Math.round((ru.untilLoMs - (ru.endLoMs != null ? ru.endLoMs : ru.endMs)) / 60000), minHi: ru.untilHiMs != null ? Math.round((ru.untilHiMs - ru.endMs) / 60000) : null,
       why: ru.why || null, gapFrom: ru.gapFrom || null, gapDep: ru.gapDep || null, unkCode: ru.unkCode || null, unkWhy: ru.unkWhy || null, estDay: ru.estIso ? `${ru.estIso.slice(8, 10)}/${ru.estIso.slice(5, 7)}` : null } : null;
     return { hm: `${String(u.getHours()).padStart(2, '0')}:${String(u.getMinutes()).padStart(2, '0')}`, nextDay: uIso > todayISO, untilIso: uIso, untilMs: ru.untilMs, endMs: ru.endMs, unc };
   })() : null;

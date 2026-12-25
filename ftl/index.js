@@ -77,8 +77,10 @@ import { standbySeries, standbyBefore, standbyReading, standbyCountMin, seriesEn
 // seu pedaço, até à apresentação quando a chamada é certa; a declarada à mão que não bate com a da escala → as duas leituras.
 // v21 (2026-11-13, visto no iPhone): a lista de intervalos do dia (`between`) já não chama "repartido" ao tempo entre uma
 // assistência e outro serviço — os registos guardados recalculam-se.
+// v22 (2026-12-25, revisão independente): o sítio de um serviço em terra sem rota conta desde os CALÇOS da última chegada, não desde
+// o fim do pós-voo — a mesma regra do repouso (data/today.js `arrOf`): um escritório que começa durante o pós-voo está onde o voo o deixou.
 import { unknownDayMax, capDayMax } from './unknownCodes';
-export const ENGINE_VERSION = 21;
+export const ENGINE_VERSION = 22;
 
 // Uma atividade (manual ou da escala) → PSV + repouso + legalidade num só objeto.
 // input: { state, report, end?, sectors, splitBreakH?, inBase?, postFlightMin? }
@@ -744,12 +746,16 @@ const groundPlaceBefore = (prev, opts) => {
         const s = at(k, vRep);
         t = endM != null ? at(k, endM % 1440) : s;   // sem fim conhecido: o início (como data/today.js)
         if (endM != null && t <= s) t = at(k, (endM % 1440) + 1440);
+        // (v22, 2026-12-25; golden "E1: o motor do dia…".) O tripulante está no destino desde os CALÇOS, não desde o fim do pós-voo — a
+        // regra do repouso (data/today.js `arrOf`): antes o motor do dia e o repouso situavam o mesmo escritório em sítios diferentes.
+        if (on != null && endM != null) { let a = at(k, on % 1440); if (a < s) a = at(k, (on % 1440) + 1440); t = Math.min(t, a); }
       } else {
         // Sem apresentação: dos calços ao fim (data/today.js estServices); sem uns ou outro não se situa no tempo.
         const off = parseHhmm(v.block_off != null ? v.block_off : (Array.isArray(v.legs) && v.legs.length ? v.legs[0].off : null));
         if (off == null || on == null) continue;
         let e = endM; while (e < off) e += 1440;
-        t = at(k, e);
+        let o2 = on; while (o2 < off) o2 += 1440;
+        t = Math.min(at(k, e), at(k, o2));   // os calços (v22), nunca depois do fim
       }
       if (t <= t0 && (!best || t > best.t)) best = { t, ap };
     }

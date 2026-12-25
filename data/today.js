@@ -8,7 +8,7 @@ import { standbySeries, standbyReading, seriesEntry, standbyTypeOf, SB_MAX_OTHER
 import { monthlyAe, aeMonthTotal } from './perdiem';
 import { eventCounts } from './aeEvents';
 import { placeGaps, apsOfSvc } from './placeGap';
-import { unknownMaybe, incompleteSpans, unknownByDay } from '../ftl/unknownCodes';
+import { unknownMaybe, unknownInside, incompleteSpans, unknownByDay } from '../ftl/unknownCodes';
 import { recoveryIssues } from './recoveryReadings';
 
 const hasFtlData = (dayLog) =>
@@ -142,9 +142,20 @@ const buildLine = (duties = {}, ctx = {}, call = false) => {
   // serviço com sítio antes, fica o valor por omissão (`placed` = false: quem lê sabe que não se sabe).
   {
     // Guarda-se o AEROPORTO (não "base/fora"): compara-se com a base do dia do serviço em terra, que pode já ser outra (6.ª passagem).
+    // (2026-12-25, achado do conferidor por leituras; golden ftl-golden "E1: … o escritório começa aos calços".) O tripulante está no
+    // destino desde que o avião CHEGA (os calços), não desde o fim do pós-voo: um serviço em terra que começa durante o pós-voo está
+    // onde o voo o deixou. Antes contava o fim do serviço, e esse serviço em terra ficava no sítio de ANTES do voo — depois de chegar à
+    // base, o mínimo a seguir saía 10 h ("fora da base") em vez das 12 h do ORO.FTL.235(a)(1).
+    const arrOf = (iso, s, start, end) => {
+      const on = s && /^\d{1,2}:\d{2}$/.test(String(s.block_on || '')) ? s.block_on : null;
+      if (!on || !end) return +(end || start);
+      let a = at(iso, on); if (+a < +start) a = at(iso, on, 1);
+      return Math.min(+end, +a);
+    };
     const places = [];
-    for (const v of svcs) { const ap = lastAirportOf(v.s); if (!ap && isGroundSvc(v.s)) continue; places.push({ t: +(v.end || v.start), ap }); }
-    for (const e of svcs.est) { const ap = lastAirportOf(e.s); e.away = endsAwayReliable(e.s, baseOf(e.iso)); if (!ap && isGroundSvc(e.s)) continue; places.push({ t: +e.end, ap }); }
+    // `arrAt` = a hora a que o serviço deixou o tripulante no seu último aeroporto (os calços) — ver unkPlaceDoubt.
+    for (const v of svcs) { const ap = lastAirportOf(v.s); if (!ap && isGroundSvc(v.s)) continue; const t = arrOf(v.iso, v.s, v.start, v.end); if (ap) v.arrAt = t; places.push({ t, ap }); }
+    for (const e of svcs.est) { const ap = lastAirportOf(e.s); e.away = endsAwayReliable(e.s, baseOf(e.iso)); if (!ap && isGroundSvc(e.s)) continue; places.push({ t: arrOf(e.iso, e.s, e.off, e.end), ap }); }
     places.sort((a, b) => a.t - b.t);
     for (const v of svcs) {
       if (!v.ra || !isGroundSvc(v.s) || lastAirportOf(v.s)) continue;
@@ -152,6 +163,7 @@ const buildLine = (duties = {}, ctx = {}, call = false) => {
       for (const x of places) { if (x.t <= +v.start) p = x; else break; }
       const b = String(baseOf(v.iso) || '').trim().toUpperCase();
       v.placed = !!(p && p.ap && b);
+      v.placedAt = v.placed ? p.t : null;   // a hora da chegada que lhe deu o sítio (ver unkPlaceDoubt)
       const away = v.placed ? p.ap !== b : null;
       if (v.placed && away === v.ra.inBase) v.ra = restAfterDuty(v.s, { postFlightMin, isPilot, base: baseOf(v.iso), date: v.iso, inBase: !away });
     }
@@ -241,7 +253,10 @@ const restServices = (duties = {}, ctx = {}) => {
   // (2026-12-24: também os códigos SEM as duas horas — `unknownMaybe`. De um código assim só se sabe o DIA. A leitura "ocupou tudo"
   // dá o repouso mais pequeno que pode ter havido e a que mais pede a seguir: serve para dizer "certo" (certo nela, certo em
   // qualquer outra). Não serve para dizer "curto" nem para dar um número: aí o repouso fica incerto e sem número — `unkNoNum`.)
-  svcs.unk = [...(ctx && ctx.unknown ? unknownMaybe(ctx.unknown, duties, ctx || {}) : []), ...incompleteSpans(duties, ctx || {}).filter((u) => u.rest)].sort((a, b) => +a.start - +b.start);
+  // (Revisão independente, 2026-12-25, R10/R11.) `inside` = com as duas horas e INTEIRO dentro de um serviço conhecido: não tem leitura
+  // nenhuma — esse tempo já é serviço, seja o código o que for (ftl/unknownCodes.js `unknownInside`, a regra do `unknownReadings`). As
+  // regras que leem o código "como um voo" (o sítio, o PSV possível do bloco, a chamada da assistência) saltam-no.
+  svcs.unk = [...(ctx && ctx.unknown ? unknownMaybe(ctx.unknown, duties, ctx || {}).map((u) => (unknownInside(u, duties, ctx || {}) ? { ...u, inside: true } : u)) : []), ...incompleteSpans(duties, ctx || {}).filter((u) => u.rest)].sort((a, b) => +a.start - +b.start);
   if (svcs.some((v) => v.callFork)) {
     const alt = buildLine(duties, ctx, true);
     if (alt.length === svcs.length) { svcs.alt = alt; for (let i = 0; i < svcs.length; i++) svcs[i].alt = alt[i]; }
@@ -966,14 +981,17 @@ const minsBetween = (a, b) => Math.round((+b - +a) / 60000);
 // (2026-12-25, o conferidor por leituras.) "Outro serviço pelo meio" = um serviço que acaba DEPOIS de o código acabar (ou à mesma hora). Um
 // código que começa antes de o serviço da véspera acabar e PASSA do fim dele está antes do bloco, e conta desde o seu início (antes
 // bastava esse serviço acabar depois de o código começar para ele ficar de fora, e o repouso seguinte saía "certo").
-const unkBeforeBlock = (svcs, v) => {
+const unkBeforeBlock = (svcs, v, unk = svcs.unk) => {
   const bs = +(v.bStart || v.start);
   const lastEnd = svcs.reduce((m, x) => (x.blk !== v.blk && x.end && +x.end <= bs && +x.end > m ? +x.end : m), 0);
   const B = [], far = bs - UNK_BACK_MS;
-  for (const u of svcs.unk) {
+  for (const u of unk) {
     if (+u.start >= bs || +u.end <= far) continue;
     if (u.loose === 'noTimes') { if (+u.end > lastEnd) B.push(lastEnd > +u.start ? { ...u, start: new Date(lastEnd) } : u); continue; }
-    if (!svcs.some((x) => x.blk !== v.blk && x.end && +x.end >= +u.end && +x.end <= bs)) B.push(u);
+    // (Revisão independente, 2026-12-25, R5; golden secção 3e.) Uma ASSISTÊNCIA EM CASA pelo meio não separa o código do bloco: se o
+    // código for a chamada, ela acabou com ele ("standby ceases when the crew member reports", CS FTL.1.225(b)(5)), e não é serviço
+    // para o repouso (EASA FAQ 47630) — o período do voo do mesmo dia pode ter começado no código. Antes escondia-o, e o teto saía certo.
+    if (!svcs.some((x) => x.blk !== v.blk && !isHomeSb(x) && x.end && +x.end >= +u.end && +x.end <= bs)) B.push(u);
   }
   return { bs, B: B.sort((x, y) => +x.start - +y.start) };
 };
@@ -1013,29 +1031,213 @@ const unkPeriods = (B) => {
 //     (CS FTL.1.235(c)(3)): `hiA` mais o que faltou para o mais que o período pode pedir. Só antes de um PSV, e só com `hiA` conhecido.
 // Devolve o que mais pede — { absMin (o teto, em minutos), u (o 1.º evento desse período), glued } — ou null se nenhum pede nada.
 // `endMs` = o fim de onde o repouso se conta; `hiA` = o mínimo de depois do bloco sem estes códigos (null = já sem teto).
-const unkTopBefore = (svcs, v, endMs, hiA) => {
-  const { bs, B } = unkBeforeBlock(svcs, v);
+const unkTopBefore = (svcs, v, endMs, hiA, unk = svcs.unk) => {
+  const { bs, B } = unkBeforeBlock(svcs, v, unk);
   if (!B.length) return null;
   const glueMs = UNK_GLUE_MIN * 60000, fdp0 = blockHasFdp(svcs, v), fdp = hiA != null && fdp0;
   const P = unkPeriods(B);
   const pp = fdp0 ? (before(svcs, bs)[0] || null) : null, ppOk = !!(pp && pp.end && pp.blk !== v.blk);
-  let top = null, ppHi = null;
+  let top = null, ppRq = null;
   const take = (absMin, u, glued) => { if (!top || absMin > top.absMin) top = { absMin, u, glued }; };
+  // (2.ª revisão independente, 2026-12-25, R16; golden secção 3f.) O período COLADO DEPOIS DO SERVIÇO ANTERIOR, NO MESMO DIA. A regra dos
+  // blocos (buildLine): dois serviços do mesmo dia sem o repouso mínimo entre eles são um só período de serviço. Se o código for um
+  // serviço, o período pode ter começado no início do bloco desse serviço (ORO.FTL.105(11)) — media-se só do código, e desde a R9 (que
+  // tirou, bem, as 10 h do repouso reduzido na base) um voo do mesmo dia 10 h antes do código já não contava: o teto saía baixo e o
+  // repouso seguinte "certo". `red` = o aumento que esse serviço já levava de um repouso talvez reduzido antes dele (CS FTL.1.235(c)(3)).
+  // Só no mesmo dia: de um dia para o outro o repouso foi curto (o par de antes já o diz) e o período não continua.
+  const head = headOf(svcs, v);
+  const joinOf = (p) => {
+    const k = before(svcs, p.cs)[0] || null;
+    if (!k || !k.end || !k.ra || k.blk === v.blk || k.iso !== B[p.i].iso) return null;
+    if (!svcs.some((x) => x.blk === k.blk && !isHomeSb(x))) return null;
+    // Um código que começa DENTRO do bloco desse serviço (durante a assistência dele, por exemplo) não é daqui: quem o lê é o `unkInBlock`.
+    if (p.cs < svcs.reduce((m, x) => (x.blk === k.blk && x.end && +x.end > m ? +x.end : m), +k.end)) return null;
+    if (!(minsBetween(k.end, p.cs) < Math.max(UNK_GLUE_MIN, k.ra.requiredMin))) return null;
+    return { fromMs: +(k.bStart || k.start), red: requirementAfter(svcs, k, head, true, 1).reducedBefore || 0, sameDay: k.iso === head.iso };
+  };
   for (const p of P) {
+    const j = joinOf(p);
     if (p.E > bs - glueMs) {
       let diff = 0;
       if (fdp0) {
         for (const q of P) if (q.E <= p.cs - glueMs) diff = Math.max(diff, unkCap(minsBetween(q.cs, q.E)) - minsBetween(q.E, p.cs));
         if (ppOk && +pp.end <= p.cs) {
-          const r0 = minsBetween(pp.end, p.cs);
-          if (r0 >= REDUCED_REST_AWAY_MIN) { if (ppHi == null) ppHi = requirementAfter(svcs, pp, headOf(svcs, v), true, 1).hiMin; diff = Math.max(diff, ppHi - r0); }
+          // (Revisão independente, 2026-12-25, R9.) Só se esse repouso PODE ter sido um repouso reduzido — 12 h na base, 10 h fora (CS
+          // FTL.1.235(c)(1)): a banda do `reducedBand`. Abaixo disso foi curto, e o de depois do bloco não aumenta (usavam-se as 10 h também na base).
+          if (ppRq == null) ppRq = requirementAfter(svcs, pp, headOf(svcs, v), true, 1);
+          const band = reducedBand(minsBetween(pp.end, p.cs), ppRq.hiMin, ppRq.ref || pp, ppRq.incHiMin != null ? ppRq.incHiMin : incOf(ppRq));
+          if (band) diff = Math.max(diff, band.diffMin);
         }
       }
       take(unkCap(minsBetween(p.cs, endMs)) + diff, B[p.i], true);
-    } else if (fdp) { const ext = unkCap(minsBetween(p.cs, p.E)) - minsBetween(p.E, bs); if (ext > 0) take(hiA + ext, B[p.i], false); }
+      // … colado dos dois lados, tudo no mesmo dia: um só período, do início do serviço anterior ao fim do bloco.
+      if (j && j.sameDay) take(unkCap(minsBetween(j.fromMs, endMs)) + j.red, B[p.i], true);
+    } else if (fdp) {
+      const ext = unkCap(minsBetween(p.cs, p.E)) - minsBetween(p.E, bs); if (ext > 0) take(hiA + ext, B[p.i], false);
+      // … atrás do bloco: o período do serviço anterior com o código pode pedir mais, e o repouso até ao bloco pode ter sido reduzido.
+      if (j) { const e2 = unkCap(minsBetween(j.fromMs, p.E)) + j.red - minsBetween(p.E, bs); if (e2 > 0) take(hiA + e2, B[p.i], false); }
+    }
   }
   return top;
 };
+// O REPOUSO REDUZIDO UM SERVIÇO MAIS ATRÁS (2026-12-25, o REP-6 da revisão; golden test:unknown, secção 3d · C). O serviço ANTERIOR ao bloco
+// de `v` (`pp`) tem códigos antes dele — colados (o período de `pp` pode ser mais longo) ou atrás. O mais que esse período pode pedir
+// (`unkTopBefore`) pode ficar acima do repouso que houve entre `pp` e o bloco de `v`: esse repouso pode ter sido um REPOUSO REDUZIDO, e
+// então o repouso depois de `v` "is extended by the difference" (CS FTL.1.235(c)(3)). Só antes de um PSV (ORO.FTL.235(a)/(b)); um nível
+// só, como o `reducedBefore` do requirementAfter — e sem o contar duas vezes: devolve só o que vai ALÉM dele. { delta (min), u } ou null.
+// (Revisão independente, 2026-12-25, R9; golden secção 3e.) O repouso reduzido tem um mínimo próprio — 12 h NA BASE e 10 h fora (CS
+// FTL.1.235(c)(1)): a banda do `reducedBand`, com as horas do prolongamento e só com o piso normal do sítio. Abaixo dele o repouso
+// anterior não foi um repouso reduzido: foi curto (o par já o diz), e o de depois de `v` não aumenta. Usavam-se as 10 h também na base.
+const unkReducedBefore = (svcs, v, next = null) => {
+  if (!svcs.unk || !svcs.unk.length || !blockHasFdp(svcs, v)) return null;
+  const bs = +(v.bStart || v.start), pp = before(svcs, bs)[0] || null;
+  if (!pp || !pp.end || !pp.ra || pp.blk === v.blk) return null;
+  const rq = requirementAfter(svcs, pp, headOf(svcs, v), true, 1);
+  // … e, se `pp` é uma assistência em casa num bloco só dela, o mais que o último serviço verdadeiro pode pedir (`unkSbTop`, R3): conta o
+  // que pede mais.
+  const t1 = unkTopBefore(svcs, pp, +pp.end, rq.hiMin), t2 = rq.hiMin != null ? unkSbTop(svcs, pp) : null;
+  const top = t1 && t2 ? (t2.absMin > t1.absMin ? t2 : t1) : (t1 || t2);
+  const ref = rq.ref || pp, inc = rq.incHiMin != null ? rq.incHiMin : incOf(rq);
+  let best = null;
+  if (top) { const band = reducedBand(minsBetween(pp.end, bs), top.absMin, ref, inc); if (band) best = { diffMin: band.diffMin, u: top.u }; }
+  // … e os códigos DENTRO do bloco de `pp` (`unkInBlock`; R4 e R5, um serviço à frente): com o código como serviço, o período de `pp`
+  // pode pedir até `unkCap`, a contar de onde o repouso conta nessa leitura. Um código sem as duas horas pode ter acabado mais cedo: se
+  // só assim o repouso chega ao mínimo do repouso reduzido, a diferença é, no máximo, a que vai desse mínimo ao teto.
+  for (const r of unkInBlock(svcs, pp)) {
+    const cap = unkCap(minsBetween(r.sMs, r.dutyEndMs));
+    let band = reducedBand(minsBetween(r.restHiMs, bs), cap, ref, inc);
+    if (!band && r.restLoMs < r.restHiMs) { const b2 = reducedBand(minsBetween(r.restLoMs, bs), cap, ref, inc); if (b2) band = { floorMin: b2.floorMin, diffMin: cap - b2.floorMin }; }
+    if (band && (!best || band.diffMin > best.diffMin)) best = { diffMin: band.diffMin, u: r.u };
+  }
+  if (!best) return null;
+  const delta = best.diffMin - (requirementAfter(svcs, v, next).reducedBefore || 0);
+  return delta > 0 ? { delta, u: best.u } : null;
+};
+// DEPOIS DE UMA ASSISTÊNCIA EM CASA NUM BLOCO SÓ DELA (2026-12-25; golden test:unknown, secção 3d · D). Numa das leituras o mínimo mede-se
+// pelo último serviço verdadeiro (D — ver requirementAfterRaw, "a assistência em casa entre o último serviço verdadeiro e o PSV"). Os
+// códigos de antes de D (colados: o período de D pode ser mais longo; ou atrás) sobem o mais que D pode pedir: se desde D nenhum repouso
+// chegou a tanto, é esse o teto. Anda para trás como o requirementAfterRaw. Devolve o `top` de D ({ absMin, u, glued }) ou null.
+// (Revisão independente, 2026-12-25, R3; golden secção 3e.) … e um código ENTRE o último serviço verdadeiro e a assistência pode ser ELE
+// o último serviço verdadeiro: colado a D (menos de 12 h depois dele) é o mesmo período, do início do bloco de D ao fim do código; senão
+// conta por si. Se desde o fim do código nenhum repouso chegou ao mais que esse período pode pedir (`unkCap`), é esse o teto — `plain`:
+// o repouso que houve é exato, o que muda é o mínimo. Só se viam os códigos de ANTES de D.
+const unkSbTop = (svcs, last) => {
+  if (!svcs.filter((x) => x.blk === last.blk).every(isHomeSb)) return null;
+  let head = headOf(svcs, last), best = -1, mid = null;
+  for (let g = 0; g < 40 && head; g++) {
+    const pp = before(svcs, head.start)[0] || null;
+    if (!pp) {
+      // (2.ª revisão independente, 2026-12-25, R20 — um erro antigo; golden secção 3f.) SEM SERVIÇO CONHECIDO ANTES: o último serviço
+      // verdadeiro pode ser um código dos últimos 7 dias (`UNK_BACK_MS`, a convenção do `unkAlone`). Saía-se daqui antes de olhar para eles.
+      const B0 = svcs.unk.filter((u) => !u.inside && !u.why && +u.end > +head.start - UNK_BACK_MS && +u.start < +head.start).sort((x, y) => +x.start - +y.start);
+      for (const p of unkPeriods(B0)) {
+        const cap = unkCap(minsBetween(p.cs, p.E));
+        if (Math.max(best, minsBetween(p.E, head.start)) < cap && (!mid || cap > mid.absMin)) mid = { absMin: cap, u: B0[p.i], plain: true };
+      }
+      return mid;
+    }
+    if (!pp.end) return mid;
+    const real = svcs.some((x) => x.blk === pp.blk && !isHomeSb(x));
+    // (O conferidor por leituras com o gerador largo, 2026-12-25, R14; golden secção 3e.) Os códigos SEGUIDOS — menos de 12 h entre eles —
+    // também juntos, como um só período (`unkPeriods`, até 24 h): lia-se cada código por si e dois seguidos davam um teto baixo de mais.
+    const B = svcs.unk.filter((u) => !u.inside && !u.why && +u.end > +pp.end && +u.start < +head.start).sort((x, y) => +x.start - +y.start);
+    for (const p of unkPeriods(B)) {
+      const from = real && minsBetween(pp.end, p.cs) < UNK_GLUE_MIN ? +(pp.bStart || pp.start) : p.cs;
+      const cap = unkCap(minsBetween(from, p.E));
+      if (Math.max(best, minsBetween(p.E, head.start)) < cap && (!mid || cap > mid.absMin)) mid = { absMin: cap, u: B[p.i], plain: true };
+    }
+    best = Math.max(best, minsBetween(pp.end, head.start));
+    if (real) {
+      const top = unkTopBefore(svcs, pp, +pp.end, requirementAfter(svcs, pp, head, true, 1).hiMin);
+      const t = top && best < top.absMin ? top : null;
+      return mid && (!t || mid.absMin > t.absMin) ? mid : t;
+    }
+    head = headOf(svcs, pp);
+  }
+  return mid;
+};
+// O SÍTIO EM DÚVIDA POR UM CÓDIGO (2026-12-25; golden test:unknown, secção 3d · B). O piso é do sítio onde COMEÇA o PSV seguinte — 12 h na
+// base, 10 h fora (ORO.FTL.235(a)(1)/(b)) — e a app tira-o de onde o serviço anterior acabou. Um serviço em terra sem rota fica onde o
+// último voo deixou o tripulante (restServices, "o sítio"); com um código que pode ser um voo entre essa chegada e ele, já não se sabe
+// onde é. Salvo se o bloco seguinte (`next`) tem rota: aí é ele que diz onde começa o PSV (e se não bate certo é o buraco de sítio).
+// Devolve { u, up (o que o mínimo sobe se afinal é na base), down (o que desce se afinal é fora), ex } ou null.
+// (Revisão independente, 2026-12-25, R6 e R10; golden secção 3e.)
+//   · Conta o código até ao FIM DO BLOCO, não só até ao início do serviço em terra: durante a assistência no aeroporto pode ser o voo
+//     da chamada; e entre o voo e a assistência em casa do mesmo dia também (aí quem dá o sítio é o próprio voo, pelos calços: `arrAt`).
+//   · Sem chegada conhecida antes (o sítio é o valor por omissão, na base) um código que pode ser um voo também o põe em dúvida — os dos
+//     últimos 7 dias (`UNK_BACK_MS`, a convenção do `unkAlone`). Antes, com um voo conhecido atrás havia dúvida e sem ele não.
+//   · Um código sem leitura (`inside`: inteiro dentro de um serviço conhecido — no pós-voo do próprio voo que dá o sítio) não conta.
+//   · `ex` = as horas a mais que o mínimo já leva (o repouso reduzido anterior, o prolongamento): o teto só sobe até 12 h mais isso.
+const unkPlaceDoubt = (svcs, a, next = null) => {
+  if (!svcs.unk || !svcs.unk.length) return null;
+  const ref = refOf(svcs, a);
+  if (!ref || !ref.ra) return null;
+  const ground = isGroundSvc(ref.s) && !lastAirportOf(ref.s);
+  const t0 = ref.arrAt != null ? ref.arrAt : !ground ? null : (ref.placed && ref.placedAt != null ? ref.placedAt : +(a.bStart || a.start) - UNK_BACK_MS);
+  if (t0 == null) return null;
+  if (next && svcs.some((x) => x.blk === next.blk && (x.members || [{ s: x.s }]).some((m) => apsOfSvc(m.s)))) return null;
+  const end = svcs.reduce((m, x) => (x.blk === a.blk && x.end && +x.end > m ? +x.end : m), +a.end);
+  const cands = svcs.unk.filter((x) => x.fdp && !x.inside && +x.end > t0 && +x.start < end);
+  if (!cands.length) return null;
+  const rq = requirementAfter(svcs, a, next), P = rq.prevDutyMin || 0, gain = Math.max(P, 720) - Math.max(P, 600);
+  if (rq.floorMin !== 600 && rq.floorMin !== 720) return null;
+  // (Acerto da R18, 2026-12-25; golden secção 3f.) O BLOCO ACABA NUMA ASSISTÊNCIA EM CASA: numa das leituras o mínimo depois dela é só o
+  // piso do sítio (a leitura B do `requirementAfter`: a assistência em casa não é serviço para o repouso, GM1 CS FTL.1.225(c); EASA FAQ
+  // 47630) — 12 h na base, 10 h fora (ORO.FTL.235(a)(1)/(b)), por mais longo que seja o período de antes. Com o sítio em dúvida a ponta de
+  // baixo desce ao piso de fora, com qualquer "serviço precedente" (a R18 somava-lhe o código colado e ela ficava nas 12 h; e com um
+  // serviço de 12 h ou mais antes da assistência a dúvida nem chegava a aparecer).
+  const blkA = svcs.filter((x) => x.blk === a.blk), tailSb = !!blkA.length && isHomeSb(blkA[blkA.length - 1]);
+  const sbDown = tailSb && rq.floorMin === 720 ? rq.loMin - REDUCED_REST_AWAY_MIN : 0;
+  if (!(gain > 0) && !(sbDown > 0)) return null;
+  const ex = (rq.reducedBefore || 0) + Math.max(0, (rq.incHiMin != null ? rq.incHiMin : incOf(rq)) || 0);
+  // (R19.) `noArr` = não há chegada conhecida antes (o sítio é o valor por omissão): a frase não pode falar do "último voo".
+  const noArr = ref.arrAt == null && !(ref.placed && ref.placedAt != null) ? { noArr: true } : {};
+  if (rq.floorMin === 600) return { u: cands[0], up: gain, down: 0, ex, ...noArr };
+  // (2.ª revisão independente, 2026-12-25, R18; golden secção 3f.) O mínimo só DESCE até "o serviço precedente ou 10 h, o que for maior"
+  // (ORO.FTL.235(b)) — e, se o código é o voo que levou o tripulante para fora, colado antes do bloco no mesmo dia (menos de 10 h até
+  // ele: a regra dos blocos), o serviço precedente começa NELE. Código das 05:00, escritório das 09:00 às 17:00: são 12 h, e fora da
+  // base o mínimo também são 12 h — não há dúvida nenhuma (dava "incerto, 10 h a 12 h" onde todas as leituras dizem 12 h). Com vários
+  // códigos fica o que mais desce.
+  if (tailSb) return sbDown > 0 ? { u: cands[0], up: 0, down: sbDown, ex, ...noArr } : null;
+  // (Acerto da R18.) O período que o código faz conta até ao 1.º SERVIÇO VERDADEIRO do bloco (`dutyFor235` não conta a assistência em casa
+  // que abre o dia): contava-se só até ao início do bloco, e com uma assistência à cabeça a ponta de baixo descia sem razão.
+  // … mas só se o bloco continua a ser UM SÓ FORA DA BASE (`tight`): aí a assistência em casa que abre o dia pede 10 h (ORO.FTL.235(b)), não
+  // 12 h, e com 10 h ou mais até ao serviço seguinte já são dois períodos (a regra dos blocos do buildLine) — o código fica no primeiro e
+  // o "serviço precedente" é só o do segundo: a ponta de baixo desce como sem código colado.
+  const hs = +(a.bStart || a.start), hIso = headOf(svcs, a).iso, iReal = blkA.findIndex((x) => !isHomeSb(x)), sReal = iReal >= 0 ? +blkA[iReal].start : hs;
+  let tight = true;
+  for (let i = 0; i < iReal; i++) if (!(blkA[i].end && minsBetween(blkA[i].end, blkA[i + 1].start) < REDUCED_REST_AWAY_MIN)) tight = false;
+  let best = null;
+  for (const u of cands) {
+    const glued = tight && u.iso === hIso && +u.start < hs && minsBetween(u.end, hs) < REDUCED_REST_AWAY_MIN;
+    const down = Math.max(P, 720) - Math.max(glued ? P + minsBetween(u.start, sReal) : P, 600);
+    if (down > 0 && (!best || down > best.down)) best = { u, up: 0, down, ex, ...noArr };
+  }
+  return best;
+};
+// O teto do mínimo depois de `a` com os códigos de ANTES dele, todos: o sítio em dúvida (`pl`), o repouso reduzido um serviço mais atrás
+// (`red`), os códigos antes do bloco e, depois de uma assistência em casa, os de antes do último serviço verdadeiro (`top`: o que pede
+// mais). `hiR` = com o sítio e o repouso reduzido; `hiB` = o que chega em todas as leituras. `nextPlace` = o bloco seguinte, para o sítio.
+// (Revisão independente, 2026-12-25.) O sítio só troca o piso (10 h ↔ 12 h): o teto sobe, no máximo, até 12 h mais as horas a mais que já
+// levava (`pl.ex`) — nunca 2 h por cima de um teto que já vem de 12 h ou mais. `upMin` = o que subiu de facto.
+const unkHiBefore = (svcs, a, b, hiA0, nextPlace = b) => {
+  const pl = unkPlaceDoubt(svcs, a, nextPlace);
+  const upMin = hiA0 != null && pl && pl.up ? Math.max(0, Math.min(pl.up, 720 + pl.ex - hiA0)) : 0, hiA = hiA0 != null ? hiA0 + upMin : hiA0;
+  const red = hiA != null ? unkReducedBefore(svcs, a, b) : null, hiR = red ? hiA + red.delta : hiA;
+  const t1 = unkTopBefore(svcs, a, +a.end, hiR), t2 = hiA != null ? unkSbTop(svcs, a) : null;
+  // (O conferidor por leituras com o gerador largo, 2026-12-25, R15; golden secção 3e.) NA LEITURA DA CHAMADA (`svcs.alt`) o bloco de `a`
+  // começa na assistência em casa de antes dele (ou ainda antes: sem um repouso pelo meio é o mesmo período). Um código que na linha de
+  // base fica "atrás" — 12 h ou mais antes do voo — pode estar COLADO a essa assistência: o período do voo pode ter começado nele
+  // (CS FTL.1.225(b)(5): a assistência acabou com a apresentação e não foi repouso; ORO.FTL.105(11)). Lê-se também nessa linha, com os
+  // mesmos códigos, e fica o que pede mais (só se lia a linha "sem chamada": um repouso talvez reduzido, um teto baixo de mais).
+  const aa = svcs.alt && a.alt ? a.alt : null;
+  const t3 = aa && svcs.unk && +(aa.bStart || aa.start) < +(a.bStart || a.start) ? unkTopBefore(svcs.alt, aa, +a.end, hiR, svcs.unk) : null;
+  const top = [t1, t2, t3].reduce((m, t) => (t && (!m || t.absMin > m.absMin) ? t : m), null);
+  return { pl, upMin, red, hiR, top, hiB: top ? Math.max(hiR, top.absMin) : hiR };
+};
+// O que se diz de um `top`: colado antes do serviço, atrás dele, ou (`plain`) entre o último serviço verdadeiro e a assistência — aí o
+// repouso que houve é exato, sem mais.
+const topF = (top) => (top.plain ? { exact: true } : top.glued ? { glued: true } : { prev: true });
 const unkVerdict = (svcs, a, b, st, hiA, nReq = 0) => {
   const unk = svcs && svcs.unk;
   if (!unk || !unk.length || !a || !a.end || !b) return null;
@@ -1058,8 +1260,7 @@ const unkVerdict = (svcs, a, b, st, hiA, nReq = 0) => {
   }
   // (2026-12-25, REP-2/REP-3/REP-4.) O que os códigos de ANTES do bloco podem pedir — todos (`unkTopBefore`) — conta também para o troço
   // até ao 1.º código que vem a seguir: se esse for um PSV, antes dele tem de ter havido o mais que o período anterior pode pedir.
-  const top = unkTopBefore(svcs, a, +a.end, hiA);
-  const hiB = top ? Math.max(hiA, top.absMin) : hiA;
+  const { pl, upMin, red, hiR, top, hiB } = unkHiBefore(svcs, a, b, hiA);
   if (U.length) {
     const first = U[0];
     const nightsOk = !nReq || localNightsIn(a.end, first.start) >= nReq;
@@ -1077,8 +1278,63 @@ const unkVerdict = (svcs, a, b, st, hiA, nReq = 0) => {
     if (ok && st !== 'na') ok = minsBetween(ce, b.start) >= unkCap(minsBetween(cs, ce));
     if (!ok) return { u: who, last };
   }
-  if (st === 'na' || !top) return null;
-  return minsBetween(a.end, b.start) < top.absMin ? { u: top.u, ...(top.glued ? { glued: true } : { prev: true }) } : null;
+  const up = upMin > 0;
+  if (st === 'na' || (!top && !red && !up)) return null;
+  const act = minsBetween(a.end, b.start);
+  if (top && act < top.absMin && top.absMin >= hiR) return { u: top.u, ...topF(top) };
+  // … o repouso reduzido um serviço mais atrás e o sítio em dúvida: só quando o repouso cumpre o mínimo sem eles (senão o motivo é o que
+  // já lá estava).
+  if ((red || up) && act >= hiA && act < hiR) return red ? { u: red.u, prev: true } : { u: pl.u, place: true, noArr: !!pl.noArr };
+  return top && act < top.absMin ? { u: top.u, ...topF(top) } : null;
+};
+// OS CÓDIGOS DENTRO DO BLOCO DE `a` (2026-12-25: a regra F da secção 3d, "um código durante a assistência em casa"; refeita com a revisão
+// independente do mesmo dia — R1, R4, R5 e R12, golden test:unknown, secção 3e). Um código que começa depois do início do bloco e acaba
+// até ao fim dele, e que tem leitura (não está inteiro dentro de um serviço conhecido), pode mudar duas coisas:
+//   · O FIM DO DIA. Se começa DURANTE uma assistência em casa, pode ser o serviço da chamada: a assistência acabou quando ele começou
+//     ("standby ceases when the crew member reports", CS FTL.1.225(b)(5)) e o repouso conta do fim DELE (ORO.FTL.105(21)) — mais cedo
+//     do que o fim que a escala lhe dá. Só se não houver mais serviço depois (R1: com um escritório ou outra assistência a seguir, o dia
+//     acaba com eles em todas as leituras).
+//   · O PERÍODO DE SERVIÇO, que "começa quando o tripulante se apresenta" (ORO.FTL.105(11); a hora de apresentação é a que conta para o
+//     repouso, GM1 CS FTL.1.225 (c)): com o código, o período vai do início dele — ou do 1.º serviço verdadeiro do bloco, se vier antes
+//     (R4) — até ao fim dele, ou do último serviço verdadeiro, se vier depois (R5). O mais que esse período pode pedir é a conta de
+//     qualquer código (`unkCap`), do fim de onde o repouso conta nessa leitura.
+// Um código entre dois serviços verdadeiros do bloco não muda o período nem o fim: não entra. Uma assistência com um serviço do bloco a
+// apresentar-se durante ela acabou nessa apresentação: o fim da escala não conta (como no "Repouso até").
+// Devolve, por código: { u, call (começa durante uma assistência em casa), front (antes do 1.º serviço verdadeiro, fora de uma
+// assistência), sMs e dutyEndMs (o período com o código; dutyEndLoMs = com o fim mais cedo de um código sem as duas horas), restHiMs e
+// restLoMs (de onde o repouso conta nessa leitura: o mais tarde e o mais cedo), endMs (o fim do bloco sem códigos) }.
+const unkInBlock = (svcs, a) => {
+  if (!svcs.unk || !svcs.unk.length || !a || !a.end) return [];
+  const all = svcs.filter((x) => x.blk === a.blk && x.end);
+  if (!all.length) return [];
+  const real = all.filter((x) => !isHomeSb(x));
+  const cutAt = (sb) => real.reduce((m, x) => (+x.start >= +sb.start && +x.start < +sb.end && +x.start < m ? +x.start : m), Infinity);
+  const live = all.filter((x) => !isHomeSb(x) || cutAt(x) === Infinity);
+  const endMs = live.reduce((m, x) => Math.max(m, +x.end), 0) || +a.end;
+  const bs = all.reduce((m, x) => Math.min(m, +x.start), Infinity);
+  const ds = real.reduce((m, x) => Math.min(m, +x.start), Infinity), de = real.reduce((m, x) => Math.max(m, +x.end), 0);
+  const out = [];
+  for (const u of svcs.unk) {
+    if (u.inside || u.why || +u.start < bs || +u.end > endMs) continue;
+    const calls = all.filter((sb) => isHomeSb(sb) && +u.start >= +sb.start && +u.start < Math.min(+sb.end, cutAt(sb)));
+    const rest = live.reduce((m, x) => (calls.includes(x) ? m : Math.max(m, +x.end)), 0);
+    const uLo = +(u.loose ? u.start : u.end);
+    const restLoMs = Math.max(uLo, rest), restHiMs = Math.max(+u.end, rest);
+    const ext = +u.start < ds || +u.end > de;   // estica o período (num bloco só de assistências: sempre)
+    if (!ext && !(calls.length && restLoMs < endMs)) continue;
+    out.push({ u, call: calls.length > 0, front: !calls.length && +u.start < ds, sMs: Math.min(+u.start, ds), dutyEndMs: Math.max(+u.end, de), dutyEndLoMs: Math.max(uLo, de), restHiMs, restLoMs, endMs });
+  }
+  return out;
+};
+// O que se diz de um código dentro do bloco: durante a assistência (`sb`: se a chamada, o repouso conta do fim dele — o que se vê é o
+// MÍNIMO do repouso que houve; com mais serviço depois é exato); logo antes do 1.º serviço verdadeiro (`glued`); ou depois dele (exato).
+const inBlockF = (r) => (r.call ? { sb: true, ...(r.restLoMs < r.endMs ? { atLeast: true } : { exact: true }) } : r.front ? { glued: true } : { exact: true });
+// O MÍNIMO DE TODAS AS LEITURAS de um repouso neste sítio (revisão independente, 2026-12-25, R12): o do repouso reduzido — 12 h na base,
+// 10 h fora (CS FTL.1.235(c)(1)), com as horas do prolongamento; com um piso especial (14 h) não há repouso reduzido: é o mínimo de baixo.
+const lowFloorOf = (rq) => {
+  const r = rq && rq.ref;
+  if (!r || !r.ra || r.ra.floorMin !== stdFloor(r.ra.inBase)) return rq.loMin;
+  return Math.min(rq.loMin, (r.ra.inBase ? REDUCED_REST_BASE_MIN : REDUCED_REST_AWAY_MIN) + Math.max(0, incOf(rq) || 0));
 };
 // O veredicto incerto: o código (ou o serviço a que faltam horas: `unkWhy`), o dia, e o que o número do repouso é —
 // `unkGlued` (colado antes do serviço) e `unkPrev` (antes dele): o repouso que houve é exato, o que muda é o mínimo;
@@ -1087,21 +1343,111 @@ const unkVerdict = (svcs, a, b, st, hiA, nReq = 0) => {
 // `unkLoose` (2026-12-24): o código não tem as duas horas — o tempo dele é o que PODE ter ocupado, e o repouso até ele é "pelo menos".
 // `unkNoNum` (revisão independente, 2026-12-24): o número não é nem um mínimo nem um máximo (um código sem horas pode passar a
 // meia-noite) — diz-se o motivo, sem o número.
-const unkTag = (u, f = {}) => ({ unkCode: u.code || null, unkIso: u.iso, ...(u.why ? { unkWhy: u.why } : {}), ...(u.loose ? { unkLoose: true } : {}), ...(f.glued ? { unkGlued: true } : {}), ...(f.prev ? { unkPrev: true } : {}), ...(f.exact ? { unkExact: true } : {}), ...(f.atLeast ? { unkAtLeast: true } : {}), ...(f.noNum ? { unkNoNum: true } : {}) });
+// `unkSb` (2026-12-25): o código começa durante uma assistência em casa — pode ser o serviço (ou o voo) da chamada; a frase fala da
+// assistência, não de "um serviço em terra".
+const unkTag = (u, f = {}) => ({ unkCode: u.code || null, unkIso: u.iso, ...(u.why ? { unkWhy: u.why } : {}), ...(u.loose ? { unkLoose: true } : {}), ...(f.glued ? { unkGlued: true } : {}), ...(f.prev ? { unkPrev: true } : {}), ...(f.after ? { unkAfter: true } : {}), ...(f.sb ? { unkSb: true } : {}), ...(f.sbLink ? { unkSbLink: true } : {}), ...(f.place ? { unkPlace: true } : {}), ...(f.noArr ? { unkNoArr: true } : {}), ...(f.exact ? { unkExact: true } : {}), ...(f.atLeast ? { unkAtLeast: true } : {}), ...(f.noNum ? { unkNoNum: true } : {}) });
 const unkUnc = (h, lowMin = REDUCED_REST_AWAY_MIN) => ({ status: 'unc', kind: 'unknownCode', requiredMin: Math.min(lowMin, REDUCED_REST_AWAY_MIN), ...unkTag(h.u, h) });
 const withUnknown = (svcs, a, b, out) => {
   if (!svcs.unk || !svcs.unk.length) return out;
   const st = out.v.status;
+  // (2026-12-25.) "Curto" pelo piso da base (12 h), mas com o sítio em dúvida: se afinal é fora da base o mínimo desce — curto só se
+  // também ficar abaixo desse (e das 10 h de todas as leituras).
+  const pl = st === 'bad' && !out.v.kind ? unkPlaceDoubt(svcs, a, b) : null;
+  if (pl && pl.down && out.actualMin >= Math.max(REDUCED_REST_AWAY_MIN, out.req.loMin - pl.down)) return { ...out, v: unkUnc({ u: pl.u, place: true, noArr: !!pl.noArr }, out.req.loMin - pl.down) };
+  // (2026-12-25; revisto na revisão independente — R1, R4, R5, R12.) Os códigos DENTRO do bloco de `a` (`unkInBlock`):
+  //   · "curto" só se também o for na leitura em que o dia acabou mais cedo (o código é a chamada da assistência): a contar desse fim,
+  //     menos do que o mínimo de todas as leituras DESSE sítio (`lowFloorOf`: 12 h na base, 10 h fora — bastavam as 10 h em todo o lado, e
+  //     o par dizia "incerto" onde o "Repouso até" dizia "nunca antes");
+  //   · "certo" só se, a contar de onde o repouso conta com o código, houve o mais que esse período pode pedir (`unkCap`).
+  const inB = st === 'bad' || st === 'ok' ? unkInBlock(svcs, a) : [];
+  if (inB.length && st === 'bad') {
+    const thr = Math.max(REDUCED_REST_AWAY_MIN, lowFloorOf(out.req) - (pl && pl.down ? pl.down : 0));
+    const r = inB.find((x) => x.call && x.restLoMs < x.endMs && minsBetween(x.restLoMs, b.start) >= thr);
+    if (r) return { ...out, v: unkUnc({ u: r.u, ...inBlockF(r) }, out.req.loMin) };
+  }
+  if (inB.length && st === 'ok') {
+    const r = inB.find((x) => minsBetween(x.restHiMs, b.start) < unkCap(minsBetween(x.sMs, x.dutyEndMs)));
+    if (r) return { ...out, v: unkUnc({ u: r.u, ...inBlockF(r) }, out.req.loMin) };
+  }
   const h = unkVerdict(svcs, a, b, st, st === 'ok' ? out.v.requiredMin : out.req.hiMin, (out.x && out.x.nightsRequired) || 0);
   if (!h) return out;
   const L = h.last && h.last.why === 'noStart' ? h.last : null;   // um serviço certo, com o fim conhecido
-  return { ...out, actualMin: L ? minsBetween(L.endLo, b.start) : out.actualMin, v: unkUnc({ ...h, exact: !!(L && !L.amb) }, out.req.loMin) };
+  return { ...out, actualMin: L ? minsBetween(L.endLo, b.start) : out.actualMin, v: unkUnc({ ...h, exact: !!h.exact || !!(L && !L.amb) }, out.req.loMin) };
+};
+// UM CÓDIGO DEPOIS DO INÍCIO DE UM BLOCO QUE NÃO É PSV (2026-12-25, o conferidor por leituras; golden test:unknown, secção 3d · E). No
+// mesmo dia de um serviço do bloco e sem o repouso mínimo desse serviço pelo meio, o código — se for um voo — é do MESMO período de
+// serviço (a regra dos blocos do buildLine: não há período de repouso entre os dois): o bloco passa a ter um PSV, e o repouso antes dele é
+// o de antes do bloco (ORO.FTL.235(a)/(b)). Os códigos seguintes, com menos de 10 h entre eles, vão atrás. Devolve o 1.º código que pode
+// ser esse PSV, ou null.
+// (Revisão independente, 2026-12-25; golden secção 3e.)
+//   · R10/R11: um código sem leitura (`inside`: inteiro dentro de um serviço conhecido) não pode ser esse PSV — esse tempo já é serviço.
+//   · R8: um código que começa DURANTE uma assistência do bloco é dela em qualquer dia do calendário, como o voo chamado (buildLine): a
+//     regra só via os do mesmo dia, e um código depois da meia-noite numa assistência que a atravessa ficava de fora.
+const SB_KINDS = new Set(['standby_home', 'standby_airport']);
+const unkTailFdp = (svcs, b, out = null) => {
+  const blk = svcs.filter((x) => x.blk === b.blk);
+  let tail = null, tEnd = 0, tIso = null, tThr = REDUCED_REST_AWAY_MIN, link = null;
+  for (const u of svcs.unk) {
+    if (u.inside || +u.start < +b.start) continue;
+    const uIso = u.iso;
+    // o serviço que vem logo antes do código, pela ordem de início — tem de ser deste bloco
+    const p = svcs.filter((x) => +x.start <= +u.start).sort((x, y) => +y.start - +x.start)[0];
+    const inSb = blk.some((x) => SB_KINDS.has(x.s && x.s.kind) && x.end && +u.start >= +x.start && +u.start < +x.end);
+    // (2.ª revisão independente, 2026-12-25, R17; golden secção 3f.) Depois de uma ASSISTÊNCIA EM CASA QUE JÁ ACABOU, não: ela não é
+    // serviço para o repouso e é seguida de um repouso próprio (CS FTL.1.225(b)(4); EASA FAQ 47630) — um voo depois dela é a bifurcação
+    // da chamada (buildLine), que se julga no par DELE, e antes da assistência a lei não fixa mínimo em nenhuma leitura. A regra contava-a
+    // como "um serviço em terra do mesmo dia" e o par de antes saía incerto, com a frase do escritório. Fica só o código que começa
+    // DURANTE a assistência (`inSb`: pode ser a chamada).
+    const byBlk = !!p && p.blk === b.blk && (inSb || (!isHomeSb(p) && blk.some((x) => !isHomeSb(x) && x.iso === uIso && x.end && x.ra && minsBetween(x.end, u.start) < x.ra.requiredMin)));
+    const byTail = !!tail && tIso === uIso && minsBetween(tEnd, u.start) < tThr && !svcs.some((x) => x.blk !== b.blk && +x.start > tEnd - 1 && +x.start <= +u.start);
+    if (!byBlk && !byTail) {
+      // (O conferidor por leituras, depois da R17 — R21; golden secção 3f.) … MAS ESSE CÓDIGO PODE SER A LIGAÇÃO. Lido como um serviço em
+      // terra, fica no bloco da assistência que acabou (a regra dos blocos: mesmo dia, sem o repouso mínimo pelo meio), e um voo a seguir
+      // a ele no mesmo dia fica no mesmo bloco sem bifurcação nenhuma — antes do voo está um serviço, não a assistência. O bloco passa a
+      // ter um PSV e começa na assistência, que não é repouso (ORO.FTL.105(21)): o repouso antes desse PSV é o de antes dela. O voo pode
+      // ser um serviço conhecido (noutro bloco da linha de base: a bifurcação, ou longe de mais da assistência) ou outro código. O limiar
+      // é o do serviço em terra que o código seria: a duração dele ou o piso do sítio, o que for maior (como o motor faz com um escritório).
+      const sbEnd = !!p && p.blk === b.blk && isHomeSb(p) && p.end && p.ra && p.iso === uIso && +u.start >= +p.end && minsBetween(p.end, u.start) < p.ra.requiredMin;
+      if (!sbEnd) continue;
+      const thr = Math.max(minsBetween(u.start, u.end), stdFloor(p.ra.inBase));
+      const nx = svcs.filter((x) => +x.start > +u.start).sort((x, y) => +x.start - +y.start)[0];
+      // (Acerto da R21, as mesmas escalas da 2.ª revisão conferidas outra vez; golden secção 3f.) … TAMBÉM QUANDO O SERVIÇO SEGUINTE JÁ É
+      // DESTE BLOCO (outra assistência em casa, um escritório). Lido como serviço em terra, o código cola essa 2.ª assistência a um serviço
+      // verdadeiro do mesmo dia e o voo chamado durante ela passa a juntar-se (buildLine, `sbFree`); lido como voo, é ele o PSV desse
+      // período — chamado da assistência que acabou, o repouso que conta é o de antes dela; senão, o que houve desde o fim dela, que não
+      // chega. Só se via o serviço seguinte noutro bloco, e antes da assistência saía "sem mínimo".
+      if (nx && nx.iso === uIso && minsBetween(u.end, nx.start) < thr && (nx.blk === b.blk || svcs.some((x) => x.blk === nx.blk && x.fdp))) { if (out) out.link = true; return u; }
+      tail = u; tEnd = Math.max(tEnd, +u.end); tIso = uIso; tThr = thr; link = link || u;
+      continue;
+    }
+    if (u.fdp) { if (!byBlk && link) { if (out) out.link = true; return link; } return u; }
+    tail = u; tEnd = Math.max(tEnd, +u.end); tIso = uIso;
+  }
+  return null;
 };
 // Antes de um bloco que não é PSV (ver unkVerdict, 'na'): o veredicto incerto, ou null.
 const unkBeforeNotFdp = (svcs, a, b) => {
   if (!svcs.unk || !svcs.unk.length || !a || !a.end) return null;
-  const h = unkVerdict(svcs, a, b, 'na', requirementAfter(svcs, a, null).hiMin, rotationNightsInfo(svcs, a, null).n);
-  return h ? unkUnc(h) : null;
+  const hiA = requirementAfter(svcs, a, null).hiMin, nReq = rotationNightsInfo(svcs, a, null).n;
+  const h = unkVerdict(svcs, a, b, 'na', hiA, nReq);
+  if (h) return unkUnc(h);
+  // … e o código que pode fazer do próprio bloco um PSV (`unkAfter`): incerto se antes do bloco não houve o mais que o serviço anterior
+  // pode pedir (com os códigos de antes dele, `unkTopBefore`) nem as noites locais. O repouso que houve é exato.
+  const tf = {};
+  const t = unkTailFdp(svcs, b, tf);
+  if (!t) return null;
+  // `unkSb` (R13): o código começa durante uma assistência EM CASA do bloco — a frase fala da assistência e da chamada, não de "um serviço
+  // em terra" (a assistência em casa não é serviço para o repouso: CS FTL.1.225(b)(4), EASA FAQ 47630).
+  const sb = svcs.some((x) => x.blk === b.blk && isHomeSb(x) && x.end && +t.start >= +x.start && +t.start < +x.end);
+  const { hiB } = unkHiBefore(svcs, a, b, hiA);
+  const short = minsBetween(a.end, b.start) < hiB || (nReq && localNightsIn(a.end, b.start) < nReq);
+  // `sbLink` (R21): o código vem logo DEPOIS de uma assistência em casa e pode ligá-la a um voo do mesmo dia, ou ser ele o voo — a frase
+  // diz isso.
+  if (short) return unkUnc({ u: t, after: true, ...(sb ? { sb: true } : {}), ...(tf.link ? { sbLink: true } : {}) });
+  // (R7.) Com um código que pode fazer do bloco um PSV, os códigos ENTRE o serviço anterior e o bloco leem-se como antes de um PSV: se um
+  // deles for um serviço, o repouso antes do bloco conta do fim dele, e pode não chegar (cada código lia-se por si, e saía "sem mínimo").
+  const h2 = unkVerdict(svcs, a, b, 'ok', hiA, nReq);
+  return h2 ? unkUnc(h2) : null;
 };
 // SEM SERVIÇO ANTERIOR NA LINHA, mas com um código que a app não conhece (ou um serviço a que faltam horas) antes do bloco de
 // `b` (ponto 3: um escritório sem hora de início não está na linha — e não pode ficar invisível). Se for um serviço, o repouso
@@ -1154,12 +1500,37 @@ const needAhead = (svcs, last, nd, nightEndMs = 0) => {
   //   3 · o buraco de sítio → a ponta de baixo desce para as 10 h e não há teto, HAJA OU NÃO códigos (antes um código devolvia primeiro
   //       e escondia-o: a ponta de baixo ficava nas 12 h, um "curto" falso entre as 10 h e as 12 h). Com o buraco, um código de ANTES do
   //       bloco não acrescenta nada (já não há teto): o motivo é o buraco; um código à frente pode ser a viagem que falta: o motivo é ele.
-  let hi = hi0, code = null;
+  let hi = hi0, code = null, loP = lo0, endLo = null;
   if (svcs.unk && svcs.unk.length) {
-    const top = unkTopBefore(svcs, last, +last.end, hi0);
+    //   0 · (2026-12-25, o REP-6.) o repouso ANTES do bloco pode ter sido um repouso reduzido por causa de um código antes do serviço
+    //       anterior (`unkReducedBefore`) → o teto sobe pela diferença;
+    //       e o sítio em dúvida (`unkPlaceDoubt`) → 10 h a 12 h;
+    const { pl, upMin, red, hiR, top } = unkHiBefore(svcs, last, null, hi0, nextHead);
+    if (pl && (pl.down || upMin > 0)) { loP = lo0 - pl.down; hi = hiR; code = { u: pl.u, f: { place: true, noArr: !!pl.noArr } }; }
+    if (red) { hi = hiR; code = { u: red.u, f: { prev: true } }; }
     if (top) {
-      const h2 = hi0 != null ? Math.max(hi0, top.absMin) : null;
-      if (h2 == null || h2 > lo0) { hi = h2; code = { u: top.u, f: top.glued ? { glued: true } : { prev: true } }; }
+      const h2 = hiR != null ? Math.max(hiR, top.absMin) : null;
+      if (h2 == null || h2 > lo0) { hi = h2; if (!red || top.absMin >= hiR) code = { u: top.u, f: top.plain ? {} : top.glued ? { glued: true } : { prev: true } }; }
+    }
+    //   1b · (2026-12-25; revisto na revisão independente — R1, R4, R5, R12.) os códigos DENTRO do bloco (`unkInBlock`):
+    //        a ponta de baixo — se o código é a chamada da assistência, o dia acabou com ele: conta desse fim, com o mínimo DESSA leitura
+    //        (o período com o código, se for maior do que o mínimo de baixo). Só desce quando dá mais cedo (`endLoMs` = o instante de onde
+    //        a ponta de baixo se conta);
+    //        o teto — o mais que o período com o código pode pedir (`unkCap`), do fim de onde o repouso conta nessa leitura (antes: sem teto).
+    {
+      const endMs = +last.end;
+      let loAbs = null;
+      for (const r of unkInBlock(svcs, last)) {
+        if (r.call && r.restLoMs < endMs) {
+          const l = r.restLoMs + Math.max(loP, minsBetween(r.sMs, r.dutyEndLoMs)) * 60000;
+          if (l < endMs + loP * 60000 && (loAbs == null || l < loAbs)) { loAbs = l; if (!code) code = { u: r.u, f: r.call ? { sb: true } : {} }; }
+        }
+        if (hi != null) {
+          const h = Math.ceil((r.restHiMs + unkCap(minsBetween(r.sMs, r.dutyEndMs)) * 60000 - endMs) / 60000);
+          if (h > hi) { hi = h; code = { u: r.u, f: r.call ? { sb: true } : r.front ? { glued: true } : {} }; }
+        }
+      }
+      if (loAbs != null) endLo = loAbs - loP * 60000;
     }
     const hiMs = hi != null ? Math.max(+last.end + hi * 60000, nightEndMs || 0) : null;
     const ahead = svcs.unk.find((u) => +u.end > +last.end && (hiMs == null || +u.start < hiMs) && (!nextHead || +u.start < +nextHead.start)) || null;
@@ -1167,11 +1538,11 @@ const needAhead = (svcs, last, nd, nightEndMs = 0) => {
   }
   const g = nextHead ? gapBefore(svcs, nextHead) : null;
   if (!code && !g) return nd;
-  const lo = g ? Math.min(lo0, REDUCED_REST_AWAY_MIN) : lo0;
+  const lo = g ? Math.min(lo0, REDUCED_REST_AWAY_MIN) : loP;
   if (g) hi = null;
   const byCode = !!code && !(g && (code.f.glued || code.f.prev));
   return { ...nd, requiredMin: hi != null ? hi : lo, requiredLoMin: lo, requiredHiMin: hi, uncertain: true, why: byCode ? 'unknownCode' : 'placeGap',
-    ...(byCode ? unkTag(code.u, code.f) : {}), ...(g ? { gapFrom: g.from, gapDep: g.dep, gapNextIso: nextHead.iso } : {}) };
+    ...(byCode ? unkTag(code.u, code.f) : {}), ...(g ? { gapFrom: g.from, gapDep: g.dep, gapNextIso: nextHead.iso } : {}), ...(endLo != null ? { endLoMs: endLo } : {}) };
 };
 const pairBothRaw = (svcs, a, b) => {
   const one = pairOne(svcs, a, b);
@@ -1440,7 +1811,7 @@ export function restUntilAfter(duties = {}, iso, ctx = {}) {
   const nUnc = !!(nightEnd && !nI.sure);
   if (nd.uncertain || nUnc) {
     const lo = nd.uncertain ? nd.requiredLoMin : requiredMin, hi = nd.uncertain ? nd.requiredHiMin : requiredMin;
-    out.untilLoMs = until(lo, nI.sure); out.untilHiMs = hi != null ? until(hi) : null;
+    out.untilLoMs = nd.endLoMs != null ? Math.max(nd.endLoMs + lo * 60000, nightEnd && nI.sure ? +nightEnd : 0) : until(lo, nI.sure); out.untilHiMs = hi != null ? until(hi) : null;
     // Se as duas pontas dão a mesma hora (mandam as noites certas), deixa de haver dúvida na hora.
     if (out.untilHiMs != null && out.untilHiMs === out.untilLoMs) { out.uncertain = false; out.untilLoMs = out.untilHiMs = undefined; }
     else { out.uncertain = true; if (!nd.uncertain) { out.why = 'rotationNights'; out.requiredLoMin = out.requiredHiMin = requiredMin; } }
