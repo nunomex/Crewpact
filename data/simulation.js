@@ -30,7 +30,7 @@ export const SIM_RULES = {
   fdp: 'ORO.FTL.205(b)', fdpOther: 'ORO.FTL.205', standby: 'CS FTL.1.225',
   restBefore: 'ORO.FTL.235(a)/(b)', restAfter: 'ORO.FTL.235(a)/(b)', rotationNights: 'CS FTL.1.235(b)(3)',
   recovery168: 'ORO.FTL.235(d)', recovery60: 'CS FTL.1.235(a)(2)', transitionNight: 'CS FTL.1.235(a)(1)',
-  recoveryDays: 'ORO.FTL.235(d)', baseChange: 'CS FTL.1.200(b)',
+  recoveryDays: 'ORO.FTL.235(d)', baseChange: 'CS FTL.1.200(b)', recoveryUnread: 'ORO.FTL.235(d)',
   nightSectors: 'CS FTL.1.205(a)(1)', limit: 'ORO.FTL.210',
   placeGap: 'ORO.FTL.235(a)/(b)', dayCode: 'ORO.FTL.225 · ORO.FTL.105(12)',
 };
@@ -328,15 +328,27 @@ export const simulateDuty = (sim, ctx = {}) => {
     issues.splice(0, issues.length, { type: 'dayCode', date, codes: dayCodes.map(({ code, start, end }) => ({ code, start, end })), rule: R.dayCode, level: 'unc' }, ...others);
   }
 
-  // ── Recuperação: os avisos que o simulado cria, e os que caem no próprio dia ──
+  // ── Recuperação: os avisos que o simulado cria, os que caem no próprio dia e os que ele torna CERTOS ──
+  // (2.ª revisão independente, 2026-12-24.) Um aviso que já lá estava como incerto e que o serviço novo torna certo também se diz: antes
+  // ficava calado por "já lá estar" (com o voo simulado deixa de haver recuperação seja o código o que for). O troço que não se consegue
+  // conferir (`recoveryUnread`) diz-se quando COBRE o dia simulado, estivesse ou não lá antes — e é o do dia, não outro; se os códigos
+  // dele são os do próprio dia, já está dito ("código no próprio dia"). Na importação quem o entrega é o verifyCandidates, uma vez.
   const rcx = { postFlightMin, base, baseAt, disruptiveType, unknown };
   const rkey = (x) => `${x.type}|${x.date || ''}|${x.month || ''}`;
   // Só os dias à volta (±62 dias: o 168 h, o 60 h e os dois meses civis à volta do dia para os "2 dias locais 2× por mês"). O
   // que a janela corta nas pontas aparece igual com e sem o simulado, e cai no filtro dos avisos novos.
   const near = (dd) => { const lo = addDays(date, -62), hi = addDays(date, 62), o = {}; for (const k in dd) if (k >= lo && k <= hi) o[k] = dd[k]; return o; };
-  const baseKeys = dayScope ? null : memoGet(`rec|${date}`, () => new Set(recoveryIssues(near(duties), rcx).map(rkey)));
+  const baseKeys = dayScope ? null : memoGet(`rec|${date}`, () => new Map(recoveryIssues(near(duties), rcx).map((x) => [rkey(x), !!x.uncertain])));
   for (const x of (dayScope && recoveryIn ? recoveryIn : recoveryIssues(near(hypo), rcx))) {
-    if (dayScope ? x.date !== date : (baseKeys.has(rkey(x)) && x.date !== date)) continue;
+    if (x.type === 'recoveryUnread') {
+      if (dayScope || !(x.from <= date && date <= x.to)) continue;
+      if (dayCodes.length && (x.unkCodes || []).every((c) => dayCodes.some((k) => k.code === c))) continue;
+    } else if (dayScope) {
+      if (x.date !== date) continue;
+    } else {
+      const was = baseKeys.get(rkey(x));                          // undefined = novo · true = era incerto · false = era certo
+      if (x.date !== date && was !== undefined && !(was && !x.uncertain)) continue;
+    }
     const { type: kind, ...y } = x;
     add(x.uncertain ? 'unc' : 'bad', { type: 'recovery', kind, ...y, rule: R[kind] || 'ORO.FTL.235' });
   }
@@ -502,12 +514,36 @@ export const issueText = (it, lang = 'pt', simDate = null) => {
       return l(`${who}: ${it.nightsActual} de ${it.nightsRequired} noites locais`, `${who}: ${it.nightsActual} of ${it.nightsRequired} local nights`);
     }
     case 'recovery': {
+      // Os códigos de que o aviso depende: um, ou vários (cada código lê-se por si — data/recoveryReadings.js).
+      const codes = Array.isArray(it.unkCodes) && it.unkCodes.length ? it.unkCodes : (it.unkCode ? [it.unkCode] : []);
+      const list = codes.length > 1 ? `${codes.slice(0, -1).join(', ')} ${l('e', 'and')} ${codes[codes.length - 1]}` : codes[0] || '';
+      // O aviso próprio dos códigos sem as duas horas: a recuperação não se consegue conferir.
+      if (it.kind === 'recoveryUnread') {
+        if (it.many) return l('a recuperação não se consegue conferir: há demasiados códigos que a app não conhece', 'the recovery cannot be checked: there are too many codes the app does not know');
+        // O que falta aos códigos: só a hora de fim (`loose` 'noEnd') ou as horas.
+        if (it.loose === 'noEnd') return codes.length > 1
+          ? l(`a recuperação não se consegue conferir: falta a hora de fim aos códigos ${list}`, `the recovery cannot be checked: codes ${list} are missing their end times`)
+          : l(`a recuperação não se consegue conferir: falta a hora de fim ao código ${list}`, `the recovery cannot be checked: code ${list} is missing its end time`);
+        return codes.length > 1
+          ? l(`a recuperação não se consegue conferir: faltam horas aos códigos ${list}`, `the recovery cannot be checked: codes ${list} are missing times`)
+          : l(`a recuperação não se consegue conferir: faltam horas ao código ${list}`, `the recovery cannot be checked: code ${list} is missing times`);
+      }
+      // O aviso que já era incerto por outro motivo (o tipo de horário, a aclimatação, o sítio) e que também depende de um código: dizem-se os dois.
+      const cPt = codes.length > 1 ? `dos códigos ${list}` : `do código ${list}`, cEn = codes.length > 1 ? `codes ${list}` : `code ${list}`;
+      const also = codes.length ? l(` e ${cPt} que a app não conhece`, ` and on ${cEn}, which the app does not know`) : '';
       const u = !it.uncertain ? ''
-        : it.why === 'unknown' ? l(` (depende do código ${it.unkCode || ''} que a app não conhece: se for um serviço, conta)`, ` (depends on code ${it.unkCode || ''}, which the app does not know: if it is a duty, it counts)`)
-        : it.why === 'place' ? l(' (o matinal parte de outro aeroporto: não se sabe se a passagem é na base)', ' (the early start departs from another airport: whether the transition is at home base is unknown)')
-        : it.why === 'acclim' ? l(' (depende do fuso a que estás aclimatado)', ' (depends on the time zone you are acclimatised to)')
-        : it.why === 'both' ? l(' (depende do tipo de horário e do fuso a que estás aclimatado)', ' (depends on the schedule type and the time zone you are acclimatised to)')
-        : l(' (depende do tipo de horário)', ' (depends on the schedule type)');
+        : it.why === 'unknown' ? (codes.length > 1
+          // Com dois ou mais códigos o aviso pode só existir quando UM é serviço e o outro não (cada um lê-se por si): não se diz "se forem serviços".
+          ? l(` (depende do que forem os códigos ${list}, que a app não conhece)`, ` (depends on what codes ${list} are; the app does not know them)`)
+          : l(` (depende do código ${list} que a app não conhece: se for um serviço, conta)`, ` (depends on code ${list}, which the app does not know: if it is a duty, it counts)`))
+        : it.why === 'place' ? l(` (o matinal parte de outro aeroporto: não se sabe se a passagem é na base${codes.length ? `; depende também ${cPt} que a app não conhece` : ''})`, ` (the early start departs from another airport: whether the transition is at home base is unknown${codes.length ? `; it also depends on ${cEn}, which the app does not know` : ''})`)
+        : it.why === 'acclim' ? l(` (depende do fuso a que estás aclimatado${also})`, ` (depends on the time zone you are acclimatised to${also})`)
+        : it.why === 'both' ? (codes.length
+          ? l(` (depende do tipo de horário, do fuso a que estás aclimatado${also})`, ` (depends on the schedule type, on the time zone you are acclimatised to${also})`)
+          : l(' (depende do tipo de horário e do fuso a que estás aclimatado)', ' (depends on the schedule type and the time zone you are acclimatised to)'))
+        // (2026-12-25) Os 2 dias locais 2 × por mês com as duas contas a não concordar: a lei não diz como se conta (ORO.FTL.235(d)).
+        : it.why === 'count' ? l(` (depende de como se conta um repouso comprido, ou um que passa de um mês para o outro${codes.length ? `,${also}` : ''})`, ` (depends on how a long rest, or one that crosses into another month, is counted${codes.length ? `,${also}` : ''})`)
+        : l(` (depende do tipo de horário${also})`, ` (depends on the schedule type${also})`);
       if (it.kind === 'recovery168') return l(`mais de 168 h sem repouso de recuperação${u}`, `over 168 h without recovery rest${u}`);
       if (it.kind === 'recovery60') return l(`a recuperação tem de ter 60 h${u}`, `the recovery rest must be 60 h${u}`);
       if (it.kind === 'transitionNight') return l(`falta 1 noite local antes do matinal${u}`, `1 local night missing before the early start${u}`);

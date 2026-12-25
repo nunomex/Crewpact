@@ -401,13 +401,18 @@ export const verifyCandidates = (out = [], { duties = {}, dayLog = {}, base = nu
     // Os avisos que esta leitura CRIA num dia que ela não aplica (um dia guardado, ou lido igual): passam para o candidato mais
     // perto (revisão do bloco 4, E5 — ex.: o serviço novo tira a recuperação e o "mais de 168 h" cai num dia já guardado; ou o
     // 3.º prolongamento em 7 dias passa a ser o de um dia guardado). Compara-se com a escala guardada.
+    // (2.ª revisão independente, 2026-12-24.) Conta também o aviso que já lá estava como INCERTO e que a leitura torna CERTO. E o troço
+    // que não se consegue conferir (`recoveryUnread`, um código sem as duas horas) vai UMA vez, no candidato mais perto do código entre os
+    // que caem dentro do troço — estivesse ou não lá antes: quem aplica um serviço nesse troço tem de o saber (ninguém o dizia).
     const applied = applies.map((c) => c.duty.duty_date).sort();
     const appliedSet = new Set(applied);
     const rkey = (x) => `${x.type}|${x.date || ''}|${x.month || ''}`;
-    const baseRec = new Set(recoveryIssues(duties, { postFlightMin, base, baseAt, disruptiveType: null, unknown }).map(rkey));
+    const baseRec = new Map(recoveryIssues(duties, { postFlightMin, base, baseAt, disruptiveType: null, unknown }).map((x) => [rkey(x), !!x.uncertain]));
     const baseLog = reconcileDayLog(duties, dayLog, rc);
-    const orphans = recovery.filter((x) => x.date && !appliedSet.has(x.date) && !baseRec.has(rkey(x)))
-      .map((x) => { const { type: kind, ...y } = x; return { ...y, level: x.uncertain ? 'unc' : 'bad', type: 'recovery', kind, rule: SIM_RULES[kind] || 'ORO.FTL.235' }; });
+    const created = (x) => { const was = baseRec.get(rkey(x)); return was === undefined || (was && !x.uncertain); };
+    const asIssue = (x) => { const { type: kind, ...y } = x; return { ...y, level: x.uncertain ? 'unc' : 'bad', type: 'recovery', kind, rule: SIM_RULES[kind] || 'ORO.FTL.235' }; };
+    const orphans = recovery.filter((x) => x.type !== 'recoveryUnread' && x.date && !appliedSet.has(x.date) && created(x)).map(asIssue);
+    for (const x of recovery) if (x.type === 'recoveryUnread' && applied.some((d) => d >= x.from && d <= x.to)) orphans.push({ ...asIssue(x), within: [x.from, x.to] });
     for (const k of Object.keys(cumLog)) {
       if (appliedSet.has(k) || !cumLog[k] || !cumLog[k].psv || !cumLog[k].psv.over) continue;
       if (baseLog[k] && baseLog[k].psv && baseLog[k].psv.over) continue;
@@ -425,9 +430,9 @@ export const verifyCandidates = (out = [], { duties = {}, dayLog = {}, base = nu
       }
     }
     const dayNum = (iso) => Math.round(+new Date(`${iso}T12:00:00`) / 86400000);
-    for (const o of orphans) {
+    for (const { within, ...o } of orphans) {
       let best = null;
-      for (const d of applied) if (!best || Math.abs(dayNum(d) - dayNum(o.date)) < Math.abs(dayNum(best) - dayNum(o.date))) best = d;
+      for (const d of applied) if ((!within || (d >= within[0] && d <= within[1])) && (!best || Math.abs(dayNum(d) - dayNum(o.date)) < Math.abs(dayNum(best) - dayNum(o.date)))) best = d;
       const c = best && applies.find((x) => x.duty.duty_date === best);
       if (!c || !c.prospect) continue;
       c.prospect.issues.push(o);

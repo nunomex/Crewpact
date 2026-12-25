@@ -3,12 +3,13 @@
 // DECOMPOSIÇÃO do cálculo), SEM texto de UI nem idioma — a HojeScreen/HojeDetail é que
 // formata. Sem LLM: tudo sai dos motores golden-tested, por isso as sugestões e o
 // "como cheguei aqui" são factuais (a regra que deteta a condição é a que faz a conta).
-import { computeDutyTime, computeFlightTime, restAfterDuty, computeRecovery, computeTimeZoneRest, localNightsIn, nthLocalNightEnd, isFdpDuty, nightClockOf, endsAwayReliable, lastAirportOf, SHORTEST_REST_MIN, REDUCED_REST_BASE_MIN, REDUCED_REST_AWAY_MIN } from '../ftl';
+import { computeDutyTime, computeFlightTime, restAfterDuty, computeTimeZoneRest, localNightsIn, nthLocalNightEnd, isFdpDuty, endsAwayReliable, lastAirportOf, SHORTEST_REST_MIN, REDUCED_REST_BASE_MIN, REDUCED_REST_AWAY_MIN } from '../ftl';
 import { standbySeries, standbyReading, seriesEntry, standbyTypeOf, SB_MAX_OTHER_MIN } from '../ftl/standbySeries';
 import { monthlyAe, aeMonthTotal } from './perdiem';
 import { eventCounts } from './aeEvents';
 import { placeGaps, apsOfSvc } from './placeGap';
-import { unknownMaybe, incompleteSpans, hasUnknown, withUnknownAs, unknownByDay } from '../ftl/unknownCodes';
+import { unknownMaybe, incompleteSpans, unknownByDay } from '../ftl/unknownCodes';
+import { recoveryIssues } from './recoveryReadings';
 
 const hasFtlData = (dayLog) =>
   Object.values(dayLog || {}).some((d) => (d?.voo > 0) || (d?.servico > 0) || (d?.vooMin > 0) || (d?.servicoMin > 0));
@@ -938,6 +939,8 @@ const withGap = (svcs, b, out) => {
 // Antes de um serviço que não é PSV a lei não fixa mínimo — mas o código pode ser um PSV: incerto se antes dele não houve o
 // mínimo do serviço anterior (`st` = 'na').
 const UNK_GLUE_MIN = 720;
+const UNK_CHAIN_MAX_MIN = 1440;        // vários códigos como UM período de serviço: no máximo 24 h do início do 1.º ao fim do último (ver unkPeriods)
+const UNK_BACK_MS = 7 * 86400000;      // um código que acabou há mais de 7 dias já não pode pedir nada ao repouso de depois do bloco
 const unkCap = (spanMin) => Math.max(spanMin, 840) + 240;
 const minsBetween = (a, b) => Math.round((+b - +a) / 60000);
 // (Revisão independente, 2026-11-18 — achados 2, 8 e 13, e o ponto 3.)
@@ -948,59 +951,134 @@ const minsBetween = (a, b) => Math.round((+b - +a) / 60000);
 //   · O código colado antes do bloco vê-se SEMPRE, mesmo com outro código pelo meio (acrescentar dúvida não tira dúvida).
 //   · Um serviço a que faltam horas que se sabe NÃO ser PSV (`fdp` false: um escritório sem hora de início) não pede repouso
 //     antes dele (ORO.FTL.235(a)/(b): "antes de um PSV"); o que conta é o repouso depois.
-// Devolve null (nada muda) ou { u (o evento que faz a dúvida), glued }.
+// Devolve null (nada muda) ou { u (o evento que faz a dúvida), last (o último evento do intervalo), glued ou prev (a dúvida vem de um
+// código de ANTES do bloco: colado, ou atrás) }.
 // (2.ª revisão independente, 2026-11-18.)
 //   · Achado 3: um evento ANTES do bloco e NÃO colado (12 h ou mais antes dele). Se for um serviço, o repouso entre ele e o
 //     bloco pode ter sido um REPOUSO REDUZIDO (CS FTL.1.235(c)(1)), e então o repouso depois do bloco "is extended by the
 //     difference" ((c)(3)): o teto sobe pelo que faltou para o mais que esse serviço podia pedir (`prev`). Só antes de um PSV.
 //   · Achado 5: o repouso que HOUVE. Um código pelo meio: o que se vê é o máximo. Um serviço CERTO com o fim conhecido (sem hora
 //     de início) pelo meio: o repouso conta do fim dele — é exato (`last`; salvo se o fim pode ser o da madrugada seguinte).
-// O evento que está antes do bloco de `v`, sem outro serviço pelo meio: colado (`glued`) ou o último antes dele (`p`).
+// Os eventos que estão antes do bloco de `v`, sem outro serviço pelo meio, por ordem de início (`B`; quem os lê é o `unkTopBefore`).
 // (Revisão independente, 2026-12-24.) Um código SEM HORAS conta-se desde as 00:00 do seu dia: qualquer serviço que acabasse nesse
 // dia (um noturno da véspera) tirava-o da conta, e o repouso saía certo. Dele só se sabe o dia — pode ter sido depois desse fim:
 // entra a parte que sobra, a contar do fim mais tardio dos outros serviços até ao bloco.
+// (2026-12-25, o conferidor por leituras.) "Outro serviço pelo meio" = um serviço que acaba DEPOIS de o código acabar (ou à mesma hora). Um
+// código que começa antes de o serviço da véspera acabar e PASSA do fim dele está antes do bloco, e conta desde o seu início (antes
+// bastava esse serviço acabar depois de o código começar para ele ficar de fora, e o repouso seguinte saía "certo").
 const unkBeforeBlock = (svcs, v) => {
   const bs = +(v.bStart || v.start);
   const lastEnd = svcs.reduce((m, x) => (x.blk !== v.blk && x.end && +x.end <= bs && +x.end > m ? +x.end : m), 0);
-  const B = [];
+  const B = [], far = bs - UNK_BACK_MS;
   for (const u of svcs.unk) {
-    if (+u.start >= bs) continue;
+    if (+u.start >= bs || +u.end <= far) continue;
     if (u.loose === 'noTimes') { if (+u.end > lastEnd) B.push(lastEnd > +u.start ? { ...u, start: new Date(lastEnd) } : u); continue; }
-    if (!svcs.some((x) => x.blk !== v.blk && x.end && +x.end > +u.start && +x.end <= bs)) B.push(u);
+    if (!svcs.some((x) => x.blk !== v.blk && x.end && +x.end >= +u.end && +x.end <= bs)) B.push(u);
   }
-  const glued = B.find((u) => +u.end > bs - UNK_GLUE_MIN * 60000) || null;
-  const p = glued ? null : B.filter((u) => +u.end <= bs).reduce((m, u) => (!m || +u.end > +m.end ? u : m), null);
-  return { bs, glued, p };
+  return { bs, B: B.sort((x, y) => +x.start - +y.start) };
+};
+// OS CÓDIGOS ANTES DO BLOCO, TODOS (sessão Fable 5.2, 2026-12-25 — REP-2 e REP-3 da revisão; golden test:unknown, secções 3b e 3c). Antes
+// via-se um só: o colado ou, sem ele, o que acabava mais tarde — um código curto escondia outro mais longo atrás dele e o repouso saía
+// "certo". Cada código lê-se POR SI, e os que podem ser o MESMO período de serviço também juntos (`unkPeriods`).
+// OS PERÍODOS POSSÍVEIS: cada código sozinho, e os códigos com menos de 12 h entre eles — a regra do colado ("começa quando o tripulante se
+// apresenta", ORO.FTL.105(11)) — do início do 1.º ao fim do último, ATÉ 24 H: a app nunca lê mais de 24 h como um só serviço (um evento
+// de mais de 24 h é um serviço por dia: auditoria A-229). É CONVENÇÃO da app — a lei não diz o que é um código que ela não conhece.
+// (Revisão independente, 2026-12-25: a cadeia não tinha limite — 9 dias seguidos com um código davam um "período" de 9 dias, um teto
+// de 236 h, e um ano de códigos demorava dezenas de segundos a contar.)
+// `B` vem por ordem de início. Devolve [{ cs, E (ms), i (o índice do 1.º código) }].
+const unkPeriods = (B) => {
+  const glueMs = UNK_GLUE_MIN * 60000, capMs = UNK_CHAIN_MAX_MIN * 60000, out = [];
+  for (let i = 0; i < B.length; i++) {
+    const cs = +B[i].start, e0 = +B[i].end;
+    out.push({ cs, E: e0, i });
+    const ends = new Set();
+    for (let j = i + 1; j < B.length && +B[j].start - cs < capMs; j++) { const e = +B[j].end; if (e > e0 && e - cs <= capMs) ends.add(e); }
+    for (const E of ends) {
+      // O período [cs, E]: os códigos de `i` em diante que acabam até E, enquanto houver menos de 12 h entre eles.
+      let ce = e0;
+      for (let j = i + 1; j < B.length && +B[j].start < E; j++) { const u = B[j]; if (+u.end > E) continue; if (+u.start - ce >= glueMs) break; ce = Math.max(ce, +u.end); }
+      if (ce === E) out.push({ cs, E, i });
+    }
+  }
+  return out;
+};
+// O QUE CADA PERÍODO PODE PEDIR ao repouso de depois do bloco:
+//   · COLADO ao bloco (acaba a menos de 12 h dele): o "serviço precedente" pode ter começado no início do período → o teto é o mais que
+//     esse período inteiro pode pedir (`unkCap`), como com um código só. E, se o bloco tem um PSV, o repouso ANTES desse período também
+//     conta (revisão independente, 2026-12-25): com o período a começar mais cedo, o repouso depois do que veio antes — outro período
+//     de códigos, 12 h ou mais atrás, ou o serviço conhecido anterior — foi mais curto do que se vê, e pode ter sido um repouso
+//     reduzido (CS FTL.1.235(c)(1)): o de depois do bloco aumenta pela diferença ((c)(3)). Soma-se a maior. (Media-se o código de trás
+//     até ao bloco e o colado só pelo período, nunca os dois juntos — e o mesmo com um serviço conhecido atrás de um só código colado.)
+//   · ANTES, não colado: o repouso entre ele e o bloco pode ter sido um repouso reduzido → o de depois do bloco aumenta pela diferença
+//     (CS FTL.1.235(c)(3)): `hiA` mais o que faltou para o mais que o período pode pedir. Só antes de um PSV, e só com `hiA` conhecido.
+// Devolve o que mais pede — { absMin (o teto, em minutos), u (o 1.º evento desse período), glued } — ou null se nenhum pede nada.
+// `endMs` = o fim de onde o repouso se conta; `hiA` = o mínimo de depois do bloco sem estes códigos (null = já sem teto).
+const unkTopBefore = (svcs, v, endMs, hiA) => {
+  const { bs, B } = unkBeforeBlock(svcs, v);
+  if (!B.length) return null;
+  const glueMs = UNK_GLUE_MIN * 60000, fdp0 = blockHasFdp(svcs, v), fdp = hiA != null && fdp0;
+  const P = unkPeriods(B);
+  const pp = fdp0 ? (before(svcs, bs)[0] || null) : null, ppOk = !!(pp && pp.end && pp.blk !== v.blk);
+  let top = null, ppHi = null;
+  const take = (absMin, u, glued) => { if (!top || absMin > top.absMin) top = { absMin, u, glued }; };
+  for (const p of P) {
+    if (p.E > bs - glueMs) {
+      let diff = 0;
+      if (fdp0) {
+        for (const q of P) if (q.E <= p.cs - glueMs) diff = Math.max(diff, unkCap(minsBetween(q.cs, q.E)) - minsBetween(q.E, p.cs));
+        if (ppOk && +pp.end <= p.cs) {
+          const r0 = minsBetween(pp.end, p.cs);
+          if (r0 >= REDUCED_REST_AWAY_MIN) { if (ppHi == null) ppHi = requirementAfter(svcs, pp, headOf(svcs, v), true, 1).hiMin; diff = Math.max(diff, ppHi - r0); }
+        }
+      }
+      take(unkCap(minsBetween(p.cs, endMs)) + diff, B[p.i], true);
+    } else if (fdp) { const ext = unkCap(minsBetween(p.cs, p.E)) - minsBetween(p.E, bs); if (ext > 0) take(hiA + ext, B[p.i], false); }
+  }
+  return top;
 };
 const unkVerdict = (svcs, a, b, st, hiA, nReq = 0) => {
   const unk = svcs && svcs.unk;
   if (!unk || !unk.length || !a || !a.end || !b) return null;
   const U = unk.filter((u) => +u.end > +a.end && +u.start < +b.start);
-  if (U.length) {
-    const first = U[0], last = U.reduce((m, u) => (+u.end > +m.end ? u : m), U[0]);
+  const last = U.length ? U.reduce((m, u) => (+u.end > +m.end ? u : m), U[0]) : null;
+  if (st === 'bad') {
     // (Revisão independente, 2026-12-24.) De um código sem as duas horas o fim é o MÁXIMO que pode ter tido: pode ter acabado logo —
     // mede-se do início dele (antes media-se do fim máximo e dizia-se "Não" de certeza).
-    if (st === 'bad') { const from = Math.max(+a.end, ...U.map((u) => +(u.loose ? u.start : u.end))); if (minsBetween(from, b.start) >= REDUCED_REST_AWAY_MIN) return { u: first, last }; }
-    else {
-      const nightsOk = !nReq || localNightsIn(a.end, first.start) >= nReq;
-      let ok = nightsOk && (!first.fdp || minsBetween(a.end, first.start) >= hiA);
-      let cs = +first.start, ce = +first.end;
-      for (const u of U.slice(1)) {
-        if (!ok) break;
-        if (+u.start <= ce) { ce = Math.max(ce, +u.end); continue; }
-        if (minsBetween(ce, u.start) >= unkCap(minsBetween(cs, ce))) { cs = +u.start; ce = +u.end; } else ok = false;
-      }
-      if (ok && st !== 'na') ok = minsBetween(ce, b.start) >= unkCap(minsBetween(cs, ce));
-      if (!ok) return { u: first, last };
-    }
+    // (2026-12-25, REP-1.) Com vários códigos, CADA UM lê-se por si: "curto" só é certo se o for com cada código sozinho como serviço à
+    // parte — conta o que deixa MAIS repouso (o que acaba mais cedo). Antes media-se do que acabava mais tarde, e um 2.º código
+    // fazia de um incerto um "Não" de certeza. A dúvida leva o nome desse código.
+    // (Revisão independente, 2026-12-25.) "O que deixa mais repouso" só vale entre CÓDIGOS. Um serviço CERTO a que faltam horas é um chão
+    // comum a todas as leituras: o repouso nunca conta de antes do fim que se lhe conhece (sem hora de início) nem de antes do início
+    // (sem hora de fim) — media-se só do código, e um "Não" certo passava a incerto. E um serviço certo SEM HORAS lê-se como um código
+    // sem horas: pode ter sido antes do fim do serviço anterior — mede-se do início, não do fim máximo (dava "Não" de certeza).
+    const sure = Math.max(+a.end, ...U.map((u) => (u.why === 'noStart' ? +u.endLo : u.why === 'noEnd' ? +u.start : 0)));
+    let best = null, from = Infinity;
+    for (const u of U) { const f = Math.max(sure, +(u.loose || u.why === 'noTimes' || u.why === 'noEnd' ? u.start : u.why === 'noStart' ? u.endLo : u.end)); if (f < from) { from = f; best = u; } }
+    return best && minsBetween(from, b.start) >= REDUCED_REST_AWAY_MIN ? { u: best, last } : null;
   }
-  if (st === 'bad' || st === 'na') return null;
-  const { bs, glued, p } = unkBeforeBlock(svcs, a);
-  const actual = minsBetween(a.end, b.start);
-  if (glued) return actual >= unkCap(minsBetween(glued.start, a.end)) ? null : { u: glued, glued: true };
-  if (!p || !blockHasFdp(svcs, a)) return null;
-  const rb = minsBetween(p.end, bs), cap = unkCap(minsBetween(p.start, p.end));
-  return rb < cap && actual < hiA + (cap - rb) ? { u: p, prev: true } : null;
+  // (2026-12-25, REP-2/REP-3/REP-4.) O que os códigos de ANTES do bloco podem pedir — todos (`unkTopBefore`) — conta também para o troço
+  // até ao 1.º código que vem a seguir: se esse for um PSV, antes dele tem de ter havido o mais que o período anterior pode pedir.
+  const top = unkTopBefore(svcs, a, +a.end, hiA);
+  const hiB = top ? Math.max(hiA, top.absMin) : hiA;
+  if (U.length) {
+    const first = U[0];
+    const nightsOk = !nReq || localNightsIn(a.end, first.start) >= nReq;
+    // (Revisão independente, 2026-12-25.) O repouso até ao 1.º evento QUE PODE SER UM PSV, não até ao 1.º evento: um escritório sem
+    // hora de início conta desde as 00:00 e não é um PSV — um código logo a seguir fundia-se com ele sem ser visto, e saía "certo".
+    const psv = U.find((u) => u.fdp) || null;
+    let ok = nightsOk, who = first;
+    if (ok && psv && minsBetween(a.end, psv.start) < hiB) { ok = false; who = psv; }
+    let cs = +first.start, ce = +first.end;
+    for (const u of U.slice(1)) {
+      if (!ok) break;
+      if (+u.start <= ce) { ce = Math.max(ce, +u.end); continue; }
+      if (minsBetween(ce, u.start) >= unkCap(minsBetween(cs, ce))) { cs = +u.start; ce = +u.end; } else ok = false;
+    }
+    if (ok && st !== 'na') ok = minsBetween(ce, b.start) >= unkCap(minsBetween(cs, ce));
+    if (!ok) return { u: who, last };
+  }
+  if (st === 'na' || !top) return null;
+  return minsBetween(a.end, b.start) < top.absMin ? { u: top.u, ...(top.glued ? { glued: true } : { prev: true }) } : null;
 };
 // O veredicto incerto: o código (ou o serviço a que faltam horas: `unkWhy`), o dia, e o que o número do repouso é —
 // `unkGlued` (colado antes do serviço) e `unkPrev` (antes dele): o repouso que houve é exato, o que muda é o mínimo;
@@ -1048,8 +1126,15 @@ const unkAlone = (svcs, b) => {
   const noNum = !sure && last.loose === 'noTimes';
   return { ...unkUnc({ u: first, exact: sure, atLeast: !sure && !noNum && !(last.why === 'noStart'), noNum }), actualMin, prevIso: first.iso, nextIso: b.iso };
 };
-// O código novo primeiro: se há um entre os dois serviços, pode ser ele a viagem que falta (o buraco de sítio).
-const pairBoth = (svcs, a, b) => { const w = withUnknown(svcs, a, b, pairBothRaw(svcs, a, b)); return w.v.kind === 'unknownCode' ? w : withGap(svcs, b, w); };
+// O código novo primeiro: se há um ENTRE os dois serviços, pode ser ele a viagem que falta (o buraco de sítio).
+// (Revisão independente, 2026-12-25: o REP-8 tinha ficado só no `needAhead`.) Um código de ANTES do bloco — colado (`unkGlued`) ou atrás
+// (`unkPrev`) — só mexe no teto, e com o buraco de sítio já não há teto: o motivo é o buraco, como no "Repouso até" (as vistas davam
+// motivos diferentes, e o Início dizia "15 h" como exato onde, com a viagem em falta, são "no máximo 15 h").
+const pairBoth = (svcs, a, b) => {
+  const raw = pairBothRaw(svcs, a, b), w = withUnknown(svcs, a, b, raw);
+  if (w.v.kind !== 'unknownCode') return withGap(svcs, b, w);
+  return (w.v.unkGlued || w.v.unkPrev) && gapBefore(svcs, b) ? withGap(svcs, b, raw) : w;
+};
 // O MÍNIMO A SEGUIR COM O QUE VEM À FRENTE — o "Repouso até" do Início e o `need` da Simulação, a MESMA regra (revisão
 // independente, achado 4: só o "Repouso até" a tinha).
 //   · Um código que a app não conhece (ou um serviço sem hora de início) que começa antes de o mínimo se cumprir pode ser um
@@ -1062,23 +1147,31 @@ const pairBoth = (svcs, a, b) => { const w = withUnknown(svcs, a, b, pairBothRaw
 const needAhead = (svcs, last, nd, nightEndMs = 0) => {
   const lo0 = nd.uncertain ? nd.requiredLoMin : nd.requiredMin, hi0 = nd.uncertain ? nd.requiredHiMin : nd.requiredMin;
   const nextHead = svcs.find((v) => v.blk !== last.blk && +v.start > +last.start && +v.start >= +last.end) || null;
+  // (2026-12-25, REP-2/3, REP-5 e REP-8 da revisão; golden test:unknown, secção 3b.) As dúvidas JUNTAM-SE, não se escolhe a primeira:
+  //   1 · os códigos ANTES do bloco, todos (`unkTopBefore`: colados, ou atrás com um repouso que pode ter sido reduzido) → o teto sobe;
+  //   2 · um código À FRENTE que começa antes de ESSE teto se cumprir (antes media-se com o teto sem os códigos de trás, e a hora
+  //       "a partir daqui chega" caía a meio de um código) → sem teto;
+  //   3 · o buraco de sítio → a ponta de baixo desce para as 10 h e não há teto, HAJA OU NÃO códigos (antes um código devolvia primeiro
+  //       e escondia-o: a ponta de baixo ficava nas 12 h, um "curto" falso entre as 10 h e as 12 h). Com o buraco, um código de ANTES do
+  //       bloco não acrescenta nada (já não há teto): o motivo é o buraco; um código à frente pode ser a viagem que falta: o motivo é ele.
+  let hi = hi0, code = null;
   if (svcs.unk && svcs.unk.length) {
-    const hiMs = hi0 != null ? Math.max(+last.end + hi0 * 60000, nightEndMs || 0) : null;
-    const ahead = svcs.unk.find((u) => +u.end > +last.end && (hiMs == null || +u.start < hiMs) && (!nextHead || +u.start < +nextHead.start)) || null;
-    if (ahead) return { ...nd, requiredMin: lo0, requiredLoMin: lo0, requiredHiMin: null, uncertain: true, why: 'unknownCode', ...unkTag(ahead) };
-    const { bs, glued, p } = unkBeforeBlock(svcs, last);
-    if (glued) {
-      const hi = hi0 != null ? Math.max(hi0, unkCap(minsBetween(glued.start, last.end))) : null;
-      if (hi == null || hi > lo0) return { ...nd, requiredMin: hi != null ? hi : lo0, requiredLoMin: lo0, requiredHiMin: hi, uncertain: true, why: 'unknownCode', ...unkTag(glued, { glued: true }) };
-    } else if (p && hi0 != null && blockHasFdp(svcs, last)) {
-      // … ou antes dele, não colado: o repouso entre os dois pode ter sido reduzido → este aumenta pela diferença (unkVerdict).
-      const rb = minsBetween(p.end, bs), cap = unkCap(minsBetween(p.start, p.end));
-      if (rb < cap) { const hi = hi0 + (cap - rb); return { ...nd, requiredMin: hi, requiredLoMin: lo0, requiredHiMin: hi, uncertain: true, why: 'unknownCode', ...unkTag(p, { prev: true }) }; }
+    const top = unkTopBefore(svcs, last, +last.end, hi0);
+    if (top) {
+      const h2 = hi0 != null ? Math.max(hi0, top.absMin) : null;
+      if (h2 == null || h2 > lo0) { hi = h2; code = { u: top.u, f: top.glued ? { glued: true } : { prev: true } }; }
     }
+    const hiMs = hi != null ? Math.max(+last.end + hi * 60000, nightEndMs || 0) : null;
+    const ahead = svcs.unk.find((u) => +u.end > +last.end && (hiMs == null || +u.start < hiMs) && (!nextHead || +u.start < +nextHead.start)) || null;
+    if (ahead) { hi = null; code = { u: ahead, f: {} }; }
   }
   const g = nextHead ? gapBefore(svcs, nextHead) : null;
-  if (g) { const lo = Math.min(lo0, REDUCED_REST_AWAY_MIN); return { ...nd, requiredMin: lo, requiredLoMin: lo, requiredHiMin: null, uncertain: true, why: 'placeGap', gapFrom: g.from, gapDep: g.dep, gapNextIso: nextHead.iso }; }
-  return nd;
+  if (!code && !g) return nd;
+  const lo = g ? Math.min(lo0, REDUCED_REST_AWAY_MIN) : lo0;
+  if (g) hi = null;
+  const byCode = !!code && !(g && (code.f.glued || code.f.prev));
+  return { ...nd, requiredMin: hi != null ? hi : lo, requiredLoMin: lo, requiredHiMin: hi, uncertain: true, why: byCode ? 'unknownCode' : 'placeGap',
+    ...(byCode ? unkTag(code.u, code.f) : {}), ...(g ? { gapFrom: g.from, gapDep: g.dep, gapNextIso: nextHead.iso } : {}) };
 };
 const pairBothRaw = (svcs, a, b) => {
   const one = pairOne(svcs, a, b);
@@ -1362,64 +1455,9 @@ export function restUntilAfter(duties = {}, iso, ctx = {}) {
 // fontes/autoridades/iaa-oam-06-2017.txt), mas falta saber sob que certificado voam os tripulantes da Ryanair em Portugal
 // (Ryanair DAC ou Malta Air). Por isso `disruptiveType` só vem preenchido com uma fonte oficial que se aplique de certeza;
 // sem ela avaliam-se os dois tipos e um aviso que só um dá fica INCERTO ("a lei é que manda").
-// Todos os avisos de recuperação da escala, com `uncertain` quando só um dos dois tipos de horário os dá (o recoveryStatus e a
-// Simulação usam este). `ctx` = { postFlightMin, base, baseAt, disruptiveType }.
-// Noturno, matinal e tardio no fuso a que o tripulante está aclimatado (ORO.FTL.105(8)) — o nightClockOf do motor (o critério do
-// PSV), uma vez por serviço e reutilizado nas corridas. Com a aclimatação X ou por saber há duas leituras (hora da base e hora
-// local): 'lo' (o que as duas dão) e 'hi' (o que alguma dá). Um aviso é CERTO se todas as corridas o dão; senão é incerto,
-// com o motivo `why`: 'type' (tipo de horário), 'acclim' (aclimatação) ou 'both'.
-// OS CÓDIGOS QUE A APP NÃO CONHECE (camada 2, sessão Fable 5.2): as três leituras — a escala como está (o código não é nada),
-// o código como um serviço em terra, e como um PSV. Um aviso que não aparece nas três fica INCERTO (`why` 'unknown', com o
-// código mais perto): o código pode partir uma recuperação ao meio, ou ser o 4.º serviço irregular, ou pôr um serviço entre
-// dois PSV. Sem códigos novos, nada muda.
-export function recoveryIssues(duties = {}, ctx = {}) {
-  const base = recoveryIssuesCore(duties, ctx);
-  const unknown = ctx && ctx.unknown;
-  if (!hasUnknown(unknown)) return base;
-  const spans = unknownMaybe(unknown, duties, ctx || {});   // também os códigos sem as duas horas (2026-12-24)
-  if (!spans.length) return base;
-  const key = (x) => `${x.type}|${x.date || ''}|${x.month || ''}`;
-  // (Revisão independente, 2026-12-24.) Um código SEM HORAS lido "o dia inteiro" nunca é um início matinal nem passa a meia-noite:
-  // juntam-se as duas leituras que faltavam — começa cedo (05:00) · começa no fim do dia e vai até ao serviço seguinte ou 24 h.
-  const kinds = [['office', null], ['flight', null], ...(spans.some((u) => u.loose === 'noTimes') ? [['flight', 'early'], ['flight', 'late']] : [])];
-  const reads = kinds.map(([kind, noTimes]) => recoveryIssuesCore(withUnknownAs(duties, unknown, kind, { ...(ctx || {}), noTimes }), ctx));
-  const sets = reads.map((r) => new Set(r.map(key)));
-  const dayN = (iso) => Math.round(+new Date(`${String(iso).slice(0, 10).padEnd(10, '-15').slice(0, 10)}T12:00:00`) / 86400000);
-  const near = (x) => { const d = dayN(x.date || `${x.month}-15`); let best = spans[0]; for (const u of spans) if (Math.abs(dayN(u.iso) - d) < Math.abs(dayN(best.iso) - d)) best = u; return best.code; };
-  const doubt = (x) => ({ ...x, uncertain: true, why: x.uncertain && x.why ? x.why : 'unknown', unkCode: near(x) });   // (a dúvida que já lá estava não se apaga)
-  const out = base.map((x) => (sets.every((s) => s.has(key(x))) ? x : doubt(x)));
-  const seen = new Set(base.map(key));
-  for (const r of reads) for (const x of r) { const k = key(x); if (seen.has(k)) continue; seen.add(k); out.push(doubt(x)); }
-  return out;
-}
-function recoveryIssuesCore(duties = {}, ctx = {}) {
-  const { postFlightMin = 0, base = null, baseAt = null, disruptiveType = null } = ctx || {};
-  const known = disruptiveType === 'early' || disruptiveType === 'late' ? disruptiveType : null;
-  const baseOf = (iso) => (typeof baseAt === 'function' ? baseAt(iso) : base) || null;
-  const clocks = new Map();
-  const clockOf = (s, date, i) => {
-    const k = `${date}|${i}`;
-    if (!clocks.has(k)) clocks.set(k, nightClockOf(s, { base: baseOf(date), date, duties }));
-    return clocks.get(k);
-  };
-  const key = (x) => `${x.type}|${x.date}`;
-  const runs = (known ? [known] : ['early', 'late']).map((type) => {
-    const lo = computeRecovery(duties, { postFlightMin, base, baseAt, type, clockOf, acclim: 'lo' });
-    const hi = lo.twoReads ? computeRecovery(duties, { postFlightMin, base, baseAt, type, clockOf, acclim: 'hi' }) : lo;
-    return { lo: lo.issues, hi: hi.issues, loK: new Set(lo.issues.map(key)), hiK: new Set(hi.issues.map(key)) };
-  });
-  const seen = new Map();
-  for (const r of runs) for (const x of [...r.lo, ...r.hi]) if (!seen.has(key(x))) seen.set(key(x), x);
-  const out = [];
-  for (const [k, x] of seen) {
-    // (O buraco de sítio na passagem para o matinal — `place`, ver computeRecovery: não se sabe se é "na base".)
-    if (runs.every((r) => r.loK.has(k))) { out.push(x.place ? { ...x, uncertain: true, why: 'place' } : { ...x, uncertain: false }); continue; }
-    const acclimDiff = runs.some((r) => r.hiK.has(k) && !r.loK.has(k));
-    const typeDiff = runs.length > 1 && (runs[0].loK.has(k) !== runs[1].loK.has(k) || runs[0].hiK.has(k) !== runs[1].hiK.has(k));
-    out.push({ ...x, uncertain: true, why: acclimDiff && typeDiff ? 'both' : acclimDiff ? 'acclim' : 'type' });
-  }
-  return out;
-}
+// Todos os avisos de recuperação da escala — a conta, as corridas por tipo de horário e aclimatação e as leituras de cada código que
+// a app não conhece vivem em data/recoveryReadings.js (2026-12-24: cada código lê-se POR SI, e não todos da mesma maneira).
+export { recoveryIssues } from './recoveryReadings';
 
 export function recoveryStatus(duties = {}, todayISO, ctx = {}) {
   const known = ctx && (ctx.disruptiveType === 'early' || ctx.disruptiveType === 'late');
@@ -1427,7 +1465,10 @@ export function recoveryStatus(duties = {}, todayISO, ctx = {}) {
   const issues = recoveryIssues(duties, ctx).map((x) => (known && !x.uncertain ? (({ uncertain: _u, ...y }) => y)(x) : x));
   const add = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); const t = new Date(y, m - 1, d + n, 12); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
   const lo = add(todayISO, -1), hi = add(todayISO, 14);
-  const near = issues.filter((x) => x.date >= lo && x.date <= hi).sort((a, b) => (a.date < b.date ? -1 : 1));
+  // O aviso próprio dos códigos sem as duas horas (`recoveryUnread`) fala de um TROÇO da escala ([from, to]): conta enquanto o troço
+  // tocar na janela, não só no dia do código.
+  const inWin = (x) => (x.type === 'recoveryUnread' && x.from && x.to ? x.from <= hi && x.to >= lo : x.date >= lo && x.date <= hi);
+  const near = issues.filter(inWin).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   if (!near.length) return { id: 'recovery', status: 'ok', issues: [] };
   return { id: 'recovery', status: near.some((x) => !x.uncertain) ? 'bad' : 'warn', issues: near };
 }

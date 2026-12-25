@@ -158,17 +158,53 @@ export function restItem(rest, rec, lang) {
   // Repouso de recuperação (ORO.FTL.235(d), CS FTL.1.235(a)): o aviso mais próximo entra nesta mesma pergunta.
   const issues = (rec && rec.issues) || [];
   if (issues.length) {
-    // O ✕ é de uma regra CERTA: é ela que se diz (uma incerta mais cedo não fala por ela).
-    const x = (rec.status === 'bad' && issues.find((i) => !i.uncertain)) || issues[0];
-    const dd = x.date ? `${x.date.slice(8, 10)}/${x.date.slice(5, 7)}` : '';
-    const what = x.type === 'recovery168'
+    // O ✕ é de uma regra CERTA: é ela que se diz (uma incerta mais cedo não fala por ela). O "não se consegue conferir" dos códigos sem
+    // as duas horas (`recoveryUnread`) só fala quando está sozinho: havendo um aviso de uma regra, é esse que se diz.
+    const x = (rec.status === 'bad' && issues.find((i) => !i.uncertain)) || issues.find((i) => i.type !== 'recoveryUnread') || issues[0];
+    const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
+    const dd = dm(x.date);
+    // Os códigos de que o aviso depende (um ou vários) e os números com as duas pontas, quando mudam com a leitura dos códigos.
+    const codes = Array.isArray(x.unkCodes) && x.unkCodes.length ? x.unkCodes : (x.unkCode ? [x.unkCode] : []);
+    const many = codes.length > 1;
+    const andList = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} ${l('e', 'and')} ${xs[xs.length - 1]}` : xs[0] || '…');
+    const span = (lo, hi, one) => (lo != null && hi != null && lo < hi ? `${lo} ${l('a', 'to')} ${hi}` : `${one}`);
+    const hrs = span(x.hoursLo, x.hoursHi, x.hours), dis = span(x.disruptiveLo, x.disruptiveHi, x.disruptive);
+    const cntRange = x.countLo != null && x.countHi != null && x.countLo < x.countHi;
+    const byCount = !!x.uncertain && x.why === 'count';
+    // O TROÇO que não se consegue conferir (`recoveryUnread`): é um bocado da escala — "entre 04/07 e 13/07" —, não "a recuperação de 4 a
+    // 13/7" (2.ª revisão independente, 2026-12-24). Num só dia diz-se o dia; de um ano para o outro, com o ano. E diz-se o que falta aos
+    // códigos: as horas, ou só a hora de fim (`loose` 'noEnd').
+    const unreadWhere = (u) => {
+      const D = (iso) => (String(u.from).slice(0, 4) !== String(u.to).slice(0, 4) ? `${dm(iso)}/${iso.slice(0, 4)}` : dm(iso));
+      return u.from === u.to ? { pt: `a ${D(u.from)}`, en: `on ${D(u.from)}` } : { pt: `entre ${D(u.from)} e ${D(u.to)}`, en: `between ${D(u.from)} and ${D(u.to)}` };
+    };
+    const unreadWhat = (u) => {
+      const cs = Array.isArray(u.unkCodes) && u.unkCodes.length ? u.unkCodes : (u.unkCode ? [u.unkCode] : []);
+      const w = unreadWhere(u), n = cs.length > 1, one = cs[0] || '…';
+      if (u.many) return l(`${w.pt} não se consegue conferir a recuperação: há demasiados códigos que a app não conhece`, `${w.en} the recovery rest cannot be checked: there are too many codes the app does not know`);
+      if (u.loose === 'noEnd') return l(`${w.pt} não se consegue conferir a recuperação: falta a hora de fim ${n ? `aos códigos ${andList(cs)}` : `ao código ${one}`}`, `${w.en} the recovery rest cannot be checked: ${n ? `codes ${andList(cs)} are missing their end times` : `code ${one} is missing its end time`}`);
+      return l(`${w.pt} não se consegue conferir a recuperação: faltam horas ${n ? `aos códigos ${andList(cs)}` : `ao código ${one}`}`, `${w.en} the recovery rest cannot be checked: ${n ? `codes ${andList(cs)} are` : `code ${one} is`} missing times`);
+    };
+    const unreadRow = (u) => { const w = unreadWhere(u); return { k: l(`Recuperação ${w.pt}`, `Recovery rest ${w.en}`), v: l('incerto', 'uncertain'), tone: 'warn' }; };
+    // Quando um código sem as duas horas conta para o aviso (`unkOpen`), os números não se dão por exatos: o que as leituras escritas dão
+    // (1 recuperação, 55 h) pode não ser o que houve.
+    const what = x.type === 'recoveryUnread'
+      ? unreadWhat(x)
+      : x.type === 'recovery168'
       ? l(`sem recuperação de 36 h (com 2 noites) até ${dd}`, `no 36 h recovery (with 2 nights) by ${dd}`)
       : x.type === 'recoveryDays'
-        ? l(`em ${x.month.slice(5, 7)}/${x.month.slice(0, 4)}, ${x.count} recuperação(ões) com 2 dias locais livres — a lei pede 2 por mês`, `in ${x.month.slice(5, 7)}/${x.month.slice(0, 4)}, ${x.count} recovery period(s) with 2 free local days — the law asks for 2 a month`)
+        ? (x.unkOpen
+          ? l(`em ${x.month.slice(5, 7)}/${x.month.slice(0, 4)} pode haver menos de 2 recuperações com 2 dias locais livres — a lei pede 2 por mês`, `in ${x.month.slice(5, 7)}/${x.month.slice(0, 4)} there may be fewer than 2 recovery periods with 2 free local days — the law asks for 2 a month`)
+          // (2026-12-25) A conta em aberto (`why` 'count'): as duas pontas são as duas maneiras de contar — diz-se que é disso que depende.
+          : cntRange
+          ? l(`em ${x.month.slice(5, 7)}/${x.month.slice(0, 4)}, ${x.countLo} a ${x.countHi} recuperações com 2 dias locais livres${byCount ? `, conforme se conte${codes.length ? (many ? ' e o que forem os códigos' : ' e o que for o código') : ''}` : ''} — a lei pede 2 por mês`, `in ${x.month.slice(5, 7)}/${x.month.slice(0, 4)}, ${x.countLo} to ${x.countHi} recovery periods with 2 free local days${byCount ? `, depending on how they are counted${codes.length ? (many ? ' and on what the codes are' : ' and on what the code is') : ''}` : ''} — the law asks for 2 a month`)
+          : l(`em ${x.month.slice(5, 7)}/${x.month.slice(0, 4)}, ${x.count} recuperação(ões) com 2 dias locais livres — a lei pede 2 por mês`, `in ${x.month.slice(5, 7)}/${x.month.slice(0, 4)}, ${x.count} recovery period(s) with 2 free local days — the law asks for 2 a month`))
       : x.type === 'baseChange'
         ? l(`antes do 1.º serviço na base nova (${dd}) a recuperação tem de ter 72 h com 3 noites locais`, `before the first duty at the new base (${dd}) the recovery must be 72 h with 3 local nights`)
       : x.type === 'recovery60'
-        ? l(`a recuperação antes de ${dd} tem ${x.hours} h; depois de ${x.disruptive} serviços irregulares tinha de ter 60 h`, `the recovery before ${dd} is ${x.hours} h; after ${x.disruptive} disruptive duties it needed 60 h`)
+        ? (x.unkOpen
+          ? l(`a recuperação antes de ${dd} pode ter menos de 60 h depois de 4 ou mais serviços irregulares`, `the recovery before ${dd} may be under 60 h after 4 or more disruptive duties`)
+          : l(`a recuperação antes de ${dd} tem ${hrs} h; depois de ${dis} serviços irregulares tinha de ter 60 h`, `the recovery before ${dd} is ${hrs} h; after ${dis} disruptive duties it needed 60 h`))
         : l(`falta uma noite local antes do matinal de ${dd}`, `1 local night missing before the early start on ${dd}`);
     if (rec.status === 'bad' || status === 'ok' || status === 'neutral') status = status === 'bad' ? 'bad' : rec.status;
     const YES = l('Sim', 'Yes'), NO = l('Não', 'No'), UNC = l('Incerto', 'Uncertain');
@@ -177,14 +213,35 @@ export function restItem(rest, rec, lang) {
     if (lead === NO) answer = `${answer} · ${x.uncertain ? l('incerto: ', 'uncertain: ') : ''}${what}`;   // o repouso já é curto
     else if (status === 'bad') answer = `${NO} · ${what}${lead === UNC ? ` · ${l('repouso incerto', 'rest uncertain')}: ${body}` : ''}`;
     else answer = lead === UNC ? `${answer} · ${what}` : `${UNC} · ${what}`;
-    const recTip = x.uncertain && x.why === 'unknown'
-      ? l(`Depende de um código que a app não conhece (${x.unkCode || '…'}): se for um serviço, muda os repousos de recuperação (ORO.FTL.235(d), CS FTL.1.235(a)). Quem acrescenta o código é a CrewPact: avisa na Escala.`, `It depends on a code the app does not know (${x.unkCode || '…'}): if it is a duty, the recovery rests change (ORO.FTL.235(d), CS FTL.1.235(a)). CrewPact adds the code: report it in the Roster.`)
+    // O artigo da regra de que se fala: a mudança de base é a CS FTL.1.200(b); as outras, o 235.
+    const art = x.type === 'baseChange' ? 'CS FTL.1.200(b)' : 'ORO.FTL.235(d), CS FTL.1.235(a)';
+    // O aviso que já era incerto por outro motivo (o tipo de horário, a aclimatação, o sítio) e que também depende de um código: diz-se o código.
+    const alsoCode = !codes.length ? '' : many
+      ? l(` Depende também de códigos que a app não conhece (${codes.join(', ')}): se forem serviços, mudam os repousos de recuperação. Quem acrescenta os códigos é a CrewPact: avisa na Escala.`, ` It also depends on codes the app does not know (${codes.join(', ')}): if they are duties, the recovery rests change. CrewPact adds the codes: report them in the Roster.`)
+      : l(` Depende também de um código que a app não conhece (${codes[0]}): se for um serviço, muda os repousos de recuperação. Quem acrescenta o código é a CrewPact: avisa na Escala.`, ` It also depends on a code the app does not know (${codes[0]}): if it is a duty, the recovery rests change. CrewPact adds the code: report it in the Roster.`);
+    let recTip = x.type === 'recoveryUnread'
+      ? (x.many
+        ? l('A escala tem tantos códigos que a app não conhece que não os consegue ler um a um: os repousos de recuperação ficam por conferir (ORO.FTL.235(d), CS FTL.1.235(a)). Quem acrescenta os códigos é a CrewPact: avisa na Escala.', 'The roster has so many codes the app does not know that it cannot read them one by one: the recovery rests cannot be checked (ORO.FTL.235(d), CS FTL.1.235(a)). CrewPact adds the codes: report them in the Roster.')
+        : x.loose === 'noEnd'
+        ? (many
+          ? l(`A escala tem códigos que a app não conhece e a que falta a hora de fim (${codes.join(', ')}). Se forem serviços, a recuperação depende das horas a que acabaram, e a app não as sabe (ORO.FTL.235(d), CS FTL.1.235(a)). Quem acrescenta os códigos é a CrewPact: avisa na Escala.`, `The roster has codes the app does not know that are missing their end times (${codes.join(', ')}). If they are duties, the recovery depends on when they ended, and the app does not know that (ORO.FTL.235(d), CS FTL.1.235(a)). CrewPact adds the codes: report them in the Roster.`)
+          : l(`A escala tem um código que a app não conhece e a que falta a hora de fim (${codes[0] || '…'}). Se for um serviço, a recuperação depende da hora a que acabou, e a app não a sabe (ORO.FTL.235(d), CS FTL.1.235(a)). Quem acrescenta o código é a CrewPact: avisa na Escala.`, `The roster has a code the app does not know that is missing its end time (${codes[0] || '…'}). If it is a duty, the recovery depends on when it ended, and the app does not know that (ORO.FTL.235(d), CS FTL.1.235(a)). CrewPact adds the code: report it in the Roster.`))
+        : many
+        ? l(`A escala tem códigos que a app não conhece e a que faltam horas (${codes.join(', ')}). Se forem serviços, a recuperação depende das horas a que começaram e acabaram, e a app não as sabe (ORO.FTL.235(d), CS FTL.1.235(a)). Quem acrescenta os códigos é a CrewPact: avisa na Escala.`, `The roster has codes the app does not know that are missing times (${codes.join(', ')}). If they are duties, the recovery depends on when they started and ended, and the app does not know that (ORO.FTL.235(d), CS FTL.1.235(a)). CrewPact adds the codes: report them in the Roster.`)
+        : l(`A escala tem um código que a app não conhece e a que faltam horas (${codes[0] || '…'}). Se for um serviço, a recuperação depende das horas a que começou e acabou, e a app não as sabe (ORO.FTL.235(d), CS FTL.1.235(a)). Quem acrescenta o código é a CrewPact: avisa na Escala.`, `The roster has a code the app does not know that is missing times (${codes[0] || '…'}). If it is a duty, the recovery depends on when it started and ended, and the app does not know that (ORO.FTL.235(d), CS FTL.1.235(a)). CrewPact adds the code: report it in the Roster.`))
+      : x.uncertain && x.why === 'unknown'
+      ? (many
+        ? l(`Depende de códigos que a app não conhece (${codes.join(', ')}): se forem serviços, mudam os repousos de recuperação (${art}). Quem acrescenta os códigos é a CrewPact: avisa na Escala.`, `It depends on codes the app does not know (${codes.join(', ')}): if they are duties, the recovery rests change (${art}). CrewPact adds the codes: report them in the Roster.`)
+        : l(`Depende de um código que a app não conhece (${codes[0] || '…'}): se for um serviço, muda os repousos de recuperação (${art}). Quem acrescenta o código é a CrewPact: avisa na Escala.`, `It depends on a code the app does not know (${codes[0] || '…'}): if it is a duty, the recovery rests change (${art}). CrewPact adds the code: report it in the Roster.`))
       : x.uncertain && x.why === 'place'
       ? l('A noite local só se pede quando a passagem do tardio ou noturno para o matinal é na base (CS FTL.1.235(a)(1)). O matinal parte de um aeroporto diferente daquele onde o serviço anterior acabou e a viagem não está na escala: não se sabe onde é a passagem. Tem de vir do calendário.', 'The local night is only required when the transition from the late finish or night duty to the early start is at home base (CS FTL.1.235(a)(1)). The early start departs from a different airport than where the previous duty ended and the trip is not on the roster: where the transition happens is unknown. It has to come from the calendar.')
       : x.uncertain && x.why === 'acclim'
       ? l('Depende do fuso a que estás aclimatado (Quadro 1): pela hora da base e pela hora local, um dos serviços é ou não irregular (ORO.FTL.105(8)). Confirma com a companhia.', 'It depends on the time zone you are acclimatised to (Table 1): by base time and by local time, one of the duties is or is not disruptive (ORO.FTL.105(8)). Confirm with the company.')
       : x.uncertain && x.why === 'both'
       ? l('Depende do tipo de horário irregular (matinal ou tardio) da tua companhia e do fuso a que estás aclimatado (ORO.FTL.105(8), Quadro 1). Confirma com a companhia.', 'It depends on your company\'s disruptive-schedule type (early or late) and on the time zone you are acclimatised to (ORO.FTL.105(8), Table 1). Confirm with the company.')
+      // Os 2 dias locais 2 × por mês com as duas contas a não concordar (recoveryDaysVerdict, no motor): a lei não diz como se conta.
+      : byCount
+      ? l('A recuperação aumenta para 2 dias locais (de 24 h, a partir das 00:00) duas vezes por mês (ORO.FTL.235(d)). A lei não diz se um repouso comprido conta uma vez ou mais, nem a que mês pertence um que passa de um mês para o outro: fica para as regras da companhia (o manual de operações). A app conta por mês do calendário. Confirma com a companhia.', 'The recovery rest is increased to 2 local days (24 h from 00:00) twice every month (ORO.FTL.235(d)). The law does not say whether one long rest counts once or more, nor which month a rest that crosses into another month belongs to: that is left to the company\'s rules (the operations manual). The app counts by calendar month. Confirm with the company.')
       : x.uncertain
       ? l('Depende do tipo de horário irregular (matinal ou tardio) que a autoridade deu à tua companhia (ORO.FTL.105(8)). Confirma com a companhia.', 'It depends on the disruptive-schedule type (early or late) your company was given by the authority (ORO.FTL.105(8)). Confirm with the company.')
       // A dica é a da regra que se diz (antes era a lista de todas), com o artigo dela.
@@ -194,19 +251,26 @@ export function restItem(rest, rec, lang) {
       ? l('Com 4 ou mais serviços noturnos, matinais ou tardios entre duas recuperações, a segunda passa a 60 h (CS FTL.1.235(a)(2)). Confirma com a companhia.', 'With 4 or more night duties, early starts or late finishes between two recovery rest periods, the second is extended to 60 hours (CS FTL.1.235(a)(2)). Confirm with the company.')
       : x.type === 'baseChange'
       ? l('Ao mudar de base, a primeira recuperação antes de começar na base nova passa a 72 h, com 3 noites locais (CS FTL.1.200(b)). Confirma com a companhia.', 'On a change of home base, the first recovery rest before starting duty at the new base is increased to 72 hours, including 3 local nights (CS FTL.1.200(b)). Confirm with the company.')
+      // (Revisão independente, 2026-12-25.) "Mês" lê-se como mês do calendário — a lei diz só "month": é a leitura da app, e diz-se. Com as
+      // duas pontas ("0 a 1"), diz-se de onde vêm: há mais de uma maneira de contar, e aqui nenhuma chega a 2.
       : x.type === 'recoveryDays'
-      ? l('A recuperação aumenta para 2 dias locais (de 24 h, a partir das 00:00) duas vezes por mês (ORO.FTL.235(d); dia local, ORO.FTL.105(15)). Confirma com a companhia.', 'The recovery rest is increased to 2 local days (24 h from 00:00) twice every month (ORO.FTL.235(d); local day, ORO.FTL.105(15)). Confirm with the company.')
+      ? l(`A recuperação aumenta para 2 dias locais (de 24 h, a partir das 00:00) duas vezes por mês (ORO.FTL.235(d); dia local, ORO.FTL.105(15)).${cntRange ? ' Há mais de uma maneira de contar um repouso comprido, ou um que passa de um mês para o outro: aqui nenhuma chega a 2.' : ''} A app conta por mês do calendário; a lei diz só "mês". Confirma com a companhia.`, `The recovery rest is increased to 2 local days (24 h from 00:00) twice every month (ORO.FTL.235(d); local day, ORO.FTL.105(15)).${cntRange ? ' There is more than one way to count a long rest, or one that crosses into another month: here none reaches 2.' : ''} The app counts by calendar month; the law only says "month". Confirm with the company.`)
       : l('A recuperação é de 36 h com 2 noites locais, e entre o fim de uma e o início da seguinte não podem passar mais de 168 h (ORO.FTL.235(d)). Confirma com a companhia.', 'The recovery rest is 36 hours including 2 local nights, and no more than 168 hours may pass between the end of one and the start of the next (ORO.FTL.235(d)). Confirm with the company.');
+    if (x.uncertain && x.why && x.why !== 'unknown' && x.type !== 'recoveryUnread') recTip += alsoCode;
+    // Havendo outro aviso, é ele que se diz — mas o troço que não se consegue conferir não se cala: vai no fim da dica e numa 2.ª linha.
+    const alsoUnread = x.type !== 'recoveryUnread' ? issues.find((i) => i.type === 'recoveryUnread') : null;
+    if (alsoUnread) recTip += ` ${l('Além disso,', 'Also,')} ${unreadWhat(alsoUnread)}.`;
     // A dica do repouso (quando a havia) não se perde: fica depois da da regra.
     suggestion = [recTip, suggestion].filter(Boolean).join(' ');
     // O porquê: a linha da regra que falhou, com o sinal do mapa B (✕ certa · ! incerta).
     const vNo = x.uncertain ? l('incerto', 'uncertain') : null;
-    const row = x.type === 'recovery168' ? { k: l('Recuperação de 36 h (com 2 noites)', '36 h recovery (with 2 nights)'), v: vNo || l(`falta até ${dd}`, `missing by ${dd}`) }
-      : x.type === 'recoveryDays' ? { k: l(`Recuperações com 2 dias locais · ${x.month.slice(5, 7)}/${x.month.slice(0, 4)}`, `Recoveries with 2 local days · ${x.month.slice(5, 7)}/${x.month.slice(0, 4)}`), v: vNo || l(`${x.count} de 2`, `${x.count} of 2`) }
+    const row = x.type === 'recoveryUnread' ? unreadRow(x)
+      : x.type === 'recovery168' ? { k: l('Recuperação de 36 h (com 2 noites)', '36 h recovery (with 2 nights)'), v: vNo || l(`falta até ${dd}`, `missing by ${dd}`) }
+      : x.type === 'recoveryDays' ? { k: l(`Recuperações com 2 dias locais · ${x.month.slice(5, 7)}/${x.month.slice(0, 4)}`, `Recoveries with 2 local days · ${x.month.slice(5, 7)}/${x.month.slice(0, 4)}`), v: vNo || l(`${cntRange ? `${x.countLo} a ${x.countHi}` : x.count} de 2`, `${cntRange ? `${x.countLo} to ${x.countHi}` : x.count} of 2`) }
       : x.type === 'baseChange' ? { k: l('Recuperação antes da base nova (72 h)', 'Recovery before the new base (72 h)'), v: vNo || l('falta', 'missing') }
-      : x.type === 'recovery60' ? { k: l(`Recuperação antes de ${dd}`, `Recovery before ${dd}`), v: vNo || l(`${x.hours} h de 60`, `${x.hours} h of 60`) }
+      : x.type === 'recovery60' ? { k: l(`Recuperação antes de ${dd}`, `Recovery before ${dd}`), v: vNo || l(`${hrs} h de 60`, `${hrs} h of 60`) }
       : { k: l('Noite local antes do matinal', 'Local night before the early start'), v: vNo || l('falta', 'missing') };
-    rows = [{ ...row, tone: x.uncertain ? 'warn' : 'bad' }];
+    rows = [{ ...row, tone: x.uncertain ? 'warn' : 'bad' }, ...(alsoUnread ? [unreadRow(alsoUnread)] : [])];
   }
   return { status, answer, suggestion, rows };
 }

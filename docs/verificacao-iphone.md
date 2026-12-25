@@ -48,7 +48,10 @@ Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar
 - [ ] **1.2** Em "Novos" estão 12 dias. Levam o "!" os dias 17, 20, 24, 26, 27 e 30 de dezembro e 7, 8 e 18 de janeiro.
 - [ ] **1.3** 26/12: "incerto — repouso antes: no máximo 40 h 20 — a 25/12 a escala tem um código que a app não conhece (SBYX)…".
 - [ ] **1.3a** 20/12: "incerto — repouso antes: no máximo 64 h 10 — a 18/12 a escala tem um código que a app não conhece (XGND)…".
-- [ ] **1.4** 27/12: "incerto — parte de LIS, mas o serviço de 26/12 acabou em OPO — falta um posicionamento na escala?".
+- [ ] **1.4** 27/12: "incerto — mais de 168 h sem repouso de recuperação (depende do que forem os códigos XGND e SBYX, que a app não
+      conhece)". (Mudou a 24/12: antes a app não dava por esta dúvida e a linha dizia "parte de LIS, mas o serviço de 26/12 acabou em
+      OPO — falta um posicionamento na escala?". Esse motivo continua a existir, mas a janela só mostra o primeiro de cada dia.)
+      **Decide:** qual dos dois deve aparecer aqui, ou os dois?
 - [ ] **1.5** 7/1: "repouso antes de 8/1 10 h 20 de 12 h". 8/1: "repouso antes 10 h 20 de 12 h".
 - [ ] **1.6** "Também no calendário" sugere 3 dias de férias e 2 de doença.
 - [ ] **1.7** "O que a app leu do calendário" abre e fecha: 15 voos, 3 em terra, 4 de fora. O "Dentista" está de fora.
@@ -148,6 +151,9 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **5.9** "Pormenores" e "Calculadoras da lei" abrem e voltam. As calculadoras ainda têm o desenho antigo.
 - [ ] **5.10** Simula um voo no dia do `SBYX`: diz "Incerto" e o código, e não "Dentro do limite". Percebe-se porquê, sem ler duas vezes?
 - [ ] **5.11** No mesmo dia escolhe "Folga": diz "No lugar do código SBYX" e que a app não o conhece.
+- [ ] **5.12** Simula um voo a 29/12 (report 09:00, último calço 14:00, LIS FNC LIS): diz "Incerto" e "a recuperação não se
+      consegue conferir: falta a hora de fim ao código XGND". Percebe-se o que é "a recuperação", sem ler duas vezes?
+      (Visto no computador a 24/12, em português e inglês. No cartão azul do dia a frase corta às 2 linhas.)
 
 ## 6 · Números
 
@@ -283,16 +289,24 @@ Na Expo Go não há Face ID: onde aqui se lê "Face ID", o iPhone pede o código
 O Início segue o relógio, por isso estes estados só aparecem no próprio dia. Basta abrir e comparar.
 Só valem se tiveres feito o 3.11.
 
-| | Quando | "Dentro dos limites?" | "Tenho descanso?" |
-| --- | --- | --- | --- |
-| **8.1** | 24/12, antes das 05:45 e durante o dia | dentro, nos 4 setores | — |
-| **8.2** | 24/12, à noite: "Dia fechado" | dentro | "Incerto · no máximo 38 h 10 antes do report" |
-| **8.3** | 25/12: o dia do SBYX | "Incerto — falta saber o que é o código SBYX" | "Incerto · no máximo 38 h 10…" |
-| **8.4** | 26/12, depois das 09:30: a pernoita no Porto | dentro | "Incerto · no máximo 25 h 10 antes do report" |
-| **8.5** | 30/12, antes das 13:00 | dentro | "Incerto · 4 h (mín 12 h)" |
-| **8.6** | 7/1, à noite | dentro | "Não · 10 h 20 (mín 12 h)", com o "✕" vermelho |
+(Tabela refeita a 24/12 com o que o Início mostrou no computador, com o calendário de teste e o passo 3 feito. A de 23/12 tinha
+respostas de "Tenho descanso?" que o Início não mostra: uma resposta só "incerta" não tem cartão; só o "Não" aparece.)
 
-- [ ] **8.7** 26/12: o cartão do repouso diz que falta na escala a viagem de OPO para LIS.
+| | Quando | O que o Início mostra |
+| --- | --- | --- |
+| **8.1** | 24/12, antes das 05:45 | "Dia de voo · Report às 05:45", "1 h 10 de margem · Dentro do limite · PSV 10 h 35 de 11 h 45", e a linha "Código novo · SBYX · amanhã · 06:00–14:00 · pode ser um serviço" |
+| **8.1a** | 24/12, durante o voo | "1 h 10 de margem no PSV", com o limite às 17:30 |
+| **8.2** | 24/12, à noite: "Dia fechado" | "PSV de hoje 10 h 35" e o cartão "Repouso · na base": "o dia fechou dentro dos limites · 16:50 fim de serviço · mínimo 12 h · 04:50 cumpre-se". Continua a linha do código novo |
+| **8.3** | 25/12: o dia do SBYX | "Código novo · A app não o conhece · 06:00 SBYX 14:00", "Pode ser um serviço · os limites e o repouso ficam incertos · avisa a CrewPact na Escala" |
+| **8.4** | 26/12, depois das 09:30: a pernoita no Porto | "Pernoita" e o cartão "Repouso · fora da base": "falta na escala a viagem de OPO para LIS", "09:30 fim de serviço · mín. 10 h ou mais · 19:30 no mínimo" |
+| **8.5** | 30/12, às 10:00 (depois da assistência das 05:00–09:00, antes do report das 13:00) | "O limite de hoje · Incerto · margem 6 h 05 a 8 h 05 · PSV 4 h 55 de 11 h a 13 h" |
+| **8.6** | 7/1, à noite | O aviso vermelho "✕ Tenho descanso? · Não · 10 h 20 (mín 12 h)". Ao tocar: "Repouso antes do report · 10 h 20 / mín 12 h · −1 h 40" |
+
+- [ ] **8.7** 26/12 (corrigido a 25/12, REP-8): o cartão do repouso já não dá "20:30 no máximo" por causa do `SBYX`. Diz que falta na
+      escala a viagem de OPO para LIS e deixa o máximo em aberto ("19:30 no mínimo"). Percebe-se o que tens de fazer?
+- [ ] **8.7a** **Decide:** em nenhum destes dias o Início diz que a recuperação de 36 h está por conferir (17 a 30/12, por causa do
+      `XGND`), nem que as 168 h a 27/12 dependem dos dois códigos. Hoje isso só se vê na Simulação (5.12) e ao rever a escala (1.4).
+      Deve ter um lugar no Início?
 - [ ] **8.8** 29 e 31/12, durante o dia: o Início passa ao fecho do mês. A linha "Pernoitas · 2 a 4 noites" tem os dois valores (num FO, 182,40 € a 364,80 €), e por baixo
       das parcelas está a frase do `XGND`.
 
@@ -370,6 +384,11 @@ O `supabase/user-items.sql` já foi corrido no Supabase (2026-12-24). Precisa de
 - **A SNC de 60 € a 240 €:** só existe de abril a outubro.
 - **As 900 h de voo do ano em dúvida** (a folha "Voo" a dizer "incerto · até") e **os outros motivos das pernoitas** (o regresso no mesmo dia, a ida à base e a
   volta, um voo ou posicionamento): a escala de teste não chega lá. Estão nos testes e foram vistos no ensaio do computador, menos o último.
+- **Os "2 dias locais duas vezes por mês"** (ORO.FTL.235(d)): a app só os confere nos meses que a escala cobre por inteiro, com serviços
+  antes e depois, e a escala de teste não chega a tanto. Desde 2026-12-25 um mês de férias ou parado não dá aviso; um repouso comprido com
+  folgas simples à volta, ou uma folga de 2 dias que passa de um mês para o outro, dá "Incerto · … 1 a 3 recuperações com 2 dias locais
+  livres, conforme se conte", e a dica acaba em "A app conta por mês do calendário. Confirma com a companhia." Está nos testes e nas sondas
+  do computador. Se o vires na tua conta de teste, diz-me se a frase se percebe à primeira.
 - **iPhone pequeno (375 pt)** e Android.
 
 ## No fim

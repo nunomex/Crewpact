@@ -6,7 +6,37 @@ ponto de situação consolidado a partir de 2 de novembro de 2026.
 
 ---
 
-## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-24)
+## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-25)
+
+**ONDE FICÁMOS (2026-12-25, sessão Fable 5.2: a recuperação e o repouso com vários códigos):** os "2 dias locais duas vezes por mês"
+contam-se agora de duas maneiras, e um mês de férias ou parado deixou de dar "Não" (ponto 5, "OS 2 DIAS LOCAIS DUAS VEZES POR MÊS: AS DUAS
+CONTAS"). Com dois ou mais códigos por conhecer, o repouso mínimo deixou de dar "Sim" e "Não" certos que um código sozinho não dava (ponto 5,
+"O REPOUSO MÍNIMO COM DOIS OU MAIS CÓDIGOS"). **Os dois blocos tiveram revisão independente no mesmo dia** (10 achados no primeiro, todos
+corrigidos; 6 no segundo, 5 corrigidos e 1 anotado com o REP-6) — o que cada revisão mudou está dentro de cada bloco. Os dois conferidores
+estão em `scripts/provas/` (`meses-leituras.js` e `codigos-leituras.js`). A lista das siglas que faltam está em `docs/siglas-em-falta.md`.
+Nada disto foi visto no iPhone.
+- **GRAVADO E ENVIADO a 2026-12-26, com o "podes gravar e enviar" do Nuno.** As 52 suites e a exportação para iOS passaram com o código
+  final.
+- **AS TRÊS RESPOSTAS DO NUNO (2026-12-26): "desde que esteja pela lei sim".** (1) "Mês" = mês do calendário: fica, dito no ecrã (a lei diz
+  só "month"; é convenção). (2) A cadeia de códigos conta como um só serviço até 24 h: fica (convenção da app; a lei não diz o que é um
+  código que ela não conhece). (3) Avançar com o que o conferidor do repouso ainda encontra (o REP-6 e o que a revisão lhe juntou), **com
+  a condição dele: só o que estiver pela lei** — onde a lei decide, o artigo; onde não decide, "Incerto" com as duas pontas, nunca uma
+  escolha da app. EM CURSO.
+
+**ONDE FICÁMOS (2026-12-24, sessão Fable 5.2: as contas dos códigos por conhecer):** as três contas (os limites, as 900 h do ano e as
+pernoitas pagas) estão gravadas e enviadas (`b5dd1ae`); a recuperação passou a ler cada código por si (no código; o detalhe está no ponto 5,
+em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão"). Nada disto foi visto no iPhone: o Nuno testa tudo no fim.
+- **À espera do Nuno:** a tabela dos códigos da easyJet (ponto 5, "À ESPERA DA LISTA DO NUNO: a tabela dos códigos da easyJet"). Ele vai
+  enviar uma lista com os códigos todos certos, e os códigos novos só entram com um calendário verdadeiro (decisão de 2026-12-24). A
+  leitura dos acordos, código a código, está feita e fica como referência. **A lista do que falta saber está em
+  `docs/siglas-em-falta.md`** (pedida pelo Nuno a 2026-12-25: as siglas que a app não conhece, as que lê e estão por confirmar, os dias
+  sem sigla nenhuma, e o que é preciso saber de cada uma; serve para ele levar a quem tem a legenda ou uma escala verdadeira).
+- **Por decidir com o Nuno:** onde se vê no Início uma recuperação incerta (hoje não tem cartão; 3 esboços, numa sessão Opus); e que motivo
+  aparece na janela "Rever a escala" quando um dia tem dois (guião, 1.4).
+- **Por corrigir, pela ordem recomendada:** ~~o "Não" vermelho falso de um mês sem serviços (REC-MESLIVRE)~~ FEITO a 2026-12-25 · ~~o
+  repouso mínimo com dois ou mais códigos (REP-1 a REP-5 e REP-8)~~ FEITO a 2026-12-25, com a revisão · o que o conferidor do repouso
+  ainda encontra, a começar pelo REP-6 e pelo que a revisão lhe juntou (traz mais "Incerto" no dia a seguir a um código) · os limites com
+  dois ou mais códigos (LIM-1, LIM-2) · o resto da recuperação sem códigos (bloco A).
 
 **ONDE FICÁMOS (2026-12-23, 2.ª conversa):** o Nuno escolheu **a B** (a primeira vez, no aspeto do Início) e **a 1** (rever uma mudança por
 cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`: os cartões ficam) e aprovou esta ordem:
@@ -444,23 +474,304 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
          - o Registo de carreira usa as noites fora da escala conhecida, sem a dúvida dos códigos;
          - **para a vez da TAP:** `tapCalendarDays` não lê os códigos; o per diem e os extras da TAP também têm máximo (`perDiemMax`, `extrasMax`) e não
            entram no "no máximo" do mês.
-     - **A seguir: a tabela dos códigos da easyJet** (a lista de siglas que o Nuno colou a 2026-12-24, feita dos acordos de 2023 e 2024). Só os
-       códigos de escala interessam (cerca de 30 em 300). A app já lê SBY, ADTY, ASBY, HSBY, D/O, LVE, GDO, WD/O, SICK, SEP, CRM, DG, LPC, OPC, DH e
-       POS. São novos (hoje caem em "código novo"): ESBY, LSBY, EMED, OLAD, OLAC, UNN, UNNU, WDO (sem barra), DDO, IDO, WFLY, LATE, NSO, UNCT, RFSD,
-       DECL, UNFT, RCON, SOC e EXPD. Três dúvidas que só um tripulante fecha: se SBY, ESBY e LSBY são em casa ou no aeroporto (a app lê hoje o SBY
-       sozinho como assistência no aeroporto, e os acordos não têm ESBY nem LSBY); em que eventos aparecem LATE, NSO, UNCT, RFSD, DECL e RCON; e como
-       vem escrito o título de cada um. É a peça dos pontos 1, 2, 5 e 6 da sessão Fable, "à espera dos códigos da easyJet".
-     - **POR CORRIGIR, visto ao medir o calendário de teste (erro antigo, não desta volta): a recuperação com DOIS códigos por conhecer em dias
-       diferentes.** `recoveryIssues` (`data/today.js`) lê os códigos todos como nada, ou todos como um serviço; falta a leitura em que UM é serviço
-       e o outro não. No calendário de teste: se o `XGND` (18/12) não for um serviço e o `SBYX` (25/12) for, passam mais de 168 h entre
-       recuperações a 27/12 (ORO.FTL.235(d)) e a app não o diz. Só com o `SBYX` por conhecer diz "incerto"; com os dois, cala-se: a leitura
-       "todos são serviço" tira a recuperação de 17 a 20/12, de onde as 168 h se contam. É um falso "sem aviso", contra a regra de só dar por
-       certo o que o é em todas as leituras. **Como corrigir:** o teste primeiro; uma leitura por dia de código (só esse é serviço) e o seu
-       complemento, que fecham todos os casos até 3 dias de código; medir o custo no telemóvel antes de alargar; revisão independente no fim.
-       **No mesmo bloco, um oráculo para o repouso e a recuperação**, como o das pernoitas: as correções do repouso feitas depois da revisão
-       (códigos sem horas, `data/today.js`, `data/hojeItems.js`, `data/simulation.js`) têm testes dirigidos, mas não passaram por outro par.
-       Quando ficar feito, o Início do guião passa a mostrar a recuperação incerta a 27/12 (acertar a parte 4 de `docs/verificacao-iphone.md`).
-       A sonda que o mostra: `D:\PROJECTOS\CrewPact-temp\sessao\pern\kit3.js` (temporária).
+     - **À ESPERA DA LISTA DO NUNO: a tabela dos códigos da easyJet.** É a peça dos pontos 1, 2, 5 e 6 da sessão Fable, "à espera dos códigos
+       da easyJet". **O Nuno, a 2026-12-24: "vou ter uma lista mais tarde com os códigos todos certos e te envio"; e, sobre juntar códigos a
+       partir dos acordos, "melhor esperar pelo calendário verdadeiro".** Fica então assim: um código novo só entra com um exemplo de um
+       calendário verdadeiro ou com a legenda (a regra de `docs/verificacao-calendario.md`); o acordo de empresa sozinho não chega como fonte.
+       Feito a 2026-12-24: a leitura dos três acordos, código a código (fica como referência, abaixo). Nada mudou no código.
+       - **Postos e retirados no mesmo dia:** `WDO` como folga (os «wrap days off» dos pilotos "integram o direito legal dos pilotos a dias de
+         descanso anuais", BTE 29/2026, Art. 73.º, n.º 1; a cabine escreve `WD/O`, que a app já lê) e `ALVE`, `PALV`, `ULV` como ausência ("LVE,
+         ALVE, PALV, ULV ou qualquer outro código de licença ou ausência", Art. 60.º, n.º 9, a)). A alteração e os testes ficaram guardados em
+         `D:\PROJECTOS\CrewPact-temp\sessao\codigos\quatro-codigos.patch` (pasta temporária), para quando houver o calendário verdadeiro.
+         O `RESF` não é folga: "não será considerado como D/O" (Art. 60.º, n.º 12).
+       - **O que a app faz hoje com cada código** (sonda de 2026-12-24, evento com horas): já lidos — `SBY`, `ADTY`, `ASBY`, `STBY` (assistência
+         no AEROPORTO), `HSBY` (em casa), `WD/O`, `GDO`, `LVE`, `D/O`, `SICK` (folga ou ausência), `OFC4`/`OFC8` (terra). Caem em "código por
+         conhecer" (o dia fica incerto): `ESBY`, `LSBY`, `RESF`, `EMED`, `OLAD`, `OLAC`, `UNN`, `UNNU`, `WDO` (sem barra), `ALVE`, `PALV`,
+         `ULV`, `DDO`, `IDO`, `WIDO`, `WFLY`, `LATE`, `NSO`, `UNCT`, `RFSD`, `DECL`, `UNFT`, `RCON`, `SOC`, `EXPD`. De dia inteiro e sem
+         horas, um código que a app não conhece é ignorado.
+       - **O que os acordos dizem** (linhas do `.txt` em `fontes/ae-easyjet/`):
+         - `EMED`: cabine — 60 min no local de trabalho ou 120 min fora, "tempo efetivo de trabalho", "adicionado mais tarde à escala… em
+           data operacionalmente viável" (a hora do evento pode não ser a do exame); pilotos — "extensão de serviço com a duração máxima de 60
+           minutos" (BTE 29/2026, n.º 5 do artigo dos exames médicos).
+         - `UNN` / `UNNU` (só cabine): dia de crédito sindical pago, **3 setores nominais** / atividade sindical não paga.
+         - `OLAD` / `OLAC` (só pilotos): tempo registado na escala para a autoaprendizagem (e-learning); sem pagamento.
+         - `SOC` / `EXPD` (só pilotos, 2026): **2 setores nominais** por ocorrência, "exceto quando imputável" ao piloto (Anexo I.16). O
+           acordo não diz o que são.
+         - `LATE`, `NSO`, `RCON`, `UNCT`, `DECL`, `RFSD` (só cabine): uma destas indicações na escala tira o direito ao RDP (Cl. 67.ª, n.º 2).
+           O acordo não diz o que cada uma é.
+         - `DDO` / `IDO` / `WIDO` / `WFLY`: são pagamentos ligados a um dia de folga (pilotos: Anexo I.12; cabine: Cl. 68.ª e 69.ª), não serviços.
+           Num dia `WFLY`, as horas de voo do piloto não contam para os limites de horas do Art. 61.º.
+         - `RESF` (só pilotos, padrão 4-4, não estava na lista do Nuno): 12 por ano, 2 por mês; pode ser "como serviço STBY a partir das
+           04:30 LT" ou 90 minutos dentro da 1.ª folga; não é folga.
+         - **Não estão em nenhum acordo:** `ESBY`, `LSBY`, `UNFT`, e também `SBY` e `HSBY`, que a app já lê.
+       - **A ver na lista do Nuno (só um tripulante ou uma escala verdadeira fecham):** (1) `SBY`, `ESBY` e `LSBY` são em casa ou no aeroporto? — é a mais importante:
+         a app lê hoje o `SBY` sozinho como assistência no AEROPORTO, que conta como serviço, e em casa não conta (já anotado como leitura por
+         confirmar, A-083); (2) em que eventos aparecem `LATE`, `NSO`, `UNCT`, `RFSD`, `DECL` e `RCON` (num evento próprio, ou no título do
+         serviço?); (3) como vem escrito o título de cada código; (4) o que são `SOC` e `EXPD`; (5) como aparecem `RESF`, `DDO`, `IDO` e `WFLY`.
+       - **Perguntas de lei, a ver ANTES de dar um tipo** (ORO.FTL.105 e `fontes/easa/`; não convencionar): `EMED` é "serviço" para o FTL
+         (o acordo diz "tempo efetivo de trabalho", que é direito do trabalho)? A atividade sindical (`UNN`, `UNNU`) é tempo livre de serviço
+         para a recuperação? `OLAD`/`OLAC` é "receber formação" (ORO.FTL.105(10))? O `RESF` é assistência ou reserva?
+       - **Uma peça que falta ao motor:** um código que a app conhece mas cuja leitura a lei não fecha (o `ESBY`: assistência, em casa ou no
+         aeroporto; o `EMED`: nada ou serviço em terra, nunca um voo). Hoje só há "conhecido" ou "por conhecer" (este lê-se como nada, terra ou
+         voo). A recuperação já lê cada código com as SUAS leituras (`unknownReadings`); o repouso mínimo e os limites ainda não (o bloco B
+         de "POR CORRIGIR, da mesma sessão"). As duas coisas fazem-se juntas.
+       - **As notas completas da leitura** estão em `D:\PROJECTOS\CrewPact-temp\sessao\codigos\leitura.md` (pasta temporária).
+     - **A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI (sessão Fable 5.2, 2026-12-24; "corrige isso primeiro", do Nuno). NO CÓDIGO, POR VER NO IPHONE.**
+       Era o erro visto ao medir o calendário de teste: `recoveryIssues` lia os códigos por conhecer todos como nada, ou todos como um serviço, e
+       faltava a leitura em que UM é serviço e o outro não. Golden primeiro; no fim, 2.ª revisão independente (6 revisores e 6 verificadores, Opus).
+       - **O que mudou.** Cada evento de código dá as SUAS leituras (`unknownReadings`, `ftl/unknownCodes.js`): nada, serviço em terra ou PSV; sem
+         as duas horas, as pontas das convenções (o dia inteiro · cedo · tarde · de madrugada · até ao serviço seguinte ou 24 h). A conta
+         (`data/recoveryReadings.js`, nova) percorre a escala linha a linha com o estado do motor (`recoveryStart`, `recoveryStep`, `recoveryEnd`,
+         `ftl/calculators/recoveryCalculator.js`) e junta as leituras de todos os códigos: um aviso é POSSÍVEL se alguma leitura o dá e só é
+         CERTO se todas o dão, em todas as corridas (tipo de horário × aclimatação). Cada aviso diz os códigos de que depende (`unkCodes`).
+       - **Códigos sem as duas horas.** As leituras são pontas, não todas as horas possíveis: o que um código destes pode mudar nunca sai certo,
+         e o troço da escala que ele deixa por conferir tem aviso próprio (`recoveryUnread`): "entre 17/12 e 30/12 não se consegue conferir a
+         recuperação: falta a hora de fim ao código XGND".
+       - **O teto.** Acima de 2 000 estados a app não lê os códigos um a um: nada sai certo e diz "há demasiados códigos que a app não conhece".
+         Medido no PC: 4 códigos sem horas no mesmo dia e 8 em dias livres seguidos ainda se leem (cerca de 0,1 s); 5 no mesmo dia e 12 seguidos
+         passam o teto. Um ano com 69 códigos: cerca de 50 ms. **Não medido no telemóvel.**
+       - **Incluído a mais, dito ao Nuno (T-2, erro do motor, sem códigos):** o repouso conta do fim MAIS TARDIO dos serviços que uma chamada não
+         corta. Com um serviço escrito dentro de outro (uma formação e uma parte dela à parte) contava do fim do último a começar, e inventava uma
+         recuperação. Contra a versão gravada, em 6 500 escalas ao acaso, os avisos só mudam nas escalas que têm um serviço assim.
+       - **A noite local com códigos sem horas (três buracos que o oráculo reforçado apanhou, fechados):** a leitura "de madrugada" (o código pode
+         ser o serviço noturno antes do matinal conhecido do mesmo dia); a leitura "cedo" começa quando acaba o serviço que ainda decorre às
+         05:00; e um código por cima de uma assistência com um voo matinal lá dentro, ou fora da base, fica sempre por conferir.
+       - **Golden antigo mudado de propósito (dito ao Nuno):** em `scripts/unknown-codes.test.js`, o caso do código sem horas entre um tardio e um
+         matinal: a noite local passa a contar-se a 08/07 e junta-se o aviso próprio do troço.
+       - **A frase com dois ou mais códigos mudou (o teste primeiro):** dizia "(depende dos códigos X e Y que a app não conhece: se forem
+         serviços, contam)", e o aviso pode só existir quando UM é serviço e o outro não. Agora: "(depende do que forem os códigos X e Y, que a
+         app não conhece)". Com um só código fica como estava ("se for um serviço, conta").
+       - **A 2.ª revisão independente:** 34 achados, corrigidos todos menos quatro (o T-3, o T-5, o L12 e o teto, V4: na lista de baixo). A troca
+         de serviços na Simulação (`simSequence`) continua sem golden para o aviso próprio.
+       - **O oráculo (no golden, `scripts/recovery-readings.test.js`, 136 asserções):** escalas ao acaso lidas de TODAS as maneiras, uma combinação
+         de cada vez, contra a conta da app — 293 escalas, 9 236 leituras; para os códigos sem horas, horas ao acaso (1 176 amostras) e apontadas
+         às fronteiras (3 242); em 127 escalas confere também os códigos nomeados e os números. Fora do teste: 680 escalas com 170 966 amostras
+         apontadas e uma grelha de 30 em 30 minutos com 187 661, sem um erro.
+       - **Verificado (2026-12-24):** as 52 suites e a exportação para iOS com o código final. Fora da recuperação nada mudou: o repouso mínimo e
+         as leituras dos códigos, comparados com a versão gravada em 595 escalas (170 752 comparações), dão o mesmo. No ensaio com os ecrãs
+         verdadeiros e o calendário de teste, a Simulação de um voo a 29/12 diz "Incerto · a recuperação não se consegue conferir: falta a hora de
+         fim ao código XGND" (390 em português; 375, de noite, em inglês). **Não visto:** iPhone, VoiceOver, letra do sistema no máximo; a janela
+         "Rever a escala" não foi aberta no ensaio: a linha de cada dia foi calculada por sonda, como o componente a calcula, na versão
+         gravada e na de agora (e `test:import`, 185).
+       - **NA JANELA "REVER A ESCALA" (calendário de teste, por sonda):** só muda a linha de 27/12, que passa a dizer "incerto — mais de 168 h
+         sem repouso de recuperação (depende do que forem os códigos XGND e SBYX, que a app não conhece)". Antes dizia "parte de LIS, mas o
+         serviço de 26/12 acabou em OPO — falta um posicionamento na escala?": esse motivo continua lá, mas a janela só mostra o PRIMEIRO de
+         cada dia. Pela mesma razão, o aviso próprio do troço (17/12, e 24/12 ao aceitar a mudança do passo 3) é o 2.º motivo e não se vê.
+         **POR DECIDIR com o Nuno (guião, 1.4): que motivo aparece quando um dia tem dois, ou os dois.**
+       - **No calendário de teste:** as 168 h a 27/12 ficam incertas, com os dois códigos nomeados (`XGND` e `SBYX`), e de 17 a 30/12 a recuperação
+         fica por conferir (falta a hora de fim ao `XGND`).
+       - **ONDE SE VÊ, E ONDE NÃO.** Vê-se na Simulação e ao rever uma mudança da escala. **No Início não se vê:** o "Tenho descanso?" só sobe a
+         cartão quando é um "Não" certo (decisão de desenho de novembro: o incerto fica neutro, sem cartão). Com esta correção, o que era dado por
+         certo sem o ser passa a incerto e deixa de aparecer; a dúvida só tira o "repouso acima do mínimo" do cartão da véspera.
+         **POR DECIDIR com o Nuno: dar um lugar à recuperação incerta no Início (3 esboços, numa sessão Opus).**
+       - **O guião do iPhone estava errado na parte 8 (desde 23/12):** a coluna "Tenho descanso?" tinha respostas que o Início não mostra quando são
+         só "incerto". Refeita com o que o ensaio mostra; o 8.7 ficou marcado como erro conhecido (REP-8, abaixo). Entraram o 5.12 (a
+         Simulação) e o 8.7a (a pergunta do lugar no Início), e o 1.4 mudou (a linha de 27/12).
+       - **Onde está:** `data/recoveryReadings.js` (novo) · `ftl/calculators/recoveryCalculator.js` · `ftl/unknownCodes.js` (`unknownReadings`,
+         `withReading`) · `data/today.js` · `data/hojeItems.js` · `data/simulation.js` (`test:simsheet`, 115) · `data/rosterImport.js`
+         (`test:import`, 185) · `scripts/recovery-readings.test.js` (136; corre dentro de `test:unknown`, com os 232 de `unknown-codes`).
+     - **OS 2 DIAS LOCAIS DUAS VEZES POR MÊS: AS DUAS CONTAS (o REC-MESLIVRE; sessão Fable 5.2, 2026-12-25; "3- sim", do Nuno). NO CÓDIGO, POR
+       VER NO IPHONE.** Era o "Não" vermelho de um mês sem serviços: com serviços até 28/1 e desde 3/3, fevereiro dava "0 de 2 recuperações com 2
+       dias locais", certo, e o Início dizia "Não" de 15/2 a 1/3. Golden primeiro.
+       - **A lei.** ORO.FTL.235(d), a última frase: "The recurrent extended recovery rest period shall be increased to 2 local days twice every
+         month." Não diz se um repouso comprido conta uma vez ou uma por cada 2 dias, nem a que mês pertence um repouso que passa de um mês para
+         o outro.
+       - **O que se procurou (2026-12-25).** As FAQ da EASA sobre o 235(d) (47611 a 47614, guardadas à letra em `fontes/easa/faq-235d.txt`), o
+         documento das FAQ de 15/11/2019 e o de 08/02/2022, e duas pesquisas na web: nenhuma trata desta frase. Os dois acordos da easyJet
+         remetem as regras de voo para o manual de operações (pilotos: Art. 62.º e 57.º n.º 2, "Secção 07 do Manual de Operações"; cabine: Cl.
+         4.ª e 5.ª) e só dão mínimos de folga (pilotos FRV144: 11 dias por mês, 10 em fevereiro; cabine FRV122: 122 dias por ano). O manual de
+         operações não é público: a pergunta "como conta a easyJet os 2 dias locais duas vezes por mês?" fica para os sindicatos (ponto 4).
+       - **A leitura da app (é convenção, e a app di-lo).** Por mês do calendário contam-se duas pontas e uma marca:
+         - a ESTREITA (`countLo`): os repousos de recuperação com 2 dias locais inteiros TODOS dentro do mês, um por repouso. Um repouso que
+           passa de um mês para o outro não é certo de nenhum dos dois;
+         - a LARGA (`countHi`): um repouso de N dias locais inteiros vale N/2 blocos de 2 dias (por defeito) e conta-os por inteiro no mês em
+           que começa e no mês em que acaba; num mês que o repouso cobre todo, o menor de N/2 e de k/2 por excesso (k = os dias desse mês);
+         - a MARCA ("há uma recuperação que podia ter sido aumentada para este mês"): uma recuperação curta (menos de 2 dias locais inteiros)
+           marca os meses para onde podia ter sido aumentada (com 1 dia inteiro, os meses da véspera e do dia seguinte; sem nenhum, do dia
+           antes de começar até dois dias depois); um troço de mais de 168 h sem recuperação marca os meses dos seus SERVIÇOS, do primeiro que
+           passa as 168 h ao último; e o mesmo no início da escala, sem recuperação conhecida antes (`late0`).
+         Nem a larga chega a 2 → a falta é CERTA. A estreita chega a 2, ou não há marca nenhuma → nada. No meio → INCERTO, com o motivo `why:
+         'count'`. É o `recoveryDaysVerdict` do motor.
+       - **"Mês" é o mês do calendário.** A lei diz só "month". A app conta por mês do calendário e di-lo nas duas dicas ("A app conta por mês
+         do calendário; a lei diz só "mês". Confirma com a companhia."). Quando nem a conta larga chega a 2, fica o "Não". A alternativa — dar
+         "Incerto" a tudo o que fica junto à mudança de mês — foi pensada e NÃO adotada; fica em "Por decidir".
+       - **O que muda para o tripulante.** Um mês de férias, um mês parado (contratos 10/12, 9/12, 8/12 e 9/3) e um mês com uma só semana de
+         trabalho deixam de dar aviso. Passa a haver MAIS meses "Incerto": quando o mês tem uma folga simples e uma das duas folgas de 2 dias
+         passa de um mês para o outro (30/11–1/12), ou quando há um repouso comprido com folgas simples à volta. A resposta dá as duas pontas —
+         "Incerto · em 11/2026, 1 a 3 recuperações com 2 dias locais livres, conforme se conte — a lei pede 2 por mês" — com a dica "A lei não
+         diz se um repouso comprido conta uma vez ou mais, nem a que mês pertence um que passa de um mês para o outro: fica para as regras da
+         companhia (o manual de operações). A app conta por mês do calendário. Confirma com a companhia." Com um repouso muito comprido o
+         intervalo é largo ("1 a 19") e mostra-se como é. O que tem só dias soltos, ou uma só folga de 2 ou 3 dias dentro do mês, continua
+         "Não", certo.
+       - **Efeito a saber.** Num mês só com um repouso comprido, um dia de folga solto no meio de uma semana de trabalho faz aparecer o
+         "Incerto" (há uma recuperação que podia ter sido aumentada), e sem esse dia não há aviso. Segue a letra da frase (a lei fala de
+         AUMENTAR recuperações), mas é a parte mais discutível da convenção.
+       - **Com códigos por conhecer.** As leituras de cada código levam, por mês, todos os veredictos possíveis: todas a dar o mesmo → fica
+         como é (a falta certa, ou a conta em aberto); senão a dúvida nomeia os códigos. O motivo é a conta (`'count'`) sempre que nenhuma
+         leitura dá a falta por certa — a resposta diz então "conforme se conte e o que for o código" — e só é o código (`'unknown'`) quando
+         alguma leitura dá a falta certa. Se os códigos só mudam SE o mês se confere (a escala cobri-lo ou não), nomeiam-se só esses. Um código
+         num dia de folga simples conta para o aviso (pode tirar a recuperação curta); um código que começa por cima de uma assistência em
+         casa ou de uma reserva também (a chamada corta-a); uma falta certa só deixa de o ser com um código que possa dar dias livres.
+       - **A revisão independente (2026-12-25): 10 achados, todos corrigidos, golden primeiro.**
+         1. Um repouso de 4 dias com 2 em cada mês contava como certo nos dois meses. Agora não é certo de nenhum (a conta estreita).
+         2. Um repouso a cavalo dava à conta larga só os dias de cada lado. Agora dá os blocos todos ao mês em que começa e ao em que acaba.
+         3. A app contava por mês do calendário sem o dizer. Agora di-lo nas dicas.
+         4. Com códigos, nomeavam-se códigos a mais ou a menos quando só mudava se o mês se conferia. Agora só os que o decidem (`covers`).
+         5. A escala que começa com mais de 168 h seguidas, sem recuperação conhecida antes, não marcava o mês. Agora marca (`late0`).
+         6. Uma folga solta colada ao mês (a 31/10 ou a 1/12) não marcava novembro. Agora marca; a 30/10 não marca.
+         7. **Erro antigo, fora desta conta:** na noite em que a hora muda, um serviço que passa a meia-noite acabava com 1 h de diferença na
+            recuperação (somavam-se 24 h em vez de se ler a hora do relógio do dia seguinte). Corrigido em `recoveryRows`.
+         8. Com a falta certa, qualquer código por cima de uma recuperação de 2 dias fazia-a sair "incerta". Agora só contam os que podem
+            dar tempo livre (os que começam por cima de uma assistência em casa ou de uma reserva: a chamada corta-a) e os de fora da escala
+            conhecida. A janela de cada mês passou a ter 3 dias para cada lado.
+         9. O motivo saía "depende do código" sem nenhuma leitura dar a falta por certa. Agora é a conta, com os códigos nomeados.
+         10. O troço de mais de 168 h marcava o mês pelo repouso que o fechava, e não pelos meses dos seus serviços. Agora pelos serviços.
+       - **Goldens mudados de propósito** (davam por certa a conta antiga): na 1.ª versão, `recovery-readings`, parte 1 (agosto sem serviços
+         deixa de dar aviso), parte 3(d) (o repouso de 6 dias passa a incerto pela conta, "1 a 3") e partes 6(c) e 10 (cenários acertados). Com
+         a revisão: "o repouso de 4 dias com 2 em cada mês" (era "nada", agora os dois meses incertos); "férias com um código a 23/5" e "o
+         aviso que só a leitura mista dá" (o motivo passa de `'unknown'` a `'count'`); `r8b` (os números da falta certa); e "o motor de uma vez"
+         (julho passa a incerto, "1 a 19": o repouso de 28/7 a 1/9 conta agora para agosto e setembro). Os dois do `ftl-golden` (só dias soltos
+         → 0, certo; duas folgas de 2 dias → nada) ficam.
+       - **Verificado.** `recovery-readings` (195; a parte 12 tem o ORÁCULO DOS MESES e os casos da revisão um a um). O conferidor dos meses,
+         agora no projeto (`scripts/provas/meses-leituras.js`): 1200 escalas ao acaso com códigos (sementes 7, 11 e 23), 1374 meses com aviso
+         — nenhum aviso a mais, nenhum perdido, a certeza, o motivo e os números iguais aos das leituras, nenhum código que decide por nomear.
+         Fica só "nomeado sem decidir" (72 casos: a dúvida nomeia um código que afinal não a muda; menor). `ftl-golden` (1022), `reststatus`
+         (73), `import` (185), `incomplete` (49). No iPhone não há nada para ver com o calendário de teste, que não cobre um mês inteiro: a
+         2026-12-25 o Início dá os mesmos avisos de recuperação de antes (guião, "O que este guião não cobre").
+       - **Por decidir ou confirmar.** (a) Como conta a easyJet (o manual de operações; perguntar aos sindicatos). (b) A leitura "por maioria
+         de razão" (mais repouso nunca cria uma falta: um repouso de 5 dias ou mais valer por dois) foi pensada e NÃO adotada, por falta de
+         fonte. (c) "Mês" é o mês do calendário: a lei diz só "month"; a alternativa (incerto junto à mudança de mês) não foi adotada. (d) O
+         lugar da recuperação incerta no Início continua por decidir (hoje só se vê na pergunta "Tenho descanso?"). (e) O "nomeado sem
+         decidir" do conferidor dos meses.
+       - **Onde está:** `ftl/calculators/recoveryCalculator.js` (`recoveryDaysVerdict`, `daysByMonth`, `recoveryEndOver`, `late0`; o passo e o
+         fim; `recoveryRows` para a mudança da hora) · `data/recoveryReadings.js` (`M0`, `bump`, o mapa dos meses, `matters`, `covers`, `calls`,
+         `monthWin`, `guaranteed`) · `data/hojeItems.js` e `data/simulation.js` (os textos, PT e EN) · `fontes/easa/faq-235d.txt` ·
+         `scripts/recovery-readings.test.js` (parte 12) · `scripts/provas/meses-leituras.js`.
+     - **O REPOUSO MÍNIMO COM DOIS OU MAIS CÓDIGOS (o bloco B; sessão Fable 5.2, 2026-12-25; "3- sim", do Nuno). NO CÓDIGO, POR VER NO
+       IPHONE.** Com um só código por conhecer a app já dizia "incerto"; com dois, um tapava o outro e saía um "Sim" ou um "Não" certo. Golden
+       primeiro; nenhum golden anterior a este bloco mudou. Teve revisão independente no mesmo dia (6 achados, mais abaixo).
+       - **O que estava errado (confirmado por sonda antes de corrigir).**
+         - **REP-1:** entre dois serviços, o repouso media-se do código que acabava MAIS TARDE. Bastava juntar um 2.º código a acabar perto do
+           serviço seguinte para um "Incerto" passar a "Não" certo. Cada código pode não ser nada: o "Não" só é certo se o for com cada um
+           sozinho. Agora mede-se do código que deixa MAIS repouso, e a dúvida leva o nome dele.
+         - **REP-2 e REP-3:** antes do serviço anterior, a app via só o código colado a ele ou, sem esse, o mais perto. Um código comprido
+           dois dias antes ficava tapado por um curto na véspera, e o "Incerto" passava a "Sim" certo. Agora contam todos, cada um por si e
+           em cadeia.
+         - **REP-4:** o repouso até um código A SEGUIR media-se sem o que os códigos de ANTES podem pedir. Agora conta.
+         - **REP-5:** no "Repouso até", o teto podia cair em cima de um 2.º código. Agora o código à frente procura-se com o teto já aumentado
+           pelos de trás; se lá estiver, não há teto.
+         - **REP-8:** um código tapava a viagem em falta. No calendário de teste, a 26/12 (pernoita no Porto, o `SBYX` na véspera e o serviço
+           seguinte a partir de Lisboa), o cartão dizia "mín. 10 h–11 h · 20:30 no máximo · a escala tem um código que a app não conhece
+           (SBYX)". Agora diz "mín. 10 h ou mais · 19:30 no mínimo · falta na escala a viagem de OPO para LIS", igual ao que diz sem códigos.
+         - **Um código por cima do fim do serviço da véspera (achado do conferidor; ACONTECIA TAMBÉM COM UM SÓ CÓDIGO):** um código que começa
+           antes de o serviço da véspera acabar e passa do fim dele ficava fora da conta, e o repouso seguinte saía "Sim" certo. Agora conta,
+           desde o seu início.
+       - **As regras, como ficaram (já com a revisão independente).** Um código pode ser nada, um serviço em terra ou um voo, cada um por si.
+         (1) "Curto" só é certo se o for com cada código sozinho. Um serviço CERTO a que faltam horas é um chão comum a todas as leituras: o
+         repouso nunca conta de antes do fim (sem hora de início) ou do início (sem hora de fim) que se lhe conhece.
+         (2) Códigos com menos de 12 h entre eles podem ser o MESMO período de serviço, até 24 h do início do primeiro ao fim do último. É
+         CONVENÇÃO da app, a mesma do código "colado" a um serviço: um intervalo abaixo do repouso mínimo na base não separa dois períodos
+         (ORO.FTL.105(11); ORO.FTL.235(a)), e a app nunca lê mais de 24 h como um só serviço (um evento de mais de 24 h é um serviço por dia:
+         A-229). A revisão sugeriu 60 h (o máximo de serviço em 7 dias, ORO.FTL.210(a)(1)); ficou o limite que a app já usa.
+         (3) Um período colado ao serviço (a menos de 12 h) pode alongá-lo: o teto do repouso a seguir é o de um serviço desde o início desse
+         período (a duração ou 14 h, mais 4 h de um prolongamento). Antes de um voo soma-se ainda o que o repouso ANTES desse período pode ter
+         ficado a dever: com o período a começar mais cedo, o repouso depois do que veio antes (outro período de códigos, 12 h ou mais atrás,
+         ou o serviço conhecido anterior) foi mais curto do que se vê e pode ter sido um repouso reduzido (CS FTL.1.235(c)(3)).
+         (4) Um período antes, não colado, pode ter tido um repouso reduzido até ao serviço: o repouso a seguir aumenta pela diferença (CS
+         FTL.1.235(c)(3)). Só antes de um voo.
+         (5) O repouso até um código à frente mede-se até ao primeiro evento que PODE SER UM VOO, não até ao primeiro evento (um escritório
+         sem hora de início não é um voo e não tapa o código a seguir).
+         (6) As dúvidas juntam-se: um código antes sobe o teto; um código à frente, antes desse teto, tira-o; a viagem em falta baixa a ponta
+         de baixo para 10 h e tira o teto, haja ou não códigos. Com a viagem em falta e um código só de ANTES, o motivo é a viagem, em TODAS
+         as vistas; com um código à frente, o motivo é o código (pode ser ele a viagem).
+       - **A revisão independente (2026-12-25): 6 achados e 3 menores. Corrigidos o 1, 2, 3, 4 e 6, golden primeiro.**
+         1. **(grave)** Um "Sim" certo com um código atrás e outro colado ao serviço: media-se o de trás até ao bloco e o colado só pelo seu
+            período, nunca os dois juntos. Acontecia também com um só código colado quando atrás estava um serviço conhecido. Corrigido (regra
+            3). Exemplo: um código das 01:00 às 15:00 na véspera e outro das 03:00 às 04:00 antes de um voo das 09:00 às 22:30 — o repouso a
+            seguir fica "18 h a 30 h" (com o colado sozinho são 18 h a 24 h), e o par seguinte passa de "Sim" a "Incerto".
+         2. **(grave, regressão desta sessão)** A cadeia de códigos não tinha limite: 9 dias seguidos com um código davam um teto de 236 h 30,
+            e um ano de códigos demorava 44 s a contar. Corrigido: 24 h (regra 2), e só contam os códigos dos 7 dias antes do bloco. Um ano
+            de códigos, dois por dia, conta-se agora em 31 ms. Com um código sem horas em dias seguidos, o teto é o de um dia: 44 h 30 com 1
+            ou 2 dias; 48 h 30 com 3 ou mais (o código de dois dias antes pode ter deixado 4 h em falta).
+         3. Um serviço sem hora de início escondia um código logo a seguir (só se olhava para o primeiro evento). Corrigido (regra 5).
+         4. **(regressão do REP-1)** Um "Não" certo passava a "Incerto" quando havia um serviço certo sem hora de início. Corrigido (regra 1).
+         5. O "+2 h ou +4 h" com dois códigos atrás de um voo prolongado: **POR CORRIGIR**, com o REP-6 (lista abaixo).
+         6. O REP-8 tinha ficado só no "Repouso até": as outras vistas davam o código como motivo, e o Início dizia "15 h" como exato onde,
+            com a viagem em falta, são "no máximo 15 h". Corrigido (regra 6).
+         - **Dois goldens da 1.ª versão deste bloco mudaram com a revisão (secção 3b):** o REP-2 (dois códigos que somam 27 h do início de
+           um ao fim do outro já não são um só período: o teto é "12 h a 18 h", o do código longo sozinho) e o REP-3 (o colado com outro
+           atrás: o par fica incerto pelo colado e o teto sobe para 27 h 30).
+         - **Menores, por corrigir (com o REP-6):** um "curto" falso com um só código (voo prolongado sem serviço anterior, com um código
+           antes) · um serviço conhecido sem hora de início conta desde as 00:00 mesmo com um voo da véspera a acabar às 02:30 (o teto fica
+           2 h 30 acima).
+       - **O que muda para o tripulante.** Com dois ou mais códigos perto de um serviço, mais "Incerto" e menos "Sim" e "Não" certos. Com um
+         código só mudam três casos: o código por cima do fim do serviço da véspera (passa a "Incerto"), a viagem em falta (volta a ver-se, em
+         todos os ecrãs) e o código colado com um serviço conhecido atrás (o teto sobe).
+       - **Verificado.** `unknown-codes` (294; eram 246 antes do bloco: os casos um a um nas secções 3b e 3c, e o conferidor dos subconjuntos na
+         secção 13 — 200 escalas, 1704 leituras, 0 incoerências; com mais 600 escalas de outras sementes, também 0). Antes das correções da
+         revisão, 17 das asserções novas falhavam. O conferidor por leituras (`scripts/provas/codigos-leituras.js`), ANTES e DEPOIS das
+         correções da revisão: 510 escalas só com códigos com as duas horas, 27 com falha nas duas (as mesmas classes); 300 escalas também com
+         códigos sem horas, 28 com falha nas duas — saiu uma falha de vários códigos e apareceu uma de um código (semente 7, escala 143: o
+         período através de um serviço conhecido, da lista abaixo, que a cadeia sem limite tapava por acaso). Nenhuma classe nova. `reststatus`
+         (73), `servicelimits` (97), `incomplete` (49) e `simsheet` (115) passam. O calendário de teste do guião dá o mesmo em todas as vistas
+         antes e depois (o 26/12 continua "falta na escala a viagem de OPO para LIS").
+       - **Onde está:** `data/today.js` (`unkBeforeBlock`, `unkPeriods`, `unkTopBefore`, `unkVerdict`, `pairBoth`, `needAhead`) ·
+         `scripts/unknown-codes.test.js` (secções 3b, 3c e 13) · `scripts/provas/codigos-leituras.js` (o conferidor por leituras; não corre no
+         `npm test`, porque ainda não dá zero).
+     - **POR CORRIGIR, da mesma sessão (anotado, não feito).** Os cenários completos estão nos registos das duas revisões, em
+       `D:\PROJECTOS\CrewPact-temp\sessao\rec\wf1.json` e `wf2.json` (pasta temporária: copiar antes de a limpar).
+       - **A · A recuperação, sem códigos (erros antigos; confirmados por sonda a 2026-12-24, iguais na versão gravada):**
+         - ~~REC-MESLIVRE: um mês civil sem serviços dá "faltam recuperações de 2 dias locais" CERTO~~ — **FEITO a 2026-12-25** (o bloco "OS 2
+           DIAS LOCAIS DUAS VEZES POR MÊS: AS DUAS CONTAS", logo acima).
+         - **REC-17: uma falta de recuperação que continua deixa de se ver ao 3.º dia.** Vinte dias seguidos de serviço dão um aviso com a data do
+           limite (8/7); a 10/7 o Início já diz "ok", sem ter havido recuperação.
+         - **REC-11: sem uma recuperação conhecida antes, não há aviso,** mesmo quando a própria escala prova mais de 168 h (9 dias seguidos no
+           início da escala guardada).
+         - **REC-INCOMPLETO: um serviço conhecido sem hora de apresentação é invisível para a recuperação** (sem aviso; com a hora dava as 168 h
+           certas). Devia ficar incerto.
+         - **T-11 (novo): o voo da chamada de uma assistência em casa, ou de uma reserva, a seguir a um tardio ou noturno não leva o aviso da
+           noite local** (sem a assistência leva; no aeroporto leva). A regra fala de uma passagem PLANEADA: ver a lei e as FAQ antes de decidir.
+         - **T-3:** a assistência em casa conta como matinal, tardio ou noturno para as 60 h, com aviso certo (ler antes `fontes/easa/faq-47630.txt`
+           e `faq-47642.txt`) · **T-5:** um serviço em terra entre um tardio e um matinal cala a noite local (por medir) · **L12:** um código lido
+           como PSV não leva o pós-voo (por medir) · a reserva com horas como linha da recuperação (CS FTL.1.230) · um código com as duas horas
+           dentro de uma assistência no aeroporto, antes do voo da chamada, dá "noite local incerta" (conservador, talvez a mais).
+         - **Por confirmar:** REC-12 (um incumprimento certo em todas as leituras, mas com datas diferentes, sai como dois incertos) ·
+           REC-13 e DES-MESES (os meses avaliados mudam com a leitura do código) · REC-14 (um código por cima do voo matinal seguinte).
+       - **B · O repouso MÍNIMO e os limites com dois ou mais códigos (a mesma família de erro):**
+         - ~~REP-1, REP-2, REP-3, REP-4, REP-5 e REP-8~~ — **FEITOS a 2026-12-25** (o bloco "O REPOUSO MÍNIMO COM DOIS OU MAIS CÓDIGOS", logo
+           acima).
+         - **Confirmados pelo conferidor por leituras a 2026-12-25, POR CORRIGIR (todos existem também com UM código, por isso ficaram fora
+           do que o Nuno aprovou):**
+           - **REP-6:** um código colado antes do serviço S alonga o período de S; o repouso de S até ao serviço A pode ter sido reduzido, e
+             então o repouso depois de A aumenta pela diferença (CS FTL.1.235(c)(3)). A app dá o teto de depois de A como certo. Acontece com
+             um código e em cadeia de dois. **Corrigir traz mais "Incerto" no dia a seguir a um código** (o teto conta 18 h ou mais): é o
+             passo seguinte recomendado, com esse aviso. **Fazem-se com ele (da revisão independente do bloco, 2026-12-25):** o "+2 h ou
+             +4 h" com dois códigos atrás de um voo prolongado (achado 5); um "curto" falso com um só código (voo prolongado sem serviço
+             anterior, com um código antes); e um serviço conhecido sem hora de início a contar desde as 00:00 mesmo com um voo da véspera
+             a acabar às 02:30.
+           - **O período através de um serviço conhecido:** um código colado DEPOIS de um serviço conhecido continua o período dele (e dos
+             códigos colados antes); o teto só conta a duração do código. (Exemplo guardado: `node scripts/provas/codigos-leituras.js 7 150
+             40`, escala 143 — um voo até às 22:00 em Madrid, um código às 23:00 sem hora de fim, e o voo de dois dias depois: a app dá 24 h
+             de teto e uma leitura pede 26 h 58.)
+           - **Um código colado depois de um serviço em terra pode fazer do bloco um voo:** a app diz "sem mínimo" e numa leitura o repouso sai
+             curto.
+           - **Códigos antes de um 1.º bloco que não é voo, ou sem serviço seguinte** (a família do REP-12): a app cala-se.
+           - **DES-1:** um código sem horas acaba às 24:00 no repouso, e pode passar a meia-noite.
+           - **Assistência em casa com um código:** a ponta de baixo fica alta de mais, e há um "curto" que uma leitura desfaz.
+           - Os exemplos saem do conferidor: `node scripts/provas/codigos-leituras.js 7,11,23 300 3 exact 1`.
+         - **Por confirmar:** REP-7 (um "curto" que depende de um repouso reduzido anterior) · REP-9 e REP-10 ("no máximo" e "pelo menos" errados)
+           · REP-11 (um serviço só com a hora dos calços) · um código colado entre 10 h e 12 h antes de um serviço fora da base (a leitura
+           "repouso reduzido" pode pedir mais do que a do colado; visto só por raciocínio) · LIM-1 (o "no máximo" dos 7, 14 e 28 dias não soma
+           o intervalo entre o código e o serviço do mesmo dia) · LIM-2 (um código dentro do intervalo de um dia repartido soma-se a tempo já
+           contado) · SL-1 e SL-2 (a folha do serviço) · HOJE-1 a 3 ("Dentro dos limites?" e o repouso sem serviço seguinte) · EST-1 a 3 (os
+           Números: o repouso mais curto e as folgas) · SIM-2 a 4 (as noites seguidas na Simulação) · IMP-2 (o último serviço de uma leitura
+           com um código a seguir).
+         - **Como corrigir:** o mesmo método: o teste primeiro, cada código lido por si, e o conferidor por leituras
+           (`scripts/provas/codigos-leituras.js`), que tem de acabar em zero.
+       - **Ordem recomendada:** a tabela dos códigos da easyJet (à espera da lista do Nuno e de um calendário verdadeiro; com ela quase deixam de
+         existir códigos por conhecer) · ~~o REC-MESLIVRE~~ e ~~o repouso com dois ou mais códigos~~ (feitos a 2026-12-25) · o REP-6 e o resto
+         do que o conferidor encontra · os limites com dois ou mais códigos (LIM-1, LIM-2) · o resto do A · e, numa sessão Opus, os 3 esboços
+         do lugar da recuperação incerta no Início.
      - **Por fazer, visto agora:** o PDF importado com códigos novos (só no dev build).
      - **Onde está:** `data/menuDock.js` (a lista; golden `test:menu`, 350) · `components/TabBar.js` · `data/reportBoard.js` (`test:reports`, 79) ·
        `data/ftlRecord.js` (`test:record`, 72; `codesInDoubt` serve a página e o papel) · `ftl/unknownCodes.js` (`unknownOutside`; `test:unknown`, 88;
@@ -2409,7 +2720,9 @@ motor está na versão **21**. **O que falta, por ordem:**
   apresentação pilotos/cabine), easyJet e TAP; **e uma pergunta nova (2026-11-11): a companhia tem repouso reduzido
   (ORO.FTL.235(c), com gestão do risco de fadiga)?** — com a resposta, o "incerto" do repouso abaixo do mínimo passa a
   "curto" ou a "repouso reduzido" (por juntar ao pack); deliberações sobre "consecutivos" e as gralhas do BTE da TAP; autorização escrita
-  da marca; prova de pertença (2026-11-08 · 2026-11-02/03).
+  da marca; prova de pertença (2026-11-08 · 2026-11-02/03). **E outra (2026-12-25): como conta a companhia os "2 dias locais duas vezes por
+  mês" do ORO.FTL.235(d)** — um repouso comprido conta uma vez ou mais? um repouso que passa de um mês para o outro conta para qual? Com a
+  resposta, o "incerto pela conta" passa a "Sim" ou a "Não" (por juntar ao pack).
 - **Escala real da TAP** com os códigos (desbloqueia a TAP na importação); **recibos** com dias de baixa e o mês do variável;
   códigos SBY/STBY/MTG/GND da easyJet; lista de distâncias do per diem; documentos reais para as Validades (paradas) (BLOCO 4 · 8).
 

@@ -97,6 +97,12 @@ const minus = (a, b, cuts) => {
 // a passagem de um fim tardio para um início matinal depende da HORA a que o serviço começa (CS FTL.1.235(a)(1)), e um serviço que
 // começa nesse dia pode acabar no seguinte. Para as contas que se fazem por leituras (a recuperação), `noTimes` dá as outras duas:
 // 'early' = começa às 05:00 (matinal nos dois tipos de horário) · 'late' = começa no fim do dia e vai até ao serviço seguinte ou 24 h.
+// (O oráculo com amostras apontadas, 2026-12-24 — golden scripts/recovery-readings.test.js, parte 11.) Faltavam duas pontas, e com
+// elas perdia-se a noite local que o código pode pôr em falta:
+//   · 'dawn' = a madrugada do próprio dia (00:00–05:00): o código pode ser o serviço NOTURNO antes do matinal conhecido desse dia;
+//   · o 'early' começa no início matinal mais cedo que CABE: se às 05:00 ainda decorre um serviço conhecido (o voo da noite que acaba
+//     às 05:10), começa quando ele acaba — desde que seja até às 06:59, o fim da faixa matinal mais larga (ORO.FTL.105(8)(a)); por cima
+//     de uma assistência fica nas 05:00, que o código pode ser o serviço da chamada.
 export const unknownLoose = (unknown, duties = {}, { postFlightMin = 0, noTimes = null } = {}) => {
   const out = [];
   if (!unknown) return out;
@@ -107,8 +113,15 @@ export const unknownLoose = (unknown, duties = {}, { postFlightMin = 0, noTimes 
       const s = hm(u.start), code = u.code || '?';
       const until = (start) => new Date(Math.min(+start + DAY_MS, ...knownIntervals(duties, iso, postFlightMin).map((p) => p[0]).filter((t) => t > +start)));
       if (s == null) {
-        const start = noTimes === 'early' ? at(iso, 300) : noTimes === 'late' ? at(iso, 1439) : at(iso, 0);
-        out.push({ iso, code, start, end: noTimes === 'late' ? until(start) : at(iso, 0, 1), fdp: true, loose: 'noTimes' });
+        let start = noTimes === 'early' ? at(iso, 300) : noTimes === 'late' ? at(iso, 1439) : at(iso, 0);
+        if (noTimes === 'early') {
+          const hard = knownIntervals(duties, iso, postFlightMin, (x) => x.kind !== 'standby_airport');
+          let t = +start;
+          for (let moved = true; moved;) { moved = false; for (const [a, b] of hard) if (a <= t && t < b) { t = b; moved = true; } }
+          if (t <= +at(iso, 419)) start = new Date(t);
+        }
+        const end = noTimes === 'late' ? until(start) : noTimes === 'dawn' ? at(iso, 300) : at(iso, 0, 1);
+        out.push({ iso, code, start, end, fdp: true, loose: 'noTimes' });
         continue;
       }
       const start = at(iso, s);
@@ -341,15 +354,78 @@ export const capDayMax = (iso, curMaxMin, addMin, { nextMin = 0, sureMin = 0, re
 export const withUnknownAs = (duties = {}, unknown, kind = 'office', opts = {}) => {
   const spans = unknownMaybe(unknown, duties, opts);
   if (!spans.length) return duties;
+  const rows = [];
+  for (const u of spans) for (const p of perDay(u)) rows.push({ iso: p.iso, s: rowOf(p, kind, u.code) });
+  return withReading(duties, rows);
+};
+// A linha de um troço de um código lido como serviço. Um troço que acaba noutro dia a uma hora igual ou posterior à do início (24 h,
+// ou 23 h reais na noite da mudança da hora de março, que o relógio mostra como 25): escreve-se até um minuto antes da hora de
+// início — "08:00–09:00" lia-se como 1 h.
+const rowOf = (p, kind, code) => {
+  const wrap = isoOf(p.end) > isoOf(p.start) && clk(p.end) >= clk(p.start);
+  const end = wrap ? clk(new Date(p.start.getFullYear(), p.start.getMonth(), p.start.getDate(), p.start.getHours(), p.start.getMinutes() - 1)) : clk(p.end);
+  return { kind, report_time: clk(p.start), block_on: end, signOff: end, sectors: 0, flight_minutes: 0, unknownCode: code };
+};
+// A escala com as linhas de UMA leitura escritas ([{ iso, s }]): num dia livre a linha é o serviço do dia; senão junta-se aos do dia.
+// Não mexe na escala que recebe; sem linhas devolve a mesma.
+export const withReading = (duties = {}, rows = []) => {
+  if (!rows || !rows.length) return duties;
   const out = { ...duties };
-  for (const u of spans) for (const p of perDay(u)) {
-    // Um troço que acaba noutro dia a uma hora igual ou posterior à do início (24 h, ou 23 h reais na noite da mudança da hora de março,
-    // que o relógio mostra como 25): escreve-se até um minuto antes da hora de início — "08:00–09:00" lia-se como 1 h.
-    const wrap = isoOf(p.end) > isoOf(p.start) && clk(p.end) >= clk(p.start);
-    const end = wrap ? clk(new Date(p.start.getFullYear(), p.start.getMonth(), p.start.getDate(), p.start.getHours(), p.start.getMinutes() - 1)) : clk(p.end);
-    const s = { kind, report_time: clk(p.start), block_on: end, signOff: end, sectors: 0, flight_minutes: 0, unknownCode: u.code };
-    const cur = out[p.iso];
-    out[p.iso] = cur && !cur.deleted ? { ...cur, extra: [...(Array.isArray(cur.extra) ? cur.extra : []), s] } : { ...s };
+  for (const { iso, s } of rows) {
+    const cur = out[iso];
+    out[iso] = cur && !cur.deleted ? { ...cur, extra: [...(Array.isArray(cur.extra) ? cur.extra : []), s] } : { ...s };
+  }
+  return out;
+};
+
+// AS LEITURAS DE CADA CÓDIGO, UM A UM (sessão Fable 5.2, 2026-12-24; golden scripts/recovery-readings.test.js). Cada código pode ser,
+// POR SI, nada, um serviço em terra ou um PSV — um não decide o outro. Ler a escala com os códigos todos da mesma maneira
+// (`withUnknownAs`) perdia o aviso que só aparece quando um é serviço e o outro não. Aqui cada evento guardado dá as SUAS leituras,
+// para quem faz a conta juntar as de todos (a recuperação, data/recoveryReadings.js):
+//   [{ iso, code, loose (null · 'noTimes' · 'noEnd'), lo, hi (ms: o tempo todo que pode ter ocupado, em qualquer leitura),
+//      variants: [{ kind: 'office' | 'flight', noTimes: null | 'early' | 'late' | 'dawn', rows: [{ iso, s }] }] }], por ordem.
+// · Uma escolha por EVENTO: um evento de vários dias é um serviço por dia (`perDay`), e os dias andam juntos.
+// · O teto de um código sem hora de fim vem da escala CONHECIDA, calculado uma vez: ler outro código como serviço não o encurta
+//   (encadear o `withUnknownAs`, um código de cada vez, fazia o resultado depender da ordem).
+// · Um troço com as duas horas INTEIRO dentro de um serviço conhecido não é uma leitura: esse tempo já é serviço, seja o código o
+//   que for (a mesma regra do máximo do 210 e do `unknownOutside`). Contado como mais um serviço, encurtava o serviço conhecido —
+//   o repouso passava a contar do fim do código — e inventava uma recuperação. Por cima de uma ASSISTÊNCIA fica, em casa ou no
+//   aeroporto: pode ser o serviço da chamada, que a acaba (CS FTL.1.225(a)(2) e (b)(5)) — o repouso passa a contar do fim dele
+//   (2.ª revisão, T-1: dentro da assistência no aeroporto o código ficava de fora, e o aviso que ele pode desfazer saía certo).
+// · As leituras de um código SEM AS DUAS HORAS são as pontas das convenções (o dia inteiro · cedo · tarde · de madrugada · até ao
+//   serviço seguinte ou 24 h), não todas as horas possíveis: quem as usa não pode dar por certo o que esse código pode mudar (`loose`).
+export const unknownReadings = (unknown, duties = {}, opts = {}) => {
+  const out = [];
+  if (!unknown) return out;
+  const post = (opts && opts.postFlightMin) || 0;
+  for (const iso of Object.keys(unknown).sort()) {
+    if (!ISO_RE.test(iso) || !Array.isArray(unknown[iso])) continue;
+    for (const u of unknown[iso]) {
+      if (!u) continue;
+      const one = { [iso]: [u] }, code = u.code || '?', variants = [];
+      let lo = Infinity, hi = -Infinity, loose = null;
+      const add = (kind, noTimes, span, exact) => {
+        if (!span) return;
+        const rows = [];
+        for (const p of perDay(span)) {
+          if (exact && !minus(+p.start, +p.end, knownIntervals(duties, p.iso, post, (s) => s.kind !== 'standby_airport')).length) continue;
+          rows.push({ iso: p.iso, s: rowOf(p, kind, code) });
+          lo = Math.min(lo, +p.start); hi = Math.max(hi, +p.end);
+        }
+        if (rows.length) variants.push({ kind, noTimes, rows });
+      };
+      const [exact] = unknownSpans(one);
+      if (exact) { add('office', null, exact, true); add('flight', null, exact, true); }
+      else {
+        const span = (noTimes) => unknownLoose(one, duties, { postFlightMin: post, noTimes })[0];
+        const s0 = span(null);
+        if (!s0) continue;
+        loose = s0.loose;
+        add('office', null, s0, false); add('flight', null, s0, false);
+        if (loose === 'noTimes') { add('flight', 'early', span('early'), false); add('flight', 'late', span('late'), false); add('flight', 'dawn', span('dawn'), false); }
+      }
+      if (variants.length) out.push({ iso, code, loose, lo, hi, variants });
+    }
   }
   return out;
 };

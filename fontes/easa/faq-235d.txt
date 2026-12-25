@@ -1,0 +1,62 @@
+EASA — as quatro FAQ sobre o repouso de recuperação (Flight Time Limitations, ORO.FTL.235(d)): n.os 47611, 47612, 47613 e 47614
+Fonte: "EASA FTL FAQ", na cópia publicada pela autoridade sueca (Transportstyrelsen), versão de 2022-02-08:
+https://www.transportstyrelsen.se/globalassets/global/luftfart/flygbolag/flygplan/easa-ftl-faq-ver-2022-02-08.pdf
+(as mesmas perguntas estão em https://www.easa.europa.eu/en/faq/47611 … /47614 e no PDF da EASA de 15/11/2019).
+Consultada a 2026-12-25. Citação literal das perguntas e das respostas (o título de cada pergunta vem cortado no próprio PDF).
+
+O QUE ESTE FICHEIRO REGISTA: a secção do ORO.FTL.235(d) tem só estas quatro perguntas. Nenhuma, nem nenhuma outra do documento
+(procurado no texto inteiro: "twice", "2 local days", "two local days", "every month"), fala da última frase do 235(d) — "The recurrent
+extended recovery rest period shall be increased to 2 local days twice every month". A EASA não diz, portanto, (a) se "mês" é o mês
+civil, (b) se um repouso comprido conta uma vez ou mais, (c) a que mês pertence um repouso que atravessa a mudança de mês, nem (d) o
+que acontece num mês sem serviços. O "calendar month" que aparece no documento é o da Diretiva 2000/79/CE (7 dias locais livres por
+mês civil), que é outra regra.
+
+--- FAQ 47611 ---
+Pergunta: Reduction of recurrent extended recovery rest by commander’s discretion ORO.FTL.235(d) (see also ORO.FTL.205(f)): Can the
+extended recovery rest period be reduced with commander’s discretion?
+
+Resposta:
+No, commander’s discretion cannot be applied to an extended recovery rest period
+
+Última atualização indicada: 12/07/2018.
+
+--- FAQ 47612 ---
+Pergunta: Increase of interval between two recurrent extended recovery rest periods by commander’s discretion ORO.FTL.235(d) (see
+also ORO.FTL.205(f)): May the crew member exercise his/her discretion to finish back at home base exceeding the 168 hours’ time be
+
+Resposta:
+No. Extension of the 168 hours between two recurrent extended recovery rest periods is not allowed.
+The operator must better plan duties and rest times. The Regulation does not say that exactly 168 h must be reached; they are not a
+target, they are a maximum threshold.
+
+Última atualização indicada: 12/07/2018.
+
+--- FAQ 47613 ---
+Pergunta: Increase of interval between two recurrent extended recovery rest periods ORO.FTL.235(d): Can the 168h limit between two
+extended recovery rest periods be extended? For example, a crew member reports at Paris on Monday at 7am and ends a series of flight
+
+Resposta:
+No. The 168h limit between two extended recovery rest periods can only be extended through an amendment of ORO.FTL.235 (d).
+A Member State can propose an amendment to ORO.FTL.235 (d), in particular, and to the implementing rules, in general, in accordance
+with Article 71 of Regulation (EU) 2018/1139.
+
+Última atualização indicada: 21/05/2019.
+
+--- FAQ 47614 ---
+Pergunta: Re-planning of recurrent extended recovery rest period ORO.FTL.235 (d): Is re-planning of a recurrent extended recovery
+rest period allowed and when?
+
+Resposta:
+Yes. This is provided that re-planning of rest is completed and notified before the rest period has started and the re-planning
+practices do not conflict with a crew member’s opportunity to plan adequate rest as required by ORO.FTL.110 (a).
+In any case, the time between the end of one recurrent extended recovery rest period and the beginning of the next recurrent extended
+recovery rest period cannot be more than 168 hours.
+Operator’s procedures for re-planning should describe by which means the opportunity for crew members to plan adequate rest is
+provided in the case of re-planning.
+
+Última atualização indicada: 12/07/2018.
+
+O que respondem (paráfrase): a discrição do comandante não reduz o repouso de recuperação nem alarga as 168 h; as 168 h são um teto e
+só mudam mudando o regulamento; replanear a recuperação é permitido se ficar concluído e comunicado antes de o repouso começar.
+
+Valor jurídico: as FAQ da EASA não são vinculativas (pergunta E0 do pack do advogado).
