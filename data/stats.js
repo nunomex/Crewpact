@@ -98,7 +98,7 @@ export const availableYears = (duties = {}) => {
 // Agrega o ano `year`. now = referência (meses decorridos p/ a base AE; testável).
 export const yearStats = (duties = {}, { year, ae = null, aeAt = null, category = null, contract = '12/12', crewHistory = null, companyHistory = null, fleet = null, postFlightMin = 0, events = [], now = new Date(), baseAt = null, unknown = null, serviceStart = null, startExact = false, largada = null, lifestyle = false, isPilot = false } = {}) => {
   const y = String(year || now.getFullYear());
-  const months = Array.from({ length: 12 }, () => ({ flightMin: 0, dutyMin: 0, sectors: 0, count: 0 }));
+  const months = Array.from({ length: 12 }, () => ({ flightMin: 0, dutyMin: 0, sectors: 0, count: 0, flights: 0 }));
   const byKind = {}; STAT_KINDS.forEach((k) => { byKind[k] = 0; });
   const dest = {};
   let flightMin = 0, dutyMin = 0, sectors = 0, count = 0, flights = 0, withRoute = 0, nightStops = 0;
@@ -132,7 +132,7 @@ export const yearStats = (duties = {}, { year, ae = null, aeAt = null, category 
       const dm = dutyMinutes(s, postFlightMin);
       if (dm != null) { dutyMin += dm; months[mi].dutyMin += dm; }
       if (kind === 'flight') {
-        flights++;
+        flights++; months[mi].flights++;
         const fm = s.flight_minutes || 0; flightMin += fm; months[mi].flightMin += fm;
         const sc = s.sectors || 0; sectors += sc; months[mi].sectors += sc;
         const codes = String(s.route || '').split('-').map((c) => c.trim().toUpperCase()).filter(Boolean);

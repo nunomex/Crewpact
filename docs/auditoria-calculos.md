@@ -222,7 +222,7 @@ deixa passar um limite.
 | Limites TAP: zonas pela longitude; 5 dias seguidos; RAD de 12 h; período crítico dos pilotos no longo curso; assistência a 25 % no trimestre; 5.º dia com assistência | várias | várias | A-133 a A-141 |
 | Validades: regra do fim do mês aplicada a outros regulamentos (IR, LPC, inglês, DG) | fim do mês | não | A-287 |
 | MTG e GND importados como escritório | escritório | — | A-241 |
-| Radiação: os posicionamentos não somam dose; as horas do ano incluem voos planeados (a imagem para partilhar já só conta o voado, 2026-12-26; nos Números, por decidir) | — | — | A-268, A-269 |
+| Radiação: os posicionamentos não somam dose; as horas do ano incluem voos planeados (resolvido nas horas a 2026-12-26: os Números e a imagem para partilhar separam o já voado; a dose continua com a escala) | — | — | A-268, A-269 |
 
 As que tocam em dinheiro devido ou em limites legais vão para o pack do advogado ("vamos ao advogado").
 

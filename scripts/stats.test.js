@@ -54,6 +54,7 @@ eq('byKind.standby_airport', r.byKind.standby_airport, 1);
 eq('byKind.office', r.byKind.office, 1);
 eq('mês jan: count', r.months[0].count, 2);
 eq('mês jan: flightMin', r.months[0].flightMin, 555);
+eq('mês jan: voos (o per diem do ano diz os dos meses que já soma)', [r.months[0].flights, r.months[1].flights], [2, 0]);
 eq('mês fev: count', r.months[1].count, 1);
 eq('mês dez não conta (ano diferente)', r.months[11].count, 0);
 eq('topDest[0]', r.topDest[0], { code: 'LIS', n: 2 }); // LIS aparece como destino 2× (volta de ambas as rotas)

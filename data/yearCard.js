@@ -7,6 +7,7 @@
 //   · As horas são inteiras e sempre para baixo; diz-se até que dia são, e desde quando, se a escala só começa depois de janeiro.
 //   · Nunca o nome. O mapa é o da terra em contorno: data/coast.json (Natural Earth 1:50m, domínio público; scripts/build-coast.js).
 import { doneServices } from './ftlRecord';
+import { placesOf } from './flown';
 import { airportCoord } from './airports';
 import COAST from './coast.json';
 
@@ -16,42 +17,19 @@ const MONTHS = {
 };
 const p2 = (n) => String(n).padStart(2, '0');
 const isoOf = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
-const code = (c) => String(c || '').trim().toUpperCase();
-
-// Os voos de um serviço, de aeroporto a aeroporto. As pernas mandam (dizem o que foi posicionamento); sem elas, a rota.
-const hopsOf = (sv) => {
-  const legs = Array.isArray(sv.legs) ? sv.legs.filter(Boolean) : [];
-  if (legs.length && legs.every((x) => code(x.dep) && code(x.arr))) return legs.filter((x) => !x.dh).map((x) => [code(x.dep), code(x.arr)]);
-  const r = String(sv.route || '').split('-').map(code).filter(Boolean);
-  return r.slice(1).map((c, i) => [r[i], c]);
-};
 
 // O que a imagem diz. null = ainda não há um ano para mostrar (menos de 1 h voada, ou sem rotas).
 export const yearCard = ({ duties = {}, year, now = new Date(), postFlightMin = 0, isPilot = false, baseAt = null, companyName = '', lang = 'pt' } = {}) => {
   const y = String(year || now.getFullYear()), en = lang === 'en', l = (pt, e) => (en ? e : pt);
   const { list } = doneServices({ duties, start: `${y}-01-01`, end: `${+y + 1}-01-01`, asOf: now, postFlightMin, isPilot, baseAt });
-  const baseOn = (d) => code(typeof baseAt === 'function' ? baseAt(d) : baseAt);
-  const hops = [];
   let min = 0, sectors = 0;
-  for (const { date, sv } of list) {
+  for (const { sv } of list) {
     if ((sv.kind || 'flight') !== 'flight') continue;
     min += sv.flight_minutes || 0; sectors += sv.sectors || 0;
-    for (const [a, b] of hopsOf(sv)) if (a !== b) hops.push({ date, a, b });
   }
   const hours = Math.floor(min / 60);
-  if (hours < 1 || !hops.length) return null;
-  // Sem base conhecida, faz de base o aeroporto de onde mais se parte.
-  const from = {}; for (const h of hops) from[h.a] = (from[h.a] || 0) + 1;
-  const guess = Object.keys(from).sort((a, b) => from[b] - from[a] || (a < b ? -1 : 1))[0];
-  const bases = new Set(), dest = {}, line = {};
-  for (const { date, a, b } of hops) {
-    const base = baseOn(date) || guess;
-    if (a === base || b === base) bases.add(base);
-    if (b !== base) dest[b] = (dest[b] || 0) + 1;
-    const k = a < b ? `${a}-${b}` : `${b}-${a}`; line[k] = (line[k] || 0) + 1;
-  }
-  const dests = Object.entries(dest).map(([c, n]) => ({ code: c, n })).sort((p, q) => q.n - p.n || (p.code < q.code ? -1 : 1));
-  const lines = Object.entries(line).map(([k, n]) => ({ a: k.split('-')[0], b: k.split('-')[1], n }));
+  const { dests, lines, bases } = placesOf(list, baseAt);
+  if (hours < 1 || !lines.length) return null;
   const day = (iso) => l(`${+iso.slice(8, 10)} de ${MONTHS.pt[+iso.slice(5, 7) - 1]}`, `${+iso.slice(8, 10)} ${MONTHS.en[+iso.slice(5, 7) - 1]}`);
   const today = isoOf(now), running = y === today.slice(0, 4), first = list[0].date, late = first.slice(5, 7) !== '01';
   const range = running ? (late ? (first === today ? day(today) : first.slice(0, 7) === today.slice(0, 7) ? l(`de ${+first.slice(8)} a ${day(today)}`, `${+first.slice(8)} to ${day(today)}`) : l(`de ${day(first)} a ${day(today)}`, `${day(first)} to ${day(today)}`)) : l(`até ${day(today)}`, `to ${day(today)}`))
@@ -64,7 +42,7 @@ export const yearCard = ({ duties = {}, year, now = new Date(), postFlightMin = 
     facts: [{ v: nf(dests.length), l: dests.length === 1 ? l('destino', 'destination') : l('destinos', 'destinations') }, { v: nf(sectors), l: sectors === 1 ? l('setor', 'sector') : l('setores', 'sectors') }],
   };
   const say = `${t.title}${range ? `, ${range}` : ''}. ${t.hours} ${hours === 1 ? l('hora', 'hour') : l('horas', 'hours')} ${t.hoursLbl}, ${t.facts.map((f) => `${f.v} ${f.l}`).join(', ')}.${dests.length ? ` ${l('Onde foste mais', 'Where you went most')}: ${dests.slice(0, 3).map((d) => d.code).join(', ')}.` : ''}`;
-  return { year: y, hours, sectors, dests, lines, bases: [...bases], t, say };
+  return { year: y, hours, sectors, dests, lines, bases, t, say };
 };
 
 // ONDE FICA CADA COISA no mapa, em pontos do desenho (W × H; as rotas ficam na faixa top…top+h, e a terra enche a imagem toda).

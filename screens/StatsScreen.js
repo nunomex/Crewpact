@@ -16,6 +16,7 @@ import { topGiant } from '../data/homeCards';
 import { monthTitle } from '../data/escalaDay';
 import YearShareCard from '../components/YearShareCard';
 import { yearCard } from '../data/yearCard';
+import { flownSplit } from '../data/flown';
 import useTabBarSpace from '../hooks/useTabBarSpace';
 import { useScrollToTop, useIsFocused } from '@react-navigation/native';
 import useEnter from '../hooks/useEnter';
@@ -50,17 +51,20 @@ import { durHM } from '../data/duration';
 
 
 // Barra que enche de 0 → valor ao montar (mesma sensação das barras da Home).
-function GrowBar({ ratio, color, track, fill, delay = 200 }) {
+// `soft` (a 1 de design/horas-3.html) = até onde vai o troço mais claro, por trás do cheio: o que está na escala e ainda não se voou.
+function GrowBar({ ratio, soft = 0, color, track, fill, delay = 200 }) {
   const reduce = useReduceMotion();
-  const target = Math.max(0, Math.min(1, ratio || 0));
-  const w = useRef(new Animated.Value(0)).current;
+  const target = Math.max(0, Math.min(1, ratio || 0)), softT = Math.max(0, Math.min(1, soft || 0));
+  const w = useRef(new Animated.Value(0)).current, w2 = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (reduce) { w.setValue(target); return; }
-    Animated.timing(w, { toValue: target, duration: 800, delay, useNativeDriver: false }).start();
-  }, [target, w, delay, reduce]);
+    if (reduce) { w.setValue(target); w2.setValue(softT); return; }
+    Animated.parallel([[w, target], [w2, softT]].map(([v, toValue]) => Animated.timing(v, { toValue, duration: 800, delay, useNativeDriver: false }))).start();
+  }, [target, softT, w, w2, delay, reduce]);
+  const pct = { inputRange: [0, 1], outputRange: ['0%', '100%'] };
   return (
     <View style={track}>
-      <Animated.View style={[fill, { backgroundColor: color, width: w.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+      {softT > target ? <Animated.View style={[fill, s.softFill, { backgroundColor: color, width: w2.interpolate(pct) }]} /> : null}
+      <Animated.View style={[fill, softT > target ? s.solidEnd : null, { backgroundColor: color, width: w.interpolate(pct) }]} />
     </View>
   );
 }
@@ -204,16 +208,22 @@ export default function StatsScreen({ navigation }) {
   const yearFlightGap = yearWin || { over: false, overMin: 0, headroomMin: 0 };
   const yearWhy = yearWin && yearWin.uncertain ? ((x) => x.charAt(0).toUpperCase() + x.slice(1))(issueText({ type: 'limitUnc', key: 'voo', id: 'year', ...yearWin }, lang)) : null;
   const yearNote = yearWhy ? `${yearWhy}. ${yearWin.unkDays ? l('Se for um voo, conta (ORO.FTL.210(b)).', 'If it is a flight, it counts (ORO.FTL.210(b)).') : 'ORO.FTL.210(b).'}` : null;
-  const flightPct = Math.floor((legalYearMin / (ANNUAL_FLIGHT_LIMIT_H * 60)) * 100);
-  const flightRatio = Math.min(1, legalYearMin / (ANNUAL_FLIGHT_LIMIT_H * 60));
   // O número ao lado da percentagem do teto é a MESMA soma (ano civil por dia local) — senão, num voo de 31/12, "900,4 h · 99 %".
-  const flightShownH = isYear ? Math.floor(legalYearMin / 6) / 10 : st.flightHours;   // trunca, como a percentagem (899,95 h ≠ "900 h · 99 %")
+  const h1 = (min) => fmtH(Math.floor(min / 6) / 10);   // trunca: 899,95 h não são "900 h", e uma hora por acabar não é uma hora voada
+  // O JÁ VOADO E O QUE ESTÁ SÓ NA ESCALA (a 1 de design/horas-3.html; data/flown.js): o número é o já voado; o total com a escala, que é o que
+  // conta para as 900 h, vai no troço mais claro da barra. `fl` = o período à vista; `flNow` = o ano em curso, para o cartão dos limites.
+  // Refaz-se ao abrir uma folha: um voo acaba com a app aberta.
+  const flOpts = { duties, dayLog, postFlightMin, isPilot, baseAt: homeBaseAt };
+  const fl = useMemo(() => flownSplit({ ...flOpts, period: isYear ? String(year) : st.ym, totalMin: legalYearMin }), [duties, dayLog, postFlightMin, isPilot, homeBaseAt, isYear, year, st.ym, legalYearMin, sheet]); // eslint-disable-line react-hooks/exhaustive-deps
+  const thisY = new Date().getFullYear();
+  const flNow = useMemo(() => flownSplit({ ...flOpts, period: String(thisY), totalMin: flightYearWindow(dayLog || {}, thisY).doneMin }), [duties, dayLog, postFlightMin, isPilot, homeBaseAt, thisY, sheet]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dLong = (iso) => (iso ? new Date(`${iso}T12:00:00`) : new Date()).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
+  const LIMIT_MIN = ANNUAL_FLIGHT_LIMIT_H * 60;
   const chartData = isYear ? st.months : st.days;   // 12 meses · ou dias do mês
   const maxBar = Math.max(1, ...chartData.map((m) => m.flightMin));
   // o gráfico numa frase: só os dias (ou os meses) em que se voa — antes lia-se o eixo, número a número
-  const chartSay = `${isYear ? l('Voo por mês', 'Flight by month') : l('Voo por dia', 'Flight by day')}: ${chartData.map((m, i) => (m.flightMin > 0 ? `${isYear ? monthAbbr(i) : `${l('dia', 'day')} ${i + 1}`}, ${durHM(m.flightMin)}` : null)).filter(Boolean).join('; ') || l('sem voos', 'no flights')}`;
-  const kindsPresent = STAT_KINDS.filter((k) => st.byKind[k] > 0);
-  const svcTotal = STAT_KINDS.reduce((a, k) => a + (st.byKind[k] || 0), 0);   // nº de SERVIÇOS (≥ dias, multi-serviço)
+  const chartSay = `${isYear ? l('Voo por mês', 'Flight by month') : l('Voo por dia', 'Flight by day')}: ${chartData.map((m, i) => (m.flightMin > 0 ? `${isYear ? monthAbbr(i) : `${l('dia', 'day')} ${i + 1}`}, ${fl.bars[i] ? durHM(m.flightMin) : ''}${m.flightMin > fl.bars[i] ? `${fl.bars[i] ? `, ${l('das quais', 'of which')} ` : ''}${durHM(m.flightMin - fl.bars[i])} ${l('por voar', 'to fly')}` : ''}` : null)).filter(Boolean).join('; ') || l('sem voos', 'no flights')}`;
+  const kindsPresent = STAT_KINDS.filter((k) => fl.kinds[k] > 0);
   const aeBlock = isYear ? st.aeYtd : st.aeMonth;   // bloco AE conforme o âmbito
   const nowD = new Date();
   const empty = st.count === 0;
@@ -224,6 +234,8 @@ export default function StatsScreen({ navigation }) {
   // ── Modo do dial: com AE = Ganhos · sem AE = Segurança ──
   const mode = ae ? 'money' : 'safety';
   const A = aeBlock || {};
+  // os voos que o per diem à vista paga: no ano, só os dos meses que a soma já tem (a escala pode ir mais longe)
+  const paid = isYear ? st.months.slice(0, A.monthsElapsed || 0).reduce((a, m) => ({ flights: a.flights + m.flights, sectors: a.sectors + m.sectors }), { flights: 0, sectors: 0 }) : st;
   const total = A.total || 0;
   const extrasSum = (A.extras || 0) + (A.events || 0) + (A.cash || 0);
   // Mês (ou ano) SEM serviços mas com acordo: o vencimento base paga-se na mesma → o bloco do dinheiro fica e só as horas dão lugar
@@ -254,7 +266,7 @@ export default function StatsScreen({ navigation }) {
   const moneyOpts = [
     { k: 'total', nm: l('Total', 'Total'), ic: 'stats', val: total },
     { k: 'base', nm: l('Base', 'Base'), ic: 'wallet', val: A.base || 0, sub: baseSub },
-    (A.perDiem > 0) && { k: 'diem', nm: l('Per diem', 'Per diem'), ic: 'plane', val: A.perDiem, sub: `${st.flights} ${l('voos', 'flights')} · ${st.sectors} ${l('setores', 'sectors')}` },
+    (A.perDiem > 0) && { k: 'diem', nm: l('Per diem', 'Per diem'), ic: 'plane', val: A.perDiem, sub: `${paid.flights} ${l('voos', 'flights')} · ${paid.sectors} ${l('setores', 'sectors')}` },
     // TAP: a estadia paga-se nos dias SEM voo (Cl. 7.ª/9.ª) — as noites fora não são o número de AC2/B (revisão do bloco 6).
     // (2026-12-24) As noites são as que se PAGAM; com um código por conhecer no meio de uma estadia (pilotos easyJet), diz-se quanto pode
     // acrescer e porquê (data/perdiem.js · nightsLine).
@@ -405,8 +417,8 @@ export default function StatsScreen({ navigation }) {
     facts: null,
   } : {
     title,
-    what: l('Horas de voo', 'Flight hours'),
-    giant: { l1: Number(flightShownH).toLocaleString(locale, { maximumFractionDigits: 1 }), unit: 'h', l2: null, l2Grey: false },
+    what: fl.split ? l('Horas já voadas', 'Hours flown') : l('Horas de voo', 'Flight hours'),
+    giant: { l1: h1(fl.flownMin).replace(/ h$/, ''), unit: 'h', l2: null, l2Grey: false },
     facts: null,   // os voos estão na linha "Voo" e o limite mais cheio no cartão "Limites · agora"
   };
   const { width: winW, height: winH } = Dimensions.get('window');
@@ -505,16 +517,22 @@ export default function StatsScreen({ navigation }) {
   // O limite com barra (3408 · 3415 · 3428 · 3431 · 3441 · 3462): o rótulo, o valor com o máximo pequeno, "faltam" e a barra a tinta
   // (laranja aos 85 %, vermelho só quando passa) — nunca percentagem.
   const barColor3 = (r) => (r > 1 ? C.stop : r >= 0.85 ? C.alert : C.ink);
+  // O ano civil conta já com a escala: diz-se no nome, e a barra separa o já voado.
+  const withR = (o) => o.w.grp === 'voo' && o.w.id === 'year' && flNow.split, withRTxt = l(' · com a escala', ' · with your roster');
   const LimitRow = ({ o, label, delay = 120 }) => (
-    <View style={s.lim} accessible accessibilityLabel={`${label}: ${doneTxt(o.w)} ${l('de', 'of')} ${Math.round(o.limit)} h, ${leftTxt(o.w)}`}>
-      <Text style={[TXT3.kind, { color: C.tabSub }]}>{label}</Text>
+    <View style={s.lim} accessible accessibilityLabel={`${label}${withR(o) ? withRTxt : ''}: ${doneTxt(o.w)} ${l('de', 'of')} ${Math.round(o.limit)} h, ${leftTxt(o.w)}`}>
+      <Text style={[TXT3.kind, { color: C.tabSub }]}>{label}{withR(o) ? withRTxt : ''}</Text>
       <View style={s.limTop}>
         <Text style={[TXT3.fact, { color: C.ink }]} allowFontScaling={false}>{`${doneTxt(o.w)} h`}<Text style={[TXT3.cardSub, { color: C.tabSub }]}>{`  / ${Math.round(o.limit)} h`}</Text></Text>
         <Text style={[TXT3.dur, { color: C.ink }]}>{leftTxt(o.w)}</Text>
       </View>
-      <GrowBar ratio={o.r} color={barColor3(o.r)} track={[s.track, { backgroundColor: C.sheet }]} fill={s.fill} delay={delay} />
+      <GrowBar ratio={withR(o) ? flNow.flownMin / LIMIT_MIN : o.r} soft={withR(o) ? o.r : 0} color={barColor3(o.r)} track={[s.track, { backgroundColor: C.sheet }]} fill={s.fill} delay={delay} />
     </View>
   );
+  // A folha "Voo": a barra vai até às 900 h (no mês, que não tem limite próprio, até ao total com a escala).
+  const flDen = isYear ? Math.max(LIMIT_MIN, 1) : Math.max(fl.totalMin, 1), nowIn = isYear ? +year === thisY : st.ym === nowYm;
+  const capTxt = `${l('teto', 'cap')} ${nf(ANNUAL_FLIGHT_LIMIT_H)} h · ORO.FTL.210(b)`, withRoster = `${h1(fl.totalMin)} ${l('com a escala', 'with your roster')}`;
+  const fsTxt = (n, sc, and = ' · ') => `${n} ${l(n === 1 ? 'voo' : 'voos', n === 1 ? 'flight' : 'flights')}${and}${sc} ${l(sc === 1 ? 'setor' : 'setores', sc === 1 ? 'sector' : 'sectors')}`;
   const grpName = (g) => (g === 'voo' ? l('Voo', 'Flight') : l('Serviço', 'Duty'));
   const top2 = [...safetyRows].sort((a, b) => b.r - a.r).slice(0, 2);
   const limitsCard = (
@@ -528,7 +546,8 @@ export default function StatsScreen({ navigation }) {
     </LineCard>
   );
   const slimCards = [
-    { t: 'slim', id: 'voo', color: 'neutral', title: l('Voo', 'Flight'), sub: `${st.flights || 0} ${l(st.flights === 1 ? 'voo' : 'voos', st.flights === 1 ? 'flight' : 'flights')} · ${st.sectors || 0} ${l(st.sectors === 1 ? 'setor' : 'setores', st.sectors === 1 ? 'sector' : 'sectors')}${st.topDest && st.topDest.length ? ` · ${st.topDest.slice(0, 3).map((d) => d.code).join(', ')}` : ''}`, value: fmtH(flightShownH), gain: false, open: { to: 'voo' } },
+    { t: 'slim', id: 'voo', color: 'neutral', title: l('Voo', 'Flight'), sub: fl.split ? l(`já voadas · ${h1(fl.totalMin)} com a escala`, `flown · ${h1(fl.totalMin)} with your roster`)
+      : `${st.flights || 0} ${l(st.flights === 1 ? 'voo' : 'voos', st.flights === 1 ? 'flight' : 'flights')} · ${st.sectors || 0} ${l(st.sectors === 1 ? 'setor' : 'setores', st.sectors === 1 ? 'sector' : 'sectors')}${fl.dests.length ? ` · ${fl.dests.slice(0, 3).map((d) => d.code).join(', ')}` : ''}`, value: h1(fl.flownMin), gain: false, open: { to: 'voo' } },
     { t: 'slim', id: 'corpo', color: 'neutral', title: l('Repouso', 'Rest'), sub: `${st.minRestUnc ? l('o mais curto que se sabe', 'the shortest known') : l('o mais curto', 'the shortest')} · ${st.reducedRests || 0} ${l('abaixo do mínimo', 'below the minimum')}${st.uncertainRests ? ` · ${st.uncertainRests} ${st.uncertainRests === 1 ? l('incerto', 'uncertain') : l('incertos', 'uncertain')}` : ''}`, value: st.minRestH != null ? fmtH(st.minRestH) : '—', gain: false, open: { to: 'corpo' } },
     audit && audit.count > 0 ? { t: 'slim', id: 'audit', color: 'alert', title: l('Auditoria do mês', 'Month audit'), sub: `${audit.count} ${audit.count === 1 ? l('item por confirmar', 'item to confirm') : l('itens por confirmar', 'items to confirm')}${audit.totalEur > 0 ? ` · ≈ ${fmtEur0(audit.totalEur)}` : ''}`, value: null, gain: false, open: { to: 'audit' } } : null,
     shareCard ? { t: 'slim', id: 'share', color: 'neutral', title: l('Partilhar o meu ano de voo', 'Share my year in the air'), sub: l('o mapa das tuas rotas, para enviar', 'the map of your routes, to send'), value: null, gain: false, open: { to: 'share' } } : null,
@@ -659,21 +678,22 @@ export default function StatsScreen({ navigation }) {
       <PeleSheet visible={sheet === 'voo'} onClose={() => setSheet(null)} bg={C.sheet}>
         <SheetHeader card title={l('Voo', 'Flight')} onClose={() => setSheet(null)} closeLabel={l('Fechar', 'Close')} style={s.shHead} />
         <ScrollView style={{ maxHeight: Math.round(winH * 0.62) }} contentContainerStyle={s.shBody} showsVerticalScrollIndicator={false}>
-          <Field label={isYear ? l('Horas de voo · ano civil', 'Flight hours · calendar year') : l(`Horas de voo · ${monthName.toLowerCase()}`, `Flight hours · ${monthName}`)} value={fmtH(flightShownH)}
-            a11y={isYear ? [fmtH(flightShownH), `${l('teto', 'cap')} ${nf(ANNUAL_FLIGHT_LIMIT_H)} h`, leftTxt(yearFlightGap), yearNote].filter(Boolean).join(', ') : null}>
-            <Text style={[TXT3.unit, { color: C.ink }]} allowFontScaling={false}>{fmtH(flightShownH)}</Text>
-            {isYear ? (
+          <Field label={fl.split ? `${l('Horas de voo · já voadas', 'Flight hours · flown')}${nowIn ? ` · ${l('até', 'to')} ${dLong()}` : ''}` : isYear ? l('Horas de voo · ano civil', 'Flight hours · calendar year') : l(`Horas de voo · ${monthName.toLowerCase()}`, `Flight hours · ${monthName}`)} value={h1(fl.flownMin)}
+            a11y={[h1(fl.flownMin), fl.split ? withRoster : null, isYear ? `${l('teto', 'cap')} ${nf(ANNUAL_FLIGHT_LIMIT_H)} h` : null, isYear ? leftTxt(yearFlightGap) : null, yearNote].filter(Boolean).join(', ')}>
+            <Text style={[TXT3.unit, { color: C.ink }]} allowFontScaling={false}>{h1(fl.flownMin)}</Text>
+            {isYear || fl.split ? (
               <>
-                <View style={s.limTop}>
-                  <Text style={[TXT3.cardSub, { color: C.tabSub }]}>{`${l('teto', 'cap')} ${nf(ANNUAL_FLIGHT_LIMIT_H)} h · ORO.FTL.210(b)`}</Text>
-                  <Text style={[TXT3.dur, { color: C.ink }]}>{leftTxt(yearFlightGap)}</Text>
+                <GrowBar ratio={fl.flownMin / flDen} soft={fl.split ? fl.totalMin / flDen : 0} color={isYear ? barColor3(legalYearMin / LIMIT_MIN) : C.ink} track={[s.track, s.trackGap, { backgroundColor: C.neutral }]} fill={s.fill} />
+                <View style={[s.limTop, s.wrap]}>
+                  {fl.split ? <Text style={[TXT3.dur, { color: C.ink }]}>{h1(fl.totalMin)}<Text style={[TXT3.cardSub, { color: C.tabSub }]}>{`  ${l('com a escala', 'with your roster')}`}</Text></Text> : <Text style={[TXT3.cardSub, { color: C.tabSub }]}>{capTxt}</Text>}
+                  {isYear ? <Text style={[TXT3.dur, { color: C.ink }]}>{leftTxt(yearFlightGap)}</Text> : <Text style={[TXT3.cardSub, { color: C.tabSub }]}>{`${l('até', 'to')} ${dLong(fl.lastISO)}`}</Text>}
                 </View>
-                <GrowBar ratio={flightRatio} color={barColor3(legalYearMin / (ANNUAL_FLIGHT_LIMIT_H * 60))} track={[s.track, { backgroundColor: C.neutral }]} fill={s.fill} />
+                {fl.split && isYear ? <Text style={[TXT3.cardSub, { color: C.tabSub }]}>{capTxt}</Text> : null}
                 {yearNote ? <Text read style={[TXT3.cardSub, s.note]}>{yearNote}</Text> : null}
               </>
             ) : null}
           </Field>
-          <Field label={l('Voos e setores', 'Flights and sectors')} value={`${st.flights} ${l('voos', 'flights')} · ${st.sectors} ${l('setores', 'sectors')}`} />
+          <Field label={l('Voos e setores', 'Flights and sectors')} value={fsTxt(fl.flights, fl.sectors)} sub={fl.split ? l(`mais ${fsTxt(fl.aheadFlights, fl.aheadSectors, ' e ')} por fazer`, `${fsTxt(fl.aheadFlights, fl.aheadSectors, ' and ')} to come`) : null} />
           <View style={s.shGroup}>
             <Text style={[TXT3.kind, { color: C.tabSub }]} accessibilityRole="header">{isYear ? l('Voo por mês', 'Flight by month') : l('Voo por dia', 'Flight by day')}</Text>
             <View style={s.chart} accessible accessibilityRole="image" accessibilityLabel={chartSay}>
@@ -683,7 +703,10 @@ export default function StatsScreen({ navigation }) {
                 const lbl = isYear ? monthAbbr(i) : (i === 0 || (i + 1) % 5 === 0 ? String(i + 1) : '');
                 return (
                   <View key={i} style={s.chartCol}>
-                    <View style={s.chartWrap}><MonthBar ratio={r} color={m.flightMin > 0 ? (isNow ? C.flight : C.ink) : C.neutral} delay={120 + i * (isYear ? 30 : 12)} /></View>
+                    <View style={s.chartWrap}>
+                      {m.flightMin > fl.bars[i] ? <View style={s.barSoft}><MonthBar ratio={r} color={isNow ? C.flight : C.ink} delay={120 + i * (isYear ? 30 : 12)} /></View> : null}
+                      {m.flightMin > 0 && !fl.bars[i] ? null : <MonthBar ratio={fl.bars[i] / maxBar} color={m.flightMin > 0 ? (isNow ? C.flight : C.ink) : C.neutral} delay={120 + i * (isYear ? 30 : 12)} />}
+                    </View>
                     {/* a etiqueta é mais larga do que a barra do dia (~9 pt): sai para os dois lados, senão lia-se "1. 1. 2." em vez de 10, 15, 20 */}
                     <View style={s.chartLbl}>{lbl ? <Text style={[TXT3.tab, s.chartTxt, { color: isNow ? C.ink : C.tabSub }]} maxFontSizeMultiplier={1.15}>{lbl}</Text> : null}</View>
                   </View>
@@ -691,19 +714,25 @@ export default function StatsScreen({ navigation }) {
               })}
             </View>
           </View>
+          {fl.split ? (
+            <View style={s.keys} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              {[[false, l('já voado', 'flown')], [true, l('na escala, por voar', 'rostered, not flown yet')]].map(([soft, txt]) => (
+                <View key={txt} style={s.keyIt}><View style={[s.mSw, s.keyDot, { backgroundColor: C.ink }, soft ? s.soft : null]} /><Text style={[TXT3.cardSub, { color: C.tabSub }]}>{txt}</Text></View>
+              ))}
+            </View>
+          ) : null}
           {kindsPresent.length ? (
             <View style={s.shGroup}>
               <Text style={[TXT3.kind, { color: C.tabSub }]} accessibilityRole="header">{l('Por tipo', 'By type')}</Text>
-              <LineRows rows={kindsPresent.map((k) => ({ k: kindLabel(k), v: String(st.byKind[k]) }))} />
+              <LineRows rows={kindsPresent.map((k) => ({ k: kindLabel(k), v: String(fl.kinds[k]) }))} />
             </View>
           ) : null}
-          {st.topDest.length ? (
+          {fl.dests.length ? (
             <View style={s.shGroup}>
               <Text style={[TXT3.kind, { color: C.tabSub }]} accessibilityRole="header">{l('Destinos', 'Destinations')}</Text>
-              <LineRows rows={st.topDest.slice(0, 6).map((d) => ({ k: d.code, v: `×${d.n}` }))} />
+              <LineRows rows={fl.dests.slice(0, 6).map((d) => ({ k: d.code, v: `×${d.n}` }))} />
             </View>
           ) : null}
-        <Text style={[TXT3.cardSub, s.note]}><Text style={[TXT3.dur, { color: C.ink }]}>{st.flights}</Text> {l('voos', 'flights')} · <Text style={[TXT3.dur, { color: C.ink }]}>{st.sectors}</Text> {l('setores', 'sectors')} {isYear ? l('no ano', 'this year') : l('no mês', 'this month')}.</Text>
         </ScrollView>
       </PeleSheet>
 
@@ -781,6 +810,11 @@ const s = StyleSheet.create({
   limTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: SPACE.md },
   track: { height: 8, borderRadius: RADIUS.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: RADIUS.pill },
+  soft: { opacity: 0.5 },                                  // o que está na escala e ainda não se voou, na cor do cheio
+  softFill: { position: 'absolute', left: 0, top: 0, opacity: 0.5 },
+  solidEnd: { borderTopRightRadius: 0, borderBottomRightRadius: 0 },
+  trackGap: { marginVertical: SPACE.xs },
+  wrap: { flexWrap: 'wrap', columnGap: SPACE.md, rowGap: 0 },
   moreRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: CARD.rule, paddingTop: SPACE.md, minHeight: 44 },
   aeLim: { marginTop: SPACE.xs },
   foot: { color: CARD.auto.tabSub, textAlign: 'center', paddingHorizontal: SPACE.lg, marginTop: SPACE.sm },
@@ -796,6 +830,10 @@ const s = StyleSheet.create({
   chartLbl: { height: 16, width: '100%', alignItems: 'center' },
   chartTxt: { width: 32, textAlign: 'center' },
   chartWrap: { height: 96, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
+  barSoft: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'flex-end', alignItems: 'center', opacity: 0.5 },
+  keys: { flexDirection: 'row', flexWrap: 'wrap', columnGap: SPACE.lg, rowGap: SPACE.xxs },
+  keyIt: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
+  keyDot: { marginTop: 0 },
   pickYear: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: SPACE.sm },
   pickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, paddingBottom: SPACE.lg },
   pickCell: { width: '31%', height: 48, borderRadius: RADIUS.lg, alignItems: 'center', justifyContent: 'center' },

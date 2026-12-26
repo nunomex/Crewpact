@@ -74,7 +74,7 @@ ESCALA (EscalaScreen) — o mês em círculos; tocar num dia mostra os serviços
   a linha do tempo: um cartão por dia, o repouso entre os dias, ＋ Juntar outro dia, o resultado, Limpar
   folhas: o dia (SimDaySheet; num voo, com os casos especiais da lei: pausa longa em terra, standby antes, report adiado… — SimCases — e as horas de voo e o fim do serviço — SimHours)
 
-NÚMEROS (StatsScreen)
+NÚMEROS (StatsScreen; as horas já voadas e as que estão só na escala: data/flown.js)
   folhas: Prova (ProvaSheet) · Os extras do mês (ExtrasSheet — a linha "Extras ›"; só para ver) · Auditoria do mês (AuditSheet) →
           o serviço (ServiceSheet) · um limite do acordo (AeLimitSheet)
           · o ano para partilhar (YearShareCard: publicação ou história, e "Partilhar"; só com pelo menos 1 h já voada nesse ano)

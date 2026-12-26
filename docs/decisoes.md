@@ -130,11 +130,18 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
       etiquetas sobrepostas), o desenho é `components/YearImage.js` e a folha `components/YearShareCard.js`. A costa é `data/coast.json` (35 KB, o mundo inteiro, Natural Earth, domínio público;
       refaz-se com `scripts/build-coast.js`). Sem 1 h voada nesse ano, a linha "Partilhar o meu ano de voo" não aparece.
     - **Diferente do esboço:** quando a escala começa a meio do ano, a imagem diz desde quando ("de 15 a 23 de dezembro"), e as linhas do mapa são mais grossas.
-    - **A-269, os Números em "Ano" contam também o que ainda não se voou:** com 5,3 h feitas e dois voos por fazer, dizem 13,8 h, sem o explicar. Disse ao Nuno, ao mostrar o esboço,
-      que esse ecrã só contava o que estava feito, e estava errado. Para as 900 h, contar o escalado é a leitura da lei ("setores atribuídos", ORO.FTL.210, alínea b)), por isso o limite não
-      muda; falta o ecrã dizer as duas coisas, "já voadas" e "com a escala" (hoje só uma nota pequena na folha "Os limites" o diz).
-      **ESCOLHIDA A 1 (o Nuno, 2026-12-26), por construir:** `design/horas-3.html`, para o ano e para o mês em curso: **1** uma barra com dois troços (escolhida) · **2** dois números lado a lado ·
-      **3** a conta até às 900 h. Em qualquer uma: o gráfico mostra mais claro o que falta voar, os voos, setores e destinos são só os já feitos, e a base sai dos destinos da folha "Voo". Até lá, a imagem e os Números podem mostrar horas diferentes no mesmo ano.
+    (4) **AS HORAS JÁ VOADAS E AS DA ESCALA, NOS NÚMEROS: A 1, "UMA BARRA, DOIS TROÇOS" (o Nuno, 2026-12-26; achado A-269), NO CÓDIGO, falta o iPhone (6.15 a 6.19 do guião):** `design/horas-3.html`.
+    **1** uma barra com dois troços (escolhida) · **2** dois números lado a lado · **3** a conta até às 900 h. Vale para o ano e para o mês em curso.
+    - **O que estava mal:** com 5,3 h feitas e dois voos por fazer, os Números diziam 13,8 h; só uma nota pequena na folha "Os limites" o explicava. (Ao mostrar o esboço do cartão do ano, disse ao Nuno
+      que esse ecrã só contava o que estava feito, e estava errado.) A folha "Voo" punha também a base como o destino mais voado.
+    - **Agora:** o número é o já voado; o total com a escala fica no troço mais claro da barra e por baixo dela. Os voos, os setores, os tipos e os destinos são só os já feitos, e a base não é um destino.
+      No gráfico, o que falta voar é mais claro. Um ano ou um mês que já acabou tem um só número.
+    - **O limite não mudou:** as 900 h contam os setores atribuídos (ORO.FTL.210, alínea b)), por isso já com a escala, e o cartão "Limites · agora" di-lo no nome. As cores também contam com ela.
+    - **Onde está:** `data/flown.js` (já voado + por voar = o total do limite, ao minuto; golden `flown.test.js`, dentro de `test:stats`, com 400 escalas ao acaso) e `screens/StatsScreen.js`. O cartão do ano
+      usa o mesmo critério e as mesmas contas dos destinos.
+    - **Outro erro corrigido:** no ano, a linha "Per diem" dizia os voos da escala inteira ao lado de um € que só soma até ao mês em curso. Agora diz os voos desses meses.
+    - **As horas cortam-se sempre para baixo**, também no mês (antes o mês arredondava).
+    - **POR DECIDIR:** a dose de radiação e as paragens noturnas, na folha "Repouso", continuam a contar com a escala por voar, sem o dizer (a dose a mais é o lado prudente).
 - **O ÍCONE DA APP: A 1, "A CAUDA E O SOL" (o Nuno, 2026-12-26), OS FICHEIROS FINAIS NO CÓDIGO; falta procurar nas marcas registadas e vê-lo na versão instalada (a lista do fim de `docs/dev-build.md`):** esboço `design/icone-3.html`, com o de hoje e o "Amanhecer" de novembro ao lado. O Nuno mandou começar
   (a pausa de novembro, "depois das conversas com os sindicatos", acabou). **1** a cauda e o sol (escolhida: o "Amanhecer" em cores lisas da app; de noite a
   cauda é branca) · **2** as asas da farda nas três cores da escala · **3** o anel do dia com o sol ao meio. Contraste: cauda/céu 9,1, cauda/sol 10,6; sol/céu só
