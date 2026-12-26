@@ -18,6 +18,7 @@ import PeleSheet from '../components/PeleSheet';
 import SheetHeader from '../components/SheetHeader';
 import { WideButton } from '../components/PillButton';
 import RecordIdentitySheet from '../components/RecordIdentitySheet';
+import GuidesSheet from '../components/GuidesSheet';
 import { ProfileHot, ProfileGroup, ProfileRow, AppSettings } from '../components/ProfileCards';
 import { topGiant } from '../data/homeCards';
 import { profileTop, nearestValidity, profileBoard } from '../data/profileCards';
@@ -229,6 +230,9 @@ export default function SettingsScreen({ navigation }) {
   const open = (k, params) => { select(); if (k === 'conta') setAccOpen(true); else navigation.navigate(PAGE[k], params); };
   // A folha da conta: cada ação abre a sua janela DEPOIS de a folha sair (PeleSheet · onClosed — nunca uma janela por cima de outra).
   const [accOpen, setAccOpen] = useState(false);
+  const [guidesOpen, setGuidesOpen] = useState(false);
+  const toLegend = useRef(false);
+  const monthHas = Object.keys(duties || {}).some((iso) => iso.startsWith(nowParts(now).iso.slice(0, 7)));   // sem serviços este mês, a Escala não tem o que explicar
   const accNext = useRef(null);
   const accDo = (fn) => { accNext.current = fn; setAccOpen(false); };
 
@@ -293,7 +297,7 @@ export default function SettingsScreen({ navigation }) {
           ))}
           <Animated.View style={seg(b.groups.length + 1)}>
             <AppSettings l={l} lang={lang} lockOn={lockEnabled} onLock={(v) => A.toggleLock(v)} remindersOn={remindersOn} onReminders={() => { select(); toggleReminders(); }}
-              onLang={(k) => { if (k !== lang) { select(); setLang(k); } }} />
+              onLang={(k) => { if (k !== lang) { select(); setLang(k); } }} onGuides={() => { select(); setGuidesOpen(true); }} />
           </Animated.View>
           {/* Legal — acesso PERMANENTE aos termos e à privacidade (a aceitação vive na entrada) */}
           <View style={s.legalRow}>
@@ -318,6 +322,9 @@ export default function SettingsScreen({ navigation }) {
           onPress={() => accDo(() => { setDelWord(''); setDelProof(PROOF0); setDelErr(''); setDelModal(true); })} />
         <WideButton glyph="logout" label={l('Terminar sessão', 'Log out')} onPress={() => accDo(() => setLogoutOpen(true))} style={s.accOut} />
       </PeleSheet>
+      {/* AS GUIAS DA APP, para rever: a legenda da Escala abre-se lá, depois de a folha sair */}
+      <GuidesSheet visible={guidesOpen} onClose={() => setGuidesOpen(false)} l={l} onLegend={monthHas ? () => { select(); toLegend.current = true; setGuidesOpen(false); } : null}
+        onClosed={() => { if (toLegend.current) { toLegend.current = false; navigation.navigate('Escala', { screen: 'EscalaMain', params: { tour: Date.now() } }); } }} />
       <RecordIdentitySheet visible={recOpen} onClose={() => setRecOpen(false)} form={rec} setForm={setRec} onGenerate={saveRec} lang={lang}
         title={l('O teu nome e número', 'Your name and number')} sub={l('Vão para o Registo 245 e para as provas da Disrupção e da Estabilidade.', 'They go on the 245 record and on the Disruption and Stability proofs.')}
         cta={l('Guardar', 'Save')} />

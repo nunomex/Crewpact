@@ -56,7 +56,7 @@ INÍCIO (HomeScreen)
   folha: Possível RDP (QuestionDetailSheet)   pelo aviso, só cabine; com a mudança já guardada, o botão "Fazer a prova em PDF" (2026-12-23)
   ├ Validades (ValidadesScreen)       empilha-se no Início (o ‹ volta cá) · folha: ValiditySheet (Juntar → o documento · corrigir · "Já renovei")
   └ Mudanças da escala (DisrupcaoScreen)  empilha-se no Início, no caso do mês do serviço
-  a dica da 1.ª visita (Tip) aponta para o Simular
+  a guia, um balão de cada vez (GuideBubble; `data/homeGuide.js`, 2026-12-26): o número sublinhado · a linha tracejada · o Simular
   → Escala › ligar o calendário · ler o PDF
   → Definições do iPhone               só pelo aviso "A app já não lê a tua escala", com a permissão desligada (2026-12-23)
   → Números                            o mês, os extras
@@ -84,6 +84,7 @@ PERFIL (SettingsScreen)
   folhas: A tua conta → mudar o e-mail · apagar a conta · terminar sessão · Nome e nº (RecordIdentitySheet) · Notificações
   em lista desde 2026-12-23 (`data/profileCards.js` · profileBoard; `design/perfil-8.html` · 1): os avisos (um documento a caducar → Validades; o que
   está por reclamar → Mudanças da escala, no mês) e grupos de linhas; Face ID, lembretes e idioma mudam na própria linha
+  · "Guias da app" (GuidesSheet, 2026-12-26) → Escala › os balões da legenda
   ├ O teu trabalho (TrabalhoScreen) → Página do perfil (PerfilPaginaScreen: categoria, contrato, base, início, frota, largada, vínculo, abrangido,
   │   férias, pós-voo, instrutor, PPY). Do Perfil já não se vai direto a cada uma
   │   → Companhia (CompanhiaScreen, 2026-12-23) · folhas: juntar ou corrigir um período (CompanySheet) · o calendário da escala (CalendarPickerSheet)
@@ -125,7 +126,7 @@ PERFIL (SettingsScreen)
    **Tocar numa notificação não abre nada** (importante). "Escala alterada · Toca para rever" promete a revisão, mas a app não trata o
    toque numa notificação: abre onde estava. Corrigir: tratar o toque (`expo-notifications`). As alterações da escala abrem a revisão
    na Escala, e o lembrete para acordar abre o Início.
-2. ✅ **FEITO a 2026-11-16:** a dica diz "Simula aqui. Um serviço ou uma troca — as contas antes de dizeres que sim." e a folha de
+2. ✅ **FEITO a 2026-11-16** (e a dica saiu a 2026-12-26, com a guia do Início): a dica diz "Simula aqui. Um serviço ou uma troca — as contas antes de dizeres que sim." e a folha de
    boas-vindas tinha o mesmo erro ("Cria com o +") — passou a "Simula antes de aceitar" (com o ícone do Simular da barra; o dos
    limites passou ao relógio).
    **A dica da 1.ª visita ao Início está errada** (importante). Diz "Cria aqui. Serviços, simulações e eventos — tudo nasce no ＋", mas o

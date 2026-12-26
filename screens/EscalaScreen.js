@@ -158,6 +158,16 @@ export default function EscalaScreen({ navigation, route }) {
     if (c) { navigation.setParams({ connect: undefined }); connectCalendar(); }
   }, [route.params?.connect]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Vindo de "Guias da app", no Perfil: o mês de hoje, do princípio, com os balões da legenda.
+  const startTourRef = useRef(null), lastTour = useRef(null);
+  useEffect(() => {
+    const ts = route.params?.tour;
+    if (!ts || ts === lastTour.current) return;
+    lastTour.current = ts;
+    if (backToMonthRef.current) backToMonthRef.current();
+    setTimeout(() => { if (startTourRef.current) startTourRef.current(); }, 350);
+  }, [route.params?.tour]);
+
   // Voltou do DutyDetailScreen após editar → salta para o mês do serviço, escolhe-o e re-acende o realce.
   const lastFlash = useRef(null);
   useEffect(() => {
@@ -336,6 +346,7 @@ export default function EscalaScreen({ navigation, route }) {
   const calYRef = useRef(0);                            // onde começa a grelha, dentro da folha
   // Repetir a guiada (do fim do dia escolhido): o dia fecha, a folha volta ao cimo e os balões recomeçam.
   const startTour = () => { if (!tourSteps.length) return; select(); setSelIso(null); scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion }); setTourIdx(0); };
+  startTourRef.current = startTour;
   const nextTour = () => { select(); if (tourIdx == null || tourIdx + 1 >= tourSteps.length) endTour(); else setTourIdx(tourIdx + 1); };
   // Cada balão: o VoiceOver lê-o; a folha desliza o mínimo para o dia e o balão ficarem à vista.
   useEffect(() => {

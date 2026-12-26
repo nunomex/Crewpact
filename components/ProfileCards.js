@@ -72,7 +72,7 @@ const SetRow = ({ icon, title, children }) => (
 const Toggle = ({ on, onChange, label }) => (
   <Switch value={!!on} onValueChange={onChange} trackColor={{ true: PELE.toggle, false: C.round }} thumbColor={CARD.chip} ios_backgroundColor={C.round} accessibilityLabel={label} />
 );
-export function AppSettings({ l, lang, lockOn, onLock, remindersOn, onReminders, onLang }) {
+export function AppSettings({ l, lang, lockOn, onLock, remindersOn, onReminders, onLang, onGuides }) {
   return (
     <ProfileGroup>
       <SetRow icon="faceid" title="Face ID"><Toggle on={lockOn} onChange={onLock} label={l('Pedir o Face ID ao abrir a app', 'Ask for Face ID when opening the app')} /></SetRow>
@@ -90,6 +90,7 @@ export function AppSettings({ l, lang, lockOn, onLock, remindersOn, onReminders,
           })}
         </View>
       </SetRow>
+      <ProfileRow row={{ icon: 'bulb', title: l('Guias da app', 'App guides') }} onPress={onGuides} />
     </ProfileGroup>
   );
 }

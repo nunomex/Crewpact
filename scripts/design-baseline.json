@@ -1,11 +1,11 @@
 {
  "gerado": "2026-12-26",
  "total": {
-  "tipoFora": 15,
-  "tipoMenor11": 9,
-  "espacoFora": 50,
+  "tipoFora": 13,
+  "tipoMenor11": 8,
+  "espacoFora": 47,
   "raioFora": 4,
-  "corSolta": 6,
+  "corSolta": 5,
   "ionicons": 5,
   "iconeNavSolto": 0,
   "amareloTexto": 0,
@@ -140,16 +140,6 @@
    "raioFora": 0,
    "corSolta": 0,
    "ionicons": 1,
-   "iconeNavSolto": 0,
-   "amareloTexto": 0
-  },
-  "components/Tip.js": {
-   "tipoFora": 2,
-   "tipoMenor11": 1,
-   "espacoFora": 3,
-   "raioFora": 0,
-   "corSolta": 1,
-   "ionicons": 0,
    "iconeNavSolto": 0,
    "amareloTexto": 0
   },

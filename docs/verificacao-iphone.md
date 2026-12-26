@@ -131,7 +131,7 @@ chegar, às 13:20) e sincroniza.
       ("Descansa…") não aparece neste dia, porque a recuperação está por conferir (4.1a); vê-se numa folga de janeiro (8.9).
 - [ ] **4.1a** Antes do próximo serviço há uma linha tracejada, sem cor: "Recuperação de 36 h incerta · os códigos XGND e SBYX podem ser
       serviços". Percebe-se o que é, sem assustar? Toca nela: abre "Tenho descanso?", com o porquê e o artigo da lei.
-- [ ] **4.2** Toca num número sublinhado a pontos: abre a folha com a conta e a lei. Na 1.ª vez há um balão a explicar.
+- [ ] **4.2** Toca num número sublinhado a pontos: abre a folha com a conta e a lei.
 - [ ] **4.3** Toca no serviço de amanhã: a folha sobe por cima do Início, e fechar deixa-te no Início.
 - [ ] **4.4** As Validades abertas a partir do Início voltam ao Início com o ‹.
 - [ ] **4.5** Depois das 18:00: o título muda para "Voo amanhã", e a linha do 4.1a fica por cima do voo. O cartão do voo já não diz
@@ -157,6 +157,10 @@ chegar, às 13:20) e sincroniza.
       partida: toca no cartão "Tudo a horas". Abre por baixo dos três sinais, com a hora a que o avião aterra, a que fica pronto e a tua
       partida, e a folga em palavras. As horas batem certo com o quadro do aeroporto? Outro toque fecha.
 - [ ] **4.17** Num iPhone pequeno, ao abrir, a folha sobe sozinha até a folga se ver por cima do menu. Se o avião não tem dados, o cartão não tem seta e não abre.
+- [ ] **4.18** A guia, um balão de cada vez. Na tua conta, que já viu as dicas antigas, só aparece o da linha tracejada; para veres os três, usa uma conta nova.
+      Na 1.ª visita, o do número sublinhado; no dia seguinte, o da linha tracejada; na 1.ª folga, o do Simular. Nunca dois no mesmo dia.
+- [ ] **4.19** O balão fecha-se com "Já percebi" e também ao tocar fora dele ou ao deslizar. Tocar na linha tracejada fecha-o e abre a resposta.
+- [ ] **4.20** Com o VoiceOver, o balão lê-se sozinho quando aparece, e chega-se ao "Já percebi". Com a letra no máximo, o texto não sai do balão.
 
 ## 5 · Simular
 
@@ -218,6 +222,7 @@ chegar, às 13:20) e sincroniza.
 - [ ] **7.1·b** Com um documento a 30 dias ou menos, há um cartão laranja em cima e a linha das Validades diz só quantos documentos tens. Sem nada para
       tratar, não há laranja nenhum.
 - [ ] **7.1·c** Face ID, Lembretes e Idioma mudam na própria linha. Com o VoiceOver, cada interruptor diz o que faz e o "Enviar" da Família ouve-se à parte.
+- [ ] **7.1·e** "Guias da app", a última linha: a folha mostra os três sinais. "Os sinais da Escala" abre a Escala no mês de hoje, com o primeiro balão.
 - [ ] **7.1·d** Com a letra do iPhone no máximo, as linhas crescem e nada fica cortado.
 - [ ] **7.1a** Perfil → Validades. "Juntar" → Médico: a roda abre com o dia em "—", e "Guardar" sem dia diz o que falta. Escolhe um dia daqui a
       duas semanas e guarda: aparece em grande, num cartão laranja com "!".

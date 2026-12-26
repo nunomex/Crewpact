@@ -234,8 +234,8 @@ O canon é `docs/motion-design-system.md` (os tokens de duração, o contrato do
 ## 6 · As guias
 
 As regras e os sítios estão em `docs/guias.md` (balões na 1.ª vez, só onde há um sinal que não se adivinha, uma guia de cada vez,
-sempre "Saltar"). No Início: **os números sublinhados** (no código, 2026-11-14 — depois das boas-vindas e da dica do ＋); a guia de três
-balões (o título do estado, o número, a cor dos cartões) está proposta.
+sempre "Saltar"). No Início, **um balão de cada vez** (no código, 2026-12-26): o número sublinhado na 1.ª visita, a linha tracejada na 1.ª que
+aparecer, o Simular na 1.ª folga; nunca dois no mesmo dia, nunca em serviço nem por cima de um aviso. Revêem-se no Perfil, em "Guias da app".
 
 ---
 
@@ -296,7 +296,6 @@ balões (o título do estado, o número, a cor dos cartões) está proposta.
 
 ## 10 · Por fazer
 
-- **A guia de três balões do Início** (proposta em `docs/guias.md`).
 - **Pôr em dia o guião `docs/verificacao-device.md`** com os estados e as peças desta versão.
 - **Ver no iPhone** tudo o que é de 2026-11-13 e 2026-11-14 (a lista está em `docs/decisoes.md`, "Ver no iPhone").
 

@@ -10,7 +10,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions, Animated, Easing, LayoutAnimation } from 'react-native';
 import Svg, { Circle, Path, Line } from 'react-native-svg';
 import Icon from './Icon';
-import GuideBubble from './GuideBubble';
+import GuideBubble, { GUIDE_W } from './GuideBubble';
 import useReduceMotion from '../hooks/useReduceMotion';
 import { select } from '../data/haptics';
 import { CARD, TXT3, SPACE, RADIUS, BRAND, PELE_FONT } from '../data/constants';
@@ -50,9 +50,9 @@ function toneOf(C, color) {
 // por cima e a descendente da Hanken é 0,303 em (data/fontMetrics.js) — conferido no iPhone, onde o sublinhado do iOS caía no fundo
 // da caixa, 0,303 em abaixo do pé, no número e nos factos.
 const HANKEN_DESC = 0.303;
-const DOTS = { big: { d: 3, pitch: 6.5, below: 8 }, fact: { d: 1.5, pitch: 4, below: 1 } };
-const dotsTop = (lineHeight, fontSize, below) => lineHeight - HANKEN_DESC * fontSize + below;
-function DotRule({ color, d, pitch, style }) {
+export const DOTS = { big: { d: 3, pitch: 6.5, below: 8 }, fact: { d: 1.5, pitch: 4, below: 1 } };
+export const dotsTop = (lineHeight, fontSize, below) => lineHeight - HANKEN_DESC * fontSize + below;
+export function DotRule({ color, d, pitch, style }) {
   return (
     <View pointerEvents="none" style={[s.dotRule, { height: d }, style]}>
       <Svg width="100%" height={d}>
@@ -174,13 +174,12 @@ function GainChip({ text }) {
 // Q3 (design/topo-porque-2.html, escolhida pelo Nuno a 2026-11-14 — antes a P2): `why` (de data/homeCards.js) diz o porquê de cada
 // número do topo. Os que o têm levam um SUBLINHADO PONTILHADO (o sinal de "isto tem explicação"; o "§" sozinho dizia "lei", não
 // "toca"); tocar abre a folha da Prova a começar pela conta desenhada (`onOpen({ to: 'prova', … calc, title })`). Na 1.ª vez, o balão
-// das guias aponta o primeiro número sublinhado (`guide` — quem guarda que já foi visto é o ecrã; `onGuideDone` ao fechar).
-const GUIDE_W = 280;
+// das guias aponta o primeiro número sublinhado (`guide` = o texto dele, de data/homeGuide.js; quem guarda que já foi visto é hooks/useHomeGuide.js; `onGuideDone` ao fechar).
 // `left` (as Validades, 2026-12-23): o voltar, à esquerda na fila das pílulas, num ecrã empilhado que usa este topo.
 // `top.title` (a Escala e os Números, 2026-12-24, a 3 de design/topo-uma-linha-3.html): o mês é o título e o botão que o muda, no lugar das
 // pílulas; `top.line` é a linha por baixo (data/escalaDay.js · rosterLine) e a Escala não tem número grande.
 // `shift` (M2, o Início): { go, from } de hooks/useStateShift.js — durante uma passagem, o topo anterior para o título e os algarismos.
-export function HomeTop({ top, C, size = GIANT.min, onPill2, right, rightW = 44, l, compact = false, titled = false, why = null, onOpen = null, guide = false, onGuideDone = null, shift = null, left = null }) {
+export function HomeTop({ top, C, size = GIANT.min, onPill2, right, rightW = 44, l, compact = false, titled = false, why = null, onOpen = null, guide = null, onGuideDone = null, shift = null, left = null }) {
   const { width: winW } = useWindowDimensions();
   const AL = a11yLang(l);
   const [lay, setLay] = React.useState({});   // as medidas do herói, da coluna dos factos e do 1.º número com porquê (para o balão)
@@ -190,7 +189,7 @@ export function HomeTop({ top, C, size = GIANT.min, onPill2, right, rightW = 44,
   const openWhy = (w) => { if (!w || !onOpen) return; select(); if (guide && onGuideDone) onGuideDone(); onOpen({ to: 'prova', id: w.prova, value: w.value || null, calc: w.calc || null, title: w.title || null }); };
   const hasWhy = !!(why && (why.giant || (why.facts || []).some(Boolean)));
   const firstFact = why && why.facts ? why.facts.findIndex(Boolean) : -1;
-  const guideOn = guide && hasWhy && !compact;
+  const guideOn = !!guide && hasWhy && !compact;
   // As pílulas NUNCA se cortam ("Novem…" no iPhone, 2026-11-11): se as três não cabem numa linha, sai a de contorno
   // (a secundária). Medido com as larguras da Hanken, como o número gigante.
   // A Escala (2026-11-13) usa o mesmo topo sem a pílula preta e com a de contorno como botão do mês (seta ▾ e dica própria).
@@ -335,7 +334,7 @@ export function HomeTop({ top, C, size = GIANT.min, onPill2, right, rightW = 44,
         const cx = tgt.x + Math.min(tgt.w, 80) / 2;
         const left = Math.max(0, Math.min(winW - 2 * SPACE.lgPlus - W, cx - W / 2));
         return (
-          <GuideBubble text={l('Toca num número sublinhado para ver de onde vem — a conta e a lei.', 'Tap an underlined number to see where it comes from — the sum and the law.')}
+          <GuideBubble text={guide}
             step={1} total={1} onNext={() => { select(); if (onGuideDone) onGuideDone(); }} onSkip={() => { if (onGuideDone) onGuideDone(); }}
             width={W} arrowX={cx - left} l={l} style={{ left: SPACE.lgPlus + left, top: tgt.y + tgt.h + SPACE.sm }} />
         );
@@ -580,7 +579,7 @@ function Legs({ legs, T }) {
 }
 
 // ── A LINHA FINA ──
-function Slim({ c, C, onOpen, l }) {
+function Slim({ c, C, onOpen, l, onLayout }) {
   const AL = a11yLang(l);
   const T = toneOf(C, c.dark ? 'dark' : c.color);
   // `a11yPre` (a linha do tempo da Simulação, V3): o dia, que está fora do cartão (a data grande à esquerda), dito primeiro
@@ -590,7 +589,7 @@ function Slim({ c, C, onOpen, l }) {
   const longP = c.open && c.longOpen ? { onLongPress: () => onOpen(c.longOpen), accessibilityActions: [{ name: 'longpress', label: l('Editar', 'Edit') }], onAccessibilityAction: (e) => { if (e.nativeEvent.actionName === 'longpress') onOpen(c.longOpen); } } : {};
   const props = c.open ? { activeOpacity: 0.85, onPress: () => onOpen(c.open), accessibilityRole: 'button', accessibilityLanguage: AL, accessibilityLabel: a11y, ...longP } : { accessible: true, accessibilityLanguage: AL, accessibilityLabel: a11y };
   return (
-    <Box style={[s.slim, { backgroundColor: T.bg }, c.dashed ? [s.slimDashed, { borderColor: C.neutralKind }] : null]} {...props}>
+    <Box style={[s.slim, { backgroundColor: T.bg }, c.dashed ? [s.slimDashed, { borderColor: C.neutralKind }] : null]} onLayout={onLayout} {...props}>
       {/* `ring` (a Escala, P1): o anel do tipo num disco branco à frente — liga a cor do dia no mês a este serviço */}
       {c.ring ? <View style={s.ringLead}><View style={[s.ringIn, { borderColor: c.ring }]} /></View> : null}
       {/* `mark` (mapa B): o ✕ de um aviso fora do limite, num disco à frente — a cor não é o único sinal */}
@@ -883,11 +882,15 @@ function TextCard({ c, C, onOpen, l }) {
 
 // `still` (M2): a cópia dos cartões do estado anterior, a cruzar por cima dos novos — nada se volta a desenhar nela.
 // `onReveal(y)` = até onde vai, no ecrã, o que um cartão acabou de abrir (a folga do avião).
-export function HomeCards({ cards, C, onOpen, l, still = false, onReveal = null }) {
-  return (cards || []).map((c) => {
+// `guide` = { id, above, text } (data/homeGuide.js): o balão da linha tracejada, por baixo dela ou por cima se for a última.
+export function HomeCards({ cards, C, onOpen, l, still = false, onReveal = null, guide = null, onGuideDone = null }) {
+  const [lay, setLay] = React.useState({});   // onde está cada linha tracejada, para o balão
+  const at = guide ? lay[guide.id] : null;
+  const list = (cards || []).map((c) => {
     const k = `${c.t}-${c.id}`;
     if (c.t === 'card') return <BigCard key={k} c={c} C={C} onOpen={onOpen} l={l} />;
-    if (c.t === 'slim') return <Slim key={k} c={c} C={C} onOpen={onOpen} l={l} />;
+    if (c.t === 'slim') return <Slim key={k} c={c} C={C} onOpen={onOpen} l={l}
+      onLayout={c.dashed && onGuideDone ? (e) => { const { y, width, height } = e.nativeEvent.layout; setLay((p) => (p[c.id] && p[c.id].y === y && p[c.id].w === width && p[c.id].h === height ? p : { ...p, [c.id]: { y, w: width, h: height } })); } : undefined} />;
     if (c.t === 'lines') return <Lines key={k} c={c} C={C} onOpen={onOpen} l={l} />;
     if (c.t === 'group') return <Group key={k} c={c} C={C} onOpen={onOpen} l={l} />;
     if (c.t === 'text') return <TextCard key={k} c={c} C={C} onOpen={onOpen} l={l} />;
@@ -898,6 +901,23 @@ export function HomeCards({ cards, C, onOpen, l, still = false, onReveal = null 
     if (c.t === 'hdr') return <Text key={k} style={[TXT3.pill, s.hdr, { color: C.soft }]} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.text}</Text>;
     return null;
   });
+  return at ? [...list, <CardGuide key="guide" at={at} guide={guide} onDone={onGuideDone} onReveal={onReveal} l={l} />] : list;
+}
+function CardGuide({ at, guide, onDone, onReveal, l }) {
+  const ref = React.useRef(null);
+  const [h, setH] = React.useState(0);
+  // num iPhone pequeno, a folha desliza o que falta para a linha e o balão ficarem acima do menu
+  React.useEffect(() => {
+    if (!h || !onReveal) return undefined;
+    const id = setTimeout(() => { const n = ref.current; if (n && n.measureInWindow) n.measureInWindow((x, y, w, hh) => { if (hh) onReveal(y + hh + (guide.above ? at.h + SPACE.sm : 0) + SPACE.sm); }); }, 60);
+    return () => clearTimeout(id);
+  }, [h]); // eslint-disable-line react-hooks/exhaustive-deps
+  const W = Math.min(GUIDE_W, at.w);
+  return (
+    <View ref={ref} style={[s.cardGuide, { width: W, top: guide.above ? at.y - h - SPACE.sm : at.y + at.h + SPACE.sm, opacity: h ? 1 : 0 }]} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+      <GuideBubble text={guide.text} step={1} total={1} onNext={() => { select(); onDone(); }} width={W} arrowX={SPACE.lg + 40} above={guide.above} l={l} style={s.cardGuideIn} />
+    </View>
+  );
 }
 
 // Medidas do esboço (390 × 844): topo 0 20 32 · pílulas 38 · folha com raio 32 e 12 de margem · cartão raio 24, 16 de margem.
@@ -1008,6 +1028,8 @@ const s = StyleSheet.create({
   dlLast: { right: 0, alignItems: 'flex-end' },
   dlDot: { width: 14, height: 14, borderRadius: RADIUS.pill, borderWidth: 3 },
   slimDashed: { borderWidth: 1.5, borderStyle: 'dashed' },
+  cardGuide: { position: 'absolute', left: 0, zIndex: 10 },
+  cardGuideIn: { position: 'relative' },
   slimValBox: { alignItems: 'flex-end', flexShrink: 0 },
   hdr: { paddingHorizontal: SPACE.lg, marginTop: SPACE.sm, marginBottom: -SPACE.xs },
   factIcV: { flexShrink: 1 },

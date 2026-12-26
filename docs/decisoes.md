@@ -96,13 +96,21 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   - **Verificado:** os três papéis feitos pelos botões da app, no ensaio do computador, sem erros; 15 folhas em PDF (mês, mês cheio, ano, nome comprido, sem serviços, SNC, RDP por
     confirmar, carreira, Estabilidade; português e inglês): nada cortado, letra mínima 8, contraste ≥ 6,5. **Não testado:** o PDF feito pelo iPhone e uma folha impressa.
   - Só um calendário verdadeiro dirá se a easyJet corrige as horas de todos os voos; se corrigir, o registo de um mês passa a duas folhas.
-- **A GUIA DO INÍCIO, NA PRIMEIRA VEZ: O NUNO ESCOLHEU A 2, UM BALÃO DE CADA VEZ (2026-12-26):** `design/guia-inicio-3.html`. Por construir.
-  - **O que se ensina mudou:** a proposta de novembro (a pílula do estado, o número grande, as cores e o ＋) caducou. Ficam três coisas que não se adivinham: o número
-    sublinhado, a linha tracejada e o que faz o Simular.
-  - **As ideias:** 1 três balões seguidos, como na Escala · 2 um balão de cada vez, quando serve: o número na 1.ª visita, o tracejado na 1.ª linha tracejada, o Simular na
-    1.ª folga, nunca dois no mesmo dia (recomendada) · 3 uma linha no Início que abre uma folha com os três sinais.
-  - **A corrigir com a escolhida:** a dica do Simular (`components/Tip.js`) ainda é do desenho antigo, com letras de 11,5 e 9 pontos · o balão de um só passo diz "1 de 1" · os
-    botões do balão têm menos de 44 pontos de alvo (na Escala também) · "Guias da app" no Perfil, para as rever, não existe.
+- **A GUIA DO INÍCIO, UM BALÃO DE CADA VEZ (a 2 de `design/guia-inicio-3.html`, escolhida pelo Nuno), NO CÓDIGO (2026-12-26); falta o iPhone (4.2, 4.18 a 4.20 e 7.1·e do guião):**
+  - **O que se ensina:** o número sublinhado (na 1.ª visita), a linha tracejada (na 1.ª que aparecer) e o que faz o Simular (na 1.ª folga). Nunca dois no mesmo dia. A proposta
+    de novembro (a pílula do estado, o número grande, as cores e o ＋) tinha caducado.
+  - **Que balão e quando:** `data/homeGuide.js`, puro (golden `scripts/homeguide.test.js`, dentro do `test:homecards`); o que já se viu guarda-o `hooks/useHomeGuide.js`. Nunca em
+    serviço, sem escala, no exemplo, com o voo atrasado ou de baixa; nunca por cima de um aviso laranja ou vermelho (espera por outro dia). Fecha-se com "Já percebi", ao tocar
+    em qualquer sítio ou ao sair do Início. Se o serviço começar com o balão à vista, ele sai e volta noutro dia.
+  - **Diferente do esboço, de propósito:** o do tracejado diz "a app não tem a certeza", e não "falta um dado na escala": a linha de um código novo também é tracejada, e nela não
+    falta nada na escala.
+  - **"Guias da app", no Perfil** (a seguir ao Idioma): a folha da ideia 3 do esboço, com os três sinais desenhados e "Os sinais da Escala", que abre os balões da legenda no mês
+    de hoje (só se o mês tiver serviços). `components/GuidesSheet.js`.
+  - **Saíram:** a dica "Simula aqui." e `components/Tip.js` (letras de 11,5 e 9 pontos). **Corrigido no balão, também na Escala:** os botões têm 44 de alvo, com o mesmo desenho; um
+    balão sozinho já não diz "1 de 1"; a letra cresce até 130 %. Em inglês, "Documents" cortava-se nos três sinais a 375: passou a "Docs".
+  - Quem já tinha visto as dicas antigas (as marcas são as mesmas) só vê o balão do tracejado. A faixa tracejada DENTRO do cartão do voo não conta como linha: já diz "Limite incerto".
+  - **Verificado no ensaio, com toques verdadeiros:** os três balões, fechar, tocar fora, tocar na própria linha, sair do Início, voltar no mesmo dia, em serviço, com a entrada por
+    acabar; dia e noite, 390 e 375, inglês; a folha e o salto para a Escala. **Não testado:** o VoiceOver e a letra do sistema no máximo.
 - **TOCAR EM "AVIÃO" ABRE A FOLGA DO AVIÃO (a W2 de `design/calma-uau.html`), NO CÓDIGO (2026-12-26); falta o iPhone (4.16 e 4.17 do guião):**
   antes do report, o cartão "Tudo a horas" abre por baixo dos três sinais uma linha com três horas (aterra ou aterrou · pronto · partes), a
   folga em palavras e a conta por escrito ("A app conta 35 min entre aterrar e ficar pronto": é da app, não da lei nem da companhia).
@@ -200,8 +208,8 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   - **Para a vez da TAP (não toca na easyJet):** `longestSectorOf` (`ftl/index.js`) mede o setor mais longo pelo relógio quando a perna não traz a
     hora Zulu; num GRU–LIS escrito à mão dá 3 h a mais, e as 9 h do CS FTL.1.205(c)(4) podem contar sem dever.
 - **Do desenho, por fazer desde novembro (conferido no código a 2026-12-25; o Nuno perguntou o que eram):** ~~tocar em "Avião" nos três
-  sinais do Início abrir a linha da folga do avião~~ FEITO a 2026-12-26 · a guia do Início
-  (revista: a 2 de `design/guia-inicio-3.html`, escolhida a 2026-12-26, por construir; até lá, a dica "Simula aqui." continua no lugar dela). O modo noite N3 está construído desde 2026-11-17: só falta vê-lo no iPhone.
+  sinais do Início abrir a linha da folga do avião~~ FEITO a 2026-12-26 · ~~a guia do Início
+  (a 2 de `design/guia-inicio-3.html`)~~ FEITO a 2026-12-26. O modo noite N3 está construído desde 2026-11-17: só falta vê-lo no iPhone.
 
 **ONDE FICÁMOS (2026-12-23, 2.ª conversa):** o Nuno escolheu **a B** (a primeira vez, no aspeto do Início) e **a 1** (rever uma mudança por
 cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`: os cartões ficam) e aprovou esta ordem:

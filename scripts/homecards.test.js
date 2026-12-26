@@ -797,7 +797,7 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
   eq('F2 · dois avisos: o 2.º no lugar das férias', homeCards({ ...S.folga, warns: [ROSTER, { id: 'audit', title: 'Auditoria do mês', sub: '2 itens por confirmar', open: { to: 'audit' } }], voice: V, watch: WT }).cards.map((c) => c.id), ['roster', 'nextHdr', 'next', 'audit']);
   eq('F2 · a voz que leva a algum lado (o marco → os Números)', homeCards({ ...S.folga, voice: { bold: '500 horas este ano.', tail: 'E o ano ainda não acabou.', to: 'numeros' }, watch: WT }).cards[0].open, { to: 'stats' });
   eq('F2 · em inglês', homeCards({ ...S.folga, lang: 'en', voice: V, watch: { roster: { seen: '11:52' }, docs: null, month: true } }).cards[1].items.map((i) => `${i.k}: ${i.v}`),
-    ['Roster: read at 11:52', 'Documents: none saved', 'Month: nothing to confirm']);
+    ['Roster: read at 11:52', 'Docs: none saved', 'Month: nothing to confirm']);
   eq('F2 · os avisos que pedem ação passam à frente das férias (só cabem 2)', homeCards({ ...S.folga, warns: [...S.folga.warns, ROSTER, { id: 'audit', title: 'Auditoria do mês', sub: '2 itens por confirmar', open: { to: 'audit' } }], voice: V, watch: WT }).cards.map((c) => c.id), ['roster', 'nextHdr', 'next', 'audit']);
   eq('V2 · nas férias, a voz por cima', homeCards({ ...S.ferias, voice: { bold: 'Férias a sério.', tail: 'A escala não manda — desfruta.' } }).cards.map((c) => c.t), ['voice', 'card', 'slim']);
   eq('V2 · nas férias com um aviso, a voz cala-se', homeCards({ ...S.ferias, warns: [ROSTER], voice: V }).cards.some((c) => c.t === 'voice'), false);

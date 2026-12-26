@@ -363,7 +363,7 @@ export function homeCards(H = {}) {
     const r = w.roster;
     return { t: 'checks', id: 'watch', color: 'neutral', plain: true, title: null, seen: null, items: [
       { k: l('Escala', 'Roster'), v: r ? (r.seen ? l(`lida às ${r.seen}`, `read at ${r.seen}`) : l('em dia', 'up to date')) : l('sem dados', 'no data'), ok: !!r },
-      { k: l('Validades', 'Documents'), v: w.docs ? l('em dia', 'up to date') : l('nenhuma registada', 'none saved'), ok: !!w.docs },
+      { k: l('Validades', 'Docs'), v: w.docs ? l('em dia', 'up to date') : l('nenhuma registada', 'none saved'), ok: !!w.docs },
       codesAhead.length ? { k: l('O mês', 'Month'), v: codeCount(codesAhead.length, lang), ok: false } : { k: l('O mês', 'Month'), v: w.month ? l('nada por confirmar', 'nothing to confirm') : l('sem dados', 'no data'), ok: !!w.month }] };
   };
   // Montagem com a regra dos dois cartões: [avisos deste serviço] · o do momento · o que vem a seguir (linha fina se houver

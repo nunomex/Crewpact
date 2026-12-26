@@ -56,7 +56,9 @@ import { nightStopStation } from '../data/hotels';
 import { scheduleWakeUp } from '../data/reminders';
 import HotelSheet from '../components/HotelSheet';
 import AsyncStorage from '../data/secureStorage';
-import Tip from '../components/Tip';
+import GuideBubble, { GUIDE_W } from '../components/GuideBubble';
+import useHomeGuide from '../hooks/useHomeGuide';
+import { DOCK } from '../data/menuDock';
 import useTabBarSpace from '../hooks/useTabBarSpace';
 
 // ══ INÍCIO 3.0 "CARTÕES DE COR" (2026-11-11 — esboço APROVADO pelo Nuno: design/inicio-cartoes.html, design-system §14) ══
@@ -320,13 +322,7 @@ export default function HomeScreen({ navigation }) {
   useScrollToTop(homeScrollRef);   // re-tocar na aba Início → volta ao topo (convenção iOS)
   const sheetY = useRef(0);        // onde a folha está, para deslizar só o que falta quando um cartão abre
 
-  // ── A DICA do botão do meio (o Simular), na 1.ª vez ──
-  // Só depois de a primeira vez acabar (`cp_welcome_<uid>` = 'seen', gravado por screens/FirstRunScreen.js; a folha de boas-vindas saiu a
-  // 2026-12-23: a entrada já mostra o que a app faz). Espera 3 s com o Início à vista e o palco livre. Morre a qualquer toque.
-  const [plusTip, setPlusTip] = useState(false);
-  const [whyGuide, setWhyGuide] = useState(false);   // a guia dos números sublinhados (Q3), na 1.ª vez
-  const plusTipTimer = useRef(null);
-  const homeBusyRef = useRef(false);
+  // As guias só começam depois de a primeira vez acabar (`cp_welcome_<uid>` = 'seen', gravado por screens/FirstRunScreen.js).
   useEffect(() => {
     let on = true;
     if (!user?.id) return () => { on = false; };
@@ -334,28 +330,6 @@ export default function HomeScreen({ navigation }) {
     AsyncStorage.getItem(`cp_welcome_${user.id}`).then((v) => { if (on && v === 'pending') AsyncStorage.setItem(`cp_welcome_${user.id}`, 'seen').catch(() => {}); }).catch(() => {});
     return () => { on = false; };
   }, [user?.id]);
-  useFocusEffect(useCallback(() => {
-    let on = true;
-    if (user?.id) {
-      const uid = user.id;
-      plusTipTimer.current = setTimeout(() => {
-        Promise.all([AsyncStorage.getItem(`cp_welcome_${uid}`), AsyncStorage.getItem(`cp_tip_plus_${uid}`)])
-          .then(([w, tp]) => { if (on && w === 'seen' && !tp && !homeBusyRef.current) setPlusTip(true); })
-          .catch(() => {});
-      }, 3000);
-    }
-    return () => {
-      on = false;
-      if (plusTipTimer.current) { clearTimeout(plusTipTimer.current); plusTipTimer.current = null; }
-      setPlusTip((p) => { if (p && user?.id) AsyncStorage.setItem(`cp_tip_plus_${user.id}`, '1').catch(() => {}); return false; });
-      setWhyGuide((p) => { if (p && user?.id) AsyncStorage.setItem(`cp_tour_porque_${user.id}`, '1').catch(() => {}); return false; });
-    };
-  }, [user?.id]));
-  const dismissPlusTip = () => {
-    if (!plusTip) return;
-    setPlusTip(false);
-    if (user?.id) AsyncStorage.setItem(`cp_tip_plus_${user.id}`, '1').catch(() => {});
-  };
 
   // ── Estado do voo AO VIVO (AirLabs via Edge `flight-status`, cache de 60 s no servidor) — só DENTRO DA
   // JANELA do dia (~4 h antes da partida até ~1 h depois do fim) → poupa pedidos.
@@ -785,6 +759,8 @@ export default function HomeScreen({ navigation }) {
 
   // ── AUDITORIA DO MÊS (design/auditoria-mes.html v2): o radar corre SÓ no estado fecho.
   const [auditOpen, setAuditOpen] = useState(false);
+  // a folha da Prova ("a lei deste número") — aberta pelos números sublinhados do topo, com a conta desenhada (Q3, design/topo-porque-2.html)
+  const [provaOpen, setProvaOpen] = useState(null);
   // Corre também na FOLGA (2026-11-14, F2): o sinal "O mês · nada por confirmar" só é verdade se o radar correr — e, se encontrar
   // alguma coisa, é o aviso dele que aparece.
   const audit = useMemo(() => (['fecho', 'folga', 'codigo'].includes(homeState) && ae && crewCategory
@@ -1135,20 +1111,12 @@ export default function HomeScreen({ navigation }) {
     doubt: restDoubt((todayItems.find((it) => it.id === 'rest') || {}).raw, { todayISO, lang, unknown: rosterUnknown }),   // o repouso ou a recuperação por conferir, numa linha (2026-12-26)
   };
   const out = homeCards(H);
-  // ── Q3 · A GUIA DOS NÚMEROS SUBLINHADOS (design/topo-porque-2.html, 2026-11-14): na 1.ª vez que o topo tem um número com porquê, o
-  // balão das guias aponta-o (docs/guias.md: uma guia de cada vez — depois da dica do Simular). Conta como vista ao
-  // fechar, ao tocar num número sublinhado ou ao sair do Início.
-  const whyGuideKey = user?.id ? `cp_tour_porque_${user.id}` : null;
-  const hasWhyOut = !!out.why;
-  useEffect(() => {
-    let on = true;
-    if (!whyGuideKey || !hasWhyOut || plusTip || !isFocused) return () => { on = false; };
-    Promise.all([AsyncStorage.getItem(`cp_welcome_${user.id}`), AsyncStorage.getItem(`cp_tip_plus_${user.id}`), AsyncStorage.getItem(whyGuideKey)])
-      .then(([w, tp, seen]) => { if (on && w === 'seen' && tp && !seen && !homeBusyRef.current) setWhyGuide(true); })
-      .catch(() => {});
-    return () => { on = false; };
-  }, [whyGuideKey, hasWhyOut, plusTip, isFocused]); // eslint-disable-line react-hooks/exhaustive-deps
-  const doneWhyGuide = () => { setWhyGuide(false); if (whyGuideKey) AsyncStorage.setItem(whyGuideKey, '1').catch(() => {}); };
+  // ── A GUIA DO INÍCIO, um balão de cada vez (a 2 de design/guia-inicio-3.html, 2026-12-26; docs/guias.md) ── o número sublinhado, a
+  // linha tracejada ou o Simular: qual e quando decide-o data/homeGuide.js. O primeiro toque fora do balão fecha-o.
+  const guide = useHomeGuide({ uid: user?.id || null, l,
+    on: isFocused && !loadingFlight && !(detailItem || sendCard || daySvc || reviewOpen || auditOpen || provaOpen || hotelOpen),
+    input: { state: homeState, busy: inDuty, demo: demoOn, why: out.why, cards: out.cards, today: todayISO } });
+  const tip = guide.show;
   const giant = topGiant(out.top, winW - SPACE.lgPlus * 2);   // o tamanho comum das três abas, lado a lado (L1, design/topo-lado.html)
   // ── M2 · A MUDANÇA DE ESTADO (design/mudanca-estado.html, escolhida pelo Nuno a 2026-11-14) ──
   // Quando o estado muda com o Início à vista (o report chega, o voo aterra, o dia fecha): o título e os algarismos que mudam rolam
@@ -1180,8 +1148,6 @@ export default function HomeScreen({ navigation }) {
   };
   // A pílula de contorno abre ESSE dia na Escala (salta para o mês, escolhe o dia e acende-o).
   const openPill2 = (iso) => { select(); navigation.navigate('Escala', { screen: 'EscalaMain', params: { flashDuty: iso, flashTs: Date.now() } }); };
-  // a folha da Prova ("a lei deste número") — aberta pelos números sublinhados do topo, com a conta desenhada (Q3, design/topo-porque-2.html)
-  const [provaOpen, setProvaOpen] = useState(null);
   // LER A ESCALA AGORA: o próximo voo e as mudanças (antes só relia o voo: uma mudança só aparecia ao voltar à app), e diz sempre o que
   // encontrou — um toque sem resposta parecia não ter feito nada.
   const readingRef = useRef(false);
@@ -1226,15 +1192,14 @@ export default function HomeScreen({ navigation }) {
   };
 
   // Palco do Início ocupado? (folha/cartão) — a dica do ＋ não entra por cima (TipKit).
-  useEffect(() => { homeBusyRef.current = !!(detailItem || sendCard || daySvc || reviewOpen); }, [detailItem, sendCard, daySvc, reviewOpen]);
 
   return (
     <Animated.View style={[s.safe, { backgroundColor: deskBg }]}>
-    <SafeAreaView style={s.safe} edges={['top']} onTouchStart={plusTip ? dismissPlusTip : undefined}>
+    <SafeAreaView style={s.safe} edges={['top']} onTouchStart={tip ? guide.done : undefined}>
       {/* A barra de estado do iPhone: escura sobre o fundo claro; clara à noite. Só com o ecrã à vista. */}
       {isFocused ? <StatusBar style={night ? 'light' : 'dark'} /> : null}
       {loadingFlight ? <HomeSkeleton /> : (
-        <HomeTop top={out.top} why={out.why} onOpen={onOpen} guide={whyGuide} onGuideDone={doneWhyGuide} shift={shift} C={C} size={giant.size} onPill2={openPill2} l={l} titled rightW={demoOn ? pillWidth(l('Exemplo · sair', 'Example · exit'), true) - SPACE.sm : pillWidth(l('Notificações', 'Notifications'))}
+        <HomeTop top={out.top} why={out.why} onOpen={onOpen} guide={tip && tip.k === 'num' ? tip.text : null} onGuideDone={guide.done} shift={shift} C={C} size={giant.size} onPill2={openPill2} l={l} titled rightW={demoOn ? pillWidth(l('Exemplo · sair', 'Example · exit'), true) - SPACE.sm : pillWidth(l('Notificações', 'Notifications'))}
           right={demoOn ? (
             <TouchableOpacity style={[s.demo, { borderColor: C.ink }]} onPress={exitDemo} hitSlop={{ top: 3, bottom: 3 }}
               accessibilityRole="button" accessibilityLabel={l('Isto é um exemplo. Sair do exemplo', 'This is an example. Exit the example')}>
@@ -1259,7 +1224,7 @@ export default function HomeScreen({ navigation }) {
             // desvanecem por cima, no mesmo sítio — como o cruzamento do esboço; a cor do cartão principal passa com eles
             <View>
               <ShiftView go={shift.go} style={s.cards}>
-                <HomeCards cards={out.cards} C={C} onOpen={onOpen} l={l} onReveal={revealCard} />
+                <HomeCards cards={out.cards} C={C} onOpen={onOpen} l={l} onReveal={revealCard} guide={tip && tip.k === 'dash' ? tip : null} onGuideDone={guide.done} />
               </ShiftView>
               {shift.go ? (
                 <ShiftView go={shift.go} out dy={0} style={[s.cards, s.cardsOld]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -1289,13 +1254,11 @@ export default function HomeScreen({ navigation }) {
       {/* Enviar a chegada — a mesma folha da Família e do Perfil. */}
       <FlightShareCard card={sendCard} onClose={() => setSendCard(null)} />
 
-      {/* A dica do Simular (1.ª visita): flutua acima do menu, com a seta no círculo de tinta, à direita. */}
-      <Tip visible={plusTip} arrow="down" lang={lang} right style={{ bottom: tabSpace + SPACE.sm }}
-        bold={l('Simula aqui.', 'Simulate here.')}
-        tail={l('Um serviço ou uma troca — as contas antes de dizeres que sim.', 'A duty or a swap — the maths before you say yes.')}
-        onDismiss={dismissPlusTip} />
-
-      {/* Folha de boas-vindas — 1× na vida, só nascida do funil (flag 'pending'). */}
+      {/* O balão do Simular (na primeira folga): por cima do menu, com a seta no círculo preto. */}
+      {tip && tip.k === 'sim' ? (
+        <GuideBubble text={tip.text} step={1} total={1} onNext={() => { select(); guide.done(); }} width={GUIDE_W} arrowX={GUIDE_W - DOCK.h / 2} above l={l}
+          style={{ right: DOCK.side, bottom: tabSpace + SPACE.lg }} />
+      ) : null}
 
       {/* Auditoria do mês — a folha do radar (estado fecho). */}
       <ProvaSheet visible={!!provaOpen} onClose={() => setProvaOpen(null)} prova={provaOpen} lang={lang} />
