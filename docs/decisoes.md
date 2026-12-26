@@ -111,11 +111,18 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
     (1) **Os textos de leitura crescem até 2×, NO CÓDIGO, por ver no iPhone (13.10 e 13.11 do guião):** explicações, a lei, avisos e notas (`<Text read>`, `FONT_READ`); os números, os
     cartões, os títulos e os botões ficam em 1,4 ou menos. A frase por baixo do título não deslizava e, a 2×, enchia o ecrã e tapava o conteúdo: acima de 1,4× passa para
     dentro da folha (`components/Lead.js`, nas sete páginas e na moldura do Perfil). O guardião recusa um texto de leitura com linhas contadas.
-    (2) **AS JANELAS DA CONTA: A 1 E A "A" (o Nuno, 2026-12-26), POR CONSTRUIR:** `design/conta-3.html`. **1** uma folha com campos (escolhida) · **2** um passo de cada vez, como na entrada ·
-    **3** ali mesmo, dentro da folha da conta. A pergunta de sair: **A** o aviso do iPhone (escolhida) · **B** uma folha pequena · **C** no próprio botão. Igual em todas: a
-    palavra-passe nova escreve-se uma só vez (o olho mostra-a), apagar diz as três datas e tem "Exportar os teus dados" ao lado, e um só nome, "Sair da conta" (hoje "Terminar sessão"
-    no Perfil). Continuam a confirmação de identidade, o "APAGAR" escrito e os 7 dias. Substituem `CenterDialog` e `ConfirmDialog`. O cartão do ano (`YearShareCard`) fica para depois.
-  - **Anotado:** "O teu nome e número" ainda fala das "provas da Disrupção e da Estabilidade" (a página chama-se "Mudanças da escala").
+    (2) **AS JANELAS DA CONTA: A 1 E A "A" (o Nuno, 2026-12-26), NO CÓDIGO, por ver no iPhone (7.2, 7.2a a 7.2d, 7.17, 7.18, 13.1 a 13.3 do guião):** esboço `design/conta-3.html`. **1** uma folha com campos
+    (escolhida) · **2** um passo de cada vez, como na entrada · **3** ali mesmo, dentro da folha da conta. A pergunta de sair: **A** o aviso do iPhone (escolhida) · **B** uma folha
+    pequena · **C** no próprio botão.
+    - **As três folhas:** `components/AccountSheets.js`; o que exigem e as três datas de apagar, em `data/accountForms.js` (golden `scripts/accountforms.test.js`, dentro do `test:lock`).
+      `CenterDialog` e `ConfirmDialog` saíram do código. Sair da conta pergunta-se da mesma maneira no Perfil e no bloqueio (`data/confirmSignOut.js`), e o nome é um só: "Sair da conta".
+    - **Palavra-passe:** a nova escreve-se uma só vez; a folha diz as regras todas (o esboço só dizia "8 ou mais caracteres"), e a que já se tem é recusada com essas palavras.
+    - **E-mail:** dois passos em vez de três. O 6.º dígito entra sozinho; voltar atrás não obriga a pedir outro código. O tempo para reenviar passou de 30 para 60 s, que é o que o
+      Supabase aceita (antes, aos 30 s dava erro).
+    - **Confirmar que és tu:** continua nas três, com a palavra-passe ou um código. Confirmado uma vez, a folha não volta a pedir: um código só serve uma vez, e um erro a seguir obrigava
+      a pedir outro. A meio de um pedido, a folha não se fecha.
+    - **Apagar:** as três datas, a cópia dos dados ao lado, a palavra "APAGAR" escrita e 7 dias para voltar atrás. O prazo mostrado é contado no telemóvel; o que vale é o do servidor, no aviso a seguir.
+    - **Por fazer:** o cartão do ano para partilhar (`YearShareCard`), ainda em Barlow: 3 esboços primeiro.
 - **O ÍCONE DA APP: A 1, "A CAUDA E O SOL" (o Nuno, 2026-12-26), OS FICHEIROS FINAIS NO CÓDIGO; falta procurar nas marcas registadas e vê-lo na versão instalada (a lista do fim de `docs/dev-build.md`):** esboço `design/icone-3.html`, com o de hoje e o "Amanhecer" de novembro ao lado. O Nuno mandou começar
   (a pausa de novembro, "depois das conversas com os sindicatos", acabou). **1** a cauda e o sol (escolhida: o "Amanhecer" em cores lisas da app; de noite a
   cauda é branca) · **2** as asas da farda nas três cores da escala · **3** o anel do dia com o sol ao meio. Contraste: cauda/céu 9,1, cauda/sol 10,6; sol/céu só

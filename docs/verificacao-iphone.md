@@ -295,7 +295,12 @@ chegar, às 13:20) e sincroniza.
       oficial" abre o navegador no texto certo.
 - [ ] **7.1ar** "Procurar" no menu: o teclado sobe já com o cursor no campo. Escreve "folga", depois "SNC" e depois "xyz". Os resultados leem-se por cima do teclado?
 - [ ] **7.1as** Muda o idioma para inglês e volta à Biblioteca: está tudo em inglês. Muda a categoria em "O teu trabalho": os valores mudam.
-- [ ] **7.2** "A tua conta": cada janela abre depois de a folha fechar, sem prender o ecrã.
+- [ ] **7.2** "A tua conta": cada folha abre depois de a primeira fechar, sem prender o ecrã.
+- [ ] **7.2a** "Palavra-passe": com o teclado aberto vês o título, o campo onde escreves e o "Guardar". Uma palavra-passe atual errada diz "Essa palavra-passe não está certa."; com a certa, a folha
+      fecha e aparece "Palavra-passe mudada". "Seguinte" no teclado passa ao campo a seguir.
+- [ ] **7.2b** Na mesma folha, "Não tens? Recebe um código por e-mail": o código chega, e o iPhone sugere-o por cima do teclado. Ao 6.º dígito o cursor passa à palavra-passe nova.
+- [ ] **7.2c** "E-mail" (conta de teste): palavra-passe, e-mail novo, "Enviar código". O 6.º dígito entra sozinho, e "A tua conta" passa a mostrar o e-mail novo.
+- [ ] **7.2d** "Apagar conta", sem ir até ao fim: vês três datas, "Exportar os teus dados" abre a partilha por cima da folha, e o botão vermelho só se acende com a palavra-passe e "APAGAR" escritos.
 - [ ] **7.3** "O teu trabalho" → Contrato, Base e "Na easyJet desde": as páginas novas abrem, e a roda do mês funciona.
 - [ ] **7.4** **Com a app aberta**, passa o iPhone a escuro (Definições → Ecrã e brilho). A troca é imediata.
 - [ ] **7.5** Em escuro, percorre os quatro separadores, a Simulação, as Validades e a folha de um serviço.
@@ -322,7 +327,7 @@ Na Expo Go não há Face ID: onde aqui se lê "Face ID", o iPhone pede o código
 - [ ] **7.15** Abre a Simulação e deixa a app mais de 5 minutos. Ao voltar está bloqueada; depois de abrir, estás no ecrã onde estavas, com a Simulação fechada.
 - [ ] **7.16** Mais de uma hora depois de usares a app, liga o modo de avião e abre-a: abre logo, com a tua escala. (Antes ficava quase um minuto à espera e podia
       pedir-te para entrares.) Com o bloqueio ligado, a faixa "sem ligação" não aparece por cima do ecrã fechado.
-- [ ] **7.17** Ainda em modo de avião: Perfil → "A tua conta" → "Terminar sessão". Fecha a app e abre-a: fica no ecrã de entrar. Liga a rede e entra: a escala está lá.
+- [ ] **7.17** Ainda em modo de avião: Perfil → "A tua conta" → "Sair da conta" → "Sair". Fecha a app e abre-a: fica no ecrã de entrar. Liga a rede e entra: a escala está lá.
 - [ ] **7.18** Só com uma conta descartável: Perfil → "A tua conta" → "Apagar conta", e entra outra vez. Vês os dias que faltam em grande, o que acontece se não
       fizeres nada (laranja) e se a mantiveres. "Manter a minha conta" abre a app com tudo no sítio.
 - [ ] **7.19** No ecrã fechado, com o VoiceOver, ouve-se "Bloqueada", "Outra forma" e "Abrir com…", e nada do que está por baixo. Com a letra no máximo nada fica
@@ -428,8 +433,8 @@ O `supabase/user-items.sql` já foi corrido no Supabase (2026-12-24). Precisa de
 
 VoiceOver: Definições do iPhone → Acessibilidade → VoiceOver. Um toque lê, dois toques abrem, deslizar para o lado passa ao elemento seguinte.
 
-- [ ] **13.1** Perfil → A tua conta → Terminar sessão: chegas aos dois botões da janela. O gesto de sair (dois dedos, a desenhar um Z) fecha-a.
-- [ ] **13.2** Na mesma página, abre "Alterar palavra-passe": chegas aos três campos, cada um diz o nome, e ao "Fechar".
+- [ ] **13.1** Perfil → A tua conta → Sair da conta: ouves a pergunta e chegas a "Cancelar" e a "Sair".
+- [ ] **13.2** Na mesma folha, abre "Palavra-passe": chegas aos dois campos, cada um diz o nome, e ao "Fechar". O gesto de sair (dois dedos, a desenhar um Z) fecha a folha.
 - [ ] **13.3** Entrar com um código (conta de teste): chegas ao campo, que diz "Código de 6 dígitos", e consegues escrever.
 - [ ] **13.4** No Início, o cartão do voo lê a rota como "LIS, OPO", sem dizer "seta".
 - [ ] **13.5** Na folha de um serviço, cada linha diz o nome e o valor de uma vez ("PSV máximo: 11 h 45"). O gesto de sair fecha a folha.

@@ -89,7 +89,8 @@ secundários, nunca se empilham mais de 2.
 | `AnswerList` / `CalendarList` | escolher uma resposta sobre quem és (primeira vez, Companhia) ou o calendário da escala | a MESMA lista em todo o lado, dentro da folha: código · nome · apoio · ✓. O que está à vista mas não se escolhe fica num cartão à parte, com o título ("Em breve"): linhas de 40 em vez de 56, letra `line` em `tabSub`, sem argola (`components/ProfileAnswers.js`, `components/CalendarList.js`; 2026-12-23, no lugar do `OptCard`) |
 | `AeLimitsSection` / `AeLimitSheet` | limites do acordo de empresa (Números) | lista agrupada pelo resultado (Excede · Incerto · Dentro) com uma frase por regra; a folha fecha SEMPRE com o resumo da app, a citação literal do BTE (cláusula e página), a fonte oficial e "como a app conta". Nunca "legal" (esboço `design/limites-ae.html`) |
 | `Toast` | `notify(title, sub, kind, action?)` global | toasts locais proibidos; `action={label,onPress}` = pílula "Desfazer" (5 s, kind `del`) — ver motion §7. Título `TXT3.act` (14), apoio `cardSub` (13) até três linhas: ao tirar ou apagar, o apoio diz o que muda |
-| `ConfirmDialog` / `CenterDialog` | confirmação / conteúdo centrado | convenção: `Alert` nativo DENTRO de Modal; `ConfirmDialog` fora. **Fronteira do desfazer (2026-07-15): local = apaga-já + toast "Desfazer" (5 s); servidor-irreversível (conta·link família·sessão) = confirmação honesta.** |
+| `Alert` do iPhone | toda a pergunta de sim ou não | fica por cima de uma folha aberta. Sair da conta: `data/confirmSignOut.js`; descartar o que se escreveu: `data/confirmDiscard.js`. (As janelas da app para isto, `ConfirmDialog` e `CenterDialog`, saíram a 2026-12-26.) **Fronteira do desfazer (2026-07-15): local = apaga-já + toast "Desfazer" (5 s); servidor-irreversível (conta·link família·sessão) = confirmação honesta.** |
+| `AccountSheets` / `ProofField` | mudar a palavra-passe, mudar o e-mail, apagar a conta | folhas com campos (§11), a ação larga no fundo sobe com o teclado; "confirma que és tu" uma vez por folha; o que exigem é `data/accountForms.js` |
 | `Skeleton`, `CountUp`, `useEnter` | loading / números / entrada | todos respeitam reduce-motion |
 | `PrimaryButton` / `GhostButton`, `Banner`, `Eyebrow` | botões/banner/rótulo partilhados | PELE-FICADOS por dentro (2026-07-09), API intacta — canónicos da pele |
 
@@ -150,11 +151,7 @@ baixo) mas não recebe toques. Provado no device com `onLayout` (`width 402, hei
 
 - Folhas e speed-dial: root `flex:1` + scrim como **filho normal `flex:1`**; o painel fica
   absoluto ancorado **só ao fundo** (`bottom:0` sem `top` mede bem). — `PeleSheet`, `TabBar`.
-- Diálogos centrados: o overlay **é** o `Pressable` e o cartão engole o toque com
-  `onStartShouldSetResponder={() => true}` (os botões/inputs lá dentro ganham primeiro). —
-  `CenterDialog`, `ConfirmDialog`.
-- Diálogos com formulário: corpo em `ScrollView` e cartão `flexShrink:1` — o teclado encolhe,
-  nunca corta.
+- Uma folha com formulário: o corpo desliza (`ScrollView` com altura máxima) e encolhe com o teclado; o título e a ação ficam sempre à vista (`AccountSheets`).
 - A pega de arrasto tem **44 pt** de área útil (paddings anulados por margens; visual intacto).
 - **Fantasmas e texto decorativo absoluto: sempre `pointerEvents="none"`.** O fantasma do PeleHeader
   (`top:-29`) sobrepõe a fila das ações; sob Fabric o hit-test nativo entrega o toque ao Text e o

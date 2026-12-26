@@ -64,7 +64,7 @@
     "test:duration": "node scripts/duration.test.js",
     "test:simsheet": "node scripts/simsheet.test.js",
     "test:menu": "node scripts/menudock.test.js",
-    "test:lock": "node scripts/lock.test.js",
+    "test:lock": "node scripts/lock.test.js && node scripts/accountforms.test.js",
     "test:unknown": "node scripts/unknown-codes.test.js && node scripts/servicelimits.test.js && node scripts/recovery-readings.test.js",
     "test:incomplete": "node scripts/incomplete.test.js"
   },

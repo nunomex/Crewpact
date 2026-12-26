@@ -1,12 +1,12 @@
 {
  "gerado": "2026-12-26",
  "total": {
-  "tipoFora": 13,
+  "tipoFora": 12,
   "tipoMenor11": 8,
-  "espacoFora": 47,
-  "raioFora": 4,
+  "espacoFora": 34,
+  "raioFora": 3,
   "corSolta": 5,
-  "ionicons": 5,
+  "ionicons": 4,
   "iconeNavSolto": 0,
   "amareloTexto": 0,
   "sinalFraco": 0,
@@ -33,16 +33,6 @@
    "iconeNavSolto": 0,
    "amareloTexto": 0
   },
-  "screens/SettingsScreen.js": {
-   "tipoFora": 0,
-   "tipoMenor11": 0,
-   "espacoFora": 8,
-   "raioFora": 1,
-   "corSolta": 0,
-   "ionicons": 0,
-   "iconeNavSolto": 0,
-   "amareloTexto": 0
-  },
   "screens/StatsScreen.js": {
    "tipoFora": 0,
    "tipoMenor11": 0,
@@ -50,16 +40,6 @@
    "raioFora": 1,
    "corSolta": 0,
    "ionicons": 0,
-   "iconeNavSolto": 0,
-   "amareloTexto": 0
-  },
-  "components/ConfirmDialog.js": {
-   "tipoFora": 1,
-   "tipoMenor11": 0,
-   "espacoFora": 5,
-   "raioFora": 0,
-   "corSolta": 0,
-   "ionicons": 1,
    "iconeNavSolto": 0,
    "amareloTexto": 0
   },

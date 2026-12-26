@@ -3,7 +3,7 @@
 // (components/Entrada). Quem criou a conta com um código não tem palavra-passe: por isso as duas formas estão à vista e o teclado não
 // se abre sozinho. "Sair da conta" vive aqui, e não na porta, e pergunta antes: para voltar a entrar é preciso internet.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet, Platform, Keyboard, Linking, Alert } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Platform, Keyboard, Linking } from 'react-native';
 import { Text } from './Text';
 import Animated from 'react-native-reanimated';
 import Entrada, { StepNote, entradaTxt as E, useKeyboardOpen, useSlide, say } from './Entrada';
@@ -13,6 +13,7 @@ import { WideButton } from './PillButton';
 import { useShake } from './MenuPieces';
 import { SPACE } from '../data/constants';
 import { proveOwnership, requestEmailCode } from '../data/auth';
+import confirmSignOut from '../data/confirmSignOut';
 import { warning, success } from '../data/haptics';
 
 const AGAIN = 60;                    // o Supabase só aceita um código por minuto
@@ -68,10 +69,7 @@ export default function LockProof({ email, lang, onBack, onOpen, onLogout }) {
     if (more && alive.current && typed.current.length === 6) prove({ mode: 'code', code: typed.current });
   };
   const toCode = () => { Keyboard.dismiss(); setErr(''); go(() => { write(''); setStep('code'); }); };
-  const askLeave = () => Alert.alert(l('Sair da conta?', 'Sign out?'), l('Para voltares a entrar precisas de internet.', 'You need internet to sign in again.'), [
-    { text: l('Cancelar', 'Cancel'), style: 'cancel' },
-    { text: l('Sair', 'Sign out'), style: 'destructive', onPress: () => { sent = { email: null, at: 0 }; onLogout(); } },
-  ]);
+  const askLeave = () => confirmSignOut(lang, () => { sent = { email: null, at: 0 }; onLogout(); });
   const back = () => { if (step === 'code') { setErr(''); go(() => setStep('pw'), false); } else onBack(); };
 
   const link = (label, onPress, style, off) => (

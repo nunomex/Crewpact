@@ -58,7 +58,7 @@ nome `delete-account` → colar `index.ts` → Deploy.
 - `screens/SettingsScreen.js` → `handleDeleteAccount`: após `ok`, **purga as caches locais deste
   user** — `AsyncStorage.getAllKeys().filter(k => k.endsWith('_' + uid))` + `multiRemove` (apanha
   chaves futuras sozinho; **não** no `logout`, que é não-destrutivo de propósito) → depois `logout()`.
-- `SettingsScreen` → secção **"Os meus dados"**: linha **danger** *"Apagar conta"* → CenterDialog
+- `SettingsScreen` → secção **"Os meus dados"**: linha **danger** *"Apagar conta"* → folha (`components/AccountSheets.js`)
   com **gate por palavra escrita** (APAGAR/DELETE) + aviso + botão vermelho travado até escreveres.
 
 ### A confirmar na BD ao vivo (do user) — SQL Editor

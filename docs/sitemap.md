@@ -81,7 +81,7 @@ NÚMEROS (StatsScreen)
   → Escala ("Ir para a Escala")
 
 PERFIL (SettingsScreen)
-  folhas: A tua conta → mudar o e-mail · apagar a conta · terminar sessão · Nome e nº (RecordIdentitySheet) · Notificações
+  folhas: A tua conta → mudar o e-mail · mudar a palavra-passe · apagar a conta (AccountSheets) · sair da conta (pergunta do iPhone) · Nome e nº (RecordIdentitySheet) · Notificações
   em lista desde 2026-12-23 (`data/profileCards.js` · profileBoard; `design/perfil-8.html` · 1): os avisos (um documento a caducar → Validades; o que
   está por reclamar → Mudanças da escala, no mês) e grupos de linhas; Face ID, lembretes e idioma mudam na própria linha
   · "Guias da app" (GuidesSheet, 2026-12-26) → Escala › os balões da legenda
