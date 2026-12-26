@@ -61,8 +61,14 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   leitura dos acordos, código a código, está feita e fica como referência. **A lista do que falta saber está em
   `docs/siglas-em-falta.md`** (pedida pelo Nuno a 2026-12-25: as siglas que a app não conhece, as que lê e estão por confirmar, os dias
   sem sigla nenhuma, e o que é preciso saber de cada uma; serve para ele levar a quem tem a legenda ou uma escala verdadeira).
-- **Por decidir com o Nuno:** onde se vê no Início uma recuperação incerta (hoje não tem cartão; 3 esboços, numa sessão Opus); e que motivo
-  aparece na janela "Rever a escala" quando um dia tem dois (guião, 1.4).
+- **ESCOLHIDA A 1 PELO NUNO (2026-12-26), a construir: o repouso e a recuperação incertos no Início** — `design/repouso-incerto-3.html`, com o ecrã de hoje ao lado:
+  **1** uma linha própria, tracejada, por cima do voo na véspera e antes do próximo serviço na folga (recomendada: é o desenho do limite
+  incerto e o sítio do aviso de repouso curto; a 375 é a única que se lê logo, com o motivo) · **2** dentro do cartão do voo, onde se lê
+  "repouso acima do mínimo" (na véspera, a 375, fica atrás do menu; a recuperação não é de um só voo) · **3** um facto no topo (não diz
+  porquê e tira o lugar ao tempo). Nas três: só na folga e na véspera; com um código por vir, a linha do código passa a dizer "pode mudar
+  o repouso"; se o limite também for incerto, uma só linha; o toque abre "Tenho descanso?". **Erro de hoje, a corrigir com a escolhida:** na
+  folga a voz diz "Descansa — está tudo em dia" com o repouso por conferir. Sem código da app ainda.
+- **Por decidir com o Nuno:** que motivo aparece na janela "Rever a escala" quando um dia tem dois (guião, 1.4).
 - **Por corrigir, pela ordem recomendada:** ~~o "Não" vermelho falso de um mês sem serviços (REC-MESLIVRE)~~ FEITO a 2026-12-25 · ~~o
   repouso mínimo com dois ou mais códigos (REP-1 a REP-5 e REP-8)~~ FEITO a 2026-12-25, com a revisão · ~~o que o conferidor do repouso
   ainda encontra, a começar pelo REP-6 e pelo que a revisão lhe juntou~~ FEITO a 2026-12-25 (à noite), com duas revisões · ~~os 6 erros
