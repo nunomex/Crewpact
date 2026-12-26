@@ -7,6 +7,11 @@
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "ios": {
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/icon-dark.png",
+        "tinted": "./assets/icon-tinted.png"
+      },
       "supportsTablet": false,
       "bundleIdentifier": "com.crewpact.app",
       "infoPlist": {
@@ -21,7 +26,8 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#1B1B1B"
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#6DBEFA"
       },
       "package": "com.crewpact.app"
     },
@@ -51,9 +57,13 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 240,
+          "imageWidth": 112,
           "resizeMode": "contain",
-          "backgroundColor": "#1B1B1B"
+          "backgroundColor": "#E3E1DB",
+          "dark": {
+            "image": "./assets/splash-icon-dark.png",
+            "backgroundColor": "#14161B"
+          }
         }
       ],
       "expo-font",

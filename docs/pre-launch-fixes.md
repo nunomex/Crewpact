@@ -85,7 +85,7 @@ rosterDiff 20 · capabilities **44** · export RGPD 24 — **0 falhas** (`npm te
 | **Repouso reduzido "máx 2/ciclo" + "sem split após reduzido" (235(c)/220(c))** | A definição de "ciclo" é **ambígua na EASA** (entre repousos de recuperação) → contador feito à pressa fica **errado**. `belowFloor` (sinal principal) já está surfaced. | Contador `computeReducedRestUsage` (análogo ao de extensão) + definição de ciclo + lógica de sequência. Testar no device. |
 | **Estado D de aclimatização (clock-shift p/ destino)** | Cripto/lógica nativa de aclimatização = **Experimental**; à pressa introduz erro no sentido inseguro. | `computeAcclimatisation` ligado à pipeline (fuso/elapsed) + deslocar `reportMin` para o relógio do destino. Testar no device. |
 | **P2 — validação contra a fonte** | Não são bugs; são valores a confirmar com humano + blindar com golden. | Ver secção P2 abaixo. |
-| **Ícone sem canal alfa** | Só relevante para **submissão à App Store** (a Apple rejeita ícones com transparência). Para testar/dev build é indiferente. | Exportar `assets/icon.png` 1024×1024 **sem alfa** antes de submeter. |
+| **Ícone sem canal alfa** | Só relevante para **submissão à App Store** (a Apple rejeita ícones com transparência). Para testar/dev build é indiferente. | **FEITO (2026-12-26):** o ícone novo sai sem alfa de `scripts/build-icon.js`. |
 | **AE: novo acordo SPAC (pós jan-2026)** | O AE atual expirou; um novo acordo terá novas escalas. | Quando publicado no BTE: atualizar `BASE_ANNUAL`/`NOMINAL_SECTOR`/`IPC_2025` + datas de vigência. |
 
 ### P2 — validação contra a fonte (detalhe)

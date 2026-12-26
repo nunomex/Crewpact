@@ -265,7 +265,7 @@ export default function App() {
   const [remindersOn, setRemindersOn] = useState(false);     // Lembretes locais (premium · #3) — opt-in (precisa permissão + dev build)
   const [calendarId, setCalendarId] = useState(null);        // calendário do telemóvel ESCOLHIDO (id); null = não ligado. Lemos SÓ este.
   const [calendarName, setCalendarName] = useState(null);    // nome do calendário escolhido — só para o selo "Calendário · <nome>"
-  const [splashHidden, setSplashHidden] = useState(false);   // splash nativo já escondido (controla a StatusBar)
+  const [splashHidden, setSplashHidden] = useState(false);   // splash nativo já escondido
   const [onboarded, setOnboarded] = useState(false);
   // (signupMode MORREU 2026-07-09: o criar-conta é uma vista do LoginScreen — conta primeiro.)
 
@@ -1263,7 +1263,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AppContext.Provider value={ctx}>
-        <StatusBar style={!splashHidden ? 'light' : 'auto'} />
+        <StatusBar style="auto" />
         <OfflineBanner>
           <NavigationContainer ref={navRef} theme={navTheme} onReady={goTap} onStateChange={() => { if (pendingTap.current) goTap(); }}>
             {renderScreen()}

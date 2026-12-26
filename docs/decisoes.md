@@ -96,11 +96,21 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   - **Verificado:** os três papéis feitos pelos botões da app, no ensaio do computador, sem erros; 15 folhas em PDF (mês, mês cheio, ano, nome comprido, sem serviços, SNC, RDP por
     confirmar, carreira, Estabilidade; português e inglês): nada cortado, letra mínima 8, contraste ≥ 6,5. **Não testado:** o PDF feito pelo iPhone e uma folha impressa.
   - Só um calendário verdadeiro dirá se a easyJet corrige as horas de todos os voos; se corrigir, o registo de um mês passa a duas folhas.
-- **O ÍCONE DA APP: A 1, "A CAUDA E O SOL" (o Nuno, 2026-12-26: "1"); falta a pesquisa de marcas e o ficheiro final:** esboço `design/icone-3.html`, com o de hoje e o "Amanhecer" de novembro ao lado. O Nuno mandou começar
+- **O ÍCONE DA APP: A 1, "A CAUDA E O SOL" (o Nuno, 2026-12-26), OS FICHEIROS FINAIS NO CÓDIGO; falta procurar nas marcas registadas e vê-lo na versão instalada (a lista do fim de `docs/dev-build.md`):** esboço `design/icone-3.html`, com o de hoje e o "Amanhecer" de novembro ao lado. O Nuno mandou começar
   (a pausa de novembro, "depois das conversas com os sindicatos", acabou). **1** a cauda e o sol (escolhida: o "Amanhecer" em cores lisas da app; de noite a
   cauda é branca) · **2** as asas da farda nas três cores da escala · **3** o anel do dia com o sol ao meio. Contraste: cauda/céu 9,1, cauda/sol 10,6; sol/céu só
-  1,2, por isso o sol é grande e a cauda recorta-o. **Antes do ficheiro final:** pesquisa por imagem inversa e de marcas figurativas (TMview/EUIPO, classes 9 e
-  42). Depois: `assets/` (1024 sem cantos, claro/escuro/tingido no iPhone, margem no Android, splash). Desenho em vetor: `CrewPact-temp/sessao/icone/`.
+  1,2, por isso o sol é grande e a cauda recorta-o. **Antes de ir para as lojas:** procurar nas marcas registadas (abaixo).
+  - **UM desenho, todos os ficheiros:** `node scripts/build-icon.js` (reescrito; o antigo fazia a seta) escreve os vetores em `design/icone/` e os PNG de 1024 em
+    `assets/`: iPhone de dia, de noite e tingido (`ios.icon`), Android com a margem e a versão de uma só cor, e o ecrã de abertura. Mudar o desenho é lá, nunca no PNG.
+  - **O ecrã de abertura** passou da cor antiga (`#1B1B1B`) às do Início (`CARD.desk`, de dia e de noite), com o ícone pequeno ao centro; a barra do relógio segue o
+    modo (`App.js`). Fecha o clarão antes da porta, anotado em `docs/dev-build.md` a 2026-12-24.
+  - **Conferido no computador:** os PNG contra o mesmo desenho feito pelo Chrome (só diferem no fio da borda), as máscaras do iPhone e do Android, os três ícones
+    gerados pelo Expo, e a Expo Go a receber a configuração sem avisos. **Por ver:** tudo num telemóvel (a Expo Go não mostra o ícone nem este ecrã de abertura).
+  - **Pesquisa nas apps, FEITA (2026-12-26):** 651 ícones públicos da App Store (Portugal e EUA; 15 pesquisas de aviação, escala e sol), vistos em miniatura e os mais próximos em grande. **Nenhum junta
+    a cauda e o sol.** O mais perto pela ideia e pelas cores é a **Flight Crew View** (Flight Crew Apps, LLC; também para tripulantes): um avião inteiro, azul,
+    contra um sol amarelo em céu azul. Pela forma da cauda: TailTag e Solairus AMS (caudas brancas em azul-escuro, sem sol). A Jumpseat (escala) tem uma cauda a traço num anel.
+  - **Pesquisa de marcas registadas, POR FAZER à mão:** o TMview não abriu no navegador automático. Procurar em tmdn.org/tmview, classes 9 e 42, pelos códigos de
+    Viena 18.5 (aviões e partes de aviões) com 1.3 (sol), e pela imagem. Não foi pesquisada a Play Store nem feita pesquisa por imagem inversa (obriga a enviar o desenho).
 - **A GUIA DO INÍCIO, UM BALÃO DE CADA VEZ (a 2 de `design/guia-inicio-3.html`, escolhida pelo Nuno), NO CÓDIGO (2026-12-26); falta o iPhone (4.2, 4.18 a 4.20 e 7.1·e do guião):**
   - **O que se ensina:** o número sublinhado (na 1.ª visita), a linha tracejada (na 1.ª que aparecer) e o que faz o Simular (na 1.ª folga). Nunca dois no mesmo dia. A proposta
     de novembro (a pílula do estado, o número grande, as cores e o ＋) tinha caducado.

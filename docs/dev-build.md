@@ -94,8 +94,8 @@
 7. **Face ID (validação)** — o Expo Go NÃO suporta Face ID (docs do expo-local-authentication):
    cai sempre no código do telemóvel. O bloqueio está implementado e testado em Expo Go só pelo
    caminho do código + escape por password (2026-09-03); o Face ID real com o texto do
-   `faceIDPermission` valida-se na 1.ª sessão do dev build. Com ele (2026-12-24): a cor do arranque (`app.json`, `#1B1B1B`) passa à do
-   Início, senão há um clarão antes da porta; e um ícone próprio para o Touch ID.
+   `faceIDPermission` valida-se na 1.ª sessão do dev build. Com ele (2026-12-24): ~~a cor do arranque passa à do
+   Início, senão há um clarão antes da porta~~ (feito no `app.json` a 2026-12-26, por ver); e um ícone próprio para o Touch ID.
    Dois limites conhecidos, pequenos: (1) ao trancar com uma folha aberta, a folha ainda desce por cima da porta cerca de meio segundo
    (só a capa do multitarefas vai para a janela do iPhone; a porta toda também pode ir, depois de se confirmar lá que os campos da página
    "Confirma que és tu" funcionam); (2) se a app tranca ao abrir por uma notificação, perde-se o ecrã para onde ela ia: não gastar o destino
@@ -144,6 +144,11 @@
 - [ ] Tocar em cada notificação leva ao sítio dela (o mapa da app, achado 1, 2026-11-16 — `notifRoute` + `onReminderTap`): "Escala
       alterada" → a revisão na Escala · "Sincroniza a escala" → a Escala · "Validade a expirar" → as Validades · "Próximo serviço" e o
       lembrete para acordar → o Início. Com a app aberta, em segundo plano e FECHADA (e trancada: vai depois de desbloquear)
+- [ ] O ícone novo (2026-12-26): de dia, de noite e tingido no ecrã principal, na procura e nas Definições; a cauda nunca cortada onde não deve
+- [ ] O ecrã de abertura, de dia e de noite: o ícone ao centro na cor do Início, sem clarão ao passar para a porta ou para o Início, e o relógio
+      do iPhone sempre legível
+- [ ] Android, quando houver: o ícone em círculo e em quadrado, a versão de uma só cor, e o desenho pequeno das notificações (ainda não existe;
+      a cor delas no `app.json`, `#F5402C`, é a antiga)
 - [ ] PDF: importar um roster real por ficheiro (e conferir a sugestão LVE quando feita)
 - [ ] Dynamic Island: voo ao vivo aparece/atualiza
 - [ ] Widget "próximo report": dados certos + atualiza à meia-noite/alteração de escala
