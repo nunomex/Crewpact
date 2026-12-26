@@ -378,7 +378,8 @@ export function homeCards(H = {}) {
   // ── W1 · A VERIFICAÇÃO ANTES DO REPORT (design/calma-uau.html W1, escolhida pelo Nuno a 2026-11-14) ──
   // Três sinais — Voo · Avião · Aeroporto — só com o que os dados dizem (o ecrã passa-os em H.calm):
   //   { from: 'hh:mm' }  antes da janela do ao vivo (4 h antes da partida): diz quando começa, os três "por ver";
-  //   { seen, flight: true|false|null, plane: { here, st } | { eta } | null, airport: true|null }  com os dados.
+  //   { seen, flight: true|false|null, plane: { here, st, line } | { eta, line } | null, airport: true|null }  com os dados.
+  //   `line` = a folga do avião (W2, 2026-12-26; data/flightDelay.js planeLine): o cartão ganha `more`, que o toque abre.
   // "Tudo a horas" só com os três (a regra antiga: "nunca se afirma o que a rotação desmente"); sem um dado, esse sinal fica "sem
   // dados" e o título passa a "Voo a horas"; o voo que não está a horas não tem calma (é o estado Atraso); com qualquer aviso ou o
   // limite incerto, a linha sai (1 principal + 2). Sem verde (dentro sem cor).
@@ -390,11 +391,21 @@ export function homeCards(H = {}) {
     if (c.flight !== true) return null;
     const pl = c.plane && c.plane.here && c.plane.st ? l(`já em ${c.plane.st}`, `already at ${c.plane.st}`)
       : c.plane && c.plane.eta ? l(`chega ${c.plane.eta}`, `lands ${c.plane.eta}`) : null;
+    const ln = pl && c.plane.line && c.plane.line.gapMin != null ? c.plane.line : null, tight = !!ln && ln.gapMin < 0;   // fica pronto depois da partida
     const items = [{ k: K[0], v: l('a horas', 'on time'), ok: true },
-      { k: K[1], v: pl || l('sem dados', 'no data'), ok: !!pl },
+      { k: K[1], v: pl || l('sem dados', 'no data'), ok: !!pl && !tight },
       { k: K[2], v: c.airport ? l('normal', 'normal') : l('sem dados', 'no data'), ok: !!c.airport }];
     return { t: 'checks', id: 'calm', color: 'neutral', title: items.every((x) => x.ok) ? l('Tudo a horas', 'All on time') : l('Voo a horas', 'Flight on time'),
-      seen: c.seen ? l(`visto ${c.seen}`, `seen ${c.seen}`) : null, items };
+      seen: c.seen ? l(`visto ${c.seen}`, `seen ${c.seen}`) : null, items, ...(ln ? { more: planeMore(ln) } : null) };
+  };
+  // W2 · a linha que o toque abre: os pontos pela ordem em que acontecem; a parte a cheio é o avião ocupado (de aterrar a ficar pronto).
+  const planeMore = (p) => {
+    const late = p.gapMin < 0;
+    const A = { v: p.land, l: p.landed ? l('aterrou', 'landed') : l('aterra', 'lands'), end: true };
+    const R = { v: p.ready, l: l('pronto', 'ready'), end: late }, D = { v: p.dep, l: l('partes', 'you depart'), end: !late };
+    return { line: { pts: late ? [A, D, R] : [A, R, D], fill: late ? [0, 100] : [0, 50] },
+      title: late ? l(`Pronto ${F.dur(-p.gapMin)} depois da tua partida`, `Ready ${F.dur(-p.gapMin)} after your departure`) : p.gapMin === 0 ? l('Sem folga', 'No time to spare') : l(`${F.dur(p.gapMin)} de folga`, `${F.dur(p.gapMin)} to spare`),
+      note: l(`A app conta ${p.turnMin} min entre aterrar e ficar pronto.`, `The app counts ${p.turnMin} min from landing to ready.`) };
   };
 
   // ── O CARTÃO DO VOO E3 (design/cartoes-c2.html E3 + cartoes-e3.html V2 + cartoes-limite.html L2, escolhidos pelo Nuno a 2026-11-14) ──

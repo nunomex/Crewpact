@@ -296,7 +296,6 @@ balões (o título do estado, o número, a cor dos cartões) está proposta.
 
 ## 10 · Por fazer
 
-- **Tocar em "Avião"** na verificação para a linha da folga do avião (a W2 de `calma-uau.html`).
 - **A guia de três balões do Início** (proposta em `docs/guias.md`).
 - **Pôr em dia o guião `docs/verificacao-device.md`** com os estados e as peças desta versão.
 - **Ver no iPhone** tudo o que é de 2026-11-13 e 2026-11-14 (a lista está em `docs/decisoes.md`, "Ver no iPhone").

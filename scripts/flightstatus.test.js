@@ -21,7 +21,7 @@ Module._extensions['.js'] = function (m, filename) {
   m._compile(transform(fs.readFileSync(filename, 'utf8'), filename), filename);
 };
 
-const { depDelayMin, arrDelayMin, hasDeviation, worstDelay, settledArrZ, schedArrZ, recordBehindLive, storedMatchesReal, inboundGap, airportDisruption, airportCalm } = require(path.resolve('data/flightDelay.js'));
+const { depDelayMin, arrDelayMin, hasDeviation, worstDelay, settledArrZ, schedArrZ, recordBehindLive, storedMatchesReal, inboundGap, planeLine, airportDisruption, airportCalm } = require(path.resolve('data/flightDelay.js'));
 const { legsForShare } = require(path.resolve('data/shareDay.js'));
 
 let ok = 0, fail = 0;
@@ -114,6 +114,25 @@ eq('outra estação → null', inboundGap(inb('2026-07-03 17:00', { arr: { iata:
 eq('cruza meia-noite (wrap)', inboundGap(inb('2026-07-03 23:40'), { ...OUR, ourDepZ: '00:30' }).gapMin, 15);
 // Sem ETA nenhuma → null (não se inventa projeção).
 eq('sem ETA → null', inboundGap(inb(null), OUR), null);
+
+// ── planeLine — a folga do avião, com as três horas (W2 de design/calma-uau.html, 2026-12-26) ──
+// As horas são as do aeroporto de onde partimos; se as locais não batem com as Zulu (ou faltam), escrevem-se as três em Zulu.
+{
+  const D = { iata: 'LIS', scheduled: '2026-07-03 19:00', scheduledUtc: '2026-07-03 18:00' };
+  const I = (arr) => ({ flightIata: 'U27624', flightIcao: 'EJU7624', dep: { iata: 'CDG' }, arr: { iata: 'LIS', ...arr } });
+  eq('planeLine · a caminho: aterra 18:00, pronto 18:35, parte 19:00, 25 min', planeLine(I({ estimated: '2026-07-03 18:00', estimatedUtc: '2026-07-03 17:00' }), D, 'EJU7625'),
+    { landed: false, land: '18:00', ready: '18:35', dep: '19:00', gapMin: 25, turnMin: 35 });
+  eq('planeLine · já aterrou: vale a hora real', planeLine(I({ scheduled: '2026-07-03 17:30', scheduledUtc: '2026-07-03 16:30', estimated: '2026-07-03 17:30', estimatedUtc: '2026-07-03 16:30', actual: '2026-07-03 17:12', actualUtc: '2026-07-03 16:12' }), D, 'EJU7625'),
+    { landed: true, land: '17:12', ready: '17:47', dep: '19:00', gapMin: 73, turnMin: 35 });
+  eq('planeLine · em cima da hora: pronto depois da partida, folga negativa', planeLine(I({ estimated: '2026-07-03 18:35', estimatedUtc: '2026-07-03 17:35' }), D, 'EJU7625'),
+    { landed: false, land: '18:35', ready: '19:10', dep: '19:00', gapMin: -10, turnMin: 35 });
+  eq('planeLine · passa a meia-noite', planeLine(I({ estimated: '2026-07-03 23:40', estimatedUtc: '2026-07-03 22:40' }), { iata: 'LIS', scheduled: '2026-07-04 00:30', scheduledUtc: '2026-07-03 23:30' }, 'EJU7625'),
+    { landed: false, land: '23:40', ready: '00:15', dep: '00:30', gapMin: 15, turnMin: 35 });
+  eq('planeLine · só com Zulu: as três em Zulu', planeLine(I({ estimatedUtc: '2026-07-03 17:00' }), D, 'EJU7625'),
+    { landed: false, land: '17:00Z', ready: '17:35Z', dep: '18:00Z', gapMin: 25, turnMin: 35 });
+  eq('planeLine · local que não bate com a Zulu: não se misturam', planeLine(I({ estimated: '2026-07-03 19:00', estimatedUtc: '2026-07-03 17:00' }), D, 'EJU7625').land, '17:00Z');
+  eq('planeLine · o nosso voo, outra estação, sem dados → null', [planeLine({ flightIcao: 'EJU7625', arr: { iata: 'LIS', estimatedUtc: '2026-07-03 17:00' } }, D, 'EJU7625'), planeLine(I({ iata: 'OPO', estimatedUtc: '2026-07-03 17:00' }), D, 'EJU7625'), planeLine(null, D, 'EJU7625'), planeLine(I({ estimatedUtc: '2026-07-03 17:00' }), null, 'EJU7625')], [null, null, null, null]);
+}
 
 // ── airportDisruption — Airport Intelligence: o aeroporto está "doente"? ──
 // Limiares: amostra ≥8 · warn ≥30% atrasados ou ≥10% cancelados · bad ≥50% ou ≥20%.

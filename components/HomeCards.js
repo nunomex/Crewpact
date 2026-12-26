@@ -7,7 +7,7 @@
 // botões À PARTE (irmãos, não filhos — o VoiceOver chega aos três). O número gigante não cresce com a letra grande (a largura
 // é calculada pelas métricas da fonte); os cartões crescem e a folha desliza.
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions, Animated, Easing } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions, Animated, Easing, LayoutAnimation } from 'react-native';
 import Svg, { Circle, Path, Line } from 'react-native-svg';
 import Icon from './Icon';
 import GuideBubble from './GuideBubble';
@@ -504,7 +504,8 @@ function DayLine({ line, T }) {
   const stops = line.stops || null;
   const k = stops ? stops.length - 1 : 1;
   const at = (i) => a + ((b - a) * i) / k;
-  const segs = a == null || b == null || b <= a ? [] : (stops ? Array.from({ length: k }, (_, i) => [at(i), at(i + 1), i > 0, i < k - 1]) : [[a, b, false, false]]);
+  // `fill` (W2, a folga do avião): a parte a cheio dita por quem pede a linha, em vez de ir do 1.º ao último ponto do meio
+  const segs = line.fill ? [[line.fill[0], line.fill[1], false, false]] : a == null || b == null || b <= a ? [] : (stops ? Array.from({ length: k }, (_, i) => [at(i), at(i + 1), i > 0, i < k - 1]) : [[a, b, false, false]]);
   return (
     <View style={s.dl} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <View style={s.dlPts}>
@@ -702,6 +703,7 @@ const ACircle = Animated.createAnimatedComponent(Circle);
 const APath = Animated.createAnimatedComponent(Path);
 const RING_R = 9.5;
 const RING_C = 2 * Math.PI * RING_R;
+const OPEN_MS = 220;   // abrir a folga do avião (W2), o mesmo tempo de "Rever a escala" e dos campos da folha do dia
 const TICK_L = 13;   // o comprimento do visto (M7.6 12.4 l3 3 l5.8 -6.2 ≈ 4,2 + 8,5)
 function CheckRing({ ok, T, i, reduce }) {
   const start = ok === true && !reduce ? 0 : 1;
@@ -737,19 +739,42 @@ function CheckRing({ ok, T, i, reduce }) {
     </Svg>
   );
 }
-function Checks({ c, C, l, still = false }) {
+function Checks({ c, C, l, still = false, onReveal = null }) {
   const AL = a11yLang(l);
   const T = toneOf(C, c.color);
   const rm = useReduceMotion();
   const reduce = rm || still;   // `still`: a cópia do estado anterior a sair (M2) — os anéis já estão fechados
-  const a11y = [c.title, ...(c.items || []).map((x) => `${x.k}: ${x.v}`), c.seen].filter(Boolean).join('. ');
+  // W2 · a folga do avião: o cartão inteiro é o botão (um só alvo, um só elemento no VoiceOver) e a linha abre por baixo dos sinais
+  const more = c.more || null;
+  const [open, setOpen] = React.useState(false);
+  const shown = !!more && open;
+  // num iPhone pequeno a resposta abre atrás do menu: diz-se ao ecrã onde acaba, para ele deslizar o que falta
+  const moreRef = React.useRef(null);
+  React.useEffect(() => {
+    if (!shown || !onReveal) return undefined;
+    const id = setTimeout(() => { const n = moreRef.current; if (n && n.measureInWindow) n.measureInWindow((x, y, w, h) => { if (h) onReveal(y + h + SPACE.md); }); }, 60);
+    return () => clearTimeout(id);
+  }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggle = () => {
+    select();
+    if (!reduce) LayoutAnimation.configureNext(LayoutAnimation.create(OPEN_MS, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+    setOpen((o) => !o);
+  };
+  const moreA11y = shown ? [more.line.pts.map((x) => `${x.l} ${x.v}`).join(', '), more.title, String(more.note || '').replace(/\.$/, '')] : [];
+  const a11y = [c.title, ...(c.items || []).map((x) => `${x.k}: ${x.v}`), c.seen, ...moreA11y].filter(Boolean).join('. ');
+  const Box = more ? TouchableOpacity : View;
+  const press = more ? { activeOpacity: 0.85, onPress: toggle, accessibilityRole: 'button', accessibilityState: { expanded: shown },
+    accessibilityHint: shown ? l('Fecha a folga do avião', 'Closes the aircraft’s spare time') : l('Mostra a folga do avião', 'Shows the aircraft’s spare time') } : null;
   // `plain` (a folga, F2): os três sinais pousam na folha, sem caixa, por baixo da voz — alinhados com o texto dos cartões
   return (
-    <View style={c.plain ? s.ckPlain : [s.ck, { backgroundColor: T.bg }]} accessible accessibilityLanguage={AL} accessibilityLabel={a11y}>
+    <Box style={c.plain ? s.ckPlain : [s.ck, { backgroundColor: T.bg }]} accessible accessibilityLanguage={AL} accessibilityLabel={a11y} {...press}>
       {c.title || c.seen ? (
         <View style={s.ckHead}>
           <Text style={[TXT3.slimTitle, s.ckTitle, { color: T.fg }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.title}</Text>
-          {c.seen ? <Text style={[TXT3.cardNumLbl, { color: T.sub }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.seen}</Text> : null}
+          <View style={s.ckSeen}>
+            {c.seen ? <Text style={[TXT3.cardNumLbl, { color: T.sub }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.seen}</Text> : null}
+            {more ? <Icon name="chevron" size={14} color={T.sub} rot={shown ? -90 : 90} /> : null}
+          </View>
         </View>
       ) : null}
       <View style={s.ckRow}>
@@ -763,7 +788,16 @@ function Checks({ c, C, l, still = false }) {
           </View>
         ))}
       </View>
-    </View>
+      {shown ? (
+        <View ref={moreRef} collapsable={false} style={[s.ckMore, { borderTopColor: CARD.rule }]}>
+          <DayLine line={more.line} T={T} />
+          <View>
+            <Text style={[TXT3.slimTitle, { color: T.fg }]} maxFontSizeMultiplier={MAX_SCALE}>{more.title}</Text>
+            <Text style={[TXT3.slimSub, { color: T.sub }]} maxFontSizeMultiplier={MAX_SCALE}>{more.note}</Text>
+          </View>
+        </View>
+      ) : null}
+    </Box>
   );
 }
 
@@ -848,7 +882,8 @@ function TextCard({ c, C, onOpen, l }) {
 }
 
 // `still` (M2): a cópia dos cartões do estado anterior, a cruzar por cima dos novos — nada se volta a desenhar nela.
-export function HomeCards({ cards, C, onOpen, l, still = false }) {
+// `onReveal(y)` = até onde vai, no ecrã, o que um cartão acabou de abrir (a folga do avião).
+export function HomeCards({ cards, C, onOpen, l, still = false, onReveal = null }) {
   return (cards || []).map((c) => {
     const k = `${c.t}-${c.id}`;
     if (c.t === 'card') return <BigCard key={k} c={c} C={C} onOpen={onOpen} l={l} />;
@@ -856,7 +891,7 @@ export function HomeCards({ cards, C, onOpen, l, still = false }) {
     if (c.t === 'lines') return <Lines key={k} c={c} C={C} onOpen={onOpen} l={l} />;
     if (c.t === 'group') return <Group key={k} c={c} C={C} onOpen={onOpen} l={l} />;
     if (c.t === 'text') return <TextCard key={k} c={c} C={C} onOpen={onOpen} l={l} />;
-    if (c.t === 'checks') return <Checks key={k} c={c} C={C} l={l} still={still} />;
+    if (c.t === 'checks') return <Checks key={k} c={c} C={C} l={l} still={still} onReveal={onReveal} />;
     if (c.t === 'changes') return <Changes key={k} c={c} C={C} onOpen={onOpen} l={l} />;
     if (c.t === 'voice') return <Voice key={k} c={c} C={C} onOpen={onOpen} l={l} />;
     // o cabeçalho de secção (o próximo serviço noutro dia: "Amanhã · quinta 12") — mais ar por cima, junto da linha de baixo
@@ -874,6 +909,8 @@ const s = StyleSheet.create({
   ck: { borderRadius: RADIUS.xxl, paddingVertical: SPACE.md, paddingHorizontal: SPACE.lg, gap: SPACE.sm },
   ckHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: SPACE.sm },
   ckTitle: { flexShrink: 1 },
+  ckSeen: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s, flexShrink: 0 },
+  ckMore: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: SPACE.xs, paddingTop: SPACE.md, gap: SPACE.sm },
   ckRow: { flexDirection: 'row', gap: SPACE.sm },
   ckItem: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.s, minWidth: 0 },
   ckTxt: { flex: 1, minWidth: 0 },

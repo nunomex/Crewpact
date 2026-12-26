@@ -133,6 +133,23 @@ export function inboundGap(inb, { ourFlight, ourDepZ, ourDepIata = null, turnMin
   return { gapMin: gap, projDelayMin: Math.max(0, -gap), etaZ };
 }
 
+// A FOLGA DO AVIÃO COM AS TRÊS HORAS (W2 de design/calma-uau.html, 2026-12-26): quando aterra (ou aterrou), quando fica pronto e quando
+// partimos. A conta é a do inboundGap (35 min de rotação: uma conta da app, não da lei nem da companhia, e o ecrã di-lo). As horas
+// são as do nosso aeroporto; se faltam ou não batem com as Zulu, vão as três em Zulu — nunca se misturam.
+//   dep = a partida do nosso voo ({ iata, scheduled, scheduledUtc }) → { landed, land, ready, dep, gapMin, turnMin } | null
+export const TURN_MIN = 35;
+export function planeLine(inb, dep, ourFlight) {
+  if (!inb || !inb.arr || !dep) return null;
+  const g = inboundGap(inb, { ourFlight, ourDepZ: dep.scheduledUtc, ourDepIata: dep.iata || null, turnMin: TURN_MIN });
+  if (!g) return null;
+  const a = inb.arr, min = (x) => _hhmmToMin(_hhmmUtc(x));
+  const local = min(a.actualUtc ? a.actual : a.estimatedUtc ? a.estimated : a.scheduled), depLocal = min(dep.scheduled);
+  const ok = local != null && depLocal != null && (depLocal - local - TURN_MIN - g.gapMin) % 1440 === 0;
+  const from = ok ? local : _hhmmToMin(g.etaZ), z = ok ? '' : 'Z';
+  const at = (m) => { const x = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}${z}`; };
+  return { landed: !!(a.actualUtc || a.actual), land: at(from), ready: at(from + TURN_MIN), dep: at(from + TURN_MIN + g.gapMin), gapMin: g.gapMin, turnMin: TURN_MIN };
+}
+
 // ── SETOR SEGUIDO AO VIVO (2026-11-03) ──────────────────────────────────────────────────────────────
 // Número de voo normalizado de um setor ('EZY 8351' → 'EZY8351'). '' quando o setor não tem número.
 export const legNo = (lg) => String((lg && (lg.flightNo || lg.flight)) || '').toUpperCase().replace(/\s+/g, '');

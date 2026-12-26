@@ -51,7 +51,7 @@ import { provaFor } from '../data/prova';
 import { yearCount, eventCounts } from '../data/aeEvents';
 import { extraNameCap } from '../data/extrasLine';
 import { liveRdp, disruptionsByDuty } from '../data/disruption';
-import { fetchFlightStatus, fetchAircraftStatus, fetchAirportStats, hasDeviation, worstDelay, arrDelayMin, recordBehindLive, settledArrZ, schedArrZ, inboundGap, airportDisruption, airportCalm, activeLegIndex, legNo, delayHold, heldEndMs } from '../data/flightStatus';
+import { fetchFlightStatus, fetchAircraftStatus, fetchAirportStats, hasDeviation, worstDelay, arrDelayMin, recordBehindLive, settledArrZ, schedArrZ, inboundGap, planeLine, airportDisruption, airportCalm, activeLegIndex, legNo, delayHold, heldEndMs } from '../data/flightStatus';
 import { nightStopStation } from '../data/hotels';
 import { scheduleWakeUp } from '../data/reminders';
 import HotelSheet from '../components/HotelSheet';
@@ -197,7 +197,7 @@ function useStationWx(station) {
 
 export default function HomeScreen({ navigation }) {
   const isFocused = useIsFocused();
-  const { width: winW } = useWindowDimensions();
+  const { width: winW, height: winH } = useWindowDimensions();
   const tabSpace = useTabBarSpace();   // o menu flutua por cima da folha
   const { user, lang, ftlSnap, dayLog, duties, rosterUnknown, codesByDay, company, calendarId, calendarName, ae, crewCategory, crewContract, crewFleet, crewHistory, isPilot, rosterChanges, checkRosterChanges, rosterReadAt, aeEvents, claims, validities, markLiveSync, base, homeBaseAt, cabinGapMin, splitAdminMin, hotels, postFlightMin, vacationDaysYear, openSimulation, serviceStart, serviceStartExact, largada, rosterLog, notify, lifestyle } = useContext(AppContext);
   // O COMANDANTE (easyJet CPT · TAP CTE): a discrição do 205(f) é dele — para o FO e a cabine é informação (auditoria
@@ -318,6 +318,7 @@ export default function HomeScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false); // pull-to-refresh: relê o calendário a pedido
   const homeScrollRef = useRef(null);
   useScrollToTop(homeScrollRef);   // re-tocar na aba Início → volta ao topo (convenção iOS)
+  const sheetY = useRef(0);        // onde a folha está, para deslizar só o que falta quando um cartão abre
 
   // ── A DICA do botão do meio (o Simular), na 1.ª vez ──
   // Só depois de a primeira vez acabar (`cp_welcome_<uid>` = 'seen', gravado por screens/FirstRunScreen.js; a folha de boas-vindas saiu a
@@ -1057,11 +1058,12 @@ export default function HomeScreen({ navigation }) {
     if (!flightStatus) return null;   // a janela abriu mas ainda não há resposta (ou não há rede): a app cala-se
     const flightOk = !fsDev && !fsCancelled && !fsDiverted && (((fsDep && fsDep.delayMin) || 0) < 15);
     // O avião: "já em LIS" só se aterrou MESMO na nossa estação; "chega hh:mm" se vem a caminho e fica pronto a tempo
-    // (inboundGap: 35 min de rotação); o resto (sem matrícula, outro destino, dados ambíguos) = sem dados.
-    const inbArr = inbound && inbound.arr;
-    const plane = !inboundInfo || inboundInfo.gapMin < 0 || !inbArr ? null
-      : (inbArr.actualUtc || inbArr.actual) ? { here: true, st: (fsDep && fsDep.iata) || inbArr.iata || null }
-      : { eta: hm(inbArr.estimated || inbArr.scheduled) || (inboundInfo.etaZ ? `${inboundInfo.etaZ}Z` : null) };
+    // (planeLine: 35 min de rotação); o resto (sem matrícula, outro destino, dados ambíguos) = sem dados.
+    // `line` = a folga do avião (W2), que o toque abre. Pronto até 14 min depois da partida também se diz (dizia "sem dados"); a partir
+    // de 15 é o estado Atraso.
+    const line = inbound ? planeLine(inbound, flightStatus.dep, flightNo) : null;
+    const plane = !line || line.gapMin <= -15 ? null
+      : line.landed ? { here: true, st: (fsDep && fsDep.iata) || (inbound.arr && inbound.arr.iata) || null, line } : { eta: line.land, line };
     return { seen: fsRaw && fsRaw.at ? hhmm(fsRaw.at) : null, flight: flightOk, plane: plane && (plane.st || plane.eta) ? plane : null, airport: airportCalm(depAirport) ? true : null };
   })();
   // ── E2 · "A ESCALA MUDOU" COM O QUÊ E QUANDO (design/escala-mudou.html E2, 2026-11-14): o diff (data/rosterDiff.js) na forma que o
@@ -1153,6 +1155,11 @@ export default function HomeScreen({ navigation }) {
   // (HomeTop), os cartões novos entram por baixo dos antigos a sair e a cor do fundo e da folha passa em 260 ms quando muda (o dia
   // passa a noite). Só nessa altura — nunca ao abrir; com os movimentos reduzidos, a troca é imediata (hooks/useStateShift.js).
   const reduceMotion = useReduceMotion();
+  // o que um cartão abriu acaba atrás do menu (`bottom` = até onde vai no ecrã) → a folha sobe o que falta, nem um ponto a mais
+  const revealCard = (bottom) => {
+    const over = bottom - (winH - tabSpace - SPACE.sm);
+    if (over > 0 && homeScrollRef.current) homeScrollRef.current.scrollTo({ y: sheetY.current + over, animated: !reduceMotion });
+  };
   const shift = useStateShift(loadingFlight ? null : `${homeState}:${phase || ''}`, { top: out.top, cards: out.cards, C, size: giant.size }, { reduce: reduceMotion, on: isFocused });
   const deskBg = useColorPass(shift.go, shift.from && shift.from.C.desk, C.desk);
   const sheetBg = useColorPass(shift.go, shift.from && shift.from.C.sheet, C.sheet);
@@ -1238,7 +1245,7 @@ export default function HomeScreen({ navigation }) {
       )}
       {/* A FOLHA: o cartão do momento e o do que vem a seguir. Num iPhone pequeno desliza; o topo e a barra ficam. */}
       <Animated.View style={[s.sheet, { backgroundColor: sheetBg }]}>
-        <ScrollView ref={homeScrollRef} style={s.sheetScroll} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.md }]} showsVerticalScrollIndicator={false} alwaysBounceVertical
+        <ScrollView ref={homeScrollRef} onScroll={(e) => { sheetY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} style={s.sheetScroll} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.md }]} showsVerticalScrollIndicator={false} alwaysBounceVertical
           refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.caption} colors={[C.caption]}
             onRefresh={async () => {
               setRefreshing(true); const t0 = Date.now();
@@ -1252,7 +1259,7 @@ export default function HomeScreen({ navigation }) {
             // desvanecem por cima, no mesmo sítio — como o cruzamento do esboço; a cor do cartão principal passa com eles
             <View>
               <ShiftView go={shift.go} style={s.cards}>
-                <HomeCards cards={out.cards} C={C} onOpen={onOpen} l={l} />
+                <HomeCards cards={out.cards} C={C} onOpen={onOpen} l={l} onReveal={revealCard} />
               </ShiftView>
               {shift.go ? (
                 <ShiftView go={shift.go} out dy={0} style={[s.cards, s.cardsOld]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

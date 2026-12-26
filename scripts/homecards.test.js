@@ -714,6 +714,27 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
   eq('W1 · em inglês, os três e antes da janela', [homeCards({ ...S.antes, lang: 'en', calm: CALM }).cards[1].title, homeCards({ ...S.antes, lang: 'en', calm: { from: '02:15' } }).cards[1].title], ['All on time', 'Live flight from 02:15']);
 }
 
+// ═══ W2 · A FOLGA DO AVIÃO (design/calma-uau.html W2, o pormenor da W1; no código a 2026-12-26) ═══
+// Tocar na verificação abre a linha: quando aterra (ou aterrou), quando fica pronto e quando partes, e a folga por extenso. Os 35 min
+// entre aterrar e ficar pronto são uma conta da app: diz-se. Um avião que fica pronto depois da partida (até 14 min: acima é o estado
+// Atraso) não é "sem dados": o sinal diz quando chega, sem o visto, e a linha diz por quanto passa.
+{
+  const L = (x) => ({ landed: false, land: '05:20', ready: '05:55', dep: '06:15', gapMin: 20, turnMin: 35, ...x });
+  const card = (plane, extra = {}) => homeCards({ ...S.antes, calm: { seen: '03:33', flight: true, airport: true, plane }, ...extra }).cards[1];
+  const a = card({ eta: '05:20', line: L() });
+  eq('W2 · a caminho, a tempo', [a.title, a.items[1], a.more], ['Tudo a horas', { k: 'Avião', v: 'chega 05:20', ok: true },
+    { line: { pts: [{ v: '05:20', l: 'aterra', end: true }, { v: '05:55', l: 'pronto', end: false }, { v: '06:15', l: 'partes', end: true }], fill: [0, 50] }, title: '20 min de folga', note: 'A app conta 35 min entre aterrar e ficar pronto.' }]);
+  const b = card({ here: true, st: 'LIS', line: L({ landed: true, land: '02:50', ready: '03:25', gapMin: 170 }) });
+  eq('W2 · já cá está: "aterrou", 2 h 50 de folga', [b.items[1].v, b.more.line.pts[0], b.more.title], ['já em LIS', { v: '02:50', l: 'aterrou', end: true }, '2 h 50 de folga']);
+  const c = card({ eta: '05:50', line: L({ land: '05:50', ready: '06:25', gapMin: -10 }) });
+  eq('W2 · em cima da hora: não é "sem dados", não leva visto e o título não diz "Tudo"', [c.title, c.items[1]], ['Voo a horas', { k: 'Avião', v: 'chega 05:50', ok: false }]);
+  eq('W2 · em cima da hora: pronto depois da partida', [c.more.line.pts.map((p) => `${p.l} ${p.v}`), c.more.line.fill, c.more.title], [['aterra 05:50', 'partes 06:15', 'pronto 06:25'], [0, 100], 'Pronto 10 min depois da tua partida']);
+  eq('W2 · sem folga nenhuma', card({ eta: '05:40', line: L({ land: '05:40', ready: '06:15', gapMin: 0 }) }).more.title, 'Sem folga');
+  eq('W2 · sem o avião, ou antes da janela: nada para abrir', [card(null).more, card({ eta: '05:20' }).more, homeCards({ ...S.antes, calm: { from: '02:15' } }).cards[1].more], [undefined, undefined, undefined]);
+  const en = card({ eta: '05:50', line: L({ land: '05:50', ready: '06:25', gapMin: -10 }) }, { lang: 'en' }), en2 = card({ eta: '05:20', line: L() }, { lang: 'en' });
+  eq('W2 · em inglês', [en.more.line.pts.map((p) => p.l), en.more.title, en2.more.title, en2.more.note], [['lands', 'you depart', 'ready'], 'Ready 10 min after your departure', '20 min to spare', 'The app counts 35 min from landing to ready.']);
+}
+
 // ═══ E2 · "A ESCALA MUDOU" COM O QUÊ E QUANDO (design/escala-mudou.html E2, escolhida pelo Nuno a 2026-11-14) ═══
 // O aviso da escala passa a cartão âmbar com "!", uma linha por alteração (a mais próxima primeiro): o dia grande à esquerda, o que
 // mudou (o campo que mais pesa: report > rota > tipo > off-block > on-block > setores), o antes riscado e o novo a cheio; "lido às" a

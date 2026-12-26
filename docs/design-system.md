@@ -514,8 +514,10 @@ tinta do cartão; **sem dados** ou **por ver** = o anel a tracejado, sem visto. 
 quando o sinal passa a certo (motion §7, `CheckRing`). Ocupa o lugar de um aviso: com qualquer aviso ou o limite incerto, sai; e,
 como um aviso, faz a pernoita passar a linha fina (1 principal + 2). O que se escreve decide-o `data/homeCards.js` (`calmOf`, golden
 `test:homecards`); "o aeroporto está normal?" é `airportCalm` (`data/flightDelay.js`, golden `test:flightstatus`: 8 partidas ou
-mais e sem aviso). **Na folga** (F2, abaixo): os mesmos três sinais, sem caixa, por baixo da voz — Escala · Validades · O mês. **Por
-fazer:** tocar em "Avião" para a linha da folga do avião (a W2 do esboço).
+mais e sem aviso). **Na folga** (F2, abaixo): os mesmos três sinais, sem caixa, por baixo da voz — Escala · Validades · O mês. **Tocar no
+cartão** (2026-12-26, a W2 do esboço) abre a folga do avião por baixo dos sinais: a linha do cartão do voo (`DayLine`, `fill` = o avião
+ocupado) com aterra · pronto · partes, a folga em palavras e a conta por escrito. O cartão inteiro é o botão, com a seta ao lado do "visto";
+sem dados do avião não há seta nem toque.
 
 ### O porquê dos números do topo (Q3, 2026-11-14 — `design/topo-porque-2.html`, escolhida pelo Nuno; no código)
 

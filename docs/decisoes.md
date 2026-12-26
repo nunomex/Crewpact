@@ -77,6 +77,15 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   porquê e tira o lugar ao tempo). Nas três: só na folga e na véspera; com um código por vir, a linha do código passa a dizer "pode mudar
   o repouso"; se o limite também for incerto, uma só linha; o toque abre "Tenho descanso?". **Erro de hoje, a corrigir com a escolhida:** na
   folga a voz diz "Descansa — está tudo em dia" com o repouso por conferir. Sem código da app ainda.
+- **TOCAR EM "AVIÃO" ABRE A FOLGA DO AVIÃO (a W2 de `design/calma-uau.html`), NO CÓDIGO (2026-12-26); falta o iPhone (4.16 e 4.17 do guião):**
+  antes do report, o cartão "Tudo a horas" abre por baixo dos três sinais uma linha com três horas (aterra ou aterrou · pronto · partes), a
+  folga em palavras e a conta por escrito ("A app conta 35 min entre aterrar e ficar pronto": é da app, não da lei nem da companhia).
+  - **O cartão inteiro é o botão** (um só alvo, um só elemento no VoiceOver), só quando há dados do avião. A linha é a do cartão do voo
+    (`DayLine`, com `fill`). Num iPhone pequeno a folha desliza até a resposta se ver (`onReveal`).
+  - **As horas:** `planeLine` (`data/flightDelay.js`, golden `test:flightstatus`), com a conta do `inboundGap`. São as do nosso aeroporto; se não
+    batem com as Zulu, vão as três em Zulu. O que se escreve: `planeMore` (`data/homeCards.js`, golden `test:homecards`).
+  - **Erro antigo corrigido:** um avião que fica pronto até 14 min depois da partida dava "sem dados", e os dados existiam. Diz agora quando
+    chega, sem o visto, e a linha diz "Pronto 7 min depois da tua partida". A partir de 15 min é o estado Atraso, como antes.
 - **"REVER A ESCALA": A 1 E A C, NO CÓDIGO (o Nuno, 2026-12-26: "1 , C"); falta o iPhone (1.3 a 1.5b, 3.7, 3.12 e 3.13 do guião):** esboço
   `design/rever-escala-3.html`.
   - **Os motivos de um dia (a 1):** uma frase curta por motivo, até dois ("e mais N motivos"), e tocar na linha abre-os por extenso, com o
@@ -164,8 +173,8 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
     pernas continua com duas pontas, mesmo com um só setor.
   - **Para a vez da TAP (não toca na easyJet):** `longestSectorOf` (`ftl/index.js`) mede o setor mais longo pelo relógio quando a perna não traz a
     hora Zulu; num GRU–LIS escrito à mão dá 3 h a mais, e as 9 h do CS FTL.1.205(c)(4) podem contar sem dever.
-- **Do desenho, por fazer desde novembro (conferido no código a 2026-12-25; o Nuno perguntou o que eram):** tocar em "Avião" nos três
-  sinais do Início abrir a linha da folga do avião (a W2 de `design/calma-uau.html`; hoje o toque não faz nada) · a guia de três balões
+- **Do desenho, por fazer desde novembro (conferido no código a 2026-12-25; o Nuno perguntou o que eram):** ~~tocar em "Avião" nos três
+  sinais do Início abrir a linha da folga do avião~~ FEITO a 2026-12-26 · a guia de três balões
   do Início (`docs/guias.md`: só proposta, e a rever antes de desenhar, porque o Início e o menu mudaram desde então; a dica "Simula
   aqui." continua no lugar dela). O modo noite N3 está construído desde 2026-11-17: só falta vê-lo no iPhone.
 

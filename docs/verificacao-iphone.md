@@ -153,6 +153,10 @@ chegar, às 13:20) e sincroniza.
 - [ ] **4.14** Acrescenta um `QQAB 1000-1200` ao calendário de teste e puxa o Início para baixo: diz "1 código novo na escala", e não "Escala em dia".
 - [ ] **4.15** Liga o modo de avião: por baixo do relógio aparece a pílula "Sem ligação · sincroniza ao reconectar" e o ecrã desce para lhe dar lugar. Vê-o no Início,
       na Escala, no Perfil e nas Validades: o título e os botões de cima ficam livres, e as horas do iPhone leem-se. Desliga o modo de avião: volta tudo ao sítio.
+- [ ] **4.16** Com um **voo verdadeiro** no calendário (o mesmo que serve para o voo ao vivo, em "O que este guião não cobre"), nas 4 h antes da
+      partida: toca no cartão "Tudo a horas". Abre por baixo dos três sinais, com a hora a que o avião aterra, a que fica pronto e a tua
+      partida, e a folga em palavras. As horas batem certo com o quadro do aeroporto? Outro toque fecha.
+- [ ] **4.17** Num iPhone pequeno, ao abrir, a folha sobe sozinha até a folga se ver por cima do menu. Se o avião não tem dados, o cartão não tem seta e não abre.
 
 ## 5 · Simular
 

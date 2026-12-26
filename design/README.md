@@ -134,7 +134,7 @@ combinações de letra e 924 espaçamentos fora da escala (medido a 2026-11-02).
   férias numa forma nova (o bilhete manuscrito saiu com o 3.0): V1 por baixo do título · V2 na folha, por cima dos cartões, na letra
   da app (recomendada) · V3 o bilhete manuscrito (Caveat) direito, no fim. Em três casos: folga, folga num marco (500 horas), férias.
   Imagens 3443/3407 e o GIF ED30; Mobbin Bevel, CapWords, Atoms (fora: Gusto, a mascote); a frase do Tempo da Apple.
-- **`calma-uau.html`** (2026-11-14, **W1 escolhida — no código antes do report**; a parte da folga entra com os esboços da folga; gerado a partir do código, com movimento) — a T2 e a V2 levadas mais longe (o Nuno:
+- **`calma-uau.html`** (2026-11-14, **W1 escolhida — no código antes do report; a W2, como pormenor dela, no código a 2026-12-26**; a parte da folga entra com os esboços da folga; gerado a partir do código, com movimento) — a T2 e a V2 levadas mais longe (o Nuno:
   "queria algo uau, diferente e intuitivo"): W1 a verificação — três sinais que fecham um a um (Voo · Avião · Aeroporto; na folga,
   Escala · Validades · O mês, os avisos que estão calados), recomendada · W2 a folga do avião (a linha do tempo até à partida) · W3 a
   frase viva (palavra a palavra, no mesmo sítio). Medido a 390: W1 cabe (19 pt; folga 7 pt), W2 passa 21 pt, W3 na dobra. Movimento
