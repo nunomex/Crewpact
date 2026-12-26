@@ -146,7 +146,7 @@ function SegRow({ options, value, onChange, s }) {
 // Formulário de duty em PÁGINA inteira (Modal slide-up). Entrada com revelação em
 // cascata das secções + transição suave ao trocar de tipo (LayoutAnimation). Mantém
 // 1 duty/dia (loadFor), a projeção FTL prospetiva e o per-diem AE ao vivo.
-export default function DutyFormSheet({ visible, onClose, date, onSaved, candidate, onCandidate, simulate = false, onSimulate, append = false, editExtra = null }) {
+export default function DutyFormSheet({ visible, onClose, date, onSaved, candidate, onCandidate, append = false, editExtra = null }) {
   const { lang, duties, dayLog, rosterUnknown, saveDuty, addDutyService, updateDutyService, aeAt, homeBaseAt, caps, company, crewCategory, crewFleet, postFlightMin, crewAt, notify, isPilot, cabinGapMin, splitAdminMin, instructorRated } = useContext(AppContext);
   const insets = useSafeAreaInsets();   // insets reais da app — o SafeAreaView não funciona dentro do Modal
   const locale = lang === 'en' ? 'en-GB' : 'pt-PT';
@@ -416,7 +416,7 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
     // Cabine com repouso a bordo: a lei (ORO.FTL.205(e), CS 205(c)) precisa dos três factos — sem valor por omissão.
     augData: !!augFcClass && parseDur(augRest) != null,
   };
-  const requiredKeys = isFlight ? ['report', 'sectors', ...((augOn && !isPilot && !simulate) ? ['augData'] : [])] : [];
+  const requiredKeys = isFlight ? ['report', 'sectors', ...((augOn && !isPilot) ? ['augData'] : [])] : [];
   const missing = requiredKeys.filter((k) => !fieldOk[k]);
   // Formato: SÓ os campos que este tipo mostra — validar um campo ESCONDIDO (o sign-off é
   // UI de voo) travava o guardar do não-voo sem nada visível para corrigir.
@@ -434,11 +434,8 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
 
   // `special` derivado dos toggles → null quando nenhum caso ativo. Só voos. Crew-aware (o nº
   // de pilotos só conta para piloto). Alimenta a projeção FTL e o save.
-  // Na Simulação os casos especiais são campos da folha do dia (components/SimCases.js, 2026-12-26): aqui não se perguntam nem se
-  // mudam — vêm do serviço e contam na projeção tal como lá se escreveram.
   const special = useMemo(() => {
     if (!isFlight) return null;
-    if (simulate) return (candidate && candidate.special) || null;
     const restM = parseDur(augRest);   // "2 h 30" (D1) — também lê "2:30"
     const aug = !augOn ? null : isPilot
       ? { restClass: augClass, additionalCrew: Number(augCrew) }
@@ -448,8 +445,7 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
     const sb = (sbOn && Number(sbH) > 0) ? { type: sbType, standbyH: Number(sbH) } : null;
     const fcReport = (!isPilot && isClock(fcRep)) ? fcRep : null;
     return (aug || del || sb || discOn || fcReport || extOn) ? { augmented: aug, delayedFrom: del, delayed1: second ? del1 : null, notice2: second ? notice2 : null, preStandby: sb, discretion: discOn || null, fcReport, plannedExt: extOn || null } : null;
-  }, [isFlight, isPilot, augOn, augClass, augCrew, augFcClass, augRest, fcRep, delOn, delFrom, del1, notice2, sbOn, sbType, sbH, discOn, extOn, simulate, candidate]);
-  const acc = simulate && isFlight ? (candidate && candidate.accommodation) || false : accOn;
+  }, [isFlight, isPilot, augOn, augClass, augCrew, augFcClass, augRest, fcRep, delOn, delFrom, del1, notice2, sbOn, sbType, sbH, discOn, extOn]);
 
   // Projeção ao vivo = a Simulação (data/simulation.js, auditoria dos cálculos bloco 2): o serviço entra na escala e verifica-se
   // o PSV do seu bloco do dia, o repouso antes e depois, a recuperação, as noites seguidas, todos os períodos do 210 e, na TAP,
@@ -463,7 +459,7 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
       duty_date: form.date, report_time: form.report, kind: 'flight',
       block_off: firstOff, block_on: lastOn,
       sectors: opRows.length, flight_minutes: blockMin, signOff: form.signOff || dhTailOn || null,
-      route: form.route || null, accommodation: acc,   // base/fora (rota) + alojamento na pausa (220 d/e)
+      route: form.route || null, accommodation: accOn,   // base/fora (rota) + alojamento na pausa (220 d/e)
       legs: sectorRows.length ? sectorRows.map((lg) => ({ off: lg.off || null, on: lg.on || null, offZ: lg.offZ || null, onZ: lg.onZ || null, dep: lg.dep || null, arr: lg.arr || null, ...(lg.dh ? { dh: true } : {}) })) : null,   // split das pausas em terra + localização (com a Zulu do calendário, como se grava)
       special,   // casos especiais FTL (205c/205g/225) → teto do PSV corrigido
       ...(candidate ? { extra: Array.isArray(candidate.extra) ? candidate.extra : [] } : {}),
@@ -474,7 +470,7 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
       duties, dayLog, postFlightMin, isPilot, base, baseAt: homeBaseAt, cabinGapMin, splitAdminMin, mode, memo: simMemo, unknown: rosterUnknown || null,
       tap: { isTapAt, crewType: isPilot ? 'pilot' : 'cabin', fleetAt: (iso) => ((crewAt(iso) || {}).fleet || crewFleet || null) },
     });
-  }, [isFlight, form, dayLog, duties, rosterUnknown, postFlightMin, isPilot, special, acc, base, candidate, append, editExtra]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isFlight, form, dayLog, duties, rosterUnknown, postFlightMin, isPilot, special, accOn, base, candidate, append, editExtra]); // eslint-disable-line react-hooks/exhaustive-deps
   // O período mais apertado de cada limite do 210 que contém o dia (como no resultado da Simulação).
   const projLimits = useMemo(() => {
     if (!prospect) return '';
@@ -554,7 +550,7 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
       special: isFlight ? special : null,   // casos especiais FTL (205c/205g/225) → roster_meta
       // Alojamento: voo = pausa do split (220 d/e) · standby aeroporto = ORO.FTL.225(e)
       // (sem ele o standby conta como PSV desde o report — 225(d)).
-      accommodation: isFlight ? acc : (form.kind === 'standby_airport' ? accOn === true : false),
+      accommodation: isFlight ? accOn : (form.kind === 'standby_airport' ? accOn === true : false),
       // PAPEL desempenhado (pago como a lei define: instr €/dia Art. 42 · uprank €/setor
       // Cl. 34 · CCLT/CTI €/dia Cl. 35) — voo e formação. Substitui o antigo `instructor`.
       role: (isFlight || form.kind === 'training') ? (form.role || null) : null,
@@ -569,12 +565,6 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
       // TAP cabine (Cl. 12.ª, n.º 4): DHC sem ser em C/CL → 20 % da AC1 no mês seguinte. Só posicionamento ou voo com DH.
       dhcEconomy: (form.kind === 'positioning' || (isFlight && sectorRows.some((lg) => lg.dh))) ? !!form.dhcEconomy : false,
     };
-    if (simulate) {
-      // Simulação: NÃO grava nada — devolve o serviço hipotético para o ecrã de resultado.
-      success();
-      onSimulate && onSimulate({ duty_date: form.date, ...fields });
-      return;
-    }
     if (onCandidate) {
       // Correção no import: devolve o candidato corrigido — NÃO grava no `duties` (só o
       // "Confirmar import" grava). Volta à página de import, que reavalia estado/per-diem.
@@ -603,7 +593,7 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
     if (key === 'voos') return (form.legs || []).length ? `${form.legs[0].flightNo || '—'}${form.route ? ` · ${form.route}` : ''}` : '—';
     if (key === 'horas') return form.report ? (isFlight ? `${form.report} · ${Number(form.sectors) || 0} ${l('setor', 'sector')}${(Number(form.sectors) || 0) === 1 ? '' : (lang === 'en' ? 's' : 'es')}` : `${form.report}${form.on ? ` → ${form.on}` : ''}`) : '—';
     // detalhes
-    const bits = [hasNs ? l('pernoita', 'night stop') : null, special && !simulate ? l('casos especiais', 'special') : null, form.dayOffWorked ? form.dayOffWorked.toUpperCase() : null].filter(Boolean);
+    const bits = [hasNs ? l('pernoita', 'night stop') : null, special ? l('casos especiais', 'special') : null, form.dayOffWorked ? form.dayOffWorked.toUpperCase() : null].filter(Boolean);
     return bits.length ? bits.join(' · ') : (nsEur != null ? `+${fmtPd(nsEur)}` : '—');
   };
   const dayNum = form.date ? String(new Date(`${form.date}T00:00:00`).getDate()).padStart(2, '0') : '—';
@@ -939,7 +929,7 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
           </View>
         );
       })() : null}
-      {isFlight && !simulate ? (
+      {isFlight ? (
         <View style={{ marginTop: 16 }}>
           <TouchableOpacity style={s.advHead} activeOpacity={0.7}
             onPress={() => { select(); layoutAnim(); setAdvOpen((o) => !o); }}>
@@ -1135,9 +1125,9 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
             <View style={s.hdr}>
               <PillButton label={t('common.close', lang)} onPress={requestClose} style={s.cl} />
             </View>
-            <PeleSide label={simulate ? l('SIMULAÇÃO', 'SIMULATION') : l('NOVO', 'NEW')} accent={l('SERVIÇOS', 'SERVICES')} />
+            <PeleSide label={l('NOVO', 'NEW')} accent={l('SERVIÇOS', 'SERVICES')} />
             <ScrollView style={{ flex: 1 }} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-              <Text style={s.eyb}>{simulate ? l('Simulação de serviço', 'Service simulation') : l('Corrigir a leitura', 'Fix the reading')}</Text>
+              <Text style={s.eyb}>{l('Corrigir a leitura', 'Fix the reading')}</Text>
               <View style={s.hero}>
                 <Text style={s.ghost} pointerEvents="none" numberOfLines={1} allowFontScaling={false}>{String(DUTY_KINDS.length).padStart(2, '0')}</Text>
                 <Text style={s.word} numberOfLines={1} allowFontScaling={false}>{l('Serviços', 'Services')}</Text>
@@ -1164,10 +1154,10 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
               {canBackToIndex ? <IconButton icon="back" onPress={() => { setPhase('type'); setStep(0); }} label={l('Mudar tipo', 'Change type')} /> : null}
               <PillButton label={t('common.close', lang)} onPress={requestClose} style={s.cl} />
             </View>
-            <PeleSide label={simulate ? l('SIMULAÇÃO', 'SIMULATION') : l('NOVO', 'NEW')} accent={kindLabel.toUpperCase()} />
+            <PeleSide label={l('NOVO', 'NEW')} accent={kindLabel.toUpperCase()} />
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
             <ScrollView style={{ flex: 1 }} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-              <Text style={s.eyb}>{simulate ? l('Simulação de serviço', 'Service simulation') : l('Corrigir a leitura', 'Fix the reading')}</Text>
+              <Text style={s.eyb}>{l('Corrigir a leitura', 'Fix the reading')}</Text>
               <View style={s.hero}>
                 <Text style={s.ghost} pointerEvents="none" numberOfLines={1} allowFontScaling={false}>{dayNum}</Text>
                 <Text style={s.word} numberOfLines={1} allowFontScaling={false}>{kindLabel}</Text>
@@ -1208,7 +1198,7 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
               {attemptedSave && !canSave
                 ? <Text style={[s.footHint, { color: PELE.red }]}>{l('Faltam campos — preenche os assinalados a vermelho.', 'Missing fields — fill the ones marked red.')}</Text>
                 : (isFlight ? <Text style={s.footHint}>{t('duties.reportReq', lang)}</Text> : null)}
-              <PrimaryButton onPress={() => { if (!canSave) { const hi = steps.indexOf('horas'); if (hi >= 0) setStep(hi); } onSave(); }} icon={simulate ? 'play' : undefined} label={simulate ? l('Simular', 'Simulate') : t('common.save', lang)} />
+              <PrimaryButton onPress={() => { if (!canSave) { const hi = steps.indexOf('horas'); if (hi >= 0) setStep(hi); } onSave(); }} label={t('common.save', lang)} />
             </View>
             </KeyboardAvoidingView>
           </>

@@ -3,14 +3,16 @@
 // a Simulação continuava a dizer "Dentro do limite" a um voo de 9 h 10. Agora são campos do próprio dia, com o veredicto preso em cima.
 //
 // Módulo PURO (golden test:simsheet): que casos aparecem neste voo, o que se lê em cada um, o que se escolhe quando se abre (`fields`)
-// e o que muda no serviço (`apply` → { special } ou { accommodation }). As condições e o `apply` são os de data/dutyComplete.js
+// e o que muda no serviço (`apply` → { special }, { pause } ou { accommodation }). As condições e o `apply` são os de data/dutyComplete.js
 // (completeRows, golden test:dutycomplete); aqui ficam os textos curtos da folha e o que só a Simulação sabe:
 //   · o standby e o report adiado aparecem sempre (são a pergunta de quem é chamado); os outros só quando contam;
 //   · as horas de standby e a hora a que começou são o MESMO facto: o standby acaba quando te apresentas (CS FTL.1.225(b)(5));
 //   · a frase de cada caso compara o máximo com e sem ele, com o motor — e só o faz quando é o número do veredicto.
 import { completeRows, isClock, withSpecial } from './dutyComplete';
+import { simPause } from './simPause';
 import { durHM } from './duration';
 import { dayFtlFromDuties, computeStandby } from '../ftl';
+import { airportOffsetMin } from './zulu';
 
 const clk = (s) => { const m = /^(\d{1,2}):([0-5]\d)$/.exec(s || ''); return m && +m[1] < 24 ? +m[1] * 60 + +m[2] : null; };
 const durMin = (s) => { const [a, b] = String(s).split(':').map(Number); return a * 60 + b; };   // "11:00" do motor → minutos
@@ -39,7 +41,7 @@ export function caseSpecial(special, report) {
 
 // ── a frase de um caso: o máximo com e sem ele ──
 const without = (duty, id) => {
-  if (id === 'accommodation') return { ...duty, accommodation: 'none' };
+  if (id === 'pause') return { ...duty, accommodation: 'none' };   // sem alojamento a pausa não prolonga nada: é o máximo sem ela
   const sp = { ...(duty.special || {}) };
   if (id === 'delayed') { delete sp.delayedFrom; delete sp.delayed1; delete sp.notice2; } else delete sp[id];
   return { ...duty, special: sp };
@@ -91,6 +93,51 @@ export function simCases(x, { isPilot = false, lang = 'pt', ctx = {} } = {}) {
   const note = (id, why, law, on = true) => { const a = on ? say(M(id)) : null; const s = [a, why].filter(Boolean).join(a && why ? ': ' : ''); return s ? `${s.charAt(0).toUpperCase()}${s.slice(1)} (${law}).` : null; };
   const YN = [{ id: false, label: l('Não', 'No') }, { id: true, label: l('Sim', 'Yes') }];
   const out = [];
+
+  // ── Pausa longa em terra (o serviço repartido, CS FTL.1.220) ── a 2 de design/pormenores-3.html: vem primeiro, por baixo da rota
+  const pz = simPause(f, lang);
+  if (pz) {
+    const LAW = 'CS FTL.1.220', acc = raw.accommodation || null;
+    const p = { i: pz.at, ap: pz.ap, on: pz.on, off: pz.off };
+    const why = () => {
+      if (pz.state === 'misfit') {
+        const from = isClock(f.dep) ? l(`a partida (${f.dep})`, `departure (${f.dep})`) : l(`o report (${f.report})`, `the report (${f.report})`);
+        const first = String(f.route || '').toUpperCase().split(/[^A-Z]+/).filter((z) => z.length === 3)[0], day0 = f.date ? Date.parse(`${f.date}T12:00:00Z`) : null;
+        const away = day0 != null && airportOffsetMin(pz.ap, day0) !== airportOffsetMin(first, day0);
+        return l(`Estas horas não cabem entre ${from} e o último calço (${f.on}).${away ? ` São as horas de ${pz.ap}.` : ''}`, `These times do not fit between ${from} and the last on-block (${f.on}).${away ? ` They are ${pz.ap} times.` : ''}`);
+      }
+      if (pz.state === 'short') return l(`Com menos de 3 h em terra, a pausa não muda o máximo (${LAW}).`, `With less than 3 h on the ground, the break does not change the maximum (${LAW}).`);
+      if (pz.state === 'rest') return l('Com 10 h ou mais em terra, a pausa pode ser um repouso entre dois serviços (ORO.FTL.105(6)).', 'With 10 h or more on the ground, the break may be a rest between two duties (ORO.FTL.105(6)).');
+      if (pz.state !== 'ok') return l(`Com quarto ou sala, uma pausa de 3 h ou mais pode subir o máximo (${LAW}).`, `With a room or a lounge, a break of 3 h or more can raise the maximum (${LAW}).`);
+      if (!acc) return l(`O máximo depende do alojamento que a companhia deu na pausa (${LAW}).`, `The maximum depends on the accommodation provided during the break (${LAW}).`);
+      const m = M('pause');
+      if (acc === 'none') return note('pause', l('sem alojamento, a pausa não o prolonga', 'without accommodation, the break does not extend it'), LAW);
+      const om = !!(psv && psv.unknowns && psv.unknowns.includes('splitAdmin'));
+      return note('pause', om ? l('falta o tempo que o Manual de Operações desconta da pausa', 'the time the Operations Manual deducts from the break is missing')
+        : m && m.now.lo === m.now.hi && m.now.lo > m.was.lo ? l('conta metade da pausa, sem o tempo que o Manual de Operações desconta', 'half the break counts, without the time the Operations Manual deducts') : null, LAW);
+    };
+    const accName = { none: l('sem alojamento', 'no accommodation'), basic: l('sala', 'lounge'), true: l('quarto', 'room') }[String(acc)];
+    out.push({
+      id: 'pause', first: true, live: true, label: l('Pausa longa em terra', 'Long ground break'), on: pz.state !== 'no',
+      value: pz.state === 'no' ? l('Não', 'No') : pz.state === 'misfit' ? l('Por acertar', 'To fix') : !pz.counts ? l('Por indicar', 'To fill in')
+        : [l(`${h(pz.min)} em ${pz.ap}`, `${h(pz.min)} in ${pz.ap}`), pz.state !== 'short' ? accName : null].filter(Boolean).join(' · '),
+      fields: [
+        { key: 'yes', type: 'choice', value: pz.state !== 'no', options: [{ id: false, label: l('Não', 'No') }, { id: true, label: l('Sim, 3 h ou mais', 'Yes, 3 h or more') }] },
+        { key: 'where', type: 'choice', label: l('Onde', 'Where'), value: pz.at, options: pz.spots.map((z) => ({ id: z.i, label: z.label })), showIf: (v) => v.yes && pz.spots.length > 1 },
+        { key: 'on', type: 'time', label: l('Chegaste às', 'Arrived at'), value: pz.on, half: true, showIf: (v) => v.yes },
+        { key: 'off', type: 'time', label: l('Saíste às', 'Left at'), value: pz.off, half: true, showIf: (v) => v.yes },
+        { key: 'acc', type: 'choice', label: l('Alojamento na pausa', 'Accommodation in the break'), value: acc, showIf: (v) => v.yes, options: [{ id: true, label: l('Quarto', 'Room') }, { id: 'basic', label: l('Sala', 'Lounge') }, { id: 'none', label: l('Nenhum', 'None') }] },
+      ],
+      note: why(),
+      apply: (v, key) => {
+        if (key === 'yes') return v.yes ? { pause: p } : { pause: null, accommodation: false };
+        if (key === 'where') { const z = pz.spots.find((q) => q.i === v.where); return { pause: { ...p, i: z.i, ap: z.ap } }; }
+        if (key === 'acc') return { accommodation: v.acc };
+        return { pause: { ...p, [key]: v[key] } };
+      },
+      valid: (v, key) => (key !== 'on' && key !== 'off') || isClock(v[key]),
+    });
+  }
 
   // ── Standby antes ──
   const sb = cur.preStandby || null, rep = clk(f.report);
@@ -165,13 +212,6 @@ export function simCases(x, { isPilot = false, lang = 'pt', ctx = {} } = {}) {
       apply: (v) => ({ special: withSpecial(sp, { fcReport: v.same === 'same' ? 'same' : v.same === 'other' ? v.fc : null }) }), valid: (v) => v.same !== 'other' || isClock(v.fc),
     });
   }
-  const acc = row('accommodation');
-  if (acc) out.push({
-    id: 'accommodation', label: l('Alojamento na pausa', 'Accommodation in the break'), value: tx(acc.value), on: !!raw.accommodation,
-    fields: acc.sheet.fields.map((q) => ({ ...q, options: [{ id: 'none', label: l('Sem alojamento', 'None') }, { id: 'basic', label: l('Uma sala', 'A lounge') }, { id: true, label: l('Um quarto', 'A room') }] })),
-    note: note('accommodation', raw.accommodation ? null : l('o prolongamento depende do alojamento que a companhia deu', 'the extension depends on the accommodation provided'), 'CS FTL.1.220', !!raw.accommodation),
-    apply: (v) => acc.apply(v), valid: () => true,
-  });
   const aug = row('augmented');
   if (aug) out.push({
     id: 'augmented', label: l('Tripulação reforçada', 'Augmented crew'), value: tx(aug.value), on: !!sp.augmented,
@@ -194,4 +234,38 @@ export function simCases(x, { isPilot = false, lang = 'pt', ctx = {} } = {}) {
     apply: (v) => dis.apply(v), valid: () => true,
   });
   return out;
+}
+
+// ── EM TERRA ── as duas perguntas que mudam a conta: o alojamento no standby no aeroporto (sem ele, conta como PSV desde a apresentação:
+// ORO.FTL.225(d) e (e)) e a noite fora da base (o repouso a seguir e a pernoita). Num voo, a noite sai da rota.
+export function simGround(form = {}, lang = 'pt') {
+  const l = (pt, en) => (lang === 'en' ? en : pt);
+  const x = form.extra || {}, out = [];
+  if (form.kind === 'standby_airport') out.push({ id: 'room', label: l('Há quarto ou sala para descansar', 'There is a room or lounge to rest'), value: !!x.accommodation, apply: (v) => ({ accommodation: v }) });
+  if (['standby_airport', 'positioning', 'training'].includes(form.kind)) out.push({ id: 'away', label: l('Dormes fora a seguir', 'You sleep away afterwards'), value: !!x.nightStop, apply: (v) => ({ nightStop: v }) });
+  return out;
+}
+
+// ── O SINAL no cartão do dia, com a folha fechada ── a A de design/pormenores-3.html: uma frase com o que o dia tem de especial. Só o que
+// conta: uma pausa por acabar, que não cabe ou de menos de 3 h não se diz. `disc` = a discrição já se diz na linha do limite.
+export function simSignal(form = {}, lang = 'pt', { disc = false } = {}) {
+  const l = (pt, en) => (lang === 'en' ? en : pt);
+  const x = form.extra || {}, out = [], kind = form.kind || 'flight';
+  if (kind === 'flight') {
+    const sp = caseSpecial(x.special, form.report) || {}, sb = sp.preStandby, pz = simPause(form, lang);
+    const sbMin = sb ? Math.round((sb.standbyH || 0) * 60) : 0;
+    if (sbMin) out.push(sb.type === 'airport' ? l(`${durHM(sbMin)} de standby no aeroporto antes`, `${durHM(sbMin)} of standby at the airport before`) : l(`${durHM(sbMin)} de standby em casa antes`, `${durHM(sbMin)} of standby at home before`));
+    if (sp.delayedFrom) out.push(l('report adiado', 'delayed report'));
+    if (pz && (pz.state === 'ok' || pz.state === 'rest')) {
+      const acc = { none: l(', sem alojamento', ', no accommodation'), basic: l(', com sala', ', with a lounge'), true: l(', com quarto', ', with a room') }[String(x.accommodation)] || '';
+      out.push(l(`pausa de ${durHM(pz.min)} em ${pz.ap}${acc}`, `${durHM(pz.min)} break in ${pz.ap}${acc}`));
+    }
+    if (sp.augmented) out.push(l('tripulação reforçada', 'augmented crew'));
+    if (sp.plannedExt) out.push(l('prolongamento planeado', 'planned extension'));
+    if (sp.discretion && !disc) out.push(l('discrição do comandante', 'commander’s discretion'));
+  } else {
+    for (const q of simGround(form, lang)) if (q.value) out.push(q.id === 'room' ? l('com quarto ou sala para descansar', 'with a room or lounge to rest') : l('dormes fora a seguir', 'you sleep away afterwards'));
+  }
+  const s = out.join(' · ');
+  return s ? `${s.charAt(0).toUpperCase()}${s.slice(1)}` : null;
 }

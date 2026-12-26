@@ -89,6 +89,32 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   como no gravado estão no ponto 5, "O que as provas mostraram DEPOIS destas correções") · o sítio de um serviço
   em terra que começa durante um voo (os dois motores; prioridade baixa) · os limites com dois ou mais códigos (LIM-1, LIM-2) · o
   resto da recuperação sem códigos (bloco A).
+- **OS "PORMENORES" DA SIMULAÇÃO: A 2, "SÓ A PAUSA", E O SINAL A, NO CÓDIGO (o Nuno, 2026-12-26: "2 e A"); falta o iPhone (5.9 e 5.9f a
+  5.9j do guião):** esboço `design/pormenores-3.html`. Os "Pormenores" saíram da Simulação: tudo se escreve na folha do dia.
+  - **A pausa longa em terra** (`data/simPause.js`, puro; caso `pause` de `data/simCases.js`): num voo de dois ou mais setores, "Pausa
+    longa em terra" abre ali mesmo com "Sim, 3 h ou mais", onde (só se houver mais do que um sítio), a chegada, a saída e o alojamento. As
+    horas são as desse aeroporto. Diz quando não cabem no voo ("Por acertar"), quando são menos de 3 h (não muda o máximo) e quando são
+    10 h ou mais (pode ser um repouso entre dois serviços, ORO.FTL.105(6): "Incerto"). Uma pausa por dia.
+  - **Horas de voo e fim do serviço** (`simHours`, `components/SimHours.js`): dois campos que só aparecem com o último calço escrito. As
+    horas de voo escritas contam como certas se couberem entre a partida e o último calço; com dois setores e a pausa, calculam-se
+    ("pela pausa"). O fim é o último calço mais o pós-voo do acordo, e pode-se mudar.
+  - **Em terra** (`simGround`): "Há quarto ou sala para descansar" no standby de aeroporto, e "Dormes fora a seguir" no standby de
+    aeroporto, no posicionamento e na formação. Num voo, a noite fora é a da rota.
+  - **O sinal A** (`simSignal`): no cartão do dia, uma frase com o que ele tem de especial ("8 h de standby em casa antes · report adiado").
+  - **Conferido:** 656 voos ao acaso (piloto e cabine, com e sem o Manual, vários fusos): a pausa com as horas de voo escritas dá o mesmo que
+    as pernas todas escritas, 0 diferenças (`CrewPact-temp/sessao/porm2/acaso.js`). Sem revisão independente.
+  - **UM ERRO DO MOTOR CORRIGIDO (golden, 2 testes novos em `test:ftl`):** um voo de dois ou mais setores que acaba noutro fuso e passa da
+    meia-noite contava 0 minutos de voo depois da meia-noite quando faltavam as horas do meio. Vinha da correção do fuso do mesmo dia
+    (`vooAfterMidnightMin`, `ftl/index.js`); agora reparte-se pelos troços que se conhecem.
+  - **Textos cortados, corrigidos:** o motivo do "Incerto" (na folha e na troca), o título de um voo de muitos setores, o título da troca em
+    inglês, e o "€" que caía sozinho para a linha de baixo no dinheiro da troca.
+  - **Diferente do esboço:** "Horas de voo" e "Fim do serviço" só com o último calço escrito; num voo de um setor só aparece o fim.
+  - **O que se perde:** duas pausas longas no mesmo dia, e o tempo de voo por setor (escreve-se somado).
+  - **Uma pausa longa com quarto dá sempre "Incerto"**, nunca "Dentro do limite" por si: falta o tempo que o Manual de Operações desconta da
+    pausa (CS FTL.1.220(b); `splitAdminMin` é null). LIS–LGW–LIS, 06:00–19:30, com 7 h de pausa: máximo entre 13 h e 16 h 15.
+  - **Anotado, por fazer:** (1) "Quanto recebes" na Simulação não soma o turnaround longo dos pilotos (Art. 37.º-A), que com a pausa já se
+    podia saber. (2) `components/DutyFormSheet.js` ficou só para a correção de um serviço importado (`RosterImportSheet`), ainda no desenho
+    antigo e com ramos sem uso (`append`, `editExtra`): limpar quando se redesenhar.
 - **AS CALCULADORAS DA LEI: A 1, "DENTRO DO DIA", NO CÓDIGO (o Nuno, 2026-12-26: "1 , e sim"); falta o iPhone (5.9 a 5.9d do guião):**
   esboço `design/calculadoras-3.html`. Num voo simulado, a folha do dia tem "Standby antes" e "Report adiado"; os outros casos só
   aparecem quando contam (o report dos pilotos na cabine, a tripulação reforçada num voo longo acima do limite, o alojamento com uma
@@ -106,16 +132,15 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   - **Saíram do código:** `components/LawCalcsSheet.js`, `FtlCalcs.js`, `CalcCard.js`, o `Seg` do `Stepper.js` e 76 textos que só elas
     usavam. **O que se perde:** escolher à mão a aclimatação "desconhecida", uma conta sem um voo simulado e a conta ao contrário do
     repouso a bordo da cabine (quanto repouso é preciso para um PSV; é do longo curso: volta com a TAP, se fizer falta).
-  - **Os "Pormenores" (`components/DutyFormSheet.js`)** ficaram na Simulação sem os casos especiais; na correção da importação mantêm-nos.
-    Continuam no desenho antigo: são os 3 esboços a seguir. **A incluir nesses esboços:** no ecrã da Simulação, com a folha fechada, nada
-    diz que um dia tem um caso especial (só o "Acima do limite").
+  - **Os "Pormenores" (`components/DutyFormSheet.js`)** saíram da Simulação no mesmo dia (o ponto acima); na correção da importação mantêm os
+    casos especiais.
 - **CORRIGIDO: UM VOO SIMULADO QUE ACABA NOUTRO FUSO (o Nuno, 2026-12-26: "temos que corrigir isto"); falta o iPhone (5.9e do guião).** Era um
   erro antigo: sem as horas das pernas, a Simulação contava pelo relógio. LIS–PDL, report 15:00, último calço 02:30: dizia "Dentro do
   limite" (PSV 11 h 30 de 12 h) e são 12 h 30, acima. Para oeste (Açores) dizia menos PSV do que há; para leste (Madrid) dizia mais. O
   PSV e o serviço são tempo decorrido (ORO.FTL.105(11) e (12)).
   - **Como ficou:** as horas que se escrevem são as locais de cada aeroporto, como na escala. Quando os relógios da partida e da chegada
     não batem, o motor recebe as pontas com o seu aeroporto (`clockEnds`, `data/simSheet.js`). Vale para um ou vários setores, para o
-    posicionamento, para um voo que parte de fora e para a noite em que a hora muda. As pernas escritas nos Pormenores mandam sempre.
+    posicionamento, para um voo que parte de fora e para a noite em que a hora muda. As pernas, quando as há, mandam sempre.
   - **A folha do dia diz porquê** (`simZoneNote`): "O último calço é a hora de PDL: 1 h a menos do que em LIS."
   - **Conferido:** 24 casos novos em `test:simsheet` (200), com as contas à mão. Ao acaso: 701 dias em que os relógios batem, resposta igual à
     de antes; 595 dias noutro fuso e 398 trocas de dois dias, iguais aos Pormenores com as pernas escritas (PSV, serviço, repouso e casos

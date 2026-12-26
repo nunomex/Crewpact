@@ -72,7 +72,7 @@ ESCALA (EscalaScreen) — o mês em círculos; tocar num dia mostra os serviços
 
 [SIMULAR] — a Simulação (SimulationSheet), por cima de tudo
   a linha do tempo: um cartão por dia, o repouso entre os dias, ＋ Juntar outro dia, o resultado, Limpar
-  folhas: o dia (SimDaySheet; num voo, com os casos especiais da lei: standby antes, report adiado… — SimCases) → Pormenores (DutyFormSheet)
+  folhas: o dia (SimDaySheet; num voo, com os casos especiais da lei: pausa longa em terra, standby antes, report adiado… — SimCases — e as horas de voo e o fim do serviço — SimHours)
 
 NÚMEROS (StatsScreen)
   folhas: Prova (ProvaSheet) · Os extras do mês (ExtrasSheet — a linha "Extras ›"; só para ver) · Auditoria do mês (AuditSheet) →

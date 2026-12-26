@@ -832,6 +832,12 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
   // E o voo depois da meia-noite pela cadeia: LIS→GRU só com as horas locais, com a data → 9:30 depois da meia-noite de Lisboa.
   const eGru2 = ftl.dutyToFtlDay({ report_time: '21:15', block_on: '05:30', sectors: 1, flight_minutes: 660, legs: [{ dep: 'LIS', arr: 'GRU', off: '22:30', on: '05:30' }] }, { date: '2026-07-10', base: 'LIS', isPilot: true });
   eqj('Cadeia: LIS→GRU, 9:30 de voo e de serviço depois da meia-noite (sem pós-voo)', [eGru2.vooNextMin, eGru2.servicoNextMin], [570, 570]);
+  // As horas do MEIO por saber (a Simulação: só as pontas, ou as pontas e a pausa em terra): o voo reparte-se pelos troços que se sabem,
+  // como sem pernas. Dava 0 — todo o voo ficava no 1.º dia. 20:00, LIS 21:00 → LIS 03:00: 6 h, 3 h depois da meia-noite.
+  const midL = (o1, f2) => [{ dep: 'LIS', arr: 'OPO', off: '21:00', on: o1 }, { dep: 'OPO', arr: 'LIS', off: f2, on: '03:00' }];
+  const midE = (legs, fm, date) => ftl.dutyToFtlDay({ report_time: '20:00', block_off: '21:00', block_on: '03:00', sectors: 2, flight_minutes: fm, legs }, { date, base: 'LIS', isPilot: true }).vooNextMin;
+  eqj('Pernas com o meio por saber: metade depois da meia-noite, com e sem o dia', [midE(null, 360, '2026-11-10'), midE(midL(null, null), 360, '2026-11-10'), midE(midL(null, null), 360)], [180, 180, 180]);
+  eqj('… com a pausa das 22:00 às 01:30 (1 h antes, 1 h 30 depois)', [midE(midL('22:00', '01:30'), 150, '2026-11-10'), midE(midL('22:00', '01:30'), 150)], [90, 90]);
   // Serviço que não passa a meia-noite: nada a repartir.
   eq('A-173: serviço diurno sem parte seguinte', logNt[iso(2)].servicoNextMin || 0, 0);
   // Entradas antigas (só horas) continuam a contar.

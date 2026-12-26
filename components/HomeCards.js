@@ -583,7 +583,7 @@ function Slim({ c, C, onOpen, l }) {
   const AL = a11yLang(l);
   const T = toneOf(C, c.dark ? 'dark' : c.color);
   // `a11yPre` (a linha do tempo da Simulação, V3): o dia, que está fora do cartão (a data grande à esquerda), dito primeiro
-  const a11y = [c.a11yPre, c.kind, c.title, c.sub, c.valueLbl && c.value ? `${c.valueLbl} ${c.value}` : c.value].filter(Boolean).join('. ');
+  const a11y = [c.a11yPre, c.kind, c.title, c.sub, c.sign, c.valueLbl && c.value ? `${c.valueLbl} ${c.value}` : c.value].filter(Boolean).join('. ');
   const Box = c.open ? TouchableOpacity : View;
   // `longOpen` (a pernoita da Escala: o toque abre os mapas, o toque longo edita o hotel) — dito ao VoiceOver como ação à parte.
   const longP = c.open && c.longOpen ? { onLongPress: () => onOpen(c.longOpen), accessibilityActions: [{ name: 'longpress', label: l('Editar', 'Edit') }], onAccessibilityAction: (e) => { if (e.nativeEvent.actionName === 'longpress') onOpen(c.longOpen); } } : {};
@@ -598,8 +598,10 @@ function Slim({ c, C, onOpen, l }) {
       {c.swatch && C[c.swatch] ? <View style={[s.swatchLead, { backgroundColor: C[c.swatch] }]} /> : null}
       <View style={s.slimT}>
         {c.kind ? <Text style={[TXT3.kind, { color: T.kind }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.kind}</Text> : null}
-        <Text style={[TXT3.slimTitle, { color: T.fg }]} numberOfLines={c.kind ? 2 : 1} maxFontSizeMultiplier={MAX_SCALE}>{c.title}</Text>
+        <Text style={[TXT3.slimTitle, { color: T.fg }]} numberOfLines={c.titleLines || (c.kind ? 2 : 1)} maxFontSizeMultiplier={MAX_SCALE}>{c.title}</Text>
         {c.sub ? <Text style={[TXT3.slimSub, { color: T.sub }]} numberOfLines={c.subLines || 2} maxFontSizeMultiplier={MAX_SCALE}>{c.sub}</Text> : null}
+        {/* `sign` (a Simulação, A de design/pormenores-3.html): o que o dia tem de especial, com a folha dele fechada */}
+        {c.sign ? <Text style={[TXT3.slimSub, { color: T.fg }]} numberOfLines={3} maxFontSizeMultiplier={MAX_SCALE}>{c.sign}</Text> : null}
       </View>
       {c.value ? (c.gain ? <GainChip text={c.value} /> : c.valueLbl ? (
         // a hora à direita com o que é por baixo ("05:40" · "report"), como numa agenda (B3 afinada)

@@ -154,18 +154,6 @@ export default function SimulationSheet({ visible, onClose }) {
   const list = entries.map((e) => ({ id: e.id, date: e.form.date }));
   const setField = (k, v) => setEntries((es) => es.map((e) => (e.id !== editId ? e : { ...e, form: simWithField(e.form, k, v) })));
   const setCase = (patch) => setEntries((es) => es.map((e) => (e.id !== editId ? e : { ...e, form: simWithCase(e.form, patch) })));
-  // os Pormenores devolvem o serviço completo: as horas e a rota voltam aos campos; o resto (as pernas, o papel) fica por cima. Os casos
-  // especiais de um voo são da folha do dia: ficam como lá se escreveram
-  const onDetail = (d) => {
-    if (!d) return;
-    const fl = !d.kind || d.kind === 'flight';
-    const { duty_date: date, kind, report_time: report, block_off: dep, block_on: on, sectors, route, ...extra } = d;
-    // um dia que já está na troca não se repete: fica o dia que este tinha
-    const taken = (iso) => !!iso && entries.some((x) => x.id !== editId && x.form.date === iso);
-    setEntries((es) => es.map((e) => (e.id !== editId ? e : { ...e, form: { date: date && !taken(date) ? date : e.form.date, kind: kind || 'flight', report: report || '', dep: fl ? dep || '' : '', on: fl ? on || '' : '',
-      end: fl ? '' : on || '', sectors: sectors || 0, route: route ? String(route).replace(/-/g, ' ') : '',
-      extra: fl ? { ...extra, special: (e.form.extra && e.form.extra.special) || null, accommodation: (e.form.extra && e.form.extra.accommodation) || false } : extra } })));
-  };
   const addDay = () => {
     select();
     const last = seq.days.length ? seq.days[seq.days.length - 1].date : today();
@@ -243,7 +231,7 @@ export default function SimulationSheet({ visible, onClose }) {
         </View>
 
         <SimDaySheet visible={!!editForm} id={editId} form={editForm} duty={eday ? eday.duty : null} verdict={dc ? dc.verdict : null} cases={cases} list={list} lang={lang}
-          postFlightMin={postFlightMin || 0} canRemove={entries.length > 1} onField={setField} onCase={setCase} onDetail={onDetail} onRemove={removeDay} onClose={() => setEditId(null)} />
+          postFlightMin={postFlightMin || 0} canRemove={entries.length > 1} onField={setField} onCase={setCase} onRemove={removeDay} onClose={() => setEditId(null)} />
         <Toast toast={toast} lang={lang} onHide={() => setToast(null)} />
       </View>
     </Modal>

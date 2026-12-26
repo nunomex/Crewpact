@@ -155,7 +155,8 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **5.6** Põe um report 9 h depois do fim do dia anterior: o "✕" e o motivo ficam em cima.
 - [ ] **5.7** "Tirar este dia da simulação" e "Limpar a simulação" têm "Desfazer".
 - [ ] **5.8** Fecha a Simulação e volta: a lista continua lá. Amanhã começa limpa.
-- [ ] **5.9** "Pormenores" abre e volta, e o que escolheste em "Standby antes" continua lá. (Ainda tem o desenho antigo.)
+- [ ] **5.9** A linha "Pormenores" saiu: tudo se escreve na folha do dia. Muda o tipo para "Folga" e volta a "Voo": o que escolheste em
+      "Standby antes" continua lá.
 - [ ] **5.9a** Num voo com report 15:00, partida 16:00, último calço 00:10 e rota LIS OPO LIS FNC LIS, toca em "Standby antes", "Casa ou
       hotel" e põe 8 horas. O aviso em cima passa a "Acima do limite" sem sair da folha, e por baixo lê-se "O máximo desce de 11 h para
       9 h". Percebe-se sem ler duas vezes?
@@ -165,11 +166,20 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **5.9d** (cabine) Em "Report dos pilotos" escolhe "Igual ao meu": o veredicto passa a ter um só máximo.
 - [ ] **5.9e** Num voo com report 15:00, partida 16:00, último calço 02:30 e rota LIS PDL: diz "Acima do limite" (o PSV passa 30 min) e, por
       baixo da rota, "O último calço é a hora de PDL: 1 h a menos do que em LIS." Com a rota LIS PDL LIS a frase desaparece.
+- [ ] **5.9f** Num voo com report 06:00, partida 07:00, último calço 19:30 e rota LIS LGW LIS (diz "Acima do limite"), toca em "Pausa longa em
+      terra", "Sim, 3 h ou mais", e escreve 09:45 e 16:45. Escolhe "Quarto": passa a "Incerto", com o motivo por extenso, e lê-se "O máximo
+      fica entre 13 h e 16 h 15". O teclado não tapa o campo, também no iPhone pequeno. Percebe-se sem ler duas vezes?
+- [ ] **5.9g** No mesmo voo, "Horas de voo" diz 5 h 30 "pela pausa". Tira a pausa: volta a "Por indicar" e podes escrever. Com 14 h fica um fio
+      vermelho e "Da partida ao último calço são 12 h 30."
+- [ ] **5.9h** Muda "Fim do serviço" para 21:00: o repouso a seguir, no resultado, conta desde aí. Apaga-o: volta a 20:00.
+- [ ] **5.9i** Escolhe "Standby Aeroporto", 06:00 às 20:00: aparecem "Há quarto ou sala para descansar" e "Dormes fora a seguir".
+- [ ] **5.9j** Fecha a folha de um dia com standby antes ou com a pausa: o cartão do dia diz-o numa frase ("Pausa de 7 h em LGW, com quarto").
+      Com a letra do sistema grande, a frase não se corta.
 - [ ] **5.10** Simula um voo no dia do `SBYX`: diz "Incerto" e o código, e não "Dentro do limite". Percebe-se porquê, sem ler duas vezes?
 - [ ] **5.11** No mesmo dia escolhe "Folga": diz "No lugar do código SBYX" e que a app não o conhece.
 - [ ] **5.12** Simula um voo a 29/12 (report 09:00, último calço 14:00, LIS FNC LIS): diz "Incerto" e "a recuperação não se
       consegue conferir: falta a hora de fim ao código XGND". Percebe-se o que é "a recuperação", sem ler duas vezes?
-      (Visto no computador a 24/12, em português e inglês. No cartão azul do dia a frase corta às 2 linhas.)
+      (Visto no computador a 24/12, em português e inglês.)
 
 ## 6 · Números
 

@@ -2,6 +2,7 @@
 // "Calculadoras da lei" (uma página à parte, com o desenho antigo): cada caso é um campo da folha do dia. Tocar abre-o ali mesmo, por
 // baixo, e a escolha conta logo: o veredicto está pregado em cima da folha (components/SimDaySheet.js).
 // Que casos aparecem, o que se lê e o que muda no serviço decide-o data/simCases.js (golden test:simsheet); esta peça desenha e escreve.
+// `Chips` = as pílulas de escolher, também para as perguntas dos serviços em terra (components/SimDaySheet.js).
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Keyboard, LayoutAnimation } from 'react-native';
 import { FieldInput, FieldPick } from './Field';
@@ -19,6 +20,25 @@ const OPEN_MS = 220;
 const STEPS = [{ name: 'increment' }, { name: 'decrement' }];
 // da hora certa para a hora certa: 7 h 30 → 8 h (+) ou 7 h (−)
 const stepTo = (at, n, lo, hi) => Math.min(hi, Math.max(lo, (n > 0 ? Math.floor(at / 60) + 1 : Math.ceil(at / 60) - 1) * 60));
+
+export function Chips({ label, options, value, onPick, name, onLayout }) {
+  return (
+    <View onLayout={onLayout} style={[s.choice, label ? s.choiceLbl : null]}>
+      {label ? <Text style={[TXT3.kind, s.lbl]} maxFontSizeMultiplier={MAX_SCALE}>{label}</Text> : null}
+      <View style={s.chips}>
+        {options.map((o) => {
+          const on = value === o.id;
+          return (
+            <TouchableOpacity key={String(o.id)} onPress={() => { select(); onPick(o.id); }} activeOpacity={0.8} hitSlop={CHIP_SLOP} style={[s.chip, on ? s.chipOn : null]}
+              accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${label || name}: ${o.label}`}>
+              <Text style={[TXT3.pill, { color: on ? C.sheet : C.ink }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{o.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 
 export default function SimCases({ rows, lang, kbOpen, onCase, onReveal }) {
   const l = (pt, en) => (lang === 'en' ? en : pt);
@@ -67,24 +87,7 @@ export default function SimCases({ rows, lang, kbOpen, onCase, onReveal }) {
 
   const field = (row, q, v, style) => {
     const place = (e) => { ys.current[`${row.id}/${q.key}`] = e.nativeEvent.layout.y; };
-    if (q.type === 'choice') {
-      return (
-        <View key={q.key} onLayout={place} style={s.choice}>
-          {q.label ? <Text style={[TXT3.kind, s.lbl]} maxFontSizeMultiplier={MAX_SCALE}>{q.label}</Text> : null}
-          <View style={s.chips}>
-            {q.options.map((o) => {
-              const on = v[q.key] === o.id;
-              return (
-                <TouchableOpacity key={String(o.id)} onPress={() => { select(); set(row, q.key, o.id); }} activeOpacity={0.8} hitSlop={CHIP_SLOP} style={[s.chip, on ? s.chipOn : null]}
-                  accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${q.label || row.label}: ${o.label}`}>
-                  <Text style={[TXT3.pill, { color: on ? C.sheet : C.ink }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{o.label}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-      );
-    }
+    if (q.type === 'choice') return <Chips key={q.key} onLayout={place} label={q.label} name={row.label} options={q.options} value={v[q.key]} onPick={(id) => set(row, q.key, id)} />;
     if (q.type === 'step') {
       const can = { [-1]: q.at > q.min, 1: q.at < q.max };
       const go = (n) => { if (!can[n]) return; select(); set(row, q.key, stepTo(q.at, n, q.min, q.max)); };
@@ -137,19 +140,22 @@ export default function SimCases({ rows, lang, kbOpen, onCase, onReveal }) {
   const pick = (row, style) => (
     <FieldPick key={row.id} style={style} label={row.label} value={row.value} open={open === row.id} onPress={() => toggle(row.id)} />
   );
-  const pair = rows.filter((r) => r.half), rest = rows.filter((r) => !r.half);
+  const first = rows.filter((r) => r.first), pair = rows.filter((r) => r.half), rest = rows.filter((r) => !r.half && !r.first);
   const openPair = pair.find((r) => r.id === open);
+
+  const full = (r) => (
+    <React.Fragment key={r.id}>
+      <View onLayout={(e) => { ys.current[r.id] = e.nativeEvent.layout.y; }}>{pick(r)}</View>
+      {open === r.id ? panel(r) : null}
+    </React.Fragment>
+  );
 
   return (
     <View>
+      {first.map(full)}
       <View style={s.two} onLayout={(e) => { pair.forEach((r) => { ys.current[r.id] = e.nativeEvent.layout.y; }); }}>{pair.map((r) => pick(r, s.grow))}</View>
       {openPair ? panel(openPair) : null}
-      {rest.map((r) => (
-        <React.Fragment key={r.id}>
-          <View onLayout={(e) => { ys.current[r.id] = e.nativeEvent.layout.y; }}>{pick(r)}</View>
-          {open === r.id ? panel(r) : null}
-        </React.Fragment>
-      ))}
+      {rest.map(full)}
     </View>
   );
 }
@@ -161,6 +167,7 @@ const s = StyleSheet.create({
   lbl: { color: C.tabSub },
   panel: { paddingTop: SPACE.md, paddingBottom: SPACE.sm, gap: SPACE.xs },
   choice: { gap: SPACE.s, paddingBottom: SPACE.xs },
+  choiceLbl: { paddingTop: SPACE.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.s, rowGap: SPACE.md },
   chip: { minHeight: 34, paddingHorizontal: SPACE.md, paddingVertical: SPACE.xs, borderRadius: RADIUS.pill, borderWidth: 1.5, borderColor: C.ink, justifyContent: 'center' },
   chipOn: { backgroundColor: C.ink },

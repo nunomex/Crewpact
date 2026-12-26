@@ -64,11 +64,11 @@ export function FieldPick({ label, value, empty, a11y, onPress, hint, open, erro
 }
 
 // Escrever. O fio fica a tinta enquanto se escreve; com `error`, vermelho e a frase por baixo. `right` = uma peça à direita do valor
-// (o olho da palavra-passe).
-export const FieldInput = forwardRef(function FieldInput({ label, error, style, right = null, ...input }, ref) {
+// (o olho da palavra-passe). `invalid` = só o fio vermelho: a frase escreve-se por baixo do par, à largura toda (components/SimHours.js).
+export const FieldInput = forwardRef(function FieldInput({ label, error, invalid = false, style, right = null, ...input }, ref) {
   const [focus, setFocus] = useState(false);
   return (
-    <View style={[s.field, focus ? s.focus : null, error ? s.err : null, style]}>
+    <View style={[s.field, focus ? s.focus : null, error || invalid ? s.err : null, style]}>
       <Text style={[TXT3.kind, s.label]}>{label}</Text>
       <View style={s.inRow}>
         <TextInput ref={ref} {...input} style={[s.input, s.inFlex]} placeholderTextColor={W.caption} accessibilityLabel={label}

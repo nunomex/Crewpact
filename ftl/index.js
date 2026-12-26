@@ -1025,10 +1025,18 @@ const extCountBefore = (duties, date, state = 'acc') => {
 const afterMidnightMin = (startMin, durMin) => (startMin == null || !(durMin > 0)) ? 0 : Math.max(0, Math.min(durMin, startMin + durMin - 1440));
 // Tempo de voo depois da meia-noite, pelas pernas (sem posicionamentos) ou, sem pernas, pelos calços do serviço. Sem horas de
 // todas as pernas → 0 (fica no dia da apresentação, como antes). Reparte o `flight_minutes` na proporção das pernas.
+// Duas pernas seguidas sem a chegada de uma nem a partida da outra (a Simulação só sabe as pontas e a pausa — data/simSheet.js) contam
+// como um troço só, da partida conhecida à chegada conhecida. Sem isto uma hora do meio por saber deitava fora toda a repartição.
+const joinUnknown = (legs) => legs.reduce((out, l) => {
+  const p = out[out.length - 1];
+  if (p && !p.dh === !l.dh && !p.on && !p.onZ && !l.off && !l.offZ) out[out.length - 1] = { ...p, arr: l.arr, on: l.on, onZ: l.onZ };
+  else out.push(l);
+  return out;
+}, []);
 const vooAfterMidnightMin = (duty = {}, startMin, date = null) => {
   const fm = Math.round(duty.flight_minutes || 0);
   if (!fm || startMin == null) return 0;
-  const all = (Array.isArray(duty.legs) && duty.legs.length) ? duty.legs.filter(Boolean) : [];
+  const all = joinUnknown((Array.isArray(duty.legs) && duty.legs.length) ? duty.legs.filter(Boolean) : []);
   const legs = all.length ? all.filter((l) => !l.dh)
     : (duty.block_off ? [{ off: duty.block_off, on: duty.block_on }] : []);
   if (!legs.length) return 0;

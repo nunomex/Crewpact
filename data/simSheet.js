@@ -3,7 +3,10 @@
 // golden test:simulation) e o cartão do dia é o do Início (homeCards, golden test:homecards) — a mesma linha do dia, a mesma linha
 // do limite ("uma só app").
 //   simDutyOf(form, { base })   — o formulário curto (o dia, o tipo, o report, a partida, o último calço, o fim, os setores, a rota)
-//                                 → o serviço que o motor simula; os Pormenores (o formulário completo) ficam por cima (`form.extra`).
+//                                 → o serviço que o motor simula. O que se escreve além disso está em `form.extra`: a pausa longa em
+//                                 terra, as horas de voo, o fim do serviço, o alojamento, a noite fora e os casos especiais.
+//   simPause(form, lang)        — a pausa longa em terra: onde pode ser, o que se escreveu e se cabe no voo (2 de design/pormenores-3.html).
+//   simHours(form, opts)        — os dois campos por baixo da rota: as horas de voo (quando as outras não as dizem) e o fim do serviço.
 //   simZoneNote(form, lang)     — porque é que a conta não bate com os relógios (a chegada noutro fuso, a noite da mudança da hora).
 //   simMissing(form, lang)      — o que falta para haver veredicto (o cartão diz qual — nunca um veredicto adivinhado).
 //   simFlightRange(hi, lo)      — sem as horas das pernas, o tempo de voo deste serviço não se sabe (ORO.FTL.105(13): conta-se por
@@ -13,12 +16,16 @@
 //                                 repetir o de cima, quanto recebes, o repouso, os limites à volta, as validades, a fadiga).
 import { homeCards, fmt } from './homeCards';
 import { issueText, simulateDuty } from './simulation';
-import { durHM, durText } from './duration';
+import { durHM, durText, parseDur } from './duration';
 import { t } from './i18n';
 import { unknownByDay, unknownWithout } from '../ftl/unknownCodes';
 import { codeCount } from './codeText';
-import { caseSpecial } from './simCases';
+import { caseSpecial, simSignal } from './simCases';
+import { simPause, legsWith } from './simPause';
 import { airportOffsetMin, legsChainMs } from './zulu';
+import { legsBrokenKind } from '../ftl';
+
+export { simPause };
 
 const clk = (s) => { const m = /^(\d{1,2}):([0-5]\d)$/.exec(String(s == null ? '' : s).trim()); return m && +m[1] < 24 ? +m[1] * 60 + +m[2] : null; };
 const hhmm = (min) => { const x = ((Math.round(min) % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
@@ -51,7 +58,7 @@ const clockEnds = (form = {}) => {
   // só o fuso, ou também a hora que mudou pelo caminho? (à chegada, os dois aeroportos distam mesmo isto?)
   const zone = airportOffsetMin(st[n], c.onMs) - airportOffsetMin(st[0], c.onMs) === ahead;
   return { min, ahead, zone, from: st[0], to: st[n],
-    legs: st.slice(1).map((arr, i) => ({ dep: st[i], arr, off: i === 0 ? hhmm(from) : null, on: i === n - 1 ? hhmm(on) : null, ...(dh ? { dh: true } : {}) })) };
+    legs: legsWith(st, hhmm(from), hhmm(on), { dh }) };
 };
 // a frase da folha do dia: sem ela, "15:00 → 02:30" a dar 12 h 30 parece uma conta errada
 export function simZoneNote(form = {}, lang = 'pt') {
@@ -66,18 +73,61 @@ export function simZoneNote(form = {}, lang = 'pt') {
     `${pos ? 'The end' : 'Last on-block'} is ${e.to} time: ${d} ${e.ahead < 0 ? 'behind' : 'ahead of'} ${e.from}.`);
 }
 
+// ── as horas de voo (os limites do ORO.FTL.210(b)) ──
+// O voo conta-se por setor, sem o tempo em terra (ORO.FTL.105(13)). `sure`: sabe-se — num setor só com a hora da partida, em dois com a
+// pausa entre eles, ou porque se escreveu (`by: 'typed'`). Senão é o MÁXIMO possível, da partida ao último calço (sem a partida, do report)
+// menos a pausa: não é a lei, é a ponta de cima. A Simulação faz a conta também sem voo e, onde a resposta muda, diz incerto (simFlightRange).
+// `cap` = o que cabe; mais do que isso, escrito, não conta (`over`).
+export function simFlight(form = {}) {
+  const none = { min: 0, sure: true, by: null, cap: 0, over: false };
+  if (!isFlight(form.kind)) return none;
+  const x = form.extra || {}, typed = Number(x.flight_minutes) || 0;
+  const dep = clk(form.dep), rep = clk(form.report), on = clk(form.on), from = dep != null ? dep : rep;
+  if (on == null || from == null) return none;
+  const own = hasLegs(x), ends = own ? null : clockEnds(form), pz = own ? null : simPause(form);
+  const cut = pz && pz.counts ? pz.min : 0;
+  const cap = (ends ? ends.min : span(from, on)) - cut;
+  if (own && typed) return { min: typed, sure: true, by: 'legs', cap, over: false };
+  const st = stationsOf(form.route), n = st.length >= 2 ? st.length - 1 : Math.max(0, Number(form.sectors) || 0);
+  if (dep != null && (n === 1 || (n === 2 && cut))) return { min: cap, sure: true, by: n === 1 ? 'sector' : 'pause', cap, over: false };
+  if (typed > 0 && typed <= cap) return { min: typed, sure: true, by: 'typed', cap, over: false };
+  return { min: cap, sure: own, by: null, cap, over: typed > cap };
+}
+// o fim escrito: depois do último calço, e a menos de meio dia dele (senão é a hora errada, não um serviço de 20 h)
+const endFits = (form) => { const so = clk(form.extra && form.extra.signOff), on = clk(form.on); return so != null && on != null && span(on, so) <= 720; };
+
+// ── os dois campos por baixo da rota ──
+// Aparecem com o último calço escrito. As horas de voo só se perguntam com dois setores ou mais (num só, a partida e o calço dizem-nas);
+// `fixed` = sabem-se pela pausa, só se leem. `error` = o que se escreveu e não pode ser (não conta). O fim é o do perfil até se escrever.
+export function simHours(form = {}, { postFlightMin = 0, lang = 'pt' } = {}) {
+  const l = (pt, en) => (lang === 'en' ? en : pt);
+  const on = clk(form.on), x = form.extra || {};
+  if (!isFlight(form.kind) || on == null) return { fly: null, end: null };
+  const st = stationsOf(form.route), n = st.length >= 2 ? st.length - 1 : Number(form.sectors) || 0;
+  const f = simFlight(form), cut = f.cap && (simPause(form) || {}).counts, typed = Number(x.flight_minutes) || 0;
+  const dep = clk(form.dep) != null;
+  const span0 = l(`${dep ? 'Da partida' : 'Do report'} ao último calço${cut ? ', sem a pausa,' : ''} são ${durHM(f.cap)}.`, `From ${dep ? 'departure' : 'report'} to last on-block${cut ? ', without the break,' : ''} is ${durHM(f.cap)}.`);
+  const own = !!x.signOff, bad = own && !endFits(form);
+  return {
+    fly: n < 2 || !f.cap ? null : { value: f.by === 'pause' ? durHM(f.min) : typed ? durHM(typed) : '', fixed: f.by === 'pause', error: f.over ? span0 : null },
+    end: { value: own ? x.signOff : hhmm(on + (postFlightMin || 0)), own, error: bad ? l(`Tem de ser depois do último calço (${hhmm(on)}).`, `It has to be after the last on-block (${hhmm(on)}).`) : null },
+  };
+}
+// o que se escreve nas horas de voo → o que se guarda (null = por indicar)
+export const flyPatch = (text) => ({ flight_minutes: parseDur(text) || null });
+
 // ── o formulário curto → o serviço que o motor simula ──
 export function simDutyOf(form = {}, { base = null } = {}) {
   const fl = isFlight(form.kind);
   const st = stationsOf(form.route);
   const rep = clk(form.report), dep = clk(form.dep), on = clk(form.on), end = clk(form.end);
   const route = st.length >= 2 ? st.join('-') : null;
-  // O tempo de voo (os limites de voo do ORO.FTL.210(b)): sem as horas das pernas, o MÁXIMO possível — da partida ao último calço
-  // (com o tempo no solo entre setores, que não é voo: ORO.FTL.105(13)); sem a partida, do report. Não é a lei, é a ponta de cima:
-  // a Simulação faz a conta também sem voo e, onde a resposta muda, diz incerto (simFlightRange). A hora certa de cada perna está
-  // nos Pormenores.
   const from = dep != null ? dep : rep;
-  const ends = hasLegs(form.extra) ? null : clockEnds(form);   // com as pernas dos Pormenores, são elas que mandam
+  const { pause: _p, flight_minutes: _f, signOff, nightStop, accommodation, ...extra } = form.extra || {};
+  const own = hasLegs(extra);
+  const ends = own ? null : clockEnds(form);
+  const pz = own ? null : simPause(form);
+  const cut = pz && pz.counts ? pz : null;   // uma pausa por acabar, ou que não cabe no voo, não conta
   return {
     duty_date: form.date || null,
     kind: form.kind || 'flight',
@@ -85,23 +135,27 @@ export function simDutyOf(form = {}, { base = null } = {}) {
     block_off: fl && dep != null ? hhmm(dep) : null,
     block_on: fl ? (on != null ? hhmm(on) : null) : (end != null ? hhmm(end) : null),
     sectors: fl ? (st.length >= 2 ? st.length - 1 : Math.max(0, Number(form.sectors) || 0)) : 0,
-    flight_minutes: fl && on != null && from != null ? (ends ? ends.min : span(from, on)) : 0,
+    flight_minutes: simFlight(form).min,
     route: fl || form.kind === 'positioning' ? route : null,
-    nightStop: !!(fl && route && base && st[st.length - 1] !== String(base).toUpperCase()),   // acaba fora da base → pernoita
-    signOff: null, legs: null, special: null, accommodation: false,
-    ...(form.extra || {}),
-    ...(ends ? { legs: ends.legs } : {}),
+    nightStop: fl ? !!(route && base && st[st.length - 1] !== String(base).toUpperCase()) : !!nightStop,   // um voo que acaba fora da base → pernoita; em terra pergunta-se
+    signOff: fl && endFits(form) ? signOff : null, legs: null,
+    ...extra,
+    ...(cut ? { legs: legsWith(st, hhmm(from), hhmm(on), { pause: cut }) } : ends ? { legs: ends.legs } : {}),
     special: fl ? caseSpecial(form.extra && form.extra.special, form.report) : null,   // os casos especiais do voo (data/simCases.js): as horas de standby saem do report
+    accommodation: fl && !cut && !own ? false : accommodation || false,   // num voo o alojamento é o da pausa: sem ela não há
   };
 }
 
 // ── escrever na folha do dia ──
-// Um campo mudou: as horas por perna, o fim, o tempo de voo e a pernoita dos Pormenores deixam de valer (vêm das horas e da rota); o
-// resto (os casos especiais, o papel) fica. Com outro tipo sai o alojamento: o da pausa de um voo não é o do standby no aeroporto.
-const TIME_KEYS = ['report', 'dep', 'on', 'end', 'date', 'sectors', 'route', 'kind'];
+// Um campo mudou. O fim do serviço conta-se do último calço: se este muda, o que se escreveu no fim deixa de valer. O resto está à vista na
+// folha (a pausa, as horas de voo) e fica; se deixar de caber, o campo di-lo. Com outro tipo de serviço ficam só os casos especiais do voo:
+// o alojamento da pausa não é o do standby no aeroporto.
 export function simWithField(f, k, v) {
-  const extra = f.extra && TIME_KEYS.includes(k) ? (({ legs: _l, signOff: _s, flight_minutes: _f, nightStop: _n, accommodation, ...rest }) => (k === 'kind' || accommodation === undefined ? rest : { ...rest, accommodation }))(f.extra) : f.extra;
-  return { ...f, [k]: v, extra };
+  const next = { ...f, [k]: v };
+  if (!f.extra) return next;
+  if (k === 'kind') return { ...next, extra: f.extra.special === undefined ? {} : { special: f.extra.special } };
+  if (k === 'on') { const { signOff: _s, ...extra } = f.extra; return { ...next, extra }; }
+  return next;
 }
 const durMin = (s) => { const [a, b] = String(s).split(':').map(Number); return a * 60 + b; };   // "11:00" do motor → minutos
 // Um caso especial (data/simCases.js): { special } ou { accommodation }
@@ -160,8 +214,8 @@ export function simFlightRange(hi, lo, { lang = 'pt' } = {}) {
     const w = winLo(it); const loMin = w ? w.doneMin : null;
     const span = it.id === 'year' ? l('no ano', 'in the year') : it.id === '12m' ? l('em 12 meses', 'in 12 months') : l(`em ${it.days} dias`, `in ${it.days} days`);
     return { ...it, level: 'unc', type: 'flightRange', loDoneMin: loMin,
-      text: l(`Voo ${span}: ${durHM(loMin)} a ${durHM(it.doneMin)} de ${lim(Math.round(it.limitMin / 60))} h — faltam as horas das pernas`,
-        `Flight ${span}: ${durHM(loMin)} to ${durHM(it.doneMin)} of ${lim(Math.round(it.limitMin / 60))} h — the leg times are missing`) };
+      text: l(`Voo ${span}: ${durHM(loMin)} a ${durHM(it.doneMin)} de ${lim(Math.round(it.limitMin / 60))} h — faltam as horas de voo`,
+        `Flight ${span}: ${durHM(loMin)} to ${durHM(it.doneMin)} of ${lim(Math.round(it.limitMin / 60))} h — the flying time is missing`) };
   });
   const verdict = issues.some((i) => i.level === 'bad') ? 'bad' : issues.some((i) => i.level === 'unc') ? 'unc' : 'ok';
   const tv = hi.tightest && hi.tightest.voo;
@@ -181,6 +235,13 @@ const plusDay = (u) => { const n = Math.floor(u / 1440); return n > 0 ? ` (+${n}
 const joinE = (xs, e) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${e} ${xs[xs.length - 1]}`);
 const speak = (s) => String(s || '').replace(/\s·\s/g, ', ');   // o "·" lê-se mal em voz alta: vírgula
 
+// O motivo por extenso lê-se todo no veredicto (cortava-se à 2.ª linha, no meio do que falta saber)
+const WHY_LINES = 8;
+// Uma pausa de 10 h ou mais: o motor diz que as horas das pernas não formam um PSV, e "as da escala não batem certo" não é o caso — foram
+// escritas aqui. Pode ser um repouso (ORO.FTL.105(6)).
+const longBreak = (it, duty) => it.type === 'fdpUncertain' && (it.unknowns || []).includes('legTimes') && !!duty && legsBrokenKind(duty.legs, { date: duty.duty_date, report: duty.report_time }) === 'rest';
+const whyOf = (it, duty, lang) => (longBreak(it, duty) ? (lang === 'en' ? 'with 10 h or more on the ground, the break may be a rest between two duties (ORO.FTL.105(6))' : 'com 10 h ou mais em terra, a pausa pode ser um repouso entre dois serviços (ORO.FTL.105(6))') : null);
+
 export function simCards(sim, duty, { lang = 'pt', missing = [], postFlightMin = 0, money = null, validity = null, replacing = null } = {}) {
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const F = fmt(lang);
@@ -191,12 +252,12 @@ export function simCards(sim, duty, { lang = 'pt', missing = [], postFlightMin =
   }
   const date = duty.duty_date;
   const issues = sim && Array.isArray(sim.issues) ? [...sim.issues.filter((i) => i.level === 'bad'), ...sim.issues.filter((i) => i.level !== 'bad')] : [];
-  const say = (it) => it.text || issueText(it, lang, date);
+  const say = (it) => whyOf(it, duty, lang) || it.text || issueText(it, lang, date);
 
   // EM CIMA: o veredicto (fora → o vermelho com "✕" e o 1.º motivo; incerto → neutro e tracejado; dentro → a linha do cartão)
   const lead = [];
-  if (sim.verdict === 'bad' && issues[0]) lead.push({ t: 'slim', id: 'verdict', color: 'stop', mark: '✕', title: l('Acima do limite', 'Over the limit'), sub: say(issues[0]) });
-  else if (sim.verdict === 'unc' && issues[0]) lead.push({ t: 'slim', id: 'verdict', color: 'neutral', dashed: true, title: l('Incerto', 'Uncertain'), sub: say(issues[0]) });
+  if (sim.verdict === 'bad' && issues[0]) lead.push({ t: 'slim', id: 'verdict', color: 'stop', mark: '✕', title: l('Acima do limite', 'Over the limit'), sub: say(issues[0]), subLines: WHY_LINES });
+  else if (sim.verdict === 'unc' && issues[0]) lead.push({ t: 'slim', id: 'verdict', color: 'neutral', dashed: true, title: l('Incerto', 'Uncertain'), sub: say(issues[0]), subLines: WHY_LINES });
   const day = dayCardOf(sim, duty, { lang, postFlightMin });
   if (day) lead.push(day);
 
@@ -253,8 +314,8 @@ export function simCards(sim, duty, { lang = 'pt', missing = [], postFlightMin =
       ? `${durHM(t.voo.loDoneMin)} ${l('a', 'to')} ${durHM(t.voo.doneMin)} ${l('de', 'of')} ${lim(t.voo.limit)} h` : `${durHM(t.voo.doneMin)} ${l('de', 'of')} ${lim(t.voo.limit)} h` }].filter(Boolean);
   const flyMax = sim && sim.flightRange && duty.flight_minutes ? duty.flight_minutes : null;
   if (limRows.length) result.push({ t: 'lines', id: 'lim', color: 'neutral', kind: l('Os limites à volta', 'Limits around it'), rows: limRows,
-    ...(flyMax ? { note: l(`O voo deste serviço vai até ${durHM(flyMax)} (da partida ao último calço, com o tempo no solo) — as horas de cada perna estão nos Pormenores.`,
-      `This duty's flight time is up to ${durHM(flyMax)} (from departure to the last on-block, with ground time) — each leg's times are in Details.`) } : {}) });
+    ...(flyMax ? { note: l(`O voo deste serviço vai até ${durHM(flyMax)} (da partida ao último calço, com o tempo em terra). Escreve as horas de voo na folha do dia para a conta certa.`,
+      `This duty's flight time is up to ${durHM(flyMax)} (from departure to the last on-block, with ground time). Enter the flying time on the day's sheet for the exact count.`) } : {}) });
 
   // as validades no dia do serviço (caducada = parar; a caducar ou em falta = olhar; em dia = sem cor)
   if (validity) {
@@ -304,8 +365,8 @@ export function simCards(sim, duty, { lang = 'pt', missing = [], postFlightMin =
 //   seqMoney(days, moneyOf) → o que ganhas nos dias novos menos o que perdes nos que dás (null se faltar uma conta)
 //   nextFreeDate(list, iso, dir, exceptId) → o dia seguinte (ou anterior) que não é de outro dia da troca
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// sem as horas de cada perna (as dos Pormenores): as pontas que o fuso pede não as dizem
-const legless = (x) => !!(x && x.duty && isFlight(x.duty.kind) && !hasLegs(x.form && x.form.extra) && x.duty.flight_minutes);
+// sem se saberem as horas de voo (nem pelas horas da folha, nem escritas)
+const legless = (x) => !!(x && x.duty && isFlight(x.duty.kind) && x.duty.flight_minutes && !simFlight(x.form || {}).sure);
 const noFlight = (x) => (legless(x) ? { ...x.duty, flight_minutes: 0 } : x.duty);
 
 // a escala hipotética para um dia: a guardada com os outros dias da troca lá dentro (`lo`: os voos sem pernas sem voo)
@@ -332,7 +393,7 @@ const sigOf = (days, exceptId, lo) => JSON.stringify(days.filter((x) => x.id !==
 export function simSequence(entries = [], { duties = {}, dayLog = {}, ctx = {}, base = null, baseAt = null, lang = 'pt', memos = null, run = simulateDuty } = {}) {
   const baseOf = (iso) => (typeof baseAt === 'function' ? baseAt(iso) : base);
   const byDay = unknownByDay(ctx.unknown, duties, { postFlightMin: ctx.postFlightMin || 0 });
-  // o mesmo dia duas vezes (os Pormenores podem mudar o dia): o 2.º não se verifica — fica à espera que mude (`dup`)
+  // o mesmo dia duas vezes: o 2.º não se verifica — fica à espera que mude (`dup`)
   const seen = new Set();
   const days = entries.filter((e) => e && e.form).slice().sort((a, b) => String(a.form.date || '').localeCompare(String(b.form.date || ''))).map((e, i) => {
     const f = e.form;
@@ -435,19 +496,27 @@ function rowCard(x, { lang, postFlightMin }) {
   const sectors = fl && x.duty ? x.duty.sectors : 0;
   const kindLbl = fl ? (sectors ? l(`Voo · ${sectors} ${sectors === 1 ? 'setor' : 'setores'}`, `Flight · ${sectors} ${sectors === 1 ? 'sector' : 'sectors'}`) : l('Voo', 'Flight')) : t(`duties.kind.${kind}`, lang);
   const title = (x.duty && routeOf(x.duty)) || (stationsOf(x.form.route).length >= 2 ? chainOf(x.form.route) : t(`duties.kind.${kind}`, lang));
-  const card = { t: 'slim', id: `d${x.id}`, color: KIND_COLOR[kind] || 'flight', kind: kindLbl, title, open };
+  const card = { t: 'slim', id: `d${x.id}`, color: KIND_COLOR[kind] || 'flight', kind: kindLbl, title, open, ...(sectors > 4 ? { titleLines: 3 } : {}) };
   if (x.dup) return { ...card, sub: dupSub };
   if (x.missing.length) return { ...card, sub: l(`falta ${joinE(x.missing, 'e')}`, `missing ${joinE(x.missing, 'and')}`) };
   const tm = timesOf(x.duty, postFlightMin);
   const s = x.sim || { verdict: 'none', issues: [] };
-  let tail = null;
+  let tail = null, long = {};
   if (s.verdict === 'bad' || s.verdict === 'unc') {
+    long = { subLines: 4 };   // um motivo sem forma curta lê-se todo
     const it = firstIssue(s);
-    tail = it ? (it.type === 'dayCode' ? codeCount(it.codes.length, lang) : it.text || issueText(it, lang, x.date)) : null;   // na linha do dia, curto: o motivo por extenso está em cima
-    if (s.verdict === 'unc' && tail) tail = l(`incerto — ${tail}`, `uncertain — ${tail}`);
+    // na linha do dia, curto: o motivo por extenso está em cima e na folha do dia
+    const p = s.psv, ends2 = it && it.type === 'fdpUncertain' && p && p.max && p.maxHi && p.maxHi !== p.max;
+    const brief = !it ? null : longBreak(it, x.duty) ? l('a pausa pode ser um repouso', 'the break may be a rest')
+      : it.type === 'placeGap' ? l('falta um posicionamento?', 'a positioning missing?')
+      : ends2 ? l(`máximo entre ${durText(p.max)} e ${durText(p.maxHi)}`, `maximum between ${durText(p.max)} and ${durText(p.maxHi)}`) : null;
+    tail = brief || (it ? (it.type === 'dayCode' ? codeCount(it.codes.length, lang) : it.text || issueText(it, lang, x.date)) : null);
+    if (s.verdict === 'unc' && tail) tail = brief ? l(`incerto: ${tail}`, `uncertain: ${tail}`) : l(`incerto — ${tail}`, `uncertain — ${tail}`);
   } else if (s.verdict === 'none') tail = kind === 'reserve' ? l('reserva: sem limites a verificar', 'reserve: no limits to check') : null;
   else { const d = dayCardOf(s, x.duty, { lang, postFlightMin }); const q = d && d.quiet; tail = q ? `${q.r.k} ${q.r.v}` : s.psv && s.psv.disc ? l('com a discrição', 'with discretion') : null; }
-  return { ...card, ...(s.verdict === 'bad' ? { mark: '✕' } : {}), sub: [tm, tail].filter(Boolean).join(' · ') || null };
+  // o sinal (A de design/pormenores-3.html): o que este dia tem de especial, com a folha fechada — a discrição já dita na linha não se repete
+  const sign = simSignal(x.form, lang, { disc: s.verdict === 'ok' && !!(s.psv && s.psv.disc) });
+  return { ...card, ...(s.verdict === 'bad' ? { mark: '✕' } : {}), sub: [tm, tail].filter(Boolean).join(' · ') || null, ...long, sign };
 }
 
 const wdShort = (F, iso) => F.wds(iso).split(' ')[0];
@@ -520,11 +589,11 @@ export function seqCards(seq, { lang = 'pt', postFlightMin = 0, money = null, va
     const own = live.filter((y) => ownIssues(y).some((it) => it.level === lvl));
     const hit = own.length ? own : live.filter((y) => y.sim && y.sim.verdict === lvl);
     const it = ownIssues(hit[0]).find((u) => u.level === lvl) || firstIssue(hit[0].sim);
-    const why = it ? (it.text || issueText(it, lang, hit[0].date)) : null;
+    const why = it ? (whyOf(it, hit[0].duty, lang) || it.text || issueText(it, lang, hit[0].date)) : null;
     const where = hit.length > 1 ? l(`em ${hit.length} dias`, `on ${hit.length} days`) : on(hit[0].date);
     top = lvl === 'bad'
-      ? { t: 'slim', id: 'top', color: 'stop', mark: '✕', title: l(`A troca passa o limite ${where}`, `The swap goes over the limit ${where}`), sub: why }
-      : { t: 'slim', id: 'top', color: 'neutral', dashed: true, title: l(`Incerto ${where}`, `Uncertain ${where}`), sub: why };
+      ? { t: 'slim', id: 'top', color: 'stop', mark: '✕', title: l(`A troca passa o limite ${where}`, `The swap goes over the limit ${where}`), titleLines: 2, sub: why, subLines: WHY_LINES }
+      : { t: 'slim', id: 'top', color: 'neutral', dashed: true, title: l(`Incerto ${where}`, `Uncertain ${where}`), titleLines: 2, sub: why, subLines: WHY_LINES };
   } else if (verdict === 'ok') {
     // "o repouso entre eles" só quando se mediu um repouso entre dois dias da troca (o veredicto já diz que está dentro)
     const restOk = live.length >= 2 && rows.some((r) => r.gap);
@@ -547,12 +616,14 @@ export function seqCards(seq, { lang = 'pt', postFlightMin = 0, money = null, va
       result.push({ t: 'text', id: 'replace', color: 'neutral', kind: l('Os dias que trocas', 'The days you swap'), text });
     }
     const signed = (v) => F.eur(Math.abs(v), v < 0 ? '−' : '+');
+    // "sáb +0,00 €" passa inteiro para a linha de baixo, sem deixar o € sozinho (em inglês, nem o + longe do €)
+    const whole = (s) => s.replace(/ /g, '\u00a0').replace(/([+−])€/g, '$1\u2060€');
     // o que paga um código que a app não conhece não se sabe: um dia que se dá pode tirar mais do que a conta diz
     const gone = codesOf({ codes: days.filter((y) => y.folga).flatMap((y) => y.codes) }, lang);
     const unpaid = gone.n ? l(` · sem contar o que ${gone.n > 1 ? 'os códigos' : 'o código'} ${gone.names} ${gone.n > 1 ? 'possam' : 'possa'} pagar`, ` · not counting what ${gone.n > 1 ? 'codes' : 'code'} ${gone.names} may pay`) : '';
     if (money && money.rows && money.rows.length) {
       result.push({ t: 'slim', id: 'money', color: 'neutral', title: l('Quanto recebes com a troca', 'What you earn with the swap'),
-        sub: money.rows.map((r) => `${lbl(r.date)} ${signed(r.delta)}`).join(' · ') + unpaid, value: signed(money.total), gain: money.total >= 0 });
+        sub: money.rows.map((r) => whole(`${lbl(r.date)} ${signed(r.delta)}`)).join(' · ') + unpaid, value: signed(money.total), gain: money.total >= 0 });
     }
     // o repouso antes de cada dia simulado e o mínimo depois do último
     const restRows = [];
@@ -591,8 +662,8 @@ export function seqCards(seq, { lang = 'pt', postFlightMin = 0, money = null, va
         ? `${durHM(tv.loDoneMin)} ${l('a', 'to')} ${durHM(tv.doneMin)} ${l('de', 'of')} ${lim(tv.limit)} h` : `${durHM(tv.doneMin)} ${l('de', 'of')} ${lim(tv.limit)} h` }].filter(Boolean);
     const anyRange = live.some((y) => y.sim && y.sim.flightRange);
     if (limRows.length) result.push({ t: 'lines', id: 'lim', color: 'neutral', kind: l('Os limites à volta', 'Limits around it'), rows: limRows,
-      ...(anyRange ? { note: l('Sem as horas das pernas, o voo de cada serviço vai até ao máximo (da partida ao último calço, com o tempo no solo) — as horas de cada perna estão nos Pormenores de cada dia.',
-        'Without the leg times, each duty\'s flight time goes up to the maximum (from departure to the last on-block, with ground time) — each leg\'s times are in each day\'s Details.') } : {}) });
+      ...(anyRange ? { note: l('Sem as horas de voo, cada serviço conta até ao máximo (da partida ao último calço, com o tempo em terra). Escreve-as na folha de cada dia para a conta certa.',
+        'Without the flying time, each duty counts up to the maximum (from departure to the last on-block, with ground time). Enter it on each day\'s sheet for the exact count.') } : {}) });
     if (validity) {
       const stop = validity.band === 'expired', look = validity.band === 'expiring' || validity.band === 'missing';
       result.push({ t: 'slim', id: 'valid', color: stop ? 'stop' : look ? 'alert' : 'neutral', ...(stop ? { mark: '✕' } : look ? { mark: '!' } : {}),

@@ -47,8 +47,8 @@ eq('sem a partida: o máximo vai do report ao último calço', simDutyOf({ ...FO
 eq('a passar a meia-noite', simDutyOf({ ...FORM, report: '22:00', dep: '23:00', on: '01:30' }, { base: 'LIS' }).flight_minutes, 150);
 eq('standby em casa: início e fim', simDutyOf({ date: '2026-11-19', kind: 'standby_home', report: '06:00', end: '14:00', dep: '', on: '', sectors: 0, route: '' }, { base: 'LIS' }),
   { duty_date: '2026-11-19', kind: 'standby_home', report_time: '06:00', block_off: null, block_on: '14:00', sectors: 0, flight_minutes: 0, route: null, nightStop: false, signOff: null, legs: null, special: null, accommodation: false });
-// os Pormenores (o formulário completo) devolvem as pernas, os casos especiais, o papel… — ficam por cima do formulário curto
-eq('os pormenores ficam por cima', simDutyOf({ ...FORM, extra: { legs: [{ off: '07:00', on: '08:40' }], special: { augmented: null }, role: 'instr' } }, { base: 'LIS' }).role, 'instr');
+// as pernas escritas uma a uma (a app já não as pergunta: servem aqui de prova da conta) mandam no que se tira das horas
+eq('as pernas escritas mandam', simDutyOf({ ...FORM, extra: { legs: [{ off: '07:00', on: '08:40' }], flight_minutes: 100 } }, { base: 'LIS' }).flight_minutes, 100);
 
 // ── 2 · o que falta (o cartão diz qual) ──
 eq('voo sem o último calço', simMissing({ ...FORM, on: '' }), ['o último calço']);
@@ -127,9 +127,9 @@ const HV = range(roster(14));
 eq('98 h antes: incerto (a resposta muda entre as pontas)', HV.verdict, 'unc');
 const HVC = simCards(HV, D1, { lang: 'pt', missing: [], postFlightMin: 30 });
 eq('98 h antes: em cima, neutro e tracejado, com as duas pontas e o motivo', (({ color, dashed, title, sub }) => ({ color, dashed, title, sub }))(HVC.lead[0]),
-  { color: 'neutral', dashed: true, title: 'Incerto', sub: 'Voo em 28 dias: 98 h a 102 h 20 de 100 h — faltam as horas das pernas' });
+  { color: 'neutral', dashed: true, title: 'Incerto', sub: 'Voo em 28 dias: 98 h a 102 h 20 de 100 h — faltam as horas de voo' });
 eq('98 h antes: a linha dos limites com as duas pontas', HVC.result.find((c) => c.id === 'lim').rows.find((r) => /^Voo/.test(r.k)), { k: 'Voo em 28 dias', v: '98 h a 102 h 20 de 100 h' });
-eq('… e a nota diz porquê', HVC.result.find((c) => c.id === 'lim').note, 'O voo deste serviço vai até 4 h 20 (da partida ao último calço, com o tempo no solo) — as horas de cada perna estão nos Pormenores.');
+eq('… e a nota diz porquê', HVC.result.find((c) => c.id === 'lim').note, 'O voo deste serviço vai até 4 h 20 (da partida ao último calço, com o tempo em terra). Escreve as horas de voo na folha do dia para a conta certa.');
 // 105 h antes (os mesmos 14 serviços com 7 h 30): passa mesmo sem voo deste serviço → acima (certo)
 const OV = range(roster(14, 450));
 eq('105 h antes: acima com as duas pontas (certo)', [OV.verdict, OV.issues.some((i) => i.level === 'bad' && i.type === 'limit' && i.key === 'voo')], ['bad', true]);
@@ -143,7 +143,7 @@ eq('escala leve: a linha dos limites com as duas pontas', simCards(LT, D1, { lan
 // muda (components/SimulationSheet.js), nunca a cada tecla.
 eq('voz · dentro: a linha do limite', okC.voice, 'Dentro do limite. PSV 5 h 20 de 13 h, margem 7 h 40.');
 eq('voz · acima: o título e o 1.º motivo', badC.voice, `Acima do limite. ${issueText(firstBad, 'pt', '2026-11-19')}`);
-eq('voz · incerto: o título e as duas pontas', HVC.voice, 'Incerto. Voo em 28 dias: 98 h a 102 h 20 de 100 h — faltam as horas das pernas');
+eq('voz · incerto: o título e as duas pontas', HVC.voice, 'Incerto. Voo em 28 dias: 98 h a 102 h 20 de 100 h — faltam as horas de voo');
 eq('voz · falta um dado: o que falta', missC.voice, 'Falta o último calço — o veredicto aparece aqui.');
 eq('voz · reserva: o que a lei diz', rsC.voice, 'As horas de reserva não contam como serviço para os limites nem para o repouso (CS FTL.1.230(b)). Se te atribuírem um voo, o PSV conta desde a apresentação (CS FTL.1.230(a)).');
 eq('voz · em terra, dentro e sem PSV: só o veredicto', [run(PREV, SB).verdict, sbC.voice], ['ok', 'Dentro do limite.']);
@@ -222,13 +222,13 @@ eq('folha · a linha do tempo: o dia, o cartão, o repouso antes', SC.rows.map((
 ]);
 eq('folha · o resultado, por esta ordem', SC.result.map((c) => c.id), ['replace', 'money', 'rest', 'lim', 'fatigue']);
 eq('folha · os dias trocados dizem-se', SC.result[0].text, 'Na sexta, o simulado fica no lugar do serviço que tens (LIS-FAO-LIS).');
-eq('folha · o dinheiro da troca', [SC.result[1].title, SC.result[1].sub, SC.result[1].value, SC.result[1].gain], ['Quanto recebes com a troca', 'qui −98,40 € · sex +34,51 € · sáb +182,40 €', '+118,51 €', true]);
+eq('folha · o dinheiro da troca', [SC.result[1].title, SC.result[1].sub, SC.result[1].value, SC.result[1].gain], ['Quanto recebes com a troca', 'qui\u00a0−98,40\u00a0€ · sex\u00a0+34,51\u00a0€ · sáb\u00a0+182,40\u00a0€', '+118,51 €', true]);
 eq('folha · o repouso antes de cada dia e o mínimo depois do último', SC.result[2].rows, [
   { k: 'Antes de sex · acima do mínimo', v: '37 h' }, { k: 'Antes de sáb · acima do mínimo', v: '17 h 25' }, { k: 'Depois de sáb · até às 02:20 (+1)', v: 'mín. 12 h' }]);
 eq('folha · a voz é a de cima', SC.voice, 'A troca fica dentro dos limites. 3 dias, o repouso entre eles acima do mínimo');
 const SCB = seqCards(SWB, { lang: 'pt', postFlightMin: 30 });
 const badSab = [...dOf(SWB, 'c').sim.issues.filter((i) => i.level === 'bad')][0];
-eq('folha · acima: o vermelho com "✕" e o dia', SCB.top, { t: 'slim', id: 'top', color: 'stop', mark: '✕', title: 'A troca passa o limite no sábado', sub: issueText(badSab, 'pt', '2026-11-21') });
+eq('folha · acima: o vermelho com "✕" e o dia', SCB.top, { t: 'slim', id: 'top', color: 'stop', mark: '✕', title: 'A troca passa o limite no sábado', titleLines: 2, sub: issueText(badSab, 'pt', '2026-11-21'), subLines: 8 });
 eq('folha · o dia que passa leva o "✕" e o motivo', [SCB.rows[2].card.mark, SCB.rows[2].card.sub], ['✕', `05:15 → 18:40 · ${issueText(badSab, 'pt', '2026-11-21')}`]);
 eq('folha · falta: diz o quê e de que dia', seqCards(SWN, { lang: 'pt', postFlightMin: 30 }).top, { t: 'text', id: 'top', color: 'neutral', kind: 'O veredicto', text: 'Falta o último calço de sábado — o veredicto aparece aqui.' });
 eq('folha · o dia por acabar diz o que falta', seqCards(SWN, { lang: 'pt', postFlightMin: 30 }).rows[2].card.sub, 'falta o último calço');
@@ -277,7 +277,7 @@ eq('bordo · uma folga e um serviço: sem "o repouso entre eles"', seqCards(seq(
 // (8) a folha sem nada não rebenta; dois dias da mesma semana com o mesmo nome levam o número
 eq('bordo · sem troca não rebenta', seqCards(null, { lang: 'pt' }).rows, []);
 const TWOFRI = seq([E_SEX, { id: 'b7', form: { ...E_SEX.form, date: '2026-11-27' } }], { duties: {} });
-eq('bordo · duas sextas: o dinheiro diz o dia', seqMoney(TWOFRI.days, moneyOf) && seqCards(TWOFRI, { lang: 'pt', postFlightMin: 30, money: seqMoney(TWOFRI.days, moneyOf) }).result.find((c) => c.id === 'money').sub, 'sex 20 +154,51 € · sex 27 +154,51 €');
+eq('bordo · duas sextas: o dinheiro diz o dia', seqMoney(TWOFRI.days, moneyOf) && seqCards(TWOFRI, { lang: 'pt', postFlightMin: 30, money: seqMoney(TWOFRI.days, moneyOf) }).result.find((c) => c.id === 'money').sub, 'sex\u00a020\u00a0+154,51\u00a0€ · sex\u00a027\u00a0+154,51\u00a0€');
 
 // ── 18 · da 2.ª passagem da revisão (2026-11-16) ──
 const DUPF = seqCards(seq([{ id: 'v', form: { ...E_SEX.form, date: '2026-11-19' } }, { id: 'w', form: { date: '2026-11-19', kind: FOLGA } }]), { lang: 'pt', postFlightMin: 30 });
@@ -297,7 +297,7 @@ const FS = seq([E_QUI, E_SEX], UC({ '2026-11-19': [...SBYX, { code: 'ADX', title
 eq('códigos · folga num dia com serviço e dois códigos', [cardsOf(FS).rows[0].card.title, cardsOf(FS).rows[0].card.sub], ['No lugar de LIS → OPO → LIS', 'o serviço, o que ele paga e os códigos SBYX e ADX saem da conta']);
 eq('códigos · em inglês', cardsOf(FS, 'en').rows[0].card.sub, 'the duty, its pay and codes SBYX and ADX come out');
 eq('códigos · a folha do dia de folga', seqDayCards(dOf(FC, 'a'), { lang: 'pt' }).verdict.sub, 'No lugar do código SBYX — a app não o conhece; se for um serviço, sai da conta');
-eq('códigos · o dinheiro diz o que não sabe', cardsOf(FC, 'pt', { money: seqMoney(FC.days, moneyOf) }).result.find((c) => c.id === 'money').sub, 'qui +0,00 € · sex +154,51 € · sem contar o que o código SBYX possa pagar');
+eq('códigos · o dinheiro diz o que não sabe', cardsOf(FC, 'pt', { money: seqMoney(FC.days, moneyOf) }).result.find((c) => c.id === 'money').sub, 'qui\u00a0+0,00\u00a0€ · sex\u00a0+154,51\u00a0€ · sem contar o que o código SBYX possa pagar');
 const DC = seq([E_SEX], UC({ '2026-11-20': [{ code: 'ADX', title: 'ADX', start: null, end: null }] }, { duties: {} }));
 eq('códigos · um voo num dia com um código: incerto, com o motivo', [cardsOf(DC).top.title, cardsOf(DC).top.dashed, cardsOf(DC).top.sub], ['Incerto', true, 'código por conhecer nesse dia (ADX, sem horas); se for um serviço, os limites mudam']);
 eq('códigos · a fadiga não se estima num dia com um código', cardsOf(DC).result.some((c) => c.id === 'fatigue'), false);
@@ -331,10 +331,10 @@ const day = (form, { isPilot = true, duties = {}, more = {} } = {}) => { const s
 const casesOf = (form, o = {}) => { const x = day(form, o); return simCases(x, { isPilot: o.isPilot !== false, lang: o.lang || 'pt', ctx: { ...CCTX, isPilot: o.isPilot !== false, date: form.date, duties: { ...(o.duties || {}), ...(x.duty ? { [form.date]: x.duty } : {}) } } }); };
 const cs = (form, id, o) => casesOf(form, o).find((c) => c.id === id);
 const HOME8 = { preStandby: { type: 'other', standbyH: 8 } };
-eq('casos: num voo simples só o standby e o report adiado, por dizer', casesOf(CF()).map((c) => [c.id, c.value, c.on]), [['preStandby', 'Não', false], ['delayed', 'Não', false]]);
-eq('casos: os dois primeiros ficam lado a lado', casesOf(CF()).map((c) => !!c.half), [true, true]);
+eq('casos: num voo simples só a pausa, o standby e o report adiado, por dizer', casesOf(CF()).map((c) => [c.id, c.value, c.on]), [['pause', 'Não', false], ['preStandby', 'Não', false], ['delayed', 'Não', false]]);
+eq('casos: a pausa primeiro; o standby e o report adiado lado a lado', casesOf(CF()).map((c) => [!!c.first, !!c.half]), [[true, false], [false, true], [false, true]]);
 eq('casos: numa folga ou noutro tipo não há casos', [casesOf(CF({ kind: 'folga' })).length, casesOf(CF({ kind: 'standby_home', end: '23:00' })).length], [0, 0]);
-eq('casos: sem as horas ainda se podem dizer', casesOf(CF({ report: '', on: '' })).map((c) => c.id), ['preStandby', 'delayed']);
+eq('casos: sem as horas ainda se podem dizer', casesOf(CF({ report: '', on: '' })).map((c) => c.id), ['pause', 'preStandby', 'delayed']);
 // as horas e a hora do início são o mesmo facto: o standby acaba no report (CS FTL.1.225(b)(5))
 eq('standby: das horas sai a hora do início', caseSpecial(HOME8, '15:00').preStandby, { type: 'other', standbyH: 8, startMin: 420 });
 eq('standby: da hora do início saem as horas (o report manda)', caseSpecial({ preStandby: { type: 'other', standbyH: 8, startMin: 420 } }, '16:30').preStandby, { type: 'other', standbyH: 9.5, startMin: 420 });
@@ -368,16 +368,13 @@ eq('… o campo diz a hora original', cs(CF({}, { delayedFrom: '12:30' }), 'dela
 eq('… sem a hora ainda não se grava', [cs(CF(), 'delayed').valid({ on: true, from: '' }), cs(CF(), 'delayed').valid({ on: true, from: '12:30' })], [false, true]);
 eq('adiado 11 h: se não te incomodaram é repouso', /10 h ou mais/.test(cs(CF({}, { delayedFrom: '04:00' }), 'delayed').note), true);
 // os outros só quando contam
-eq('acima do limite aparecem o prolongamento e a discrição', casesOf(CF({}, HOME8)).map((c) => c.id), ['preStandby', 'delayed', 'plannedExt', 'discretion']);
+eq('acima do limite aparecem o prolongamento e a discrição', casesOf(CF({}, HOME8)).map((c) => c.id), ['pause', 'preStandby', 'delayed', 'plannedExt', 'discretion']);
 eq('a discrição usada fica à vista', cs(CF({}, { ...HOME8, discretion: true }), 'discretion').value, 'Usada');
-eq('cabine: o report dos pilotos, por indicar', [cs(CF(), 'fcReport', { isPilot: false }).value, casesOf(CF(), { isPilot: false }).map((c) => c.id)], ['Por indicar', ['preStandby', 'delayed', 'fcReport']]);
+eq('cabine: o report dos pilotos, por indicar', [cs(CF(), 'fcReport', { isPilot: false }).value, casesOf(CF(), { isPilot: false }).map((c) => c.id)], ['Por indicar', ['pause', 'preStandby', 'delayed', 'fcReport']]);
 eq('… "Igual ao meu" acompanha o report', [cs(CF(), 'fcReport', { isPilot: false }).apply({ same: 'same' }), caseSpecial({ fcReport: 'same' }, '15:00').fcReport, caseSpecial({ fcReport: 'same' }, '16:00').fcReport], [{ special: { fcReport: 'same' } }, '15:00', '16:00']);
 eq('… e mudar outro caso não o desfaz', cs(CF({}, { fcReport: 'same' }), 'delayed', { isPilot: false }).apply({ on: true, from: '12:30' }).special, { fcReport: 'same', delayedFrom: '12:30' });
 eq('4 setores com 10 h no ar e em terra não são um voo longo', casesOf(CF({ report: '06:00', dep: '07:00', on: '19:30' })).some((c) => c.id === 'augmented'), false);
 eq('2 setores longos, acima do limite: a tripulação reforçada', casesOf(CF({ report: '06:00', dep: '07:00', on: '19:30', sectors: 2, route: 'LIS GRU LIS' })).some((c) => c.id === 'augmented'), true);
-const SPLIT = [{ dep: 'LIS', arr: 'OPO', off: '09:00', on: '10:00' }, { dep: 'OPO', arr: 'LIS', off: '14:00', on: '15:00' }];
-eq('uma pausa de 4 h em terra: o alojamento', casesOf(CF({ report: '08:00', dep: '09:00', on: '15:00', sectors: 2, route: 'LIS OPO LIS' }, null, { legs: SPLIT })).map((c) => c.id), ['preStandby', 'delayed', 'accommodation']);
-eq('… muda o alojamento, não o special', cs(CF({ report: '08:00', dep: '09:00', on: '15:00', sectors: 2, route: 'LIS OPO LIS' }, null, { legs: SPLIT }), 'accommodation').apply({ acc: true }), { accommodation: true });
 // "Dentro do limite" graças à discrição tem de o dizer (ORO.FTL.205(f)): o PSV passa o máximo, o comandante é que pode prolongar
 eq('com o prolongamento marcado, a frase do standby continua certa', cs(CF({}, { ...HOME8, plannedExt: true }), 'preStandby').note, 'O máximo desce de 11 h para 10 h (CS FTL.1.225).');
 const DISC = simSequence([{ id: 'c', form: CF({}, { ...HOME8, discretion: true }) }], { duties: {}, dayLog: {}, base: 'LIS', ctx: { ...CCTX, isPilot: true } });
@@ -397,8 +394,8 @@ const { simWithField, simWithCase } = require(path.resolve('data/simSheet.js'));
 eq('outro tipo: os casos do voo não chegam ao motor', simDutyOf(CF({ kind: 'standby_home', end: '23:00' }, HOME8), { base: 'LIS' }).special, null);
 eq('… mas voltar a voo traz-los de volta', simDutyOf(simWithField(simWithField(CF({}, HOME8), 'kind', 'folga'), 'kind', 'flight'), { base: 'LIS' }).special.preStandby.standbyH, 8);
 eq('mudar o tipo tira o alojamento (o da pausa não é o do standby no aeroporto)', simWithField(CF({}, null, { accommodation: true }), 'kind', 'standby_airport').extra.accommodation, undefined);
-eq('mudar uma hora tira as pernas e fica com os casos', simWithField(CF({}, HOME8, { legs: SPLIT, role: 'instr' }), 'report', '14:00').extra, { role: 'instr', special: HOME8 });
-eq('um caso junta-se ao que já lá está', simWithCase(CF({}, null, { role: 'instr' }), { special: HOME8 }).extra, { role: 'instr', special: HOME8 });
+eq('mudar uma hora fica com os casos', simWithField(CF({}, HOME8), 'report', '14:00').extra, { special: HOME8 });
+eq('um caso junta-se ao que já lá está', simWithCase(CF({}, null, { signOff: '01:00' }), { special: HOME8 }).extra, { signOff: '01:00', special: HOME8 });
 eq('… também quando ainda não há nada', simWithCase(CF(), { special: HOME8 }).extra, { special: HOME8 });
 eq('o repouso a bordo escreve-se como se lê (2 h 30)', cs(CF({ report: '06:00', dep: '07:00', on: '19:30', sectors: 2, route: 'LIS GRU LIS' }, { augmented: { restClass: 'c1', additionalCrew: 1, fcRestClass: 'c1', cabinRestMin: 150 } }), 'augmented', { isPilot: false }).fields.find((q) => q.key === 'rest').value, '2 h 30');
 // com um código por conhecer (ou outro serviço) no dia, o número do veredicto não é o deste voo sozinho: a frase não o inventa
@@ -424,14 +421,14 @@ eq('a frase só leva números quando são os do veredicto', simCases({ ...day(CF
     const d = simDutyOf(Z(o), { base: 'LIS' });
     eq(`${n}: fica pelo relógio, sem pernas`, [d.legs, d.flight_minutes, simZoneNote(Z(o))], [null, 630, null]);
   }
-  // igual aos Pormenores com as horas da perna
+  // igual à perna escrita com as duas horas
   const full = { legs: [{ dep: 'LIS', arr: 'PDL', off: '16:00', on: '02:30' }], flight_minutes: 690 };
   const a = dz(Z()).sim, b = dz(Z({ extra: full })).sim;
-  eq('o mesmo que os Pormenores com a perna escrita', [a.verdict, a.psv.result, a.psv.max, a.servico28, a.rest.need && a.rest.need.requiredMin], [b.verdict, b.psv.result, b.psv.max, b.servico28, b.rest.need && b.rest.need.requiredMin]);
-  eq('as pernas dos Pormenores mandam', simDutyOf(Z({ extra: full }), { base: 'LIS' }).legs, full.legs);
-  // o posicionamento: LIS 06:00 → PDL 08:30 são 3 h 30 de serviço, também quando os Pormenores o devolvem sem pernas
+  eq('o mesmo que com a perna escrita', [a.verdict, a.psv.result, a.psv.max, a.servico28, a.rest.need && a.rest.need.requiredMin], [b.verdict, b.psv.result, b.psv.max, b.servico28, b.rest.need && b.rest.need.requiredMin]);
+  eq('as pernas escritas mandam', simDutyOf(Z({ extra: full }), { base: 'LIS' }).legs, full.legs);
+  // o posicionamento: LIS 06:00 → PDL 08:30 são 3 h 30 de serviço
   const P = { kind: 'positioning', report: '06:00', dep: '', on: '', end: '08:30' };
-  eq('posicionamento: 3 h 30 de serviço', [dz(Z(P)).sim.servico28, dz(Z({ ...P, extra: { legs: null, flight_minutes: 0 } })).sim.servico28], [3.5, 3.5]);
+  eq('posicionamento: 3 h 30 de serviço', dz(Z(P)).sim.servico28, 3.5);
   // a noite em que a hora muda (28/3/2027 adianta, 31/10/2027 atrasa): 19:00 → 02:30 são 6 h 30 e 8 h 30
   eq('a noite da mudança da hora', [psv({ date: '2027-03-27', report: '19:00', dep: '20:00', route: 'LIS OPO LIS' })[1], psv({ date: '2027-10-30', report: '19:00', dep: '20:00', route: 'LIS OPO LIS' })[1]], ['06:30', '08:30']);
   // o repouso entre dois dias da troca, em PDL: fim 19:00 (18:30 + 30 min), report 07:30 → 12 h 30
@@ -448,6 +445,160 @@ eq('a frase só leva números quando são os do veredicto', simCases({ ...day(CF
   eq('… e quando se junta ao fuso (LIS +1 → PDL −1)', simZoneNote(Z({ date: '2027-10-30', report: '19:00', dep: '20:00' })), 'A hora muda nesta noite: o serviço dura mais 2 h do que o relógio mostra.');
   eq('com as pernas escritas também se diz', simZoneNote(Z({ extra: full })), 'O último calço é a hora de PDL: 1 h a menos do que em LIS.');
   eq('sem o último calço não se diz nada', simZoneNote(Z({ on: '' })), null);
+}
+
+// ═══ SÓ A PAUSA — a 2 de design/pormenores-3.html, escolhida pelo Nuno a 2026-12-26 (com o sinal A) ═══
+// Os "Pormenores" (as horas de cada perna) saíram da Simulação. O que elas diziam à lei são duas coisas, que se perguntam na folha do
+// dia: a pausa longa em terra (CS FTL.1.220) e as horas de voo (ORO.FTL.105(13)). Mais o fim do serviço, e em terra o alojamento e a noite.
+{
+  const { simPause, simHours } = require(path.resolve('data/simSheet.js'));
+  const { simGround, simSignal } = require(path.resolve('data/simCases.js'));
+  // 07/12/2026: LIS 07:00 → LGW 09:45 … 16:45 → LIS 19:30 (LIS e LGW no mesmo fuso). Da partida ao último calço 12 h 30; pausa 7 h; voo 5 h 30.
+  const P = (o, x) => ({ date: '2026-12-07', kind: 'flight', report: '06:00', dep: '07:00', on: '19:30', end: '', sectors: 2, route: 'LIS LGW LIS', extra: x || null, ...o });
+  const PZ = (on, off, i = 1, ap = 'LGW') => ({ pause: { i, ap, on, off } });
+  const P7 = PZ('09:45', '16:45');
+  const OMA = { splitAdminMin: null };      // como na app: o tempo que o Manual de Operações desconta da pausa não se sabe
+  const dp = (form, more = OMA, duties = {}, pil = true) => day(form, { more, duties, isPilot: pil });
+  const vd = (x) => [x.sim.verdict, x.sim.psv.result, x.sim.psv.max, x.sim.psv.maxHi || null];
+
+  // ── o que se escreveu ──
+  eq('pausa: num voo de um setor, ou sem rota, não se pergunta', [simPause(P({ route: 'LIS LGW' })), simPause(P({ route: '' })), simPause(P({ kind: 'standby_airport' }))], [null, null, null]);
+  eq('pausa: por dizer é "Não"', (({ state, at, spots }) => ({ state, at, spots }))(simPause(P())), { state: 'no', at: 1, spots: [{ i: 1, ap: 'LGW', label: 'LGW' }] });
+  eq('pausa: 7 h em LGW', (({ state, min, ap }) => [state, min, ap])(simPause(P({}, P7))), ['ok', 420, 'LGW']);
+  eq('pausa: falta uma hora', [simPause(P({}, PZ('09:45', ''))).state, simPause(P({}, PZ('', ''))).state, simPause(P({}, PZ('09:45', '16:4'))).state], ['todo', 'todo', 'todo']);
+  eq('pausa: as horas não cabem no voo', [PZ('06:30', '12:00'), PZ('09:45', '20:00'), PZ('16:45', '09:45'), PZ('07:00', '12:00'), PZ('12:00', '19:30')].map((x) => simPause(P({}, x)).state), ['misfit', 'misfit', 'misfit', 'misfit', 'misfit']);
+  eq('pausa: menos de 3 h, 3 h, 9 h 59 e 10 h', [PZ('09:45', '12:44'), PZ('09:45', '12:45'), PZ('08:30', '18:29'), PZ('08:30', '18:30')].map((x) => simPause(P({}, x)).state), ['short', 'ok', 'ok', 'rest']);
+  eq('pausa: só há um sítio → é esse, mesmo que a rota mude de aeroporto', simPause(P({ route: 'LIS OPO LIS' }, P7)).ap, 'OPO');
+  const R4 = { route: 'LIS OPO LIS OPO LIS', sectors: 4 };
+  eq('pausa: com vários sítios pergunta-se onde, e o mesmo aeroporto duas vezes distingue-se', simPause(P(R4)).spots.map((z) => z.label), ['OPO', 'LIS', 'OPO (2.ª vez)']);
+  eq('… em inglês', simPause(P(R4), 'en').spots.map((z) => z.label), ['OPO', 'LIS', 'OPO (2nd time)']);
+  eq('… sem dizer onde, falta', [simPause(P(R4, PZ('09:45', '16:45', null, null))).state, simPause(P(R4, PZ('09:45', '16:45', 1, 'FNC'))).state, simPause(P(R4, PZ('09:45', '16:45', 3, 'OPO'))).state], ['todo', 'todo', 'ok']);
+  eq('pausa: a passar a meia-noite', (({ state, min }) => [state, min])(simPause(P({ report: '20:00', dep: '21:00', on: '05:00' }, PZ('22:30', '02:30')))), ['ok', 240]);
+  eq('pausa: as horas são as do aeroporto da pausa (MAD, 1 h a mais)', (({ state, min }) => [state, min])(simPause(P({ route: 'LIS MAD LIS' }, PZ('09:20', '16:20')))), ['ok', 420]);
+  eq('… e o que não cabe vê-se nesse fuso (LIS 07:00 → MAD 07:50 não é antes)', [simPause(P({ route: 'LIS MAD LIS' }, PZ('07:50', '12:00'))).state, simPause(P({ route: 'LIS MAD LIS' }, PZ('09:20', '20:20'))).state, simPause(P({ route: 'LIS MAD LIS' }, PZ('09:20', '20:40'))).state], ['misfit', 'rest', 'misfit']);
+  eq('pausa: um aeroporto que a app não conhece conta pelo relógio', [simPause(P({ route: 'LIS QQQ LIS' }, P7)).state, simPause(P({ route: 'LIS QQQ LIS' }, PZ('06:30', '12:00'))).state], ['ok', 'misfit']);
+
+  // ── o serviço que o motor recebe: as pernas com o que se sabe ──
+  const D7 = simDutyOf(P({}, { ...P7, accommodation: true }), { base: 'LIS' });
+  eq('as pernas levam as quatro horas', D7.legs, [{ dep: 'LIS', arr: 'LGW', off: '07:00', on: '09:45' }, { dep: 'LGW', arr: 'LIS', off: '16:45', on: '19:30' }]);
+  eq('… e o voo é o que sobra (105(13): sem o tempo em terra)', [D7.flight_minutes, D7.accommodation, 'pause' in D7], [330, true, false]);
+  eq('com 4 setores as horas do meio ficam por saber', simDutyOf(P(R4, PZ('11:00', '15:00', 2, 'LIS')), { base: 'LIS' }).legs.map((g) => [g.off, g.on]), [['07:00', null], [null, '11:00'], ['15:00', null], [null, '19:30']]);
+  eq('uma pausa por acabar, ou que não cabe, não chega ao motor', [simDutyOf(P({}, { ...PZ('09:45', ''), accommodation: true }), { base: 'LIS' }), simDutyOf(P({}, PZ('06:30', '12:00')), { base: 'LIS' })].map((d) => [d.legs, d.accommodation, d.flight_minutes]), [[null, false, 750], [null, false, 750]]);
+
+  // ── o veredicto ──
+  eq('sem pausa: acima (13 h 30 de 13 h)', vd(dp(P())), ['bad', '13:30', '13:00', null]);
+  eq('pausa de 7 h com quarto: incerto, entre 13 h e 16 h 15 (falta o tempo do Manual de Operações)', vd(dp(P({}, { ...P7, accommodation: true }))), ['unc', '13:30', '13:00', '16:15']);
+  eq('… sabendo-se esse tempo, dentro', dp(P({}, { ...P7, accommodation: true }), {}).sim.verdict, 'ok');
+  eq('… sem alojamento, não prolonga: acima', vd(dp(P({}, { ...P7, accommodation: 'none' }))), ['bad', '13:30', '13:00', null]);
+  eq('… por dizer o alojamento: incerto', dp(P({}, P7), {}).sim.verdict, 'unc');
+  eq('menos de 3 h: o máximo não muda (220(a))', vd(dp(P({}, { ...PZ('09:45', '12:30'), accommodation: true }))), ['bad', '13:30', '13:00', null]);
+  // igual às pernas escritas uma a uma (o que os Pormenores davam), nos dois lados e com o Manual conhecido ou não
+  const legsOf = (d, fm) => ({ legs: d.legs, flight_minutes: fm });
+  const res = (x) => [x.sim.verdict, x.sim.psv.result, x.sim.psv.max, x.sim.psv.maxHi || null, x.sim.servico28, x.sim.voo28, x.sim.issues.map((i) => [i.level, i.type]), x.sim.rest.need && x.sim.rest.need.requiredMin, x.sim.fatigue && x.sim.fatigue.score];
+  for (const [n, more] of [['Manual por saber', OMA], ['Manual conhecido', {}]]) for (const pil of [true, false]) for (const acc of [true, 'basic', 'none', false]) {
+    eq(`pausa = pernas escritas (${n}, ${pil ? 'piloto' : 'cabine'}, ${acc})`, res(dp(P({}, { ...P7, accommodation: acc }), more, {}, pil)), res(dp(P({}, { ...legsOf(D7, 330), accommodation: acc }), more, {}, pil)));
+  }
+  // 10 h ou mais em terra já podem ser um repouso (ORO.FTL.105(6)): o PSV fica incerto, e diz-se porquê — não são "as horas da escala"
+  const R10 = dp(P({}, PZ('08:30', '18:30')));
+  eq('10 h em terra: incerto', R10.sim.verdict, 'unc');
+  const WHY10 = 'com 10 h ou mais em terra, a pausa pode ser um repouso entre dois serviços (ORO.FTL.105(6))';
+  eq('… com o motivo certo, na folha', seqDayCards(R10, { postFlightMin: 30 }).verdict.sub, WHY10);
+  eq('… e na linha do dia', seqCards(simSequence([{ id: 'c', form: P({}, PZ('08:30', '18:30')) }], { duties: {}, dayLog: {}, base: 'LIS', ctx: { ...CCTX, isPilot: true, ...OMA } }), { postFlightMin: 30 }).rows[0].card.sub, '06:00 → 20:00 · incerto: a pausa pode ser um repouso');
+
+  // ── as horas de voo: o que se sabe, e o que se escreve ──
+  const HV14 = roster(14);   // 98 h de voo nos 27 dias antes de 19/11
+  const F = (o, x) => ({ ...FORM, extra: x || null, ...o });
+  const dv = (form) => simSequence([{ id: 'v', form }], { duties: HV14, dayLog: {}, base: 'LIS', ctx: { ...CCTX, isPilot: true } }).days[0];
+  eq('2 setores sem as horas de voo: incerto (98 h a 102 h 20 de 100 h)', dv(F()).sim.verdict, 'unc');
+  eq('com 1 h 50 escritas: dentro, e é o que conta', [dv(F({}, { flight_minutes: 110 })).sim.verdict, dv(F({}, { flight_minutes: 110 })).duty.flight_minutes], ['ok', 110]);
+  eq('com 2 h 10: acima (certo)', dv(F({}, { flight_minutes: 130 })).sim.verdict, 'bad');
+  eq('um setor com a partida: sabe-se (1 h 30, da partida ao calço)', [dv(F({ route: 'LIS FNC', sectors: 1, on: '08:30' })).sim.verdict, dv(F({ route: 'LIS FNC', sectors: 1, on: '08:30' })).duty.flight_minutes], ['ok', 90]);
+  eq('… sem a partida, não', dv(F({ route: 'LIS FNC', sectors: 1, on: '08:30', dep: '' })).sim.verdict, 'unc');
+  eq('2 setores com a pausa: sabe-se (4 h 20 − 3 h)', [dv(F({}, PZ('07:40', '10:40', 1, 'FNC'))).sim.verdict, dv(F({}, PZ('07:40', '10:40', 1, 'FNC'))).duty.flight_minutes], ['ok', 80]);
+  eq('mais voo do que cabe não conta', [dv(F({}, { flight_minutes: 300 })).duty.flight_minutes, dv(F({}, { flight_minutes: 300 })).sim.verdict], [260, 'unc']);
+  const lim = (x) => seqCards({ days: [x], verdict: x.sim.verdict }, { postFlightMin: 30 }).result.find((c) => c.id === 'lim');
+  eq('sem elas, a nota diz onde se escrevem', lim(dv(F())).note, 'O voo deste serviço vai até 4 h 20 (da partida ao último calço, com o tempo em terra). Escreve as horas de voo na folha do dia para a conta certa.');
+  eq('… escritas, não há nota', lim(dv(F({}, { flight_minutes: 110 }))).note, undefined);
+
+  // ── os dois campos na folha ──
+  const hrs = (form, o) => simHours(form, { postFlightMin: 30, ...(o || {}) });
+  eq('os campos só aparecem com o último calço', [hrs(P({ on: '' })), hrs(P({ kind: 'training', end: '18:00' }))], [{ fly: null, end: null }, { fly: null, end: null }]);
+  eq('num setor só, basta o fim', hrs(P({ route: 'LIS LGW', on: '09:45' })), { fly: null, end: { value: '10:15', own: false, error: null } });
+  eq('2 setores: as horas de voo por indicar e o fim pelo perfil', hrs(P()), { fly: { value: '', fixed: false, error: null }, end: { value: '20:00', own: false, error: null } });
+  eq('… com a pausa já se sabem', hrs(P({}, P7)).fly, { value: '5 h 30', fixed: true, error: null });
+  eq('… escritas', hrs(P({}, { flight_minutes: 330 })).fly, { value: '5 h 30', fixed: false, error: null });
+  eq('… a mais: diz quanto cabe', hrs(P({}, { flight_minutes: 800 })).fly, { value: '13 h 20', fixed: false, error: 'Da partida ao último calço são 12 h 30.' });
+  eq('… com uma pausa num voo de 4 setores', hrs(P(R4, { ...PZ('11:00', '15:00', 2, 'LIS'), flight_minutes: 600 })).fly.error, 'Da partida ao último calço, sem a pausa, são 8 h 30.');
+  eq('… sem a hora da partida', hrs(P({ dep: '' }, { flight_minutes: 840 })).fly.error, 'Do report ao último calço são 13 h 30.');
+  eq('… em inglês', hrs(P({}, { flight_minutes: 800 }), { lang: 'en' }).fly.error, 'From departure to last on-block is 12 h 30.');
+  eq('o fim escrito', hrs(P({}, { signOff: '20:45' })).end, { value: '20:45', own: true, error: null });
+  eq('… antes do último calço: não conta, e diz-se', hrs(P({}, { signOff: '19:00' })).end, { value: '19:00', own: true, error: 'Tem de ser depois do último calço (19:30).' });
+  eq('… o motor recebe-o só se for possível', [simDutyOf(P({}, { signOff: '20:45' }), { base: 'LIS' }).signOff, simDutyOf(P({}, { signOff: '19:00' }), { base: 'LIS' }).signOff], ['20:45', null]);
+  eq('… e o serviço acaba nessa hora (14 h 45 em vez de 14 h)', [dp(P()).sim.servico28, dp(P({}, { signOff: '20:45' })).sim.servico28], [14, 14.75]);
+  eq('sem horas de fim no perfil, o fim é o último calço', simHours(P(), {}).end.value, '19:30');
+
+  // ── o que se escreveu e já não vale ──
+  const all = { ...P7, accommodation: true, flight_minutes: 330, signOff: '20:45', special: HOME8 };
+  eq('mudar o último calço tira o fim escrito; o resto está à vista e fica', simWithField(P({}, all), 'on', '20:00').extra, (({ signOff, ...r }) => r)(all));
+  eq('mudar o report, a partida ou a rota não tira nada', ['report', 'dep', 'route'].map((k) => simWithField(P({}, all), k, 'x').extra), [all, all, all]);
+  eq('mudar o tipo tira tudo menos os casos do voo', simWithField(P({}, all), 'kind', 'standby_airport').extra, { special: HOME8 });
+
+  // ── a pausa como caso da folha ──
+  const pc = (form, o = {}) => { const x = dp(form, o.more || OMA, {}, o.isPilot !== false); return simCases(x, { isPilot: o.isPilot !== false, lang: o.lang || 'pt', ctx: { ...CCTX, ...(o.more || OMA), isPilot: o.isPilot !== false, date: form.date, duties: x.duty ? { [form.date]: x.duty } : {} } }).find((c) => c.id === 'pause'); };
+  const shown = (c) => { const v = Object.fromEntries(c.fields.map((q) => [q.key, q.value])); return c.fields.filter((q) => !q.showIf || q.showIf(v)).map((q) => q.key); };
+  eq('a pausa vem primeiro, e só com um sítio onde a fazer', [simCases(dp(P()), { isPilot: true, ctx: CCTX }).map((c) => c.id), casesOf(P({ route: '' })).map((c) => c.id)[0]], [['pause', 'preStandby', 'delayed', 'augmented', 'discretion'], 'preStandby']);
+  eq('fechada em "Não": só a pergunta', [pc(P()).value, pc(P()).on, shown(pc(P()))], ['Não', false, ['yes']]);
+  eq('"Sim" pede as horas e o alojamento', [pc(P()).apply({ yes: true }, 'yes'), shown(pc(P({}, PZ('', '')))), pc(P({}, PZ('', ''))).value], [{ pause: { i: 1, ap: 'LGW', on: '', off: '' } }, ['yes', 'on', 'off', 'acc'], 'Por indicar']);
+  eq('… e com vários sítios, onde', [pc(P(R4)).apply({ yes: true }, 'yes'), shown(pc(P(R4, PZ('', '', null, null))))], [{ pause: { i: null, ap: null, on: '', off: '' } }, ['yes', 'where', 'on', 'off', 'acc']]);
+  eq('escolher o sítio', pc(P(R4, PZ('11:00', '', null, null))).apply({ where: 2 }, 'where'), { pause: { i: 2, ap: 'LIS', on: '11:00', off: '' } });
+  eq('escrever uma hora', [pc(P({}, PZ('', ''))).apply({ on: '09:45' }, 'on'), pc(P({}, PZ('', ''))).valid({ on: '09:4' }, 'on'), pc(P({}, PZ('', ''))).valid({ on: '09:45', off: '' }, 'on')], [{ pause: { i: 1, ap: 'LGW', on: '09:45', off: '' } }, false, true]);
+  eq('o alojamento', pc(P({}, P7)).apply({ acc: 'basic' }, 'acc'), { accommodation: 'basic' });
+  eq('"Não" tira a pausa e o alojamento', pc(P({}, { ...P7, accommodation: true })).apply({ yes: false }, 'yes'), { pause: null, accommodation: false });
+  eq('fechada, lê-se a pausa e o alojamento', [pc(P({}, P7)).value, pc(P({}, { ...P7, accommodation: true })).value, pc(P({}, { ...P7, accommodation: 'basic' }), { lang: 'en' }).value], ['7 h em LGW', '7 h em LGW · quarto', '7 h in LGW · lounge']);
+  eq('… e quando as horas não cabem', pc(P({}, PZ('06:30', '12:00'))).value, 'Por acertar');
+  // as frases
+  const note = (x, o) => pc(P({}, x), o).note;
+  eq('frase: por indicar', note(PZ('', '')), 'Com quarto ou sala, uma pausa de 3 h ou mais pode subir o máximo (CS FTL.1.220).');
+  eq('frase: falta o alojamento', note(P7), 'O máximo depende do alojamento que a companhia deu na pausa (CS FTL.1.220).');
+  eq('frase: com quarto, as duas pontas e o que falta', note({ ...P7, accommodation: true }), 'O máximo fica entre 13 h e 16 h 15: falta o tempo que o Manual de Operações desconta da pausa (CS FTL.1.220).');
+  eq('frase: sabendo-se o Manual', note({ ...P7, accommodation: true }, { more: {} }), 'O máximo sobe de 13 h para 16 h 15: conta metade da pausa, sem o tempo que o Manual de Operações desconta (CS FTL.1.220).');
+  eq('frase: sem alojamento', note({ ...P7, accommodation: 'none' }), 'O máximo fica nas 13 h: sem alojamento, a pausa não o prolonga (CS FTL.1.220).');
+  eq('frase: menos de 3 h', note(PZ('09:45', '12:30')), 'Com menos de 3 h em terra, a pausa não muda o máximo (CS FTL.1.220).');
+  eq('frase: 10 h ou mais', note(PZ('08:30', '18:30')), 'Com 10 h ou mais em terra, a pausa pode ser um repouso entre dois serviços (ORO.FTL.105(6)).');
+  eq('frase: não cabe', note(PZ('06:30', '12:00')), 'Estas horas não cabem entre a partida (07:00) e o último calço (19:30).');
+  eq('frase: não cabe, noutro fuso', pc(P({ route: 'LIS MAD LIS' }, PZ('07:50', '12:00'))).note, 'Estas horas não cabem entre a partida (07:00) e o último calço (19:30). São as horas de MAD.');
+
+  // ── em terra: o alojamento do standby no aeroporto e a noite fora ──
+  const G = (kind, x) => ({ date: '2026-12-07', kind, report: '06:00', dep: '', on: '', end: '20:00', sectors: 0, route: '', extra: x || null });
+  eq('em terra: que perguntas em cada tipo', ['standby_airport', 'positioning', 'training', 'standby_home', 'reserve', 'office', 'flight', 'folga'].map((k) => simGround(G(k)).map((q) => q.id)), [['room', 'away'], ['away'], ['away'], [], [], [], [], []]);
+  eq('… o que se escreve', simGround(G('standby_airport')).map((q) => [q.value, q.apply(true)]), [[false, { accommodation: true }], [false, { nightStop: true }]]);
+  eq('… chega ao motor (14 h de standby no aeroporto: sem quarto passa, com ele não)', [dp(G('standby_airport')).sim.verdict, dp(G('standby_airport', { accommodation: true })).sim.verdict, simDutyOf(G('training', { nightStop: true }), { base: 'LIS' }).nightStop], ['bad', 'ok', true]);
+  eq('num voo a noite fora é a da rota', [simDutyOf(P({}, { nightStop: true }), { base: 'LIS' }).nightStop, simDutyOf(P({ route: 'LIS LGW' }), { base: 'LIS' }).nightStop], [false, true]);
+
+  // ── O SINAL (A): uma frase no cartão do dia, com a folha fechada ──
+  const sg = (form, lang) => simSignal(form, lang);
+  eq('sinal: um dia simples não tem', [sg(P()), sg(CF()), sg(G('training')), sg(P({ kind: 'folga' }, all))], [null, null, null, null]);
+  eq('sinal: standby', [sg(CF({}, HOME8)), sg(CF({}, { preStandby: { type: 'airport', standbyH: 5 } })), sg(CF({}, HOME8), 'en')], ['8 h de standby em casa antes', '5 h de standby no aeroporto antes', '8 h of standby at home before']);
+  eq('sinal: a pausa', [sg(P({}, { ...P7, accommodation: true })), sg(P({}, { ...P7, accommodation: 'basic' })), sg(P({}, { ...P7, accommodation: 'none' })), sg(P({}, P7)), sg(P({}, { ...P7, accommodation: true }), 'en')], ['Pausa de 7 h em LGW, com quarto', 'Pausa de 7 h em LGW, com sala', 'Pausa de 7 h em LGW, sem alojamento', 'Pausa de 7 h em LGW', '7 h break in LGW, with a room']);
+  eq('sinal: uma pausa por acabar ou de menos de 3 h não se diz', [sg(P({}, PZ('09:45', ''))), sg(P({}, PZ('06:30', '12:00'))), sg(P({}, PZ('09:45', '12:30')))], [null, null, null]);
+  eq('sinal: vários', sg(CF({}, { ...HOME8, delayedFrom: '12:30', plannedExt: true, discretion: true })), '8 h de standby em casa antes · report adiado · prolongamento planeado · discrição do comandante');
+  eq('sinal: a tripulação reforçada', sg(CF({}, { augmented: { restClass: 'c1', additionalCrew: 1 } })), 'Tripulação reforçada');
+  eq('sinal: em terra', [sg(G('standby_airport', { accommodation: true, nightStop: true })), sg(G('training', { nightStop: true }), 'en')], ['Com quarto ou sala para descansar · dormes fora a seguir', 'You sleep away afterwards']);
+  const rowOf = (form, lang = 'pt') => seqCards(simSequence([{ id: 'c', form }], { duties: {}, dayLog: {}, base: 'LIS', lang, ctx: { ...CCTX, isPilot: true, ...OMA } }), { postFlightMin: 30, lang }).rows[0].card;
+  eq('no cartão do dia', [rowOf(CF({}, HOME8)).sign, rowOf(P()).sign, rowOf(P({ on: '' }, P7)).sign], ['8 h de standby em casa antes', null, null]);
+  eq('a discrição que já se diz na linha do limite não se repete', [rowOf(CF({}, { ...HOME8, discretion: true })).sub, rowOf(CF({}, { ...HOME8, discretion: true })).sign], ['15:00 → 00:40 (+1) · com a discrição', '8 h de standby em casa antes']);
+
+  // ── os textos que se cortavam ──
+  const GAP = { '2026-12-09': { kind: 'flight', route: 'LIS-OPO-LIS', report: '08:00', dep: '09:00', arr: '12:00', signOff: '12:30', sectors: 2 } };
+  const gapRow = (lang) => seqCards(simSequence([{ id: 'c', form: P({ route: 'LIS LGW', on: '09:45', sectors: 1 }) }], { duties: GAP, dayLog: {}, base: 'LIS', lang, ctx: { ...CCTX, isPilot: true, ...OMA } }), { postFlightMin: 30, lang });
+  eq('na linha do dia, curto: acaba fora e o seguinte parte da base', [gapRow('pt').rows[0].card.sub, gapRow('en').rows[0].card.sub], ['06:00 → 10:15 · incerto: falta um posicionamento?', '06:00 → 10:15 · uncertain: a positioning missing?']);
+  eq('um motivo sem forma curta tem espaço para se ler no cartão', [rowOf(P()).subLines, rowOf(P({ route: 'LIS OPO LIS OPO LIS', sectors: 4 })).subLines], [4, 4]);
+  eq('em inglês, o sinal e o euro não se separam', seqCards(TWOFRI, { lang: 'en', postFlightMin: 30, money: seqMoney(TWOFRI.days, moneyOf) }).result.find((c) => c.id === 'money').sub, 'Fri\u00a020\u00a0+\u2060€154.51 · Fri\u00a027\u00a0+\u2060€154.51');
+  eq('… por extenso em cima', /parte de LIS — falta um posicionamento na escala\?$/.test(gapRow('pt').top.sub), true);
+  eq('o título de um dia com muitos setores lê-se todo', [rowOf(P({ route: 'LIS OPO LIS FNC LIS OPO LIS FNC LIS', sectors: 8 })).titleLines, rowOf(P()).titleLines], [3, undefined]);
+  const U = dp(P({}, { ...P7, accommodation: true }));
+  eq('o motivo do "Incerto" lê-se todo', [seqDayCards(U, { postFlightMin: 30 }).verdict.sub, seqDayCards(U, { postFlightMin: 30 }).verdict.subLines], ['falta saber o tempo de pré-voo, pós-voo e deslocação que o Manual de Operações desconta da pausa (CS FTL.1.220(b))', 8]);
+  eq('na linha do dia, curto: as duas pontas do máximo', [rowOf(P({}, { ...P7, accommodation: true })).sub, rowOf(P({}, { ...P7, accommodation: true }), 'en').sub], ['06:00 → 20:00 · incerto: máximo entre 13 h e 16 h 15', '06:00 → 20:00 · uncertain: maximum between 13 h and 16 h 15']);
 }
 
 console.log(`folha da simulação — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);
