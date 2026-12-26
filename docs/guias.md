@@ -17,7 +17,7 @@ Aprovado pelo Nuno a 2026-11-13: "gosto desses guias assim para a app toda, na p
 | Ecrã | O que ensina | Estado |
 | --- | --- | --- |
 | **Escala** | os anéis (azul, lilás e, desde 2026-12-24, o cinzento de um código novo), as fatias, a lua, o ponto, o tracejado; tocar num dia (e num serviço) | **no código** (2026-11-13, por ver no iPhone) — substituiu a dica "Toca num dia" |
-| **Início** | a pílula do estado, o número grande (o próximo marco), a cor dos cartões; o ＋ | proposto (3 balões) — substitui a dica do ＋ |
+| **Início** | o número sublinhado, a linha tracejada (falta um dado) e o que faz o Simular (revisto a 2026-12-26: a pílula do estado e o ＋ já não existem, e os cartões dizem o que são) | a 2 escolhida, um balão de cada vez (`design/guia-inicio-3.html`), por construir — substitui a dica do Simular |
 | **Início · os números sublinhados** | "Toca num número sublinhado para ver de onde vem — a conta e a lei." (um balão, por baixo do 1.º número com porquê) | **no código** (2026-11-14, Q3 de `design/topo-porque-2.html`; por ver no iPhone) — depois da primeira vez e da dica do Simular; vista ao fechar, ao tocar num número ou ao sair do Início (`cp_tour_porque_<id>`) |
 | **"Ver tudo" de um serviço** | o "§" que abre a lei de cada número; a barra do PSV; "Completar"; "o calendário está errado?" | proposto |
 | **Números** | "estimado · bruto"; a barra laranja aos 85 %; tocar num valor abre as parcelas | proposto |
