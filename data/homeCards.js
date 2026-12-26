@@ -66,7 +66,7 @@
 
 import { textWidth } from './fontMetrics';
 import { cityName } from './airports';
-import { codeHours, codeCount } from './codeText';
+import { codeHours, codeCount, codesMay } from './codeText';
 import { totalRange } from './moneyRange';
 
 const WD = { pt: ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
@@ -104,6 +104,12 @@ export function fmt(lang = 'pt') {
   return { l, dur, hm, eur, eurBare, wd, wdOnly, wds, dm, cap };
 }
 
+// O dia de que se fala, dentro de uma frase: "de hoje", "de ontem", "de sexta 18" (2026-12-26, data/restDoubt.js).
+export const ofDay = (iso, today, lang = 'pt') => {
+  const { l, wd } = fmt(lang), n = isISO(iso) && isISO(today) ? dayIdx(iso) - dayIdx(today) : null;
+  return n === 0 ? l('de hoje', 'today') : n === -1 ? l('de ontem', 'yesterday') : n === 1 ? l('de amanhã', 'tomorrow') : l(`de ${wd(iso)}`, `on ${wd(iso)}`);
+};
+
 const isFlightKind = (k) => !k || k === 'flight' || k === 'positioning';
 const colorOf = (k) => (isFlightKind(k) ? 'flight' : 'ground');
 const chain = (st) => (Array.isArray(st) ? st.filter(Boolean).join(' → ') : '');
@@ -139,6 +145,9 @@ export const restWhyText = (u, lang = 'pt') => {
     noEnd: l(`falta a hora de fim do serviço de ${u.estDay || '…'}`, `the duty on ${u.estDay || '…'} has no end time`),
     unknownCode: u.unkWhy === 'noStart' ? l('há um serviço sem hora de início', 'a duty has no start time') : u.unkWhy === 'noTimes' ? l('há um serviço sem horas', 'a duty has no times') : u.unkWhy === 'noEnd' ? l('há um serviço sem hora de fim', 'a duty has no end time')
       : l(`a escala tem um código que a app não conhece (${u.unkCode || '…'})`, `the roster has a code the app does not know (${u.unkCode || '…'})`),
+    // (2026-12-26) os dois que faltavam: davam "falta um dado"
+    standbyCall: l('não se sabe se o voo foi uma chamada na assistência', 'unclear if the flight was a call-out from standby'),
+    reducedRest: l('abaixo do mínimo, só vale como repouso reduzido', 'below the minimum, only valid as reduced rest'),
     placeGap: l(`falta na escala a viagem de ${u.gapFrom || '…'} para ${u.gapDep || '…'}`, `the trip from ${u.gapFrom || '…'} to ${u.gapDep || '…'} is not on the roster`),
   }[u.why] || l('falta um dado', 'a fact is missing'));
 };
@@ -171,11 +180,19 @@ export function homeCards(H = {}) {
   const inTop = state === 'codigo' ? codesAhead.find((c) => c.iso === today) || null : null;
   const inLimit = (c) => ['hoje', 'vespera'].includes(state) && hero && c.iso === hero.iso && isFlightKind(hero.kind) && hero.legal && hero.legal.status === 'uncertain';
   const codesB = codesAhead.filter((c) => c !== inTop && !inLimit(c) && (!ref || !isISO(ref.iso) || `${c.iso} ${c.start || '00:00'}` < `${ref.iso} ${ref.report || ref.dep || '00:00'}`));
+  // O REPOUSO OU A RECUPERAÇÃO POR CONFERIR (a 1 de design/repouso-incerto-3.html, 2026-12-26): só na folga e na véspera. `H.doubt` vem de
+  // data/restDoubt.js. Um código ainda por vir já tem a sua linha: é ela que o diz (nunca duas linhas pelo mesmo motivo).
+  const doubt = (['vespera', 'documento'].includes(state) || (state === 'folga' && next)) && H.doubt ? H.doubt : null;
+  const sameCode = (m, c) => m.code === c.code && !!m.iso && (m.iso === c.iso || m.iso === c.iso0);
+  const inCodes = (list) => !!(doubt && doubt.marks.length && doubt.marks.every((m) => list.some((c) => sameCode(m, c))));
+  const doubtDay = (iso) => ofDay(iso, today, lang);
   const codeLine = (list) => {
     const [c] = list, n = list.length;
+    const may = !inCodes(list) ? null : doubt.id === 'rest' ? [l('pode mudar o repouso', 'may change your rest'), l('podem mudar o repouso', 'may change your rest')]
+      : [l('pode mudar a recuperação', 'may change your recovery'), l('podem mudar a recuperação', 'may change your recovery')];
     return { t: 'slim', id: 'codes', color: 'neutral', dashed: true, title: n === 1 ? l(`Código novo · ${c.code}`, `New code · ${c.code}`) : l(`${n} códigos novos`, `${n} new codes`),
-      sub: n === 1 ? [when(c.iso), codeHours(c, lang), l('pode ser um serviço', 'may be a duty')].join(' · ')
-        : [...list.slice(0, 3).map((x) => `${x.code} ${F.wds(x.iso)}`), n > 3 ? l(`e mais ${n - 3}`, `and ${n - 3} more`) : null, l('podem ser serviços', 'may be duties')].filter(Boolean).join(' · '),
+      sub: n === 1 ? [when(c.iso), codeHours(c, lang), may ? may[0] : l('pode ser um serviço', 'may be a duty')].join(' · ')
+        : [...list.slice(0, 3).map((x) => `${x.code} ${F.wds(x.iso)}`), n > 3 ? l(`e mais ${n - 3}`, `and ${n - 3} more`) : null, may ? may[1] : l('podem ser serviços', 'may be duties')].filter(Boolean).join(' · '),
       value: null, gain: false, open: { to: 'roster', iso: c.iso } };
   };
 
@@ -335,7 +352,8 @@ export function homeCards(H = {}) {
   // frases do tempo (a app já não usa a localização) nem a do aviso (diria o mesmo que o aviso). A que leva a algum lado toca-se.
   const voiceOpen = (to) => (to === 'numeros' ? { to: 'stats' } : to === 'amanha' && next ? openDay(next) : null);
   // Com um código antes do próximo serviço, "nada pendente" e "a escala não manda" seriam falsos (na baixa a voz só deseja as melhoras).
-  const voiceItem = H.voice && H.voice.bold && !alertWarns.length && (state === 'doenca' || !codesB.length)
+  // Com o repouso por conferir também se cala: "está tudo em dia" não era verdade (2026-12-26).
+  const voiceItem = H.voice && H.voice.bold && !doubt && !alertWarns.length && (state === 'doenca' || !codesB.length)
     ? { t: 'voice', id: 'voice', bold: H.voice.bold, tail: H.voice.tail || '', open: voiceOpen(H.voice.to) } : null;
   // ── W1 NA FOLGA · os três sinais por baixo da voz: Escala · Validades · O mês — os avisos que estão calados (o silêncio também é
   // informação, princípio 4). H.watch = { roster: { seen }|null, docs: true|null, month: true|null } (o ecrã só os passa com os dados
@@ -421,16 +439,18 @@ export function homeCards(H = {}) {
       sub: sure ? `${l('PSV', 'FDP')} ${span}` : span, ...(rest ? { rest: l('repouso acima do mínimo', 'rest above the minimum') } : {}), r: marginR(mx - pm) };
   };
   // O limite incerto num cartão à parte (L2): neutro e tracejado, a margem nas duas pontas quando as há, e o que falta.
-  const limUncOf = (d, kindLbl) => {
+  // `ends`: a margem nas duas pontas ("margem 3 h 10 a 3 h 55"), ou null.
+  const ends = (d) => { const ps = (d && d.psv) || {}, pm = toMin(ps.plan), lo = toMin(ps.max), hi = toMin(ps.hi);
+    return pm != null && lo != null && hi != null && pm <= lo ? `${l('margem', 'margin')} ${F.dur(lo - pm)} ${l('a', 'to')} ${F.dur(hi - pm)}` : null; };
+  const limUncOf = (d, kindLbl, open = { to: 'item', id: 'legal' }) => {
     const ps = (d && d.psv) || {};
     if (!d || !(uncertain(d) || ps.hi)) return null;
     const pm = toMin(ps.plan), lo = toMin(ps.max), hi = toMin(ps.hi);
-    const both = pm != null && lo != null && hi != null && pm <= lo;
     return { t: 'slim', id: 'limit', color: 'neutral', dashed: true, kind: kindLbl,
-      title: both ? `${l('Incerto', 'Uncertain')} · ${l('margem', 'margin')} ${F.dur(lo - pm)} ${l('a', 'to')} ${F.dur(hi - pm)}` : l('Limite incerto', 'Uncertain limit'),
+      title: ends(d) ? `${l('Incerto', 'Uncertain')} · ${ends(d)}` : l('Limite incerto', 'Uncertain limit'),
       sub: [pm != null ? `PSV ${F.dur(pm)}${lo != null && hi != null ? ` ${l('de', 'of')} ${F.dur(lo)} ${l('a', 'to')} ${F.dur(hi)}` : ''}` : null,
         d.legal && d.legal.missing ? `${l('falta', 'missing')} ${d.legal.missing}` : null].filter(Boolean).join(' · ') || null,
-      value: null, gain: false, open: { to: 'item', id: 'legal' } };
+      value: null, gain: false, open };
   };
   // As peças E3 de um serviço de voo (o resto do cartão — tipo, cor, canto, abrir — fica com quem o monta).
   const e3Of = (d, { rest = false } = {}) => {
@@ -773,9 +793,10 @@ export function homeCards(H = {}) {
       facts(fact(F.dur(live.cdMin), l('falta', 'to go')), fl ? (lat ? withWhy(fact(lat, l('PSV até', 'FDP until')), psvWhy(hero)) : (!hero.report ? fact(l('Sem report', 'No report'), l('PSV não calculado', 'FDP not calculated')) : null)) : (hero.end ? fact(hero.end, l('acaba', 'ends')) : null), wxReportFact()));
     const wake = H.wake && H.wake.hm ? { id: 'wake', icon: 'bell', label: l(`Lembrete ${H.wake.hm}`, `Reminder ${H.wake.hm}`), open: { to: 'wake' } } : null;
     // O "repouso cumprido/curto" saiu do cartão (E3): o repouso curto é o aviso "Tenho descanso?", por cima.
-    if (fl) limCard = limUncOf(hero, l('O limite de amanhã', 'Tomorrow’s limit'));
+    // "Dentro dos limites?" responde sobre HOJE: o limite de amanhã explica-se na folha desse serviço (2026-12-26).
+    if (fl) limCard = limUncOf(hero, l('O limite de amanhã', 'Tomorrow’s limit'), openDay(hero));
     const one = fl
-      ? planDayCard(hero, { e3: true, action: wake, restOk: H.restOk === true && !codesB.length })
+      ? planDayCard(hero, { e3: true, action: wake, restOk: H.restOk === true && !codesB.length && !doubt })
       : { ...planDayCard(hero, { sub: hero.report && hero.end ? `${F.dur(span(hero.report, hero.end))} ${l('de serviço em terra', 'ground duty')}` : null, a: null, dur: null, b: null, action: wake, gain: hero.pay && hero.pay.eur ? F.eur(hero.pay.eur, '+') : null }) };
     const ns = nightCard(hero, null);
     cards = assemble(one, ns ? ns.slim : null);   // na véspera a pernoita é sempre linha fina (esboço, revisão de 2026-11-11)
@@ -917,16 +938,38 @@ export function homeCards(H = {}) {
     cards = [...wFirst, ...wLast];
   }
 
+  // A linha do repouso por conferir: na véspera por cima do voo (o sítio do aviso de repouso curto), na folga antes do próximo serviço. Com o
+  // limite também incerto, uma só linha diz as duas coisas e abre as duas respostas.
+  let saidCodes = [];
+  if (doubt) {
+    const list = cards.filter(Boolean), li = list.findIndex((c) => c.id === 'limit');
+    if (li >= 0) {
+      const inDay = [...codesAhead, ...codesToday].filter(inLimit).filter((c, i, xs) => xs.findIndex((x) => x.code === c.code) === i).map((c) => ({ code: c.code, iso: c.iso }));
+      const both = inDay.length && doubt.marks.length && !doubt.loose ? [...inDay, ...doubt.marks.filter((m) => !inDay.some((c) => c.code === m.code))] : null;
+      const missing = hero.legal && hero.legal.missing ? `${l('falta', 'missing')} ${hero.legal.missing}` : null;
+      const sub = both ? [codesMay(both, { lang, day: doubtDay })] : [inDay.length ? codesMay(inDay, { lang, day: doubtDay }) : missing, doubt.sub];
+      saidCodes = [...inDay, ...doubt.marks];
+      cards = list.map((c, i) => (i !== li ? c : { ...c, kind: l('O voo de amanhã', 'Tomorrow’s flight'),
+        title: doubt.id === 'rest' ? l('Limite e repouso incertos', 'Uncertain limit and rest') : l('Limite e recuperação incertos', 'Uncertain limit and recovery'),
+        sub: [ends(hero), ...sub].filter(Boolean).join(' · '), subLines: 3,
+        open: { to: 'item', id: 'limitRest', limit: { ends: ends(hero), missing: (hero.legal && hero.legal.missing) || null, code: !!inDay.length } } }));
+    } else if (!inCodes(codesB)) {
+      const i = list.findIndex((c) => (state === 'vespera' ? c.id === 'day' : c.id === 'nextHdr' || c.id === 'next')), at = i >= 0 ? i : Math.min(1, list.length);
+      cards = [...list.slice(0, at), { t: 'slim', id: 'restDoubt', color: 'neutral', dashed: true, title: doubt.title, sub: doubt.sub, value: null, gain: false, open: { to: 'item', id: 'rest' } }, ...list.slice(at)];
+    }
+  }
   // NUNCA VAZIO (Nuno, iPhone 2026-11-11: "metade de baixo vazia"; a regra do v6): num estado com serviço, se a folha fica
   // com um só cartão (sem nada a seguir), junta-se a linha do dinheiro do mês. A baixa fica de fora (a app baixa a voz).
   if (['hoje', 'vespera', 'disrupcao', 'pernoita', 'posvoo', 'codigo'].includes(state) && cards.filter(Boolean).length === 1) {
     const mc = monthCard(); if (mc) cards = [...cards, mc];
   }
   // A linha do código, antes do próximo serviço (ou a seguir ao cartão do momento, se não houver).
-  if (codesB.length && state !== 'setup') {
-    const list = cards.filter(Boolean), i = list.findIndex((c) => c.id === 'nextHdr' || c.id === 'next' || c.id === 'month');
+  // Na véspera, se é ela que diz o repouso, sobe para cima do voo; e cala-se quando a linha do limite e do repouso já disse o código.
+  const codesLeft = codesB.filter((c) => !saidCodes.some((m) => sameCode(m, c)));
+  if (codesLeft.length && state !== 'setup') {
+    const list = cards.filter(Boolean), i = list.findIndex((c) => (state === 'vespera' && inCodes(codesB) ? c.id === 'day' : c.id === 'nextHdr' || c.id === 'next' || c.id === 'month'));
     const at = i >= 0 ? i : state === 'folga' && !alertWarns.length ? 0 : Math.min(1, list.length);
-    cards = [...list.slice(0, at), codeLine(codesB), ...list.slice(at)];
+    cards = [...list.slice(0, at), codeLine(codesLeft), ...list.slice(at)];
   }
   // V2: nas férias e na baixa, a voz por cima (na folga já vai no principal).
   if ((state === 'ferias' || state === 'doenca') && voiceItem) cards = [voiceItem, ...cards.filter(Boolean)];

@@ -118,11 +118,15 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 
 ## 4 · Início, hoje
 
-- [ ] **4.1** Folga: a frase calma, os três sinais (Escala, Validades, O mês) e o próximo serviço numa linha, com o report à direita.
+- [ ] **4.1** Folga: os três sinais (Escala, Validades, O mês) e o próximo serviço numa linha, com o report à direita. A frase calma
+      ("Descansa…") não aparece neste dia, porque a recuperação está por conferir (4.1a); vê-se numa folga de janeiro (8.9).
+- [ ] **4.1a** Antes do próximo serviço há uma linha tracejada, sem cor: "Recuperação de 36 h incerta · os códigos XGND e SBYX podem ser
+      serviços". Percebe-se o que é, sem assustar? Toca nela: abre "Tenho descanso?", com o porquê e o artigo da lei.
 - [ ] **4.2** Toca num número sublinhado a pontos: abre a folha com a conta e a lei. Na 1.ª vez há um balão a explicar.
 - [ ] **4.3** Toca no serviço de amanhã: a folha sobe por cima do Início, e fechar deixa-te no Início.
 - [ ] **4.4** As Validades abertas a partir do Início voltam ao Início com o ‹.
-- [ ] **4.5** Depois das 18:00: o título muda para "Voo amanhã" e o cartão diz "repouso acima do mínimo".
+- [ ] **4.5** Depois das 18:00: o título muda para "Voo amanhã", e a linha do 4.1a fica por cima do voo. O cartão do voo já não diz
+      "repouso acima do mínimo", porque a recuperação está por conferir.
       Se tiveres a app aberta às 18:00, a troca é animada.
 - [ ] **4.6** A linha do dia (report, parte, chega, fim) não tem textos por cima uns dos outros, com os 4 setores.
 - [ ] **4.7** A meteorologia aparece no topo, com "Meteorologia: MET Norway" por baixo dos cartões.
@@ -293,7 +297,7 @@ O Início segue o relógio, por isso estes estados só aparecem no próprio dia.
 Só valem se tiveres feito o 3.11.
 
 (Tabela refeita a 24/12 com o que o Início mostrou no computador, com o calendário de teste e o passo 3 feito. A de 23/12 tinha
-respostas de "Tenho descanso?" que o Início não mostra: uma resposta só "incerta" não tem cartão; só o "Não" aparece.)
+respostas de "Tenho descanso?" que o Início então não mostrava. Desde 26/12, uma resposta "incerta" tem uma linha própria: 8.3a e 8.5a.)
 
 | | Quando | O que o Início mostra |
 | --- | --- | --- |
@@ -301,17 +305,18 @@ respostas de "Tenho descanso?" que o Início não mostra: uma resposta só "ince
 | **8.1a** | 24/12, durante o voo | "1 h 10 de margem no PSV", com o limite às 17:30 |
 | **8.2** | 24/12, à noite: "Dia fechado" | "PSV de hoje 10 h 35" e o cartão "Repouso · na base": "o dia fechou dentro dos limites · 16:50 fim de serviço · mínimo 12 h · 04:50 cumpre-se". Continua a linha do código novo |
 | **8.3** | 25/12: o dia do SBYX | "Código novo · A app não o conhece · 06:00 SBYX 14:00", "Pode ser um serviço · os limites e o repouso ficam incertos · avisa a CrewPact na Escala" |
+| **8.3a** | 25/12, depois das 18:00 | "Voo amanhã", com a linha tracejada "Repouso incerto · o código SBYX, de hoje, pode ser um serviço" por cima do voo. Ao tocar: "Tenho descanso?", com o porquê |
 | **8.4** | 26/12, depois das 09:30: a pernoita no Porto | "Pernoita" e o cartão "Repouso · fora da base": "falta na escala a viagem de OPO para LIS", "09:30 fim de serviço · mín. 10 h ou mais · 19:30 no mínimo" |
+| **8.5a** | 29/12, depois das 18:00 | "Standby amanhã", com a linha "Recuperação de 36 h incerta · falta a hora de fim ao código XGND, de sexta 18" |
 | **8.5** | 30/12, às 10:00 (depois da assistência das 05:00–09:00, antes do report das 13:00) | "O limite de hoje · Incerto · margem 6 h 05 a 8 h 05 · PSV 4 h 55 de 11 h a 13 h" |
 | **8.6** | 7/1, à noite | O aviso vermelho "✕ Tenho descanso? · Não · 10 h 20 (mín 12 h)". Ao tocar: "Repouso antes do report · 10 h 20 / mín 12 h · −1 h 40" |
 
 - [ ] **8.7** 26/12 (corrigido a 25/12, REP-8): o cartão do repouso já não dá "20:30 no máximo" por causa do `SBYX`. Diz que falta na
       escala a viagem de OPO para LIS e deixa o máximo em aberto ("19:30 no mínimo"). Percebe-se o que tens de fazer?
-- [ ] **8.7a** **Decide:** em nenhum destes dias o Início diz que a recuperação de 36 h está por conferir (17 a 30/12, por causa do
-      `XGND`), nem que as 168 h a 27/12 dependem dos dois códigos. Hoje isso só se vê na Simulação (5.12) e ao rever a escala (1.4).
-      Deve ter um lugar no Início?
+- [ ] **8.7a** (Decidido a 26/12: tem um lugar no Início, a linha do 4.1a, do 8.3a e do 8.5a.) Vês sempre só uma linha por motivo, e o motivo certo?
 - [ ] **8.8** 29 e 31/12, durante o dia: o Início passa ao fecho do mês. A linha "Pernoitas · 2 a 4 noites" tem os dois valores (num FO, 182,40 € a 364,80 €), e por baixo
       das parcelas está a frase do `XGND`.
+- [ ] **8.9** De 1 a 6/1, numa folga: sem nada por conferir, a frase calma ("Descansa…") volta e não há linha tracejada.
 
 ---
 

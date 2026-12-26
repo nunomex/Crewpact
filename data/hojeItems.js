@@ -8,6 +8,12 @@ import { unknownsText } from './ftlUnknowns';
 import { validityLabel, sortValidities, validitySummary } from './validities';
 import { durHM, durText } from './duration';
 
+// O que um código que a app não conhece pode fazer ao limite de um dia, e a quem se diz (2026-12-26: também na folha "O voo de amanhã").
+export const codeLimitNote = (lang = 'pt', today = false) => (lang === 'en'
+  ? `If it is a duty, it counts towards the limits (ORO.FTL.210) and may lengthen ${today ? 'today’s' : 'that day’s'} flight duty period: positioning after reporting and before operating counts as FDP (ORO.FTL.215(a)).`
+  : `Se for um serviço, conta para os limites (ORO.FTL.210) e pode alongar o período de serviço de voo ${today ? 'de hoje' : 'desse dia'}: um posicionamento depois da apresentação e antes de operar conta como PSV (ORO.FTL.215(a)).`);
+export const tellCode = (lang = 'pt') => (lang === 'en' ? 'CrewPact adds the code: report it in the Roster.' : 'Quem acrescenta o código é a CrewPact: avisa na Escala.');
+
 // Rótulo de uma janela cumulativa a partir do seu id/days.
 export const winLbl = (id, days, lang) =>
   id === 'year' ? (lang === 'en' ? 'calendar year' : 'ano civil') :
@@ -388,8 +394,7 @@ export function buildTodayItems(ctx, lang) {
       answer = cs.length === 1
         ? l(`Incerto — falta saber o que é o código ${cs[0]} (a app não o conhece)`, `Uncertain — missing what code ${cs[0]} is (the app doesn’t know it)`)
         : l(`Incerto — falta saber o que são os códigos ${joinE(cs, 'e')} (a app não os conhece)`, `Uncertain — missing what codes ${joinE(cs, 'and')} are (the app doesn’t know them)`);
-      suggestion = l('Se for um serviço, conta para os limites (ORO.FTL.210) e pode alongar o período de serviço de voo de hoje: um posicionamento depois da apresentação e antes de operar conta como PSV (ORO.FTL.215(a)). Quem acrescenta o código é a CrewPact: avisa na Escala.',
-        'If it is a duty, it counts towards the limits (ORO.FTL.210) and may lengthen today’s flight duty period: positioning after reporting and before operating counts as FDP (ORO.FTL.215(a)). CrewPact adds the code: report it in the Roster.');
+      suggestion = `${codeLimitNote(lang, true)} ${tellCode(lang)}`;
     } else if (legal.kind === 'limitUncertain') {
       // Um período do ORO.FTL.210 que só passa o limite no máximo possível: as duas pontas e de onde vem a dúvida.
       const lim = Math.round((legal.limitMin || 0) / 60), u = legal.unkDays || 0, m = legal.missDays || 0, n = legal.estDays || 0, r = legal.readDays || 0, p = Math.max(0, n - u - m - r + (legal.bothDays || 0)), cs = (legal.unkCodes || []).join(', ');   // `bothDays`: os dias que contam por duas razões

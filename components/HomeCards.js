@@ -599,7 +599,7 @@ function Slim({ c, C, onOpen, l }) {
       <View style={s.slimT}>
         {c.kind ? <Text style={[TXT3.kind, { color: T.kind }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.kind}</Text> : null}
         <Text style={[TXT3.slimTitle, { color: T.fg }]} numberOfLines={c.kind ? 2 : 1} maxFontSizeMultiplier={MAX_SCALE}>{c.title}</Text>
-        {c.sub ? <Text style={[TXT3.slimSub, { color: T.sub }]} numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE}>{c.sub}</Text> : null}
+        {c.sub ? <Text style={[TXT3.slimSub, { color: T.sub }]} numberOfLines={c.subLines || 2} maxFontSizeMultiplier={MAX_SCALE}>{c.sub}</Text> : null}
       </View>
       {c.value ? (c.gain ? <GainChip text={c.value} /> : c.valueLbl ? (
         // a hora à direita com o que é por baixo ("05:40" · "report"), como numa agenda (B3 afinada)

@@ -145,7 +145,7 @@ function DetailContent({ item, lang, winH }) {
             <Field key={i} label={r.k} value={r.v}>
               <View style={st.rowVal}>
                 <Mark tone={r.tone === 'bad' ? 'bad' : r.tone === 'warn' ? 'warn' : null} />
-                <Text style={[TXT3.fact, { color: W.ink }]}>{r.v}</Text>
+                <Text style={[TXT3.fact, st.flex, { color: W.ink }]}>{r.v}</Text>
               </View>
             </Field>
           ))}

@@ -20,6 +20,16 @@ export const codeHours = ({ start, end } = {}, lang = 'pt') => {
 };
 export const codeCount = (n, lang = 'pt') => L(lang)(`${n} ${n === 1 ? 'código' : 'códigos'} por conhecer`, `${n} unknown ${n === 1 ? 'code' : 'codes'}`);
 
+// O que um ou mais códigos podem fazer à conta, numa linha: "o código SBYX, de hoje, pode ser um serviço" (2026-12-26, o repouso incerto no
+// Início). `marks` = [{ code, iso|null }]; `day(iso)` = o dia como se diz; `miss` = o que lhes falta ('noEnd' = só a hora de fim · 'times').
+export const codesMay = (marks, { lang = 'pt', day = () => '', miss = null } = {}) => {
+  const l = L(lang), n = marks.length, names = n > 1 ? `${marks.slice(0, -1).map((m) => m.code).join(', ')}${l(' e ', ' and ')}${marks[n - 1].code}` : (marks[0] || {}).code;
+  const on = n === 1 && marks[0].iso ? `, ${day(marks[0].iso)}` : '', c = on ? ',' : '';
+  if (miss) return miss === 'noEnd' ? l(`falta a hora de fim ${n > 1 ? 'aos códigos' : 'ao código'} ${names}${on}`, `${n > 1 ? 'codes' : 'code'} ${names}${on}${c} ${n > 1 ? 'have' : 'has'} no end time`)
+    : l(`faltam horas ${n > 1 ? 'aos códigos' : 'ao código'} ${names}${on}`, `${n > 1 ? 'codes' : 'code'} ${names}${on}${c} ${n > 1 ? 'are' : 'is'} missing times`);
+  return n > 1 ? l(`os códigos ${names} podem ser serviços`, `codes ${names} may be duties`) : l(`o código ${names}${on}${c} pode ser um serviço`, `code ${names}${on}${c} may be a duty`);
+};
+
 // Os códigos de um período ('AAAA' ou 'AAAA-MM'), um por nome com os seus dias: [{ code, days }], pela ordem em que aparecem.
 export const codeGroups = (byDay, prefix = '') => {
   const by = new Map();

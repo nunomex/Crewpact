@@ -116,7 +116,7 @@ Dois andares fixos: **o topo** (sobre a secretária) e **a folha** (branca, sobe
 |---|---|
 | **O cartão do voo (E3)** | o dia pela ordem em que acontece (report → parte → chega → fim) numa linha com um traço por voo e as escalas por cima (V2); as cidades em pequeno; o nº do voo e o per diem; o limite numa linha discreta quando está dentro (o incerto vai num cartão tracejado por cima — L2) |
 | **O cartão grande** | os outros serviços e o repouso: o título, as duas horas, o selo do meio, a barra do tempo |
-| **A linha fina** | o que é secundário (a pernoita, um aviso, o próximo serviço) |
+| **A linha fina** | o que é secundário (a pernoita, um aviso, o próximo serviço); **tracejada e sem cor** quando é uma dúvida (o limite, o repouso ou a recuperação por conferir, um código novo): diz o motivo e abre a resposta (2026-12-26) |
 | **O cabeçalho de secção (B3)** | antes do próximo serviço noutro dia: "Amanhã · quinta 12", "Sábado 14 · daqui a 3 dias" ("A seguir" só no mesmo dia) |
 | **A verificação (W1)** | três sinais com um anel que fecha quando o dado chega: antes do report Voo · Avião · Aeroporto ("Tudo a horas · visto 03:33"); na folga, sem caixa, Escala · Validades · O mês |
 | **As alterações da escala (E2)** | o cartão âmbar com uma linha por alteração: o dia grande, o que mudou com o antes riscado, "lido às", "Rever e aceitar · nada entra sem ti" |

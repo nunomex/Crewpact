@@ -61,7 +61,16 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   leitura dos acordos, código a código, está feita e fica como referência. **A lista do que falta saber está em
   `docs/siglas-em-falta.md`** (pedida pelo Nuno a 2026-12-25: as siglas que a app não conhece, as que lê e estão por confirmar, os dias
   sem sigla nenhuma, e o que é preciso saber de cada uma; serve para ele levar a quem tem a legenda ou uma escala verdadeira).
-- **ESCOLHIDA A 1 PELO NUNO (2026-12-26), a construir: o repouso e a recuperação incertos no Início** — `design/repouso-incerto-3.html`, com o ecrã de hoje ao lado:
+- **CONSTRUÍDA A 1 (escolha do Nuno, 2026-12-26; por ver no iPhone): o repouso e a recuperação incertos no Início.** O que se diz é de
+  `data/restDoubt.js` (novo; não recalcula nada: lê a resposta "Tenho descanso?"), o lugar é de `data/homeCards.js`, o golden é o
+  `test:homecards`. **Onde aparece:** na véspera, na folga com serviço à frente e no estado "documento a caducar" (que é uma folga).
+  **Onde não aparece, de propósito:** no dia de voo, no dia fechado e na pernoita (o cartão do repouso já o diz), no fecho do mês, nas
+  férias e na baixa. **Nunca duas linhas pelo mesmo motivo:** com um código por vir, é a linha dele que diz "pode mudar o repouso"; com o
+  limite de amanhã também incerto, uma só linha diz os dois e abre a folha "O voo de amanhã". O mesmo código noutro dia é outro motivo (duas
+  linhas). Com esta dúvida, a folga deixa de dizer "Descansa — está tudo em dia" e a véspera deixa de dizer "repouso acima do mínimo".
+  **Erro antigo corrigido de caminho:** na véspera, a linha "O limite de amanhã · Limite incerto" abria "Dentro dos limites?", que responde
+  sobre hoje; agora abre a folha do voo de amanhã. Também: um valor comprido com sinal, nas folhas de resposta, cortava-se na margem; agora dobra.
+- **O esboço, com as três ideias (2026-12-26):** `design/repouso-incerto-3.html`, com o ecrã de hoje ao lado:
   **1** uma linha própria, tracejada, por cima do voo na véspera e antes do próximo serviço na folga (recomendada: é o desenho do limite
   incerto e o sítio do aviso de repouso curto; a 375 é a única que se lê logo, com o motivo) · **2** dentro do cartão do voo, onde se lê
   "repouso acima do mínimo" (na véspera, a 375, fica atrás do menu; a recuperação não é de um só voo) · **3** um facto no topo (não diz

@@ -15,6 +15,7 @@ import useStateShift, { useColorPass } from '../hooks/useStateShift';
 import useDark from '../hooks/useDark';
 import { durHM } from '../data/duration';
 import { homeCards, topGiant, unknownLegal, dayLegal } from '../data/homeCards';
+import { restDoubt, limitRestItem } from '../data/restDoubt';
 import { calendarLostWhy, calendarLostWarn } from '../data/calendarLost';
 import { calErrWarn, recordWarn, rdpWarn, rdpDetail, readResult } from '../data/homeWarns';
 import { stateVoice } from '../data/stateVoice';
@@ -1129,6 +1130,7 @@ export default function HomeScreen({ navigation }) {
     wake: wakeAt && wakeMs > now ? { hm: wakeAt } : null, restOk: restVoice.restOk,
     longHaul, shareClose: shareableClose,
     warns: W,
+    doubt: restDoubt((todayItems.find((it) => it.id === 'rest') || {}).raw, { todayISO, lang, unknown: rosterUnknown }),   // o repouso ou a recuperação por conferir, numa linha (2026-12-26)
   };
   const out = homeCards(H);
   // ── Q3 · A GUIA DOS NÚMEROS SUBLINHADOS (design/topo-porque-2.html, 2026-11-14): na 1.ª vez que o topo tem um número com porquê, o
@@ -1195,7 +1197,7 @@ export default function HomeScreen({ navigation }) {
       case 'roster': openPill2(o.iso); break;   // um código por conhecer: o dia na Escala, onde se avisa a CrewPact
       case 'review': openReview(); break;
       case 'audit': select(); setAuditOpen(true); break;
-      case 'item': { const it = o.id === 'extras' ? extrasItem : todayItems.find((x) => x.id === o.id); if (it) openItem(it); else goStats(); break; }
+      case 'item': { const it = o.id === 'extras' ? extrasItem : o.id === 'limitRest' ? limitRestItem(o.limit, todayItems.find((x) => x.id === 'rest'), lang) : todayItems.find((x) => x.id === o.id); if (it) openItem(it); else goStats(); break; }
       case 'hotel': select(); setHotelOpen(true); break;
       case 'validades': select(); navigation.navigate('Validades'); break;   // empilha-se no Início (o ‹ volta cá)
       case 'sync': readNow(o.id === 'record'); break;

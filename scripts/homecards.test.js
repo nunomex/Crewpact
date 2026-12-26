@@ -291,6 +291,9 @@ eq('incerto · o cartão do voo sem a linha do limite', E(R.incerto.cards[1]), {
   eq('incerto com as duas pontas · a margem de … a …', [u2.cards[0].title, u2.cards[0].sub], ['Incerto · margem 3 h 10 a 3 h 55', 'PSV 8 h 35 de 11 h 45 a 12 h 30 · falta o alojamento da pausa']);
   const vu = homeCards({ ...S.vespera, hero: { ...S.vespera.hero, legal: { status: 'uncertain', missing: 'o alojamento da pausa' } } });
   eq('véspera incerta · o limite de amanhã', [vu.cards[0].kind, vu.cards[0].id, vu.cards[1].quiet], ['O limite de amanhã', 'limit', null]);
+  // (2026-12-26) abria "Dentro dos limites?", que responde sobre HOJE: o limite é o de amanhã, e quem o explica é a folha desse serviço
+  eq('véspera incerta · abre o serviço de amanhã, não a resposta de hoje', vu.cards[0].open, vu.cards[1].open);
+  eq('véspera incerta · e é mesmo o dia do voo', [vu.cards[0].open.to, vu.cards[0].open.iso === S.vespera.hero.iso], ['day', true]);
 }
 const mi = R.mesIncerto.cards.find((c) => c.id === 'month');
 eq('mês incerto · as duas pontas, nunca um valor inventado', pick(mi, ['t', 'kind', 'rows', 'note', 'link']), { t: 'lines', kind: 'Novembro · incerto · bruto',
@@ -1016,6 +1019,119 @@ const WXF = { c: 4, label: 'nevoeiro', ic: 'fog', at: '05:30', st: 'LIS' };
     const c0 = CX(s0.todayISO, 'SBYX', '15:00', '19:00'), r = homeCards({ ...s0, lang, codes: [c0], codesToday: [c0] });
     yes(`código · ${k} · ${lang} · nada indefinido e nunca "folga"`, !/undefined|NaN|\[object/.test(JSON.stringify(r)) && none(r) && !!r.cards.length);
   }
+}
+
+// ═══ O REPOUSO E A RECUPERAÇÃO POR CONFERIR (a 1 de design/repouso-incerto-3.html, escolhida pelo Nuno a 2026-12-26): uma linha própria, neutra e
+// tracejada, por cima do voo na véspera e antes do próximo serviço na folga. Antes o Início calava-se, e na folga dizia "está tudo em dia" ═══
+{ const { restDoubt } = require(path.resolve('data/restDoubt.js'));
+  const T = require(path.resolve('data/today.js'));
+  const ids = (r) => r.cards.map((c) => c.id), card = (r, id) => r.cards.find((c) => c.id === id);
+  const say = (raw, o = {}) => { const d = restDoubt(raw, { todayISO: D11, lang: 'pt', ...o }); return d ? [d.id, d.title, d.sub] : null; };
+  const OKR = { status: 'ok', issues: [] };
+  const code = (o = {}) => ({ id: 'rest', status: 'warn', kind: 'unknownCode', unkCode: 'SBYX', unkIso: D11, actualMin: 2390, recovery: OKR, ...o });
+  const rec = (x, r = {}) => ({ id: 'rest', status: 'ok', actualMin: 2000, requiredMin: 720, ...r, recovery: { status: x.uncertain === false ? 'bad' : 'warn', issues: [{ uncertain: true, ...x }] } });
+  // sem dúvida, ou com um "Não" certo (o aviso vermelho já o diz): nada
+  eq('repouso incerto · sem dúvida, nada', [null, {}, { status: 'ok', recovery: OKR }, { status: 'neutral' }].map((r) => say(r)), [null, null, null, null]);
+  eq('repouso incerto · com o repouso curto certo, nada', say({ status: 'bad', recovery: { status: 'warn', issues: [{ type: 'recovery168', uncertain: true }] } }), null);
+  eq('repouso incerto · com a recuperação em falta certa, nada', say(code({ recovery: { status: 'bad', issues: [{ type: 'recovery168', date: D13 }] } })), null);
+  // o repouso: o código, com o dia
+  eq('repouso incerto · um código de hoje', say(code()), ['rest', 'Repouso incerto', 'o código SBYX, de hoje, pode ser um serviço']);
+  eq('repouso incerto · de ontem, de amanhã, de outro dia', ['2026-11-10', D12, D14].map((d) => say(code({ unkIso: d }))[2]), ['o código SBYX, de ontem, pode ser um serviço', 'o código SBYX, de amanhã, pode ser um serviço', 'o código SBYX, de sábado 14, pode ser um serviço']);
+  const UK = { [D11]: [{ code: 'XGND', start: '10:00', end: null }], [D12]: [{ code: 'QQ', start: null, end: null }] };
+  eq('repouso incerto · o que falta ao código: só a hora de fim, ou as horas', [say(code({ unkCode: 'XGND', unkLoose: true }), { unknown: UK })[2], say(code({ unkCode: 'QQ', unkIso: D12, unkLoose: true }), { unknown: UK })[2], say(code({ unkLoose: true }))[2]],
+    ['falta a hora de fim ao código XGND, de hoje', 'faltam horas ao código QQ, de amanhã', 'faltam horas ao código SBYX, de hoje']);
+  // o repouso: os outros motivos
+  eq('repouso incerto · um serviço a que faltam horas', ['noStart', 'noEnd', 'noTimes'].map((w) => say(code({ unkCode: null, unkWhy: w, unkIso: D12 }))[2]), ['o serviço de amanhã não tem hora de início', 'o serviço de amanhã não tem hora de fim', 'o serviço de amanhã não tem horas']);
+  eq('repouso incerto · sem apresentação ou sem fim', ['noReport', 'noEnd'].map((k) => say({ status: 'warn', kind: k, estIso: '2026-11-10', recovery: OKR })[2]), ['o serviço de ontem não tem hora de apresentação', 'o serviço de ontem não tem hora de fim']);
+  eq('repouso incerto · a viagem que falta', say({ status: 'warn', kind: 'placeGap', gapFrom: 'OPO', gapDep: 'LIS', recovery: OKR })[2], 'falta na escala a viagem de OPO para LIS');
+  for (const k of ['standbyHome', 'standbyCall', 'extAfterStandby', 'extPreRest', 'rotationNights', 'groundBetween', 'legTimes', 'breakOrRest', 'reducedRest', 'reducedRestAfter'])
+    for (const lang of ['pt', 'en']) { const s = say({ status: 'warn', kind: k, recovery: OKR }, { lang })[2]; yes(`repouso incerto · ${k} · ${lang} · diz o motivo`, s && !/falta um dado|a fact is missing|undefined/.test(s), s); }
+  // a recuperação só fala quando o repouso não tem dúvida
+  eq('repouso incerto · o repouso ganha à recuperação', say(code({ recovery: { status: 'warn', issues: [{ type: 'recoveryUnread', date: D11, unkCode: 'XGND', loose: 'noEnd', uncertain: true }] } }))[0], 'rest');
+  eq('recuperação incerta · falta a hora de fim ao código', say(rec({ type: 'recoveryUnread', date: '2026-11-06', from: '2026-11-04', to: D13, unkCode: 'XGND', unkCodes: ['XGND'], loose: 'noEnd', why: 'unknown' })), ['recovery', 'Recuperação de 36 h incerta', 'falta a hora de fim ao código XGND, de sexta 6']);
+  eq('recuperação incerta · dois códigos sem horas', say(rec({ type: 'recoveryUnread', date: D11, unkCodes: ['XGND', 'QQ'], loose: true }))[2], 'faltam horas aos códigos XGND e QQ');
+  eq('recuperação incerta · códigos a mais', say(rec({ type: 'recoveryUnread', date: D11, many: true, unkCodes: ['A', 'B', 'C', 'D'] }))[2], 'há demasiados códigos que a app não conhece');
+  eq('recuperação incerta · um código · o dia só quando se sabe', [say(rec({ type: 'recovery168', date: D14, why: 'unknown', unkCodes: ['QQ'] }))[2], say(rec({ type: 'recovery168', date: D14, why: 'unknown', unkCodes: ['QQ'] }), { unknown: UK })[2]], ['o código QQ pode ser um serviço', 'o código QQ, de amanhã, pode ser um serviço']);
+  eq('recuperação incerta · uma regra ganha ao "não se consegue conferir"', say({ status: 'ok', recovery: { status: 'warn', issues: [{ type: 'recoveryUnread', date: D11, unkCodes: ['XGND'], loose: 'noEnd', uncertain: true }, { type: 'recovery168', date: D14, unkCodes: ['XGND', 'SBYX'], why: 'unknown', uncertain: true }] } })[2], 'os códigos XGND e SBYX podem ser serviços');
+  eq('recuperação incerta · o nome de cada regra', ['recovery168', 'recovery60', 'baseChange', 'recoveryDays', 'transitionNight'].map((t) => say(rec({ type: t, date: D14, month: '2026-11', unkCodes: ['QQ'], why: 'unknown' }))[1]),
+    ['Recuperação de 36 h incerta', 'Recuperação de 60 h incerta', 'Recuperação de 72 h incerta', 'Recuperação do mês incerta', 'Noite local incerta']);
+  eq('recuperação incerta · sem códigos', [{ type: 'recoveryDays', month: '2026-11', why: 'count' }, { type: 'transitionNight', date: D14, why: 'place' }, { type: 'recovery60', date: D14, why: 'acclim' }, { type: 'recovery60', date: D14 }].map((x) => say(rec(x))[2]),
+    ['a lei não diz como se contam os repousos de 2 dias', 'falta na escala a viagem antes do serviço de sábado 14', 'depende do fuso a que estás aclimatado', 'depende do horário irregular da companhia: matinal ou tardio']);
+  eq('repouso incerto · em inglês', [say(code(), { lang: 'en' }), say(code({ unkCode: 'XGND', unkLoose: true, unkIso: D11 }), { lang: 'en', unknown: UK })[2], say(rec({ type: 'recovery168', date: D14, unkCodes: ['A', 'B'], why: 'unknown' }), { lang: 'en' })],
+    [['rest', 'Uncertain rest', 'code SBYX, today, may be a duty'], 'code XGND, today, has no end time', ['recovery', 'Uncertain 36 h recovery', 'codes A and B may be duties']]);
+
+  // ── o lugar ──
+  const DB = (raw, o = {}) => restDoubt(raw, { todayISO: D11, lang: 'pt', ...o });
+  const VO = { voice: { bold: 'Descansa — está tudo em dia.', tail: 'Hoje o dia é teu.' }, watch: { roster: { seen: '11:52' }, docs: true, month: true } };
+  const v1 = homeCards({ ...S.vespera, restOk: false, month: MONTH, doubt: DB(code()) });
+  eq('véspera · a linha por cima do voo, e sem a linha do mês', ids(v1).slice(0, 2).concat(ids(v1).includes('month')), ['restDoubt', 'day', false]);
+  eq('véspera · a linha', pick(card(v1, 'restDoubt'), ['t', 'color', 'dashed', 'title', 'sub', 'open']), { t: 'slim', color: 'neutral', dashed: true, title: 'Repouso incerto', sub: 'o código SBYX, de hoje, pode ser um serviço', open: { to: 'item', id: 'rest' } });
+  yes('véspera · nunca "repouso acima do mínimo" com a dúvida', !/repouso acima do mínimo/.test(JSON.stringify(homeCards({ ...S.vespera, restOk: true, doubt: DB(code()) }))));
+  eq('véspera · sem dúvida, nada muda', JSON.stringify(homeCards({ ...S.vespera, doubt: null })), JSON.stringify(homeCards(S.vespera)));
+  const f1 = homeCards({ ...S.folga, warns: [], ...VO, doubt: DB(code({ unkIso: '2026-11-10' })) });
+  eq('folga · antes do próximo serviço, com os sinais e sem a frase da calma', ids(f1), ['watch', 'restDoubt', 'nextHdr', 'next', 'month']);
+  const f2 = homeCards({ ...S.folga, warns: [ROSTER_W], ...VO, doubt: DB(code()) });
+  eq('folga · com um aviso, fica por baixo dele', ids(f2).slice(0, 3), ['roster', 'restDoubt', 'nextHdr']);
+  eq('documento a caducar · antes do próximo serviço', ids(homeCards({ ...S.documento, doubt: DB(code()) })).slice(0, 3), ['doc', 'restDoubt', 'next']);
+  for (const k of ['emVoo', 'antes', 'posvoo', 'pernoita', 'ferias', 'baixa', 'fecho', 'vazia', 'primeira']) if (S[k]) eq(`${k} · a linha não entra`, ids(homeCards({ ...S[k], doubt: DB(code()) })).includes('restDoubt'), false);
+  // um código por vir: a linha que já existe diz-o; nunca duas linhas pelo mesmo motivo
+  const CX = (iso, c, start, end) => ({ iso, code: c, title: c, start, end, iso0: iso, live: false });
+  const A = CX(D12, 'SBYX', '15:00', '19:00');
+  const g1 = homeCards({ ...S.folga, warns: [], ...VO, next: NEXT_IV(D14), codes: [A], doubt: DB(code({ unkIso: D12 })) });
+  eq('folga com o código amanhã · uma só linha, que diz o repouso', [ids(g1), card(g1, 'codes').sub], [['codes', 'nextHdr', 'next', 'month'], 'amanhã · 15:00–19:00 · pode mudar o repouso']);
+  const g2 = homeCards({ ...S.folga, warns: [], ...VO, next: NEXT_IV(D14), codes: [A], doubt: DB(rec({ type: 'recovery168', date: D14, unkCodes: ['SBYX'], why: 'unknown' }), { unknown: { [D12]: [{ code: 'SBYX', start: '15:00', end: '19:00' }] } }) });
+  eq('folga com o código amanhã · a recuperação', [ids(g2).includes('restDoubt'), card(g2, 'codes').sub], [false, 'amanhã · 15:00–19:00 · pode mudar a recuperação']);
+  const g3 = homeCards({ ...S.folga, warns: [], ...VO, next: NEXT_IV(D14), codes: [A], doubt: DB(code({ unkIso: '2026-11-10' })) });
+  eq('folga · o mesmo código noutro dia é outro motivo: as duas linhas', [ids(g3).slice(0, 3), card(g3, 'codes').sub], [['restDoubt', 'codes', 'nextHdr'], 'amanhã · 15:00–19:00 · pode ser um serviço']);
+  const B = CX(D12, 'QQ', '20:00', '21:00');
+  eq('folga com dois códigos por vir · a linha junta-os', card(homeCards({ ...S.folga, warns: [], next: NEXT_IV(D14), codes: [A, B], doubt: DB(code({ unkIso: D12 })) }), 'codes').sub, 'SBYX qui 12 · QQ qui 12 · podem mudar o repouso');
+  const N = CX(D11, 'SBYX', '21:00', '22:00');
+  const g4 = homeCards({ ...S.vespera, restOk: false, codes: [N], codesToday: [N], doubt: DB(code()) });
+  eq('véspera com o código ainda por vir · a linha dele sobe para cima do voo', [ids(g4).slice(0, 2), ids(g4).includes('restDoubt'), card(g4, 'codes').sub], [['codes', 'day'], false, 'hoje · 21:00–22:00 · pode mudar o repouso']);
+  // o limite também incerto: uma só linha
+  const LH = (o, ps = {}) => ({ ...S.vespera.hero, psv: { ...HERO.psv, ...ps }, legal: { status: 'uncertain', ...o } });
+  const m1 = homeCards({ ...S.vespera, restOk: false, hero: LH({ missing: 'o alojamento da pausa' }), doubt: DB(code()) });
+  eq('véspera · o limite e o repouso numa só linha', [ids(m1).slice(0, 2), pick(m1.cards[0], ['kind', 'title', 'sub', 'dashed', 'subLines', 'open'])],
+    [['limit', 'day'], { kind: 'O voo de amanhã', title: 'Limite e repouso incertos', sub: 'falta o alojamento da pausa · o código SBYX, de hoje, pode ser um serviço', dashed: true, subLines: 3, open: { to: 'item', id: 'limitRest', limit: { ends: null, missing: 'o alojamento da pausa', code: false } } }]);
+  const m2 = homeCards({ ...S.vespera, restOk: false, hero: LH({ missing: 'o alojamento da pausa' }, { hi: '12:30' }), doubt: DB(rec({ type: 'recovery168', date: D14, unkCodes: ['SBYX'], why: 'unknown' })) });
+  eq('véspera · a margem vai para a folha', m2.cards[0].open.limit, { ends: 'margem 3 h 10 a 3 h 55', missing: 'o alojamento da pausa', code: false });
+  eq('véspera · com a margem nas duas pontas, e a recuperação', [m2.cards[0].title, m2.cards[0].sub], ['Limite e recuperação incertos', 'margem 3 h 10 a 3 h 55 · falta o alojamento da pausa · o código SBYX pode ser um serviço']);
+  const DC = CX(D12, 'SBYX', '02:00', '04:00');
+  const m3 = homeCards({ ...S.vespera, restOk: false, hero: LH({ missing: 'saber o que é o código SBYX (a app não o conhece)' }), codes: [DC], doubt: DB(code({ unkIso: D12 })) });
+  eq('véspera · o código do dia do voo vai para a folha', m3.cards[0].open.limit, { ends: null, missing: 'saber o que é o código SBYX (a app não o conhece)', code: true });
+  eq('véspera · o mesmo código nos dois: diz-se uma vez', [ids(m3).slice(0, 2), ids(m3).includes('codes'), m3.cards[0].sub], [['limit', 'day'], false, 'o código SBYX, de amanhã, pode ser um serviço']);
+  const m4 = homeCards({ ...S.vespera, restOk: false, hero: LH({ missing: 'o alojamento da pausa' }), codes: [N], codesToday: [N], doubt: DB(code()) });
+  eq('véspera · limite, repouso e um código por vir: a linha do código não o repete', ids(m4).filter((x) => ['limit', 'codes', 'restDoubt'].includes(x)), ['limit']);
+  // a folha que essa linha abre: as duas respostas
+  const { limitRestItem } = require(path.resolve('data/restDoubt.js'));
+  // (2026-12-26, visto no ensaio) a metade do limite é a do VOO DE AMANHÃ: a resposta "Dentro dos limites?" fala de hoje e nomeava o código errado
+  // Nas linhas da folha, valores curtos (os compridos cortavam-se a 375); o que falta e a lei vão no texto, um parágrafo por resposta.
+  const TELL = 'Quem acrescenta o código é a CrewPact: avisa na Escala.';
+  const RI = { id: 'rest', status: 'warn', answer: 'Incerto · no máximo 39 h 50 antes do report', suggestion: `R. ${TELL}`, rows: [{ k: 'Recuperação', v: 'incerto', tone: 'warn' }], raw: { status: 'warn' } };
+  const it = limitRestItem({ ends: 'margem 3 h 10 a 3 h 55', missing: 'o alojamento da pausa', code: false }, RI, 'pt');
+  eq('limite e repouso · a folha junta as duas', it, { id: 'limitRest', q: 'O voo de amanhã', status: 'warn', answer: 'Limite e repouso incertos', suggestion: `Limite: falta o alojamento da pausa.\n\nRepouso: R. ${TELL}`,
+    rows: [{ k: 'Limite', v: 'incerto · margem 3 h 10 a 3 h 55', tone: 'warn' }, { k: 'Repouso antes do report', v: 'incerto · no máximo 39 h 50', tone: 'warn' }, { k: 'Recuperação', v: 'incerto', tone: 'warn' }], raw: {} });
+  const itc = limitRestItem({ ends: null, missing: 'saber o que é o código QQ (a app não o conhece)', code: true }, RI, 'pt');
+  eq('limite e repouso · com um código no dia do voo: diz qual, a lei do limite, sem falar de hoje, e o pedido uma só vez',
+    [itc.rows[0].v, itc.suggestion.startsWith('Limite: falta saber o que é o código QQ (a app não o conhece). Se for um serviço, conta para os limites (ORO.FTL.210)'), itc.suggestion.includes('de hoje'), itc.suggestion.split('avisa na Escala').length - 1, itc.suggestion.endsWith(`\n\nRepouso: R. ${TELL}`)],
+    ['incerto', true, false, 1, true]);
+  const itx = limitRestItem({ ends: null, missing: 'what code QQ is', code: true }, { ...RI, answer: 'Uncertain · at most 39 h 50 before report', suggestion: 'R.' }, 'en');
+  eq('limite e repouso · sem o pedido na metade do repouso, fica o da metade do limite', [itx.rows[1].v, itx.suggestion.startsWith('Limit: missing what code QQ is.'), itx.suggestion.endsWith('report it in the Roster.\n\nRest: R.'), itx.suggestion.includes('today')], ['uncertain · at most 39 h 50', true, true, false]);
+  const itr = limitRestItem({ ends: null, missing: null, code: false }, { ...RI, answer: 'Incerto · entre 15/12 e 24/12 não se consegue conferir a recuperação', rows: [{ k: 'Recuperação entre 15/12 e 24/12', v: 'incerto', tone: 'warn' }], raw: { status: 'ok' } }, 'pt');
+  eq('limite e recuperação · o repouso cumprido não se diz incerto, e a recuperação diz-se uma vez', [itr.answer, itr.rows.slice(1), itr.suggestion], ['Limite e recuperação incertos', [{ k: 'Recuperação entre 15/12 e 24/12', v: 'incerto', tone: 'warn' }], `Recuperação: R. ${TELL}`]);
+  eq('limite e repouso · sem uma delas, a outra', [limitRestItem(null, { id: 'rest' }, 'pt').id, limitRestItem({ missing: 'x' }, null, 'pt')], ['rest', null]);
+
+  // ── do motor até à linha: as escalas do esboço ──
+  const fl = (iso, rep, off, on, route, mn) => ({ duty_date: iso, kind: 'flight', report_time: rep, block_off: off, block_on: on, route, sectors: route.split('-').length - 1, flight_minutes: mn });
+  const DU = Object.fromEntries([fl('2026-12-15', '06:15', '07:15', '11:10', 'LIS-FNC-LIS', 205), fl('2026-12-20', '09:00', '10:00', '13:25', 'LIS-MAD-LIS', 160), fl('2026-12-21', '05:40', '06:40', '10:35', 'LIS-FNC-LIS', 205), fl('2026-12-22', '09:00', '10:00', '13:25', 'LIS-MAD-LIS', 160),
+    fl('2026-12-24', '05:45', '06:45', '14:10', 'LIS-OPO-LIS-FNC-LIS', 315), fl('2026-12-29', '09:00', '10:00', '13:25', 'LIS-MAD-LIS', 160)].map((d) => [d.duty_date, d]));
+  const run = (unknown, now) => { const iso = now.slice(0, 10), c = { postFlightMin: 30, isPilot: true, baseAt: () => 'LIS', unknown };
+    const d = restDoubt({ ...T.restStatus(DU, iso, new Date(now), c), recovery: T.recoveryStatus(DU, iso, c) }, { todayISO: iso, lang: 'pt', unknown }); return d ? [d.title, d.sub] : null; };
+  const U1 = { '2026-12-23': [{ code: 'SBYX', title: 'SBYX', start: '14:00', end: '18:00' }] }, U2 = { '2026-12-18': [{ code: 'XGND', title: 'XGND', start: '10:00', end: null }] };
+  eq('do motor · sem códigos, nada', run({}, '2026-12-23T20:30:00'), null);
+  eq('do motor · o código da véspera', run(U1, '2026-12-23T20:30:00'), ['Repouso incerto', 'o código SBYX, de hoje, pode ser um serviço']);
+  eq('do motor · a folga a seguir a um código sem fim', run(U2, '2026-12-19T12:00:00'), ['Repouso incerto', 'falta a hora de fim ao código XGND, de ontem']);
+  eq('do motor · só a recuperação', run(U2, '2026-12-23T12:00:00'), ['Recuperação de 36 h incerta', 'falta a hora de fim ao código XGND, de sexta 18']);
 }
 
 for (const [k, v] of Object.entries(S)) {
