@@ -13,6 +13,9 @@ Scripts para comparar o motor consigo próprio em milhares de escalas geradas. N
 | `contra-commit.js` | o repouso do código atual contra o de outro commit, por classe de diferença | ver abaixo |
 | `codigos-leituras.js` | com códigos que a app não conhece: o que a app dá por certo no repouso (antes, depois e o "Repouso até") sai igual quando cada código é lido como nada, serviço em terra ou voo | `node scripts/provas/codigos-leituras.js 7,11,23,31,47,59,101 170 3 exact` (tem de dar 0; ver abaixo) |
 | `meses-leituras.js` | com códigos que a app não conhece: o aviso dos "2 dias locais duas vezes por mês" (ORO.FTL.235(d)) de cada mês é o que as leituras dos códigos dão — nem a mais, nem a menos, com a certeza, o motivo, os números e os códigos certos | `node scripts/provas/meses-leituras.js 7 400` (ver abaixo) |
+| `sitio-a-meio-do-voo.js` | um serviço em terra que começa a meio de um voo, ou à mesma hora dele, fica onde o voo o deixa: dá o mesmo que a começar aos calços (o repouso antes do voo seguinte, o "Repouso até", o motor do dia), e um serviço em terra inteiro dentro do voo não muda o sítio | `node scripts/provas/sitio-a-meio-do-voo.js 1,2,3,4 500` (a 2.ª e a 3.ª linhas têm de dar 0 diferenças; ver abaixo) |
+| `assistencia-de-vespera.js` | uma assistência em casa que passa a meia-noite, com um serviço em terra a começar durante ela no dia seguinte, dá o mesmo que a mesma escala empurrada para caber num só dia | `node scripts/provas/assistencia-de-vespera.js 1,2,3,4 500` (tem de dar 0 diferenças) |
+| `dentro-de-outro.js` | um escritório, uma formação ou uma assistência sem rota que começa e acaba dentro de outro serviço não muda nada: a escala dá o mesmo que sem ele (os veredictos do repouso, o repouso antes e depois de cada serviço, o "Repouso até", e o registo do dia) | `node scripts/provas/dentro-de-outro.js 1,2,3 600` (tem de dar 0 diferenças nas duas linhas) |
 
 Os argumentos de `escalas-aleatorias.js` são: o modo, as sementes (separadas por vírgulas), o número de escalas por
 semente, quantos exemplos mostrar e, opcionalmente, um texto para filtrar os exemplos.
@@ -34,6 +37,45 @@ Um quarto argumento qualquer mostra um exemplo de cada classe.
 A assistência antes de um voo lê-se num só sítio, `ftl/standbySeries.js`; o PSV (`ftl/index.js`) e o repouso
 (`data/today.js`) leem dele. A prova que guarda essa regra é `uma-entrada.js`: tem de dar **0 diferenças**. No gerador só
 um voo começa durante uma assistência (a chamada); serviços diferentes com as horas sobrepostas são outro assunto.
+
+## Serviços por cima uns dos outros (2026-12-26)
+
+Dois erros antigos, sem códigos nenhuns, corrigidos com o teste primeiro (`ftl-golden`, "começa a meio do voo" e
+"negativo: …"), e um terceiro que a revisão independente mostrou por trás deles ("um serviço em terra inteiro dentro de
+outro serviço não muda nada"). Cada um com a sua prova:
+
+- `sitio-a-meio-do-voo.js` — o sítio de um serviço em terra sem rota é o da última chegada até ao início dele, **ou a de um voo
+  que já ia a meio** (começou antes dele ou à mesma hora). Três linhas: a meio do voo contra os calços (as poucas diferenças
+  que ficam são de uma assistência em casa cuja duração muda ao mexer-lhe no início), um escritório ou uma formação a começar
+  à mesma hora do voo (0 diferenças; uma assistência à mesma hora do voo não se compara: o voo é a chamada dela) e inteiro
+  dentro do voo contra sem ele (0 diferenças).
+- `assistencia-de-vespera.js` — um serviço que não é PSV (escritório, formação, posicionamento) a começar durante uma
+  assistência em casa de outro dia é a chamada dela: fica no mesmo bloco, como já ficava no mesmo dia, e o repouso entre os
+  dois deixa de sair negativo (CS FTL.1.225(b)(5); ORO.FTL.105(21)).
+
+- `dentro-de-outro.js` — o período de serviço só acaba quando o tripulante fica "free of all duties" (ORO.FTL.105(11)): um
+  serviço em terra sem rota inteiro dentro de outro serviço sai das contas (o repouso e o registo do dia), e o repouso a seguir
+  conta do fim do serviço que acaba MAIS TARDE, venham por que ordem vierem na escala. A regra está escrita outra vez por fora
+  do motor e compara-se a escala com e sem esse serviço. Dentro de uma assistência no aeroporto só conta o que acaba até ao voo
+  atribuído durante ela: a assistência acaba quando esse voo se apresenta (CS FTL.1.225(a)(2); EASA, FAQ 47630).
+
+A 2026-12-26, com o motor final destas correções: 1875 de 1878, 59 de 59 e 1812 de 1812 na primeira (638, 0 e 825 no motor de
+antes); 1703 de 1703 na segunda, com 297 postas de parte (0 iguais antes); 0 diferenças em 1391 escalas e em 1334 dias na
+terceira (1205 e 1344 antes). As provas antigas (`views`, `until`, `mono`, `uma-entrada`, `assistencia-grelha`,
+`codigos-leituras`, `meses-leituras`) dão o mesmo que davam, e o `contra-commit` contra o `179d585` dá 0 diferenças em escalas
+sem sobreposições (62 010 veredictos, com `1,2,3 1200` nos três modos).
+
+Duas destas provas apanharam erros das próprias correções, já corrigidos: o `sitio-a-meio-do-voo.js` (um voo sem hora de
+apresentação com o escritório a começar exatamente aos calços de saída: 20 diferentes em vez de 3) e o `uma-entrada.js` (a
+assistência no aeroporto escrita em várias entradas dava outras horas de serviço: 1 diferença em 1485). Se uma delas voltar a
+dar mais do que estes números, a regra nova está a falhar num caso.
+
+A 2.ª revisão independente deixou geradores com oráculo próprio fora do repositório (escalas com serviços por cima uns dos
+outros, comparadas com o motor gravado). Com o motor final já não mostram nenhum "Não" que passe a "Sim"; o que ainda marcam
+é sempre "a escala dá o mesmo que sem o serviço de dentro". O que ficou por corrigir está em `docs/decisoes.md` ("Fica
+anotado").
+
+O que fica como estava, de propósito, está em `docs/decisoes.md` ("Os dois erros do repouso sem códigos" → "Fica anotado").
 
 ## Os códigos que a app não conhece, leitura a leitura (2026-12-25)
 
@@ -71,7 +113,10 @@ cada, nos três modos do gerador largo (2700 escalas): 72 escalas com falha agor
 nenhuma falha nova. A 2026-12-26 (as regras R22 a R32): 58 escalas com falha, 72 com o motor do commit `090c614`, e nenhuma
 falha nova; o gerador normal continua em zero. Três das 58 (sb3 escala 43, mix3 escalas 82 e 190) não são da app: um código
 lido como serviço em terra que começa durante um voo fica, no motor, no sítio de antes do voo — está anotado em
-`docs/decisoes.md` ("um serviço em terra que começa DURANTE um voo").
+`docs/decisoes.md` ("um serviço em terra que começa DURANTE um voo"). A 2026-12-26 (os dois erros do repouso sem códigos): 54 escalas
+com falha, 58 com o motor do commit `179d585`; 7 deixaram de falhar e 3 são novas (`ground` 1/15, `sb` 1/170, `mix` 1/219) — nas
+três a resposta da app é igual à do motor gravado e o que mudou foi a leitura com que se compara (explicadas em
+`docs/decisoes.md`, "Fica anotado"). Uma 4.ª (`mix` 1/270) era um erro das correções, já corrigido (golden, secção 12).
 
 `meses-leituras.js` faz o mesmo para a recuperação de 2 dias locais: escalas de 66 a 81 dias com folgas de 1 a 36 dias,
 assistências em casa e 1 a 3 códigos (em dias de folga, em dias de serviço, antes e depois da escala). Compara, mês a mês, o

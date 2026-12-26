@@ -8,6 +8,111 @@ ponto de situação consolidado a partir de 2 de novembro de 2026.
 
 ## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-26)
 
+**ONDE FICÁMOS (2026-12-26, sessão Fable 5.2: os dois erros do repouso sem códigos):** corrigidos os dois erros que o Nuno pediu
+("corrige os dois erros do repouso sem códigos"), mais o que as duas revisões independentes e as provas mostraram por trás deles. Tudo com
+o teste primeiro (`ftl-golden`: 1088 → 1138 asserções; `test:unknown`: 599 → 601). **Gravado e enviado a 2026-12-26 (o Nuno: "sim").** As 53
+suites e a exportação para iOS passaram com o código final. São contas: mudam veredictos do repouso e horas de serviço, nenhum ecrã mudou,
+e por isso o guião do iPhone não tem pontos novos. O motor do dia está na versão 23 (os dias guardados recalculam-se sozinhos).
+- **1 · O sítio de um serviço em terra que começa durante um voo (os dois motores).** Um escritório ou uma formação sem rota fica onde o
+  último voo deixou o tripulante; só contavam as chegadas até ao INÍCIO dele. Depois de LIS-MAD, um voo MAD-LIS com os calços às 23:30 e um
+  escritório das 22:00 às 00:30 ficava "em Madrid": o mínimo a seguir saía 10 h em vez das 12 h do ORO.FTL.235(a)(1) (e ao contrário, a
+  sair da base: 12 h onde são 10 h, 235(b)). Agora conta também a chegada de um voo que já ia a meio quando o serviço começa (começou antes
+  dele, ou à mesma hora). `data/today.js` (o sítio, `places`) e `ftl/index.js`; golden "E1: o escritório começa a meio do voo…".
+- **2 · O repouso negativo.** Assistência em casa das 20:00 às 08:00, escritório das 02:00 às 04:00 e voo às 10:00 do dia seguinte dava
+  "Não: −6 h de 12 h". Um serviço que não é PSV a começar DURANTE a assistência em casa é a chamada dela (CS FTL.1.225(b)(5); a
+  assistência é estar disponível para "a flight, positioning or other duty", ORO.FTL.105(25)), também de um dia para o outro: fica no
+  mesmo bloco, e o repouso que conta é o de antes da assistência (ORO.FTL.105(21)). O repouso entre dois serviços nunca sai negativo
+  (`restBetween`). No exemplo: um só período, e 12 h 30 de repouso a seguir. Golden "negativo: …".
+- **3 · Por trás deles (1.ª revisão independente), corrigido:** o período de serviço só acaba quando o tripulante fica "free of all
+  duties" (ORO.FTL.105(11)). (a) Um escritório, uma formação ou uma assistência sem rota INTEIRO dentro de outro serviço não muda nada: a
+  escala dá o mesmo que sem ele (um voo das 09:00 às 19:00 com um escritório das 12:15 às 17:15 "acabava" às 17:15). (b) O repouso conta
+  do fim do serviço que acaba MAIS TARDE, venham por que ordem vierem; dois serviços à mesma hora: primeiro o que acaba mais tarde. (c) Um
+  serviço a começar durante um serviço da VÉSPERA e a acabar depois dele é um só período (voo das 19:00 às 04:30 e escritório das 03:30
+  às 06:30 pediam 10 h onde são 11 h 30). No motor do dia, o serviço de dentro não soma horas duas vezes (`withoutInside`). Golden
+  "dentro: …".
+- **4 · A 2.ª revisão independente (agente opus, com gerador e oráculo próprios, perto de 100 000 escalas com serviços por cima uns dos
+  outros) achou 7 regressões nestas regras. Todas corrigidas, com o teste primeiro (golden, secções 7 a 10):**
+  - **Assistência no aeroporto com voo chamado:** uma formação DEPOIS do voo, ainda dentro das horas da assistência, perdia-se ("Sim, 13 h"
+    onde é "Não, 11 h 15"; no motor do dia 12 h de serviço passavam a 5 h 30). A assistência acaba quando o voo atribuído se apresenta
+    (CS FTL.1.225(a)(2); EASA, FAQ 47630, `fontes/easa/`): só está "dentro" dela o que acaba até aí (`sbCut`; no motor do dia `cutOf`).
+    Sem voo atribuído vai até ao fim notificado e conta toda (ORO.FTL.225(b) e (c)): o "Repouso até" e o par voltam a dizer o mesmo.
+  - **Um período que vem da véspera só continua com o que está POR CIMA dele.** Um voo, ou um serviço que começa depois de esse período
+    acabar, é outro bloco, e o par diz o repouso que houve antes dele (um "Não" tinha desaparecido; e a junção com a regra do mesmo dia
+    fazia "períodos" de 25 a 36 h, com um "Não" onde o repouso chegava). Esse bloco não fica mais curto do que era no motor gravado
+    (`dutyFrom`: saía "Sim, 12 h 30 de 12 h" onde o dia pedia 14 h).
+  - **Dois serviços à mesma hora, um sem hora de fim:** não se sabe quando o período acabou → incerto ("falta a hora de fim"), nas duas
+    ordens e também com um voo a seguir no mesmo dia.
+  - **Voo sem hora de apresentação com um serviço em terra por cima dele** (a começar durante o voo, à hora dos calços, ou com o voo
+    dentro das horas do serviço): o período começou na apresentação desse voo, que não se sabe → incerto ("falta a apresentação"), onde
+    saía "Sim, de 10 h". Curto continua curto.
+- **5 · Um buraco antigo da mesma família, corrigido (não estava no pedido; era um "Sim" errado):** voo sem hora de apresentação e, no
+  MESMO dia, um serviço conhecido a menos de um repouso dele (escritório 30 min depois do voo). Com a hora de apresentação o motor junta os
+  dois e conta da apresentação do voo; sem ela contava só do escritório ("Sim, de 10 h" depois de um dia de 15 h). Agora incerto ("falta a
+  apresentação"); com 12 h ou mais entre os dois são dois períodos, como era (`estUnder`, `apart`). Golden, secção 11.
+- **6 · As provas antigas apanharam mais duas coisas, corrigidas:** a regra do voo sem apresentação falhava com o escritório a começar
+  exatamente aos calços de saída (`sitio-a-meio-do-voo.js`); e a mesma assistência no aeroporto escrita em várias entradas dava horas de
+  serviço diferentes de uma entrada só (233 min contra 413; `uma-entrada.js`): o voo chamado numa entrada acaba a série toda.
+- **6b · O gerador largo dos códigos apanhou mais um erro das próprias correções, corrigido.** Com um escritório por cima do fim do voo da
+  véspera, uma assistência em casa do mesmo dia fica à parte e guarda o início do serviço desse dia (`dutyFrom`). Um voo do dia SEGUINTE,
+  na leitura "foi chamado durante ela", herdava esse início: depois de um voo de 4 h o "Repouso até" pedia "12 h a 26 h 30", e o repouso
+  seguinte, de 22 h 30, ficava incerto. A chamada da assistência em casa mede-se pela apresentação do voo (GM1 CS FTL.1.225 (c)): o início
+  guardado só vale para os serviços do mesmo dia da assistência (`dutyFor235`). Golden, secção 12 ("véspera: … as mesmas 12 h").
+- **7 · O código sem horas (`test:unknown`, secção 3h).** Um código sem horas no dia de um serviço pode ter começado antes dele: o período
+  conta das 00:00 desse dia (um "Sim" passava a incerto, e bem). A 2.ª revisão mostrou que a 1.ª versão pedia dúvida a mais (somava 4 h de
+  prolongamento a um dia de 24 h, que nenhuma leitura dá: 162 "Sim" a incerto em 1500 escalas, só 32 com motivo). Ficou leitura a leitura:
+  12 h a 21 h onde saíam 12 h a 25 h.
+- **PROVAS (motor final, 2026-12-26; comandos em `scripts/provas/README.md`):** `contra-commit` contra o motor gravado (`179d585`), em
+  escalas sem serviços por cima uns dos outros: **62 010 veredictos, 0 diferentes** (nada muda numa escala normal). `sitio-a-meio-do-voo`:
+  1875 de 1878, 59 de 59 e 1812 de 1812. `assistencia-de-vespera`: 1703 de 1703. `dentro-de-outro`: 0 diferenças em 1391 escalas e 1334
+  dias. `uma-entrada`, `assistencia-grelha`, `until`: 0 diferenças. `views`: a mesma 1 diferença de sempre. `mono`: as mesmas 394.
+  `codigos-leituras`: 0 falhas com as duas horas; 8 e 8 escalas sem horas (iguais ao gravado). `meses-leituras`: igual (32, a classe
+  menor). **Gerador largo dos códigos** (sementes 1, 2 e 3, 300 escalas, três modos): 54 escalas com falha, 58 no motor gravado; 7
+  deixaram de falhar e 3 são novas — nas três a resposta da app é igual à do motor gravado, e o que mudou foi a leitura com que se
+  compara (ver "Fica anotado"). **Geradores da 2.ª revisão, de novo, contra o motor final:** nenhum "Não" passa a "Sim" e nenhum "Sim" abaixo do mínimo que o
+  motor gravado não tivesse; o que ainda marcam como diferente do gravado é sempre "a escala dá o mesmo que sem o serviço de dentro".
+- **FICA ANOTADO (erros antigos, iguais no motor gravado; NÃO corrigidos nesta sessão, nada em silêncio):**
+  - **Uma assistência à mesma hora de um escritório ou de uma formação: o resultado depende da ordem na escala.** Assistência em casa
+    12:30–21:15 e escritório 12:30–17:15, voo às 07:15: "Não, 10 h" com a assistência primeiro, "Sim, 14 h" com o escritório primeiro. No
+    aeroporto 08:00–12:00 com escritório 08:00–20:00, voo às 07:00: "Sim, 19 h" ou "Não, 11 h".
+  - **Assistência no aeroporto com voo chamado:** o par conta do fim do voo (é a leitura da FAQ 47630) e o "Repouso até" desse dia conta
+    do fim notificado da assistência: duas vistas com horas diferentes.
+  - **Um escritório ou uma formação dentro de uma assistência no aeroporto SEM voo atribuído:** o repouso a seguir lê-se como o da
+    assistência sozinha (as duas leituras de sempre, "foi chamado ou não"), onde antes saía "Não" pela formação. 18 casos em 14 500
+    escalas do gerador da revisão.
+  - **A regra "a começar durante um serviço da véspera" não atua com uma assistência em casa pelo meio** (escritório 20:00–04:00,
+    assistência em casa 23:00–06:00, posicionamento 03:00–12:00: mínimo 12 h; sem a assistência, 16 h).
+  - **Serviço sem hora de fim seguido de outro que começa mais tarde:** o repouso conta do segundo (numa escala sem sobreposições é o
+    certo; com eles por cima um do outro não se sabe).
+  - **Motor do dia: dois serviços em terra que se sobrepõem só em PARTE contam as horas comuns duas vezes** (escritório 15:00–21:30 e
+    formação 14:00–16:45: 9 h 15, e a união são 7 h 30). É para o lado seguro (horas a mais no ORO.FTL.210).
+  - **As 3 escalas novas do gerador largo dos códigos** (códigos postos por cima de um serviço conhecido; a resposta da app com os
+    códigos por conhecer não mudou). `ground` 1/15: o código lido como voo não tem rota e a assistência no aeroporto que começa durante
+    ele fica na base por omissão (antes ficava onde estava antes do voo); o motor gravado falha igual quando a assistência começa logo a
+    seguir ao voo — é a falha antiga do "voo sem rota". `sb` 1/170: o mesmo "Não, 3 h de 12 h" está na leitura, agarrado à 2.ª
+    assistência do dia e não à 1.ª (os blocos juntam-se de outra maneira; é do conferidor). `mix` 1/219: dois códigos lidos como serviço
+    em terra, com um escritório conhecido por cima do segundo — um período de 28 h pela regra do ponto 3(c); a app dá 10 h a 18 h. Antes
+    essa leitura dava um repouso negativo e a falha não se via. Fica para a vez dos códigos.
+  - **Com dúvida entre intervalo e repouso no bloco (10 h ou mais entre dois serviços do mesmo dia), a ponta de baixo do mínimo é só o
+    piso** (12 h ou 10 h), mesmo quando o que vem depois desse intervalo já dura mais (regra antiga, igual no motor gravado). Com um
+    escritório por cima do serviço da véspera o bloco fica maior e nota-se mais: "10 h a 38 h 45" onde a ponta de baixo certa são
+    20 h 45. Não dá um "Sim" errado (o "Sim" exige a ponta de cima); pode dar "incerto" onde é "Não".
+  - Ficam como estavam: as 3 diferenças da prova do sítio (uma assistência em casa cuja duração muda ao mexer-lhe no início), a 1 do
+    `views`, as classes do `mono` e as 8 + 8 escalas dos códigos sem horas.
+- **O QUE AS REVISÕES NÃO TESTARAM:** mudança de hora; fusos e noites locais com serviços sobrepostos; reservas; cabine; pós-voo diferente
+  de 30 min; o "Repouso até" com códigos por conhecer; a recuperação de 2 dias locais; a TAP; a importação do calendário; a Simulação.
+- **A SEGUIR (recomendado):** a primeira linha do "Fica anotado" (a ordem na escala), com 3
+  testes primeiro; o resto espera pela lista dos códigos e por um calendário verdadeiro.
+
+**ONDE FICÁMOS (2026-12-26, sessão Opus 5.6: os ecrãs da easyJet):** os esboços escolhidos pelo Nuno estão todos no código, gravados e
+enviados; o último foi o das horas já voadas nos Números, com a folha "Repouso" a dizer o que conta com a escala (`179d585`). Nada foi visto no
+iPhone: o Nuno testa tudo no fim, pelo `docs/verificacao-iphone.md`.
+- **FEITO a 2026-12-26 (bloco de cima) — "corrige os dois erros do repouso sem códigos":** (1) um serviço em terra que
+  começa durante um voo fica no sítio de antes do voo, e a app pode pedir 10 h onde são 12 h (no motor e na Simulação); (2) o repouso
+  negativo, com um escritório a meio de uma assistência em casa que passa a meia-noite (exemplo e artigos no ponto 5, "Sem códigos — um
+  repouso NEGATIVO"). O teste primeiro, e revisão independente no fim: as últimas rondas destas regras trouxeram regressões. Os casos raros
+  com códigos por conhecer ficam parados até à tabela dos códigos.
+- **À espera do Nuno:** a lista dos códigos da easyJet e um calendário verdadeiro · procurar nas marcas registadas antes das lojas.
+
 **ONDE FICÁMOS (2026-12-25, sessão Fable 5.2: a recuperação e o repouso com vários códigos):** os "2 dias locais duas vezes por mês"
 contam-se agora de duas maneiras, e um mês de férias ou parado deixou de dar "Não" (ponto 5, "OS 2 DIAS LOCAIS DUAS VEZES POR MÊS: AS DUAS
 CONTAS"). Com dois ou mais códigos por conhecer, o repouso mínimo deixou de dar "Sim" e "Não" certos que um código sozinho não dava (ponto 5,
@@ -1395,7 +1500,7 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
              mostra que o PSV começa fora. Vai com "um serviço em terra sem sítio conhecido antes, seguido de um voo que parte de
              fora da base" (abaixo): a frase certa depende do que se decidir para esse caso, que existe sem código nenhum.
            - **O achado 12** é o repouso negativo sem códigos, já anotado abaixo.
-         - **VISTO NAS BATERIAS DEPOIS DESTAS CORREÇÕES, ANOTADO (erro antigo, igual no motor gravado): um serviço em terra que começa
+         - **CORRIGIDO a 2026-12-26 (topo: "os dois erros do repouso sem códigos", ponto 1).** **VISTO NAS BATERIAS DEPOIS DESTAS CORREÇÕES, ANOTADO (erro antigo, igual no motor gravado): um serviço em terra que começa
            DURANTE um voo fica no sítio de ANTES do voo.** O sítio de um serviço em terra sem rota é o da última chegada (os calços)
            até ao INÍCIO dele (`restServices`, "o sítio"; o motor do dia segue a mesma regra, `ftl/index.js`). Se começa antes dos
            calços de um voo que ainda vai a meio — voo MAD-LIS com os calços às 23:30 e um serviço em terra das 22:00 às 00:30 —
@@ -1527,7 +1632,7 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
          depois dela dão as mesmas falhas, e mais uma: a escala 498 do grupo "s" (o caso (c) do achado 5, acima), que a regra de
          antes tapava por engano.
        - **Visto nesta sessão e POR CORRIGIR (nada se corrigiu em silêncio):**
-         - **Sem códigos — um repouso NEGATIVO.** Um escritório conhecido a meio de uma assistência em casa que passa a meia-noite, com
+         - **CORRIGIDO a 2026-12-26 (topo: "os dois erros do repouso sem códigos", ponto 2).** **Sem códigos — um repouso NEGATIVO.** Um escritório conhecido a meio de uma assistência em casa que passa a meia-noite, com
            um voo no mesmo dia (assistência das 20:00 às 08:00 a 1/7; escritório das 02:00 às 04:00 e voo às 10:00 a 2/7) dá "Não: −6 h
            de 12 h". O repouso conta-se do FIM da assistência, que é depois do início do escritório; o que conta é o de antes da
            assistência (ORO.FTL.105(21); CS FTL.1.225(b)(5)). É antigo: igual no `1394f22` e no `090c614`. Sonda:

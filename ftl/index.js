@@ -79,8 +79,11 @@ import { standbySeries, standbyBefore, standbyReading, standbyCountMin, seriesEn
 // assistência e outro serviço — os registos guardados recalculam-se.
 // v22 (2026-12-25, revisão independente): o sítio de um serviço em terra sem rota conta desde os CALÇOS da última chegada, não desde
 // o fim do pós-voo — a mesma regra do repouso (data/today.js `arrOf`): um escritório que começa durante o pós-voo está onde o voo o deixou.
+// v23 (2026-12-26): um serviço em terra sem rota que começa DURANTE um voo (antes dos calços) vai nesse voo — está onde ele o deixa, e
+// não onde estava antes dele. A mesma regra no repouso (data/today.js, "o sítio"). E um serviço em terra sem rota INTEIRO dentro de
+// outro serviço do dia não entra nas contas do dia (`withoutInside`): não o encurta, não o divide e não soma serviço duas vezes.
 import { unknownDayMax, capDayMax } from './unknownCodes';
-export const ENGINE_VERSION = 22;
+export const ENGINE_VERSION = 23;
 
 // Uma atividade (manual ou da escala) → PSV + repouso + legalidade num só objeto.
 // input: { state, report, end?, sectors, splitBreakH?, inBase?, postFlightMin? }
@@ -749,9 +752,10 @@ const groundPlaceBefore = (prev, opts) => {
       const on = parseHhmm(v.block_on), so = parseHhmm(v.signOff);
       const endM = so != null ? so : (on != null ? on + (kind === 'flight' ? (opts.postFlightMin || 0) : 0) : null);
       const vRep = parseHhmm(v.report_time);
-      let t;
+      let t, from;   // `from` = quando o serviço começou (sem apresentação, os calços de saída)
       if (vRep != null) {
         const s = at(k, vRep);
+        from = s;
         t = endM != null ? at(k, endM % 1440) : s;   // sem fim conhecido: o início (como data/today.js)
         if (endM != null && t <= s) t = at(k, (endM % 1440) + 1440);
         // (v22, 2026-12-25; golden "E1: o motor do dia…".) O tripulante está no destino desde os CALÇOS, não desde o fim do pós-voo — a
@@ -764,8 +768,12 @@ const groundPlaceBefore = (prev, opts) => {
         let e = endM; while (e < off) e += 1440;
         let o2 = on; while (o2 < off) o2 += 1440;
         t = Math.min(at(k, e), at(k, o2));   // os calços (v22), nunca depois do fim
+        from = at(k, off);
       }
-      if (t <= t0 && (!best || t > best.t)) best = { t, ap };
+      // (v23, 2026-12-26; golden "E1: o motor do dia — o escritório a meio do voo…".) A última chegada até ao início de `prev` — ou a de
+      // um voo que já ia a meio quando ele começa (começou antes dele, ou à mesma hora): o tripulante vai nesse voo. A regra do repouso
+      // (data/today.js, "o sítio").
+      if ((t <= t0 || from <= t0) && (!best || t > best.t)) best = { t, ap };
     }
   }
   return best ? best.ap : undefined;
@@ -1489,7 +1497,56 @@ export const dayFtlFromDuties = (list = [], opts = {}) => {
   const folded = (m) => !!(m && m.special && m.special.preStandby && m.special.preStandby.either);
   return { ...resA, ...range, psv, ...(resA.blocks ? { blocks: resA.blocks.map((bl) => (bl.members.some(folded) ? { ...bl, psv } : bl)) } : {}) };
 };
-const dayFtlCore = (list = [], opts = {}, foldEither = true) => {
+// UM SERVIÇO EM TERRA INTEIRO DENTRO DE OUTRO SERVIÇO DO DIA (v23, 2026-12-26, revisão independente; golden "dentro: o motor do dia…").
+// O período de serviço só acaba quando o tripulante fica "free of all duties, including post-flight duty" (ORO.FTL.105(11)): um
+// escritório, uma formação ou uma assistência sem rota que começa e acaba DENTRO de outro serviço não o encurta nem o divide, e as horas
+// dele já estão nas do serviço que o contém (ORO.FTL.210) — o dia dá o mesmo que sem ele. Antes o intervalo até ao serviço seguinte
+// contava do fim do escritório: um voo das 05:45 às 14:15 com um escritório das 09:45 às 13:30 e um voo às 23:45 davam "10 h 15, um
+// repouso" onde houve 9 h 30. A regra do repouso (data/today.js, buildLine), só para o ESCRITÓRIO e a FORMAÇÃO: as assistências do dia
+// são do plano de ftl/standbySeries.js (`sbDayPlan`) — uma entrada delas pode ser um pedaço de uma série que começou na véspera, e o
+// voo que parece contê-la começou DURANTE a série (golden "grelha: … a assistência em várias entradas"). Não dentro de uma assistência
+// em casa (a apresentação acaba-a, CS FTL.1.225(b)(5)); com as mesmas horas fica o 1.º.
+// (2.ª revisão independente, A1; golden "aeroporto: o motor do dia…".) Dentro de uma assistência NO AEROPORTO só até ao voo atribuído
+// durante ela (`cutOf`): a assistência acaba quando esse voo se apresenta (CS FTL.1.225(a)(2); EASA, FAQ 47630), e o que vem depois já
+// não está "dentro" dela. Uma formação depois do voo chamado saía das contas, e o dia ficava com horas de serviço a menos (ORO.FTL.210).
+const withoutInside = (list, opts) => {
+  const arr = (Array.isArray(list) ? list : [list]).filter(Boolean);
+  if (arr.length < 2) return list;
+  const pf = opts.postFlightMin || 0;
+  const span = (d) => {
+    if (d.kind === 'reserve') return null;
+    const s = parseHhmm(d.report_time), on = parseHhmm(d.block_on), so = parseHhmm(d.signOff);
+    if (s == null) return null;
+    let e = so != null ? so : (on != null ? on + ((d.kind || 'flight') === 'flight' ? pf : 0) : null);   // o fim do restAfterDuty
+    if (e == null) return null;
+    e %= 1440; if (e <= s) e += 1440;
+    return { s, e };
+  };
+  const ground = (d) => (d.kind === 'office' || d.kind === 'training') && !lastAirportOf(d);
+  const sp = arr.map(span);
+  // As entradas de assistência no aeroporto contíguas ou sobrepostas são UMA série (ftl/standbySeries.js): o voo chamado numa
+  // entrada acaba-as todas (golden "aeroporto: … partida em três entradas"; a prova `uma-entrada.js`). `s0` = o início da série.
+  const seriesStart = (k) => {
+    let s0 = sp[k].s;
+    for (let moved = true; moved;) { moved = false; arr.forEach((x, j) => { if (x.kind === 'standby_airport' && sp[j] && sp[j].s < s0 && sp[j].e >= s0) { s0 = sp[j].s; moved = true; } }); }
+    return s0;
+  };
+  const cutOf = (k) => {
+    let c = sp[k].e;
+    if (arr[k].kind === 'standby_airport') { const s0 = seriesStart(k); arr.forEach((f, m) => { if (m !== k && sp[m] && (f.kind || 'flight') === 'flight' && sp[m].s >= s0 && sp[m].s < c) c = sp[m].s; }); }
+    return c;
+  };
+  const gone = new Set();
+  arr.forEach((v, i) => {
+    if (!sp[i] || !ground(v)) return;
+    const held = arr.some((x, k) => { if (k === i || !sp[k] || (x.kind || 'flight') === 'standby_home') return false; const e = cutOf(k);
+      return sp[k].s <= sp[i].s && sp[i].e <= e && (sp[k].s < sp[i].s || sp[i].e < e || !ground(x) || k < i); });
+    if (held) gone.add(i);
+  });
+  return gone.size ? arr.filter((_, i) => !gone.has(i)) : list;
+};
+const dayFtlCore = (list0 = [], opts = {}, foldEither = true) => {
+  const list = withoutInside(list0, opts);
   // A assistência de antes de cada voo e as entradas de assistência do dia: o plano de ftl/standbySeries.js (sbDayPlan).
   const plan = sbDayPlan(Array.isArray(list) ? list : [list], opts, foldEither);
   opts = { ...opts, autoStandby: false };   // … já está tratada aqui (não outra vez no ftlForDuty)

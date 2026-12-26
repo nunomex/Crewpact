@@ -1839,7 +1839,7 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
     const ls2 = legalStatus({ psv: { result: '05:00', max: '11:15', maxHi: '13:30', uncertain: true, unknowns: ['legTimes'] } }, { '2026-10-20': { servicoMin: 330, servico: 5.5, vooMin: 285, voo: 4.75 } }, new Date('2026-10-20T12:00:00'));
     eqj('PSV incerto sem limites excedidos → incerto', [ls2.status, ls2.kind], ['warn', 'psvUncertain']);
   }
-  eq('versão do motor: 22', ftl.ENGINE_VERSION, 22);
+  eq('versão do motor: 23', ftl.ENGINE_VERSION, 23);
 }
 
 
@@ -2186,6 +2186,310 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
   eqj('E1: … igual com o escritório depois do pós-voo', lastGap(dG5('07:30'), '2026-01-12'), ['either', 660, 720, 'base']);
   const dG6 = { '2026-01-12': { ...F('05:00', '06:00', '07:00', 'LIS-OPO'), extra: [offc('07:00', '08:00'), F('18:30', '19:30', '20:30', 'OPO-LIS')] } };
   eqj('E1: … sai da base, escritório aos calços, voo 10 h 30 depois: fora da base, um repouso (10:00)', lastGap(dG6, '2026-01-12'), ['rest', 630, 600, 'away']);
+
+  // (2026-12-26, o Nuno: "corrige os dois erros do repouso sem códigos".) UM SERVIÇO EM TERRA QUE COMEÇA DURANTE UM VOO (antes dos calços)
+  // VAI NESSE VOO: quando acaba — ele ou o bloco — o tripulante está onde o voo o deixa. Voo MAD→LIS com os calços às 23:30 e um
+  // escritório das 22:00 às 00:30: o dia acaba em Lisboa, e o mínimo a seguir são as 12 h do ORO.FTL.235(a)(1). Ficava no sítio de ANTES
+  // do voo (Madrid: 10 h). E ao contrário: a sair da base, o PSV seguinte começa fora dela — 10 h (ORO.FTL.235(b)), saíam 12 h.
+  const g7 = (a, b = '00:30') => befOf({ '2026-01-10': F('08:00', '09:00', '11:00', 'LIS-MAD'), '2026-01-12': { ...F('17:30', '18:30', '23:30', 'MAD-LIS'), extra: [offc(a, b)] }, '2026-01-14': F('13:00', '14:00', '16:00', 'LIS-OPO') }, '2026-01-14');
+  const pl = (r) => [r.status, r.place, r.requiredMin];
+  eqj('E1: o escritório começa a meio do voo de regresso (22:00; calços às 23:30): na base, 12:00', pl(g7('22:00')), ['ok', 'base', 720]);
+  eqj('E1: … igual com o escritório inteiro dentro do voo (22:00–23:00)', pl(g7('22:00', '23:00')), ['ok', 'base', 720]);
+  eqj('E1: … e o repouso conta do fim do voo (37 h), não do fim do escritório', v(g7('22:00', '23:00')), ['ok', null, 2220, 720, null]);
+  eqj('E1: … igual com o escritório a começar com o voo (17:30)', pl(g7('17:30')), ['ok', 'base', 720]);
+  eqj('E1: … e aos calços, como já era', pl(g7('23:30')), ['ok', 'base', 720]);
+  eqj('E1: … um escritório que começa ANTES do voo fica onde estava; o bloco acaba com o voo: na base', pl(g7('16:00')), ['ok', 'base', 720]);
+  const g8 = (a) => befOf({ '2026-01-12': { ...F('17:30', '18:30', '23:30', 'LIS-MAD'), extra: [offc(a, '00:30')] }, '2026-01-14': F('13:00', '14:00', '16:00', 'MAD-LIS') }, '2026-01-14');
+  eqj('E1: … a sair da base, o escritório a meio do voo é FORA da base: 10:00', pl(g8('22:00')), ['ok', 'away', 600]);
+  eqj('E1: … e aos calços, como já era', pl(g8('23:30')), ['ok', 'away', 600]);
+  // Um voo SEM hora de apresentação: sabe-se que ia a meio desde os calços de saída.
+  const g9 = befOf({ '2026-01-10': F('08:00', '09:00', '11:00', 'LIS-MAD'), '2026-01-12': { ...N('18:30', '23:30', 'MAD-LIS'), extra: [offc('22:00', '00:30')] }, '2026-01-14': F('13:00', '14:00', '16:00', 'LIS-OPO') }, '2026-01-14');
+  // (2.ª revisão independente, A6.) O sítio é a base; o mínimo não se sabe — o período começou na apresentação desse voo, que a escala
+  // não traz: incerto ('noReport'), como antes de um voo conhecido logo a seguir a um serviço assim. (Dava-se 12 h, só pelo escritório.)
+  eqj('E1: … com o voo sem hora de apresentação: o escritório das 22:00 é na base; o mínimo não se sabe (falta a apresentação)', [g9.status, g9.kind, g9.place, g9.requiredMin == null], ['unc', 'noReport', 'base', true]);
+  // O MOTOR DO DIA, a mesma regra: OPO→LIS com os calços às 07:00, escritório das 06:30 às 08:00 e voo às 19:00, 11 h depois.
+  const dG7 = { '2026-01-10': F('15:00', '16:00', '17:00', 'LIS-OPO'), '2026-01-12': { ...F('05:00', '06:00', '07:00', 'OPO-LIS'), extra: [offc('06:30', '08:00'), F('19:00', '20:00', '21:00', 'LIS-OPO')] } };
+  eqj('E1: o motor do dia — o escritório a meio do voo de regresso é na base: 11 h = intervalo ou repouso (12:00)', lastGap(dG7, '2026-01-12'), ['either', 660, 720, 'base']);
+  const dG8 = { '2026-01-12': { ...F('05:00', '06:00', '07:00', 'LIS-OPO'), extra: [offc('06:30', '08:00'), F('18:30', '19:30', '20:30', 'OPO-LIS')] } };
+  eqj('E1: … a sair da base, o escritório a meio do voo é fora dela: 10 h 30 são um repouso (10:00)', lastGap(dG8, '2026-01-12'), ['rest', 630, 600, 'away']);
+
+  // ── O REPOUSO NUNCA É UM NÚMERO NEGATIVO (2026-12-26, sem códigos; o Nuno: "corrige os dois erros do repouso sem códigos"). ──
+  // Um serviço em terra que começa DURANTE uma assistência em casa é a chamada dela — "standby ceases when the crew member reports at
+  // the designated reporting point" (CS FTL.1.225(b)(5)) —, e entre os dois não há repouso nenhum: o repouso é um período "free of all
+  // duties, standby and reserve" (ORO.FTL.105(21)). O que conta é o de ANTES da assistência, no mesmo dia ou de um dia para o outro (a
+  // lei não olha para a data): no mesmo dia já era assim; com a meia-noite pelo meio saía "Não: −6 h de 12 h".
+  eq('fonte: CS FTL.1.225(b)(5) a assistência acaba quando o tripulante se apresenta', cs.includes('standby ceases when the crew member reports at the designated reporting point'), true);
+  eq('fonte: ORO.FTL.105(21) o repouso é livre de serviços, assistência e reserva', reg.includes('during which a crew member is free of all duties, standby and reserve'), true);
+  { const { restVerdicts: rvs } = require(path.resolve('data/today.js'));
+    const eve = { '2026-06-29': F('06:00', '07:00', '12:00', 'LIS-OPO-LIS') };   // fim às 12:30; a assistência começa 55 h 30 depois
+    const day2 = (rep) => ({ ...F(rep, '11:00', '14:00', 'LIS-OPO-LIS'), extra: [offc('02:00', '04:00')] });
+    const nA = (x = {}, rep = '10:00') => ({ ...x, '2026-07-01': sbD('20:00', '08:00'), '2026-07-02': day2(rep) });
+    eqj('negativo: assistência 20:00–08:00, escritório às 02:00 e voo às 10:00, sem nada antes: não há repouso para julgar', [befOf(nA(), '2026-07-02', '10:00'), befOf(nA(), '2026-07-02', '02:00'), rvs(nA(), C).length], [null, null, 0]);
+    eqj('negativo: … com um voo dois dias antes: certo, o repouso de antes da assistência (55 h 30)', v(befOf(nA(eve), '2026-07-02', '10:00')), ['ok', null, 3330, 720, null]);
+    eqj('negativo: … visto do escritório e da assistência: o mesmo', [v(befOf(nA(eve), '2026-07-02', '02:00')), v(befOf(nA(eve), '2026-07-01'))], [['ok', null, 3330, 720, null], ['ok', null, 3330, 720, null]]);
+    eqj('negativo: … as Estatísticas contam um só repouso, certo', rvs(nA(eve), C).map((x) => [x.status, x.actualMin]), [['ok', 3330]]);
+    { const rs = restStatus(nA(eve), '2026-07-01', new Date(2026, 6, 1, 12, 0), C); eqj('negativo: … o Início, na véspera: certo, 55 h 30', [rs.status, rs.actualMin, rs.requiredMin], ['ok', 3330, 720]); }
+    { const ru = restUntilAfter(nA(eve), '2026-07-01', C), ru2 = restUntilAfter(nA(eve), '2026-07-02', C);
+      eqj('negativo: … o "Repouso até" do dia da assistência é o do bloco: 12 h 30 depois do fim do voo (03:00 de dia 3)', [ru.requiredMin, new Date(ru.untilMs).getDate(), new Date(ru.untilMs).getHours(), ru.untilMs === ru2.untilMs], [750, 3, 3, true]); }
+    eqj('negativo: … com o voo às 06:00, ainda durante a assistência: o mesmo', v(befOf(nA(eve, '06:00'), '2026-07-02', '06:00')), ['ok', null, 3330, 720, null]);
+    // Só o escritório (sem voo nesse dia): o bloco não tem PSV — a lei não fixa mínimo antes dele; o número é o de antes da assistência.
+    const nC = { ...eve, '2026-07-01': sbD('20:00', '08:00'), '2026-07-02': offc('02:00', '04:00'), '2026-07-03': F('16:00', '17:00', '20:00', 'LIS-OPO-LIS') };
+    eqj('negativo: só o escritório durante a assistência: sem mínimo, 55 h 30 (dizia −6 h)', [befOf(nC, '2026-07-02').status, befOf(nC, '2026-07-02').kind, befOf(nC, '2026-07-02').actualMin], ['na', 'notFdp', 3330]);
+    eqj('negativo: … e o repouso antes do voo de dia 3 conta do fim do escritório: 36 h', v(befOf(nC, '2026-07-03')), ['ok', null, 2160, 720, null]);
+    { const ru = restUntilAfter(nC, '2026-07-01', C); eqj('negativo: … a assistência acabou na apresentação: "Repouso até" 12 h depois do fim do escritório (16:00 de dia 2)', [ru.requiredMin, new Date(ru.untilMs).getDate(), new Date(ru.untilMs).getHours()], [720, 2, 16]); }
+    // Um posicionamento ou uma formação durante a assistência: a mesma regra.
+    const nJ = { ...eve, '2026-07-01': sbD('20:00', '08:00'), '2026-07-02': { ...F('10:00', '11:00', '12:00', 'OPO-LIS'), extra: [{ kind: 'positioning', report_time: '02:00', block_on: '05:00', signOff: '05:00', sectors: 1, flight_minutes: 0, route: 'LIS-OPO' }] } };
+    eqj('negativo: um posicionamento durante a assistência e o voo a seguir: certo, o repouso de antes dela', [befOf(nJ, '2026-07-02', '10:00').status, befOf(nJ, '2026-07-02', '10:00').actualMin], ['ok', 3330]);
+    // Controlos que NÃO mudam. A assistência COLADA a um serviço (sem um repouso antes dela) não se junta: o que houve antes do bloco
+    // foi o que houve antes da assistência — 7 h 30, curto.
+    const nH = { '2026-07-01': { ...F('06:00', '07:00', '12:00', 'LIS-OPO-LIS'), extra: [sbD('20:00', '08:00')] }, '2026-07-02': day2('10:00') };
+    eqj('negativo: assistência colada a um voo (7 h 30 depois dele): curto, 7 h 30 — como já era', [befOf(nH, '2026-07-02', '10:00').status, befOf(nH, '2026-07-02', '10:00').actualMin], ['bad', 450]);
+    const nH2 = { '2026-07-01': nH['2026-07-01'], '2026-07-02': offc('02:00', '04:00') };
+    eqj('negativo: … e só com o escritório: sem mínimo, com as 7 h 30 que houve (dizia −6 h)', [befOf(nH2, '2026-07-02').status, befOf(nH2, '2026-07-02').actualMin], ['na', 450]);
+    // O escritório DEPOIS do fim da assistência não é uma chamada: fica como era.
+    const nP = { ...eve, '2026-07-01': sbD('20:00', '01:00'), '2026-07-02': day2('10:00') };
+    eqj('negativo: o escritório 1 h depois do fim da assistência: como já era', [befOf(nP, '2026-07-02', '10:00').status, befOf(nP, '2026-07-02', '10:00').actualMin], ['bad', 60]);
+    // No mesmo dia já era assim (o controlo de sempre).
+    const nM = { ...eve, '2026-07-02': { ...F('12:00', '13:00', '16:00', 'LIS-OPO-LIS'), extra: [sbD('00:30', '10:00'), offc('02:00', '04:00')] } };
+    eqj('negativo: no mesmo dia (assistência 00:30–10:00, escritório às 02:00, voo às 12:00): o repouso de antes da assistência', [befOf(nM, '2026-07-02', '12:00').status, befOf(nM, '2026-07-02', '12:00').actualMin], ['ok', 3600]);
+    // DOIS SERVIÇOS POR CIMA UM DO OUTRO, de um dia para o outro (uma escala que não bate certo): não houve repouso nenhum entre os dois —
+    // 0 h, nunca um número negativo. O veredicto não muda.
+    const ov = (d, iso, rep) => { const b = befOf(d, iso, rep); return [b.status, b.actualMin, b.requiredMin]; };
+    const nF = { '2026-07-01': { kind: 'standby_airport', report_time: '20:00', block_on: '04:00', signOff: '04:00', sectors: 0, flight_minutes: 0, route: '' }, '2026-07-02': { ...F('10:00', '11:00', '14:00', 'LIS-OPO-LIS'), extra: [offc('02:00', '05:00')] } };
+    eqj('negativo: escritório por cima do fim de uma assistência no AEROPORTO da véspera e voo 5 h depois: curto, 5 h de 12 h (dizia −2 h)', ov(nF, '2026-07-02', '10:00'), ['bad', 300, 720]);
+    const nG = { '2026-07-01': F('18:00', '19:00', '00:30', 'LIS-FNC-LIS'), '2026-07-02': { ...F('14:00', '15:00', '17:00', 'LIS-OPO-LIS'), extra: [offc('00:45', '03:00')] } };
+    eqj('negativo: escritório por cima do pós-voo da véspera e voo 11 h depois: curto, 11 h de 12 h (dizia −15 min)', ov(nG, '2026-07-02', '14:00'), ['bad', 660, 720]);
+    const nI = { '2026-07-01': offc('20:00', '02:00'), '2026-07-02': F('01:00', '02:00', '05:00', 'LIS-OPO-LIS') };
+    eqj('negativo: voo que se apresenta durante o escritório da véspera: curto, 0 h (dizia −1 h)', ov(nI, '2026-07-02'), ['bad', 0, 720]);
+    eqj('negativo: … nas Estatísticas e no Início também 0 h', [rvs(nI, C).map((x) => [x.status, x.actualMin]), restStatus(nI, '2026-07-01', new Date(2026, 6, 1, 21, 0), C).actualMin], [[['bad', 0]], 0]);
+    const negs = [];
+    for (const d of [nA(), nA(eve), nA(eve, '06:00'), nC, nJ, nH, nH2, nP, nM, nF, nG, nI]) {
+      const all = [...rvs(d, C).map((x) => x.actualMin)];
+      for (const iso of Object.keys(d)) for (const s of [d[iso], ...(d[iso].extra || [])]) { const ra = restAround(d, (z, i) => i === iso && z === s, C); if (ra) all.push(ra.before && ra.before.actualMin, ra.after && ra.after.actualMin); }
+      negs.push(...all.filter((m) => m != null && m < 0));
+    }
+    eqj('negativo: nenhum repouso negativo em nenhuma vista (12 escalas)', negs, []);
+  }
+
+  // ── UM SERVIÇO EM TERRA INTEIRO DENTRO DE OUTRO SERVIÇO NÃO MUDA NADA (2026-12-26; achados 1 a 3 da revisão independente das duas
+  // correções de cima). ── O período de serviço só acaba quando o tripulante fica "free of all duties, including post-flight duty"
+  // (ORO.FTL.105(11)): um escritório, uma formação ou uma assistência que começa e acaba DENTRO de um voo não o encurta nem o divide — o
+  // repouso a seguir conta do fim do voo, e a escala dá o mesmo que sem esse serviço. Antes contava do fim do último serviço a COMEÇAR (o
+  // escritório); com o sítio certo (acima), um voo a sair da base passava a ter "Sim" com o repouso curto.
+  eq('fonte: ORO.FTL.105(11) o período de serviço acaba quando o tripulante fica livre de todos os serviços', reg.includes('ends when that person is free of all duties, including post-flight duty'), true);
+  eq('fonte: ORO.FTL.105(25) a assistência é para receber um serviço sem um repouso pelo meio', reg.includes('to be available to receive an assignment for a flight, positioning or other duty without an intervening rest period'), true);
+  { const { restVerdicts: rvs } = require(path.resolve('data/today.js'));
+    const all = (d) => JSON.stringify([rvs(d, C).map((x) => [x.prevIso, x.nextIso, x.status, x.kind || null, x.actualMin, x.requiredMin]), Object.keys(d).sort().map((iso) => { const u = restUntilAfter(d, iso, C); return u && [u.untilMs, u.requiredMin]; })]);
+    const as = (k, a, b, x = {}) => ({ ...offc(a, b), kind: k, ...x });
+    // 1 · No mesmo dia. Voo LIS→OPO das 09:00 às 18:30 (o serviço acaba às 19:00) com um escritório das 12:15 às 17:15; voo às 03:30 do dia seguinte.
+    const iA = (x) => ({ '2026-07-04': { ...F('09:00', '10:00', '18:30', 'LIS-OPO'), ...(x ? { extra: [x] } : {}) }, '2026-07-05': F('03:30', '04:30', '06:30', 'OPO-LIS') });
+    { const b = befOf(iA(offc('12:15', '17:15')), '2026-07-05'); eqj('dentro: escritório das 12:15 às 17:15 dentro de um voo que acaba às 19:00; voo às 03:30: curto, 8 h 30 de 10 h, fora da base', [v(b), b.place], [['bad', null, 510, 600, null], 'away']); }
+    eq('dentro: … igual à escala sem o escritório (os veredictos e o "Repouso até")', all(iA(offc('12:15', '17:15'))), all(iA(null)));
+    eq('dentro: … uma formação: o mesmo', all(iA(as('training', '12:15', '17:15'))), all(iA(null)));
+    eq('dentro: … uma assistência em casa: o mesmo', all(iA(sbD('12:15', '17:15'))), all(iA(null)));
+    eq('dentro: … uma assistência no aeroporto: o mesmo', all(iA(as('standby_airport', '12:15', '17:15'))), all(iA(null)));
+    eq('dentro: … a acabar com o voo (19:00): o mesmo', all(iA(offc('12:15', '19:00'))), all(iA(null)));
+    eq('dentro: … a começar com o voo (09:00): o mesmo', all(iA(offc('09:00', '17:15'))), all(iA(null)));
+    eqj('dentro: … visto do escritório, o repouso depois é o do voo', v(restAround(iA(offc('12:15', '17:15')), (s) => s.kind === 'office', C).after), ['bad', null, 510, 600, null]);
+    // 2 · De um dia para o outro. Voo LIS→OPO das 17:45 às 04:00 (o serviço acaba às 04:30); no dia seguinte, escritório da 00:45 às 03:00 e voo às 13:45.
+    const f2 = F('13:45', '14:45', '16:45', 'OPO-LIS');
+    const iC = (x) => ({ '2026-07-04': F('17:45', '18:45', '04:00', 'LIS-OPO'), '2026-07-05': x ? { ...x, extra: [f2] } : f2 });
+    eqj('dentro: escritório da 00:45 às 03:00 dentro do voo da véspera (fim às 04:30); voo às 13:45: curto, 9 h 15 de 10 h 45', v(befOf(iC(offc('00:45', '03:00')), '2026-07-05', '13:45')), ['bad', null, 555, 645, null]);
+    eq('dentro: … igual à escala sem o escritório', all(iC(offc('00:45', '03:00'))), all(iC(null)));
+    { const only = { '2026-07-04': F('17:45', '18:45', '04:00', 'LIS-OPO'), '2026-07-05': offc('00:45', '03:00') }, u1 = restUntilAfter(only, '2026-07-04', C), u2 = restUntilAfter(only, '2026-07-05', C);
+      eqj('dentro: … e o "Repouso até" do dia do escritório é o do voo que o contém (10 h 45 depois das 04:30)', [u2 && u2.untilMs === u1.untilMs, u1.requiredMin, new Date(u1.untilMs).getHours(), new Date(u1.untilMs).getMinutes()], [true, 645, 15, 15]); }
+    // 3 · A começar a meio do voo da véspera e a acabar DEPOIS dele: um só período de serviço, do início do voo ao fim do escritório
+    // (ORO.FTL.105(11)), e é por ele que se mede o repouso a seguir. Voo LIS→OPO das 19:00 às 04:00 (fim às 04:30); escritório das 03:30 às 06:30.
+    const iD = (rep, on) => ({ '2026-07-04': F('19:00', '20:00', '04:00', 'LIS-OPO'), '2026-07-05': { ...offc('03:30', '06:30'), extra: [F(rep, on, '23:00', 'OPO-LIS')] } });
+    // (10 h 30 é menos do que as 11 h 30 do serviço mas chega às 10 h do repouso reduzido fora da base, CS FTL.1.235(c)(1): incerto, como sempre.)
+    eqj('dentro: escritório das 03:30 às 06:30 por cima do fim do voo da véspera; voo às 17:00: 10 h 30 de 11 h 30 (o serviço foi das 19:00 às 06:30) — só com repouso reduzido', v(befOf(iD('17:00', '18:00'), '2026-07-05', '17:00')), ['unc', 'reducedRest', 630, 690, null]);
+    eqj('dentro: … com o voo às 16:00, 9 h 30 depois: curto na mesma (não se junta ao escritório: ninguém julgava o conjunto)', v(befOf(iD('16:00', '17:00'), '2026-07-05', '16:00')), ['bad', null, 570, 690, null]);
+    eqj('dentro: … com o voo às 18:30, 12 h depois: certo', v(befOf(iD('18:30', '19:30'), '2026-07-05', '18:30')), ['ok', null, 720, 690, null]);
+    // 3b · … E O RESTO DO DIA FICA COMO ERA (2026-12-26; viu-se na prova larga dos códigos, `scripts/provas/codigos-leituras.js largo:…`).
+    // Só o serviço que está POR CIMA do da véspera continua o período dele. Um serviço do mesmo dia que começa DEPOIS de esse período
+    // acabar não se lhe junta: a regra dos blocos do mesmo dia é a do dia em que o período se apresentou, e esse apresentou-se na
+    // véspera. Como um voo (acima), também uma formação fica no bloco do seu dia, e a escala dá o que dava sem o escritório por cima —
+    // só com o período da véspera a acabar mais tarde. (Juntava-se, e arrastava o dia inteiro para o período da véspera: 16 h de repouso
+    // antes do voo seguinte saíam "só com repouso reduzido", contra 19 h; sem o escritório eram 16 h de 12 h, certo.)
+    // Voo LIS→OPO→LIS das 19:00 às 04:30 (fim às 05:00), escritório das 03:30 às 06:30, formação das 12:00 às 14:00; voo às 06:00 do dia seguinte.
+    const fK = F('19:00', '20:00', '04:30', 'LIS-OPO-LIS'), tK = as('training', '12:00', '14:00'), nK = F('06:00', '07:00', '10:00', 'LIS-OPO-LIS');
+    const iK = (over) => ({ '2026-07-04': fK, '2026-07-05': over ? { ...offc('03:30', '06:30'), extra: [tK] } : tK, '2026-07-06': nK });
+    eqj('por cima: formação 5 h 30 depois do escritório que continua o voo da véspera; voo 16 h depois da formação: certo, 16 h de 12 h', v(befOf(iK(true), '2026-07-06')), ['ok', null, 960, 720, null]);
+    eqj('por cima: … como na escala sem o escritório', v(befOf(iK(false), '2026-07-06')), ['ok', null, 960, 720, null]);
+    { const u = restUntilAfter(iK(true), '2026-07-04', C), t = new Date(u.untilMs);
+      eqj('por cima: … o período da véspera vai das 19:00 às 06:30 (11 h 30): repouso de 12 h, até às 18:30', [u.requiredMin, t.getDate(), t.getHours(), t.getMinutes()], [720, 5, 18, 30]); }
+    // … com um voo às 17:00 do mesmo dia da formação: os dois são o bloco do dia, e o par diz o repouso que houve antes dele.
+    { const d = { '2026-07-04': fK, '2026-07-05': { ...offc('03:30', '06:30'), extra: [tK, F('17:00', '18:00', '21:00', 'LIS-OPO-LIS')] } };
+      eqj('por cima: … com um voo no mesmo dia da formação: curto, 5 h 30 de 12 h (o repouso antes do bloco do dia)', v(befOf(d, '2026-07-05', '17:00')), ['bad', null, 330, 720, null]); }
+    // … e uma formação que começa DURANTE o escritório (às 05:30) continua o período: das 19:00 às 08:00, 13 h.
+    { const d = { '2026-07-04': fK, '2026-07-05': { ...offc('03:30', '06:30'), extra: [as('training', '05:30', '08:00')] }, '2026-07-06': nK };
+      eqj('por cima: … uma formação a começar durante o escritório continua o período (13 h); voo 22 h depois: certo', v(befOf(d, '2026-07-06')), ['ok', null, 1320, 780, null]); }
+    // 4 · (achado 3) Uma assistência no AEROPORTO com alojamento que começa durante a assistência em casa da véspera não é "a chamada":
+    // ficam as duas leituras de sempre antes do voo do dia seguinte.
+    const iE = { '2026-06-29': F('06:00', '07:00', '12:00', 'LIS-OPO-LIS'), '2026-07-01': sbD('22:00', '10:00'), '2026-07-02': as('standby_airport', '09:00', '17:00', { accommodation: true }), '2026-07-03': F('03:00', '04:00', '07:00', 'LIS-OPO-LIS') };
+    { const b = befOf(iE, '2026-07-03'); eqj('dentro: assistência no aeroporto com alojamento durante a de casa da véspera; voo 10 h depois: as duas leituras, como já era', [b.status, b.kind, b.actualMin, b.requiredMin], ['unc', 'standbyCall', 600, 720]); }
+    // 5 · O MOTOR DO DIA, a mesma regra: voo LIS→OPO das 05:45 às 13:45 (fim às 14:15) com um escritório das 09:45 às 13:30, e voo OPO→LIS às 23:45.
+    const fl1 = F('05:45', '06:45', '13:45', 'LIS-OPO'), fl2 = F('23:45', '00:45', '07:45', 'OPO-LIS');
+    const dayOf = (list) => ftl.dayFtlFromDuties(list, { base: 'LIS', postFlightMin: 30, isPilot: true, date: '2026-07-04', duties: { '2026-07-04': { ...list[0], extra: list.slice(1) } } });
+    const noTs = (r) => JSON.stringify(r, (k, x) => (k === 'ts' ? undefined : x));   // (`ts` = a hora em que a conta foi feita)
+    eq('dentro: o motor do dia — um escritório dentro do 1.º voo não muda o dia: igual a sem ele', noTs(dayOf([fl1, offc('09:45', '13:30'), fl2])), noTs(dayOf([fl1, fl2])));
+    { const b = dayOf([fl1, offc('09:45', '13:30'), fl2]).between; eqj('dentro: … o intervalo conta do fim do voo: 9 h 30 (contava 10 h 15, do fim do escritório)', [b.length, b[0].gapMin], [1, 570]); }
+    eq('dentro: … uma formação dentro do voo: o mesmo', noTs(dayOf([fl1, as('training', '09:45', '13:30'), fl2])), noTs(dayOf([fl1, fl2])));
+    // 6 · O FIM DO PERÍODO DE SERVIÇO É O DO SERVIÇO QUE ACABA MAIS TARDE, não o do último a começar (ORO.FTL.105(11)). Um voo não sai da
+    // linha (tem sítio e é PSV): dentro de um escritório mais comprido, ou a começar à mesma hora de uma formação que acaba depois dele, o
+    // repouso a seguir conta do fim do escritório ou da formação. Contava do fim do voo: 16 h 30 e 14 h 45 onde houve 11 h.
+    const nxt = (rep, off, on) => F(rep, off, on, 'LIS-OPO-LIS');
+    const iF = { '2026-07-01': { ...offc('06:00', '18:00'), extra: [nxt('08:00', '09:00', '12:00')] }, '2026-07-02': nxt('05:00', '06:00', '08:00') };
+    eqj('dentro: voo das 08:00 às 12:30 dentro de um escritório das 06:00 às 18:00; voo às 05:00: curto, 11 h de 12 h', v(befOf(iF, '2026-07-02')), ['bad', null, 660, 720, null]);
+    const iG = (first) => { const fl = nxt('08:45', '09:45', '12:45'), tr = as('training', '08:45', '17:00'); return { '2026-07-01': first === 'voo' ? { ...fl, extra: [tr] } : { ...tr, extra: [fl] }, '2026-07-02': nxt('04:00', '05:00', '07:00') }; };
+    eqj('dentro: formação das 08:45 às 17:00 e voo com a mesma apresentação (até às 13:15); voo às 04:00: curto, 11 h de 12 h — pela ordem que vier na escala', [v(befOf(iG('voo'), '2026-07-02')), v(befOf(iG('formação'), '2026-07-02'))], [['bad', null, 660, 720, null], ['bad', null, 660, 720, null]]);
+    const iH = { '2026-07-01': { ...offc('06:00', '18:00'), extra: [as('standby_airport', '08:00', '10:00')] }, '2026-07-02': nxt('05:00', '06:00', '08:00') };
+    eqj('dentro: assistência no aeroporto (é PSV: não sai da linha) dentro de um escritório das 06:00 às 18:00; voo às 05:00: curto, 11 h de 12 h', v(befOf(iH, '2026-07-02')), ['bad', null, 660, 720, null]);
+    // Controlos: uma ASSISTÊNCIA não segura o fim — acaba quando o serviço chamado se apresenta (CS FTL.1.225(a)(2) e (b)(5)).
+    const iI = { '2026-07-01': { ...as('standby_airport', '06:00', '14:00'), extra: [nxt('08:00', '09:00', '12:00')] }, '2026-07-02': nxt('03:00', '04:00', '06:00') };
+    eqj('dentro: voo durante uma assistência no aeroporto das 06:00 às 14:00: o repouso conta do fim do voo (14 h 30), como já era', v(befOf(iI, '2026-07-02')), ['ok', null, 870, 720, null]);
+    const iJ = (first) => { const fl = nxt('06:00', '07:00', '10:00'), sb = sbD('06:00', '18:00'); return { '2026-07-01': first === 'voo' ? { ...fl, extra: [sb] } : { ...sb, extra: [fl] }, '2026-07-02': nxt('01:00', '02:00', '04:00') }; };
+    eqj('dentro: assistência em casa e voo à mesma hora: como já era, nas duas ordens', [v(befOf(iJ('assistência'), '2026-07-02')), v(befOf(iJ('voo'), '2026-07-02'))], [['bad', null, 420, 720, null], ['ok', null, 870, 720, null]]);
+    // 7 · (2.ª REVISÃO INDEPENDENTE, 2026-12-26.) A ASSISTÊNCIA NO AEROPORTO. Dura "until the end of the notified airport standby period"
+    // (ORO.FTL.225(b)) e conta toda como período de serviço (225(c)) — salvo com um voo atribuído durante ela: "if an assigned FDP
+    // starts during airport standby" o PSV conta do início do PSV (CS FTL.1.225(a)(2)(i)) e o repouso a seguir mede-se da apresentação
+    // na assistência ao fim do voo (EASA, FAQ 47630). A assistência acaba, então, quando o voo se apresenta: o que vem DEPOIS já não
+    // está "dentro" dela.
+    eq('fonte: ORO.FTL.225(b) a assistência no aeroporto vai até ao fim do período notificado', reg.replace(/\s+/g, ' ').includes('a crew member is considered on airport standby from reporting at the reporting point until the end of the notified airport standby period'), true);
+    eq('fonte: CS FTL.1.225(a)(2) um PSV atribuído durante a assistência no aeroporto', cs.replace(/\s+/g, ' ').includes('If an assigned FDP starts during airport standby'), true);
+    const sA = (a, b, x) => as('standby_airport', a, b, x);
+    const D10 = '2026-07-10', D11 = '2026-07-11', D12 = '2026-07-12';
+    // (a) Uma formação DEPOIS do voo chamado, ainda dentro das horas da assistência: conta. Assistência das 05:00 às 13:00, voo das 06:30
+    // às 10:30 (fim às 11:00), formação das 11:30 às 12:45; voo às 00:00. (Saía "Sim, 13 h": a formação ficava "dentro" da assistência,
+    // que acabou com o voo, e perdia-se.)
+    const iL = { [D10]: { ...sA('05:00', '13:00'), extra: [nxt('06:30', '07:30', '10:30'), as('training', '11:30', '12:45')] }, [D11]: nxt('00:00', '01:00', '03:00') };
+    eqj('aeroporto: formação depois do voo chamado, dentro das horas da assistência; voo às 00:00: curto, 11 h 15 de 12 h', v(befOf(iL, D11)), ['bad', null, 675, 720, null]);
+    const iM = { [D10]: { ...sA('06:00', '20:00'), extra: [nxt('07:00', '08:00', '09:00'), nxt('10:00', '11:00', '12:00'), offc('13:00', '18:00')] }, [D11]: nxt('02:00', '03:00', '05:00') };
+    eqj('aeroporto: dois voos chamados e um escritório das 13:00 às 18:00; voo às 02:00: curto, 8 h de 12 h', v(befOf(iM, D11)), ['bad', null, 480, 720, null]);
+    // … e um escritório que começa ANTES do voo chamado e acaba depois dele: o período acaba com o escritório (12:30).
+    const iN = { [D10]: { ...sA('05:00', '13:00'), extra: [offc('06:00', '12:30'), nxt('06:30', '07:30', '10:30')] }, [D11]: nxt('00:00', '01:00', '03:00') };
+    eqj('aeroporto: escritório das 06:00 às 12:30 por cima do voo chamado; voo às 00:00: curto, 11 h 30 de 12 h', v(befOf(iN, D11)), ['bad', null, 690, 720, null]);
+    // (b) SEM voo chamado a assistência vai até ao fim: uma formação dentro dela não muda nada, e um posicionamento também não a encurta.
+    const iO = (x) => ({ [D10]: { ...sA('06:00', '20:00', { accommodation: true }), ...(x ? { extra: [x] } : {}) }, [D11]: nxt('07:00', '08:00', '10:00') });
+    const posn = (a, b) => ({ kind: 'positioning', report_time: a, block_on: b, signOff: b, sectors: 1, flight_minutes: 0, route: '' });
+    // (Antes de um voo do dia seguinte com menos do que o mínimo ficam as duas leituras de sempre — atribuído durante ela, ou não: 'standbyCall'.)
+    eqj('aeroporto: assistência das 06:00 às 20:00 sem chamada; voo às 07:00: 11 h de 14 h (as duas leituras de sempre)', v(befOf(iO(null), D11)), ['unc', 'standbyCall', 660, 840, null]);
+    eq('aeroporto: … com uma formação das 13:00 às 18:00 dentro dela: o mesmo', all(iO(as('training', '13:00', '18:00'))), all(iO(null)));
+    { const b = befOf(iO(posn('13:00', '15:00')), D11); eqj('aeroporto: … com um posicionamento das 13:00 às 15:00 dentro dela: o mesmo repouso, 11 h de 14 h (contava das 15:00: 16 h de 12 h, "Sim")', [b.status !== 'ok', b.actualMin, b.requiredMin], [true, 660, 840]); }
+    // … de um dia para o outro: assistência das 18:15 às 11:00, posicionamento das 04:15 às 06:30; voo às 21:00. O período vai das 18:15
+    // às 11:00 (16 h 45), e as vistas dizem o mesmo. (O "Repouso até" contava das 11:00 com o mínimo medido só até às 06:30.)
+    const iP = { [D10]: sA('18:15', '11:00', { accommodation: true }), [D11]: { ...posn('04:15', '06:30'), extra: [nxt('21:00', '22:00', '23:30')] } };
+    eqj('aeroporto: posicionamento dentro da assistência da véspera; voo às 21:00: curto, 10 h de 16 h 45', v(befOf(iP, D11, '21:00')), ['bad', null, 600, 1005, null]);
+    { const u = restUntilAfter(iP, D10, C), t = new Date(u.untilMs); eqj('aeroporto: … e o "Repouso até" é o mesmo: 16 h 45 depois das 11:00', [u.requiredMin, t.getDate(), t.getHours(), t.getMinutes()], [1005, 12, 3, 45]); }
+    // (c) O MOTOR DO DIA, a mesma regra: as horas de serviço da formação depois do voo chamado não se perdem (ORO.FTL.210).
+    eq('aeroporto: o motor do dia — assistência 06:00–20:00, voo 08:00–11:00 e formação 13:00–18:00: 12 h de serviço (saíam 5 h 30)', dayOf([sA('06:00', '20:00'), nxt('08:00', '09:00', '11:00'), as('training', '13:00', '18:00')]).servicoMin, 720);
+    eq('aeroporto: … assistência 06:00–14:00, voo 07:00–10:00 e escritório 11:00–13:45: 7 h 45 de serviço (saíam 4 h 30)', dayOf([sA('06:00', '14:00'), nxt('07:00', '08:00', '10:00'), offc('11:00', '13:45')]).servicoMin, 465);
+    { const fl = F('09:00', '10:00', '20:00', 'LIS-FNC-LIS'); eq('aeroporto: … um escritório ANTES do voo chamado, dentro da assistência, não muda o dia', noTs(dayOf([sA('06:00', '14:00'), offc('07:00', '09:00'), fl])), noTs(dayOf([sA('06:00', '14:00'), fl]))); }
+    // … e a mesma assistência PARTIDA EM VÁRIAS ENTRADAS (a série, ftl/standbySeries.js) dá o mesmo que numa só: o voo chamado numa
+    // entrada acaba a série toda, e o escritório das 17:15 não fica "dentro" da entrada das 16:00 às 21:15. (A prova `uma-entrada.js`
+    // apanhou-o: 233 min de serviço com as entradas partidas, 413 com uma só.)
+    { const rest = [nxt('13:45', '14:45', '16:45'), offc('17:15', '20:15')];
+      const one = dayOf([sA('13:30', '21:15'), ...rest]).servicoMin, many = dayOf([sA('16:00', '21:15'), sA('13:30', '13:45'), sA('13:45', '16:00'), ...rest]).servicoMin;
+      eq('aeroporto: … a assistência partida em três entradas dá as mesmas horas de serviço que numa só', many, one); }
+
+    // 8 · (2.ª revisão.) UM PERÍODO QUE VEM DA VÉSPERA SÓ CONTINUA COM O QUE ESTÁ POR CIMA DELE. O resto do dia — um PSV, ou um serviço
+    // que começa depois de esse período acabar — é outro bloco, e o par diz o repouso que houve antes dele. Mas esse bloco não fica mais
+    // curto do que era: o "serviço precedente" dele (ORO.FTL.235(a)(1)) conta do 1.º serviço do seu dia, como contava antes de o
+    // escritório passar para o período da véspera; e um PSV que começa ANTES de esse período acabar (não houve um minuto livre:
+    // ORO.FTL.105(11)) conta do início dele e não acaba antes dele.
+    const fX = F('19:00', '20:00', '04:00', 'LIS-OPO-LIS');   // acaba às 04:30
+    // (a) A formação às 13:00, 6 h 30 depois do escritório: o dia conta das 03:30 às 20:00 (16 h 30), como contava — não as 25 h desde a véspera.
+    const iQ = (rep, a) => ({ [D10]: fX, [D11]: { ...offc('03:30', '06:30'), extra: [as('training', a, '20:00')] }, [D12]: nxt(rep, '15:00', '17:00') });
+    eqj('véspera: escritório por cima do voo da véspera, formação das 13:00 às 20:00; voo 18 h depois: certo, 18 h de 16 h 30 (saía "Não", de 25 h)', v(befOf(iQ('14:00', '13:00'), D12)), ['ok', null, 1080, 990, null]);
+    eqj('véspera: … com a formação das 16:00 às 20:00 e o voo 16 h depois: só com repouso reduzido, 16 h de 16 h 30', v(befOf(iQ('12:00', '16:00'), D12)), ['unc', 'reducedRest', 960, 990, null]);
+    // (b) Um voo do mesmo dia, 30 min depois do escritório: o par diz "Não"; o repouso A SEGUIR conta o dia desde as 03:30 (14 h), como contava.
+    const iR = { [D10]: fX, [D11]: { ...offc('03:30', '10:00'), extra: [nxt('10:30', '11:30', '17:00')] }, [D12]: nxt('06:00', '07:00', '09:00') };
+    eqj('véspera: voo 30 min depois do escritório que continua a véspera: curto, 30 min de 15 h', v(befOf(iR, D11, '10:30')), ['bad', null, 30, 900, null]);
+    eqj('véspera: … e o repouso a seguir a esse voo: 12 h 30 de 14 h — só com repouso reduzido (saía "Sim", de 12 h)', v(befOf(iR, D12)), ['unc', 'reducedRest', 750, 840, null]);
+    // … juntar um escritório nunca transforma um "Não" em "Sim": voo, formação e voo no mesmo dia, com e sem um escritório das 00:00 às 04:30.
+    { const m = (x) => ({ '2026-07-04': F('21:45', '22:45', '03:00', 'LIS-OPO-LIS'), '2026-07-05': x ? { ...x, extra: [as('training', '06:15', '12:30'), F('19:45', '20:45', '04:15', 'LIS-OPO-LIS')] } : { ...as('training', '06:15', '12:30'), extra: [F('19:45', '20:45', '04:15', 'LIS-OPO-LIS')] }, '2026-07-06': F('23:15', '00:15', '08:15', 'LIS-OPO-LIS') });
+      eqj('véspera: sem o escritório, o voo do dia 6 tem 18 h 30 de 22 h 30: curto', v(befOf(m(null), '2026-07-06')), ['bad', null, 1110, 1350, null]);
+      eqj('véspera: … com o escritório por cima do voo da véspera continua curto (saía "Sim, 18 h 30 de 12 h")', v(befOf(m(offc('00:00', '04:30')), '2026-07-06')), ['bad', null, 1110, 1725, null]); }
+    // (c) Um PSV POR CIMA do período que vem da véspera: o par diz "Não, 0 h", e o repouso a seguir conta do fim do escritório, pelo período inteiro.
+    const iS = (x) => ({ [D10]: fX, [D11]: { ...offc('03:30', '14:00'), ...(x ? { extra: [x] } : {}) }, [D12]: nxt('00:00', '01:00', '03:00') });
+    eqj('véspera: escritório das 03:30 às 14:00 por cima do voo da véspera; voo às 00:00: curto, 10 h de 19 h', v(befOf(iS(null), D12)), ['bad', null, 600, 1140, null]);
+    eqj('véspera: … com uma assistência no aeroporto das 08:00 às 10:00 lá dentro: o mesmo (saía "Sim, 14 h", do fim da assistência)', v(befOf(iS(sA('08:00', '10:00')), D12)), ['bad', null, 600, 1140, null]);
+    eqj('véspera: … com um voo das 08:00 às 10:00 lá dentro: o mesmo', v(befOf(iS(nxt('08:00', '09:00', '10:00')), D12)), ['bad', null, 600, 1140, null]);
+    { const d = { [D10]: offc('20:30', '00:30'), [D11]: { ...as('training', '00:00', '12:00'), extra: [nxt('01:30', '02:30', '03:30'), nxt('18:00', '19:00', '21:00')] } };
+      eqj('véspera: voo dentro de uma formação que continua a véspera e outro 6 h depois dela: nenhum "Sim" (saía "Sim, 14 h", do fim do 1.º voo)', rvs(d, C).map((x) => x.status), ['bad']); }
+    // (d) … e pela via da assistência em casa também não entra: o voo chamado durante ela não se junta ao período da véspera.
+    const vN = (r) => (r ? v(r) : null);   // (sem veredicto nenhum → null, em vez de rebentar)
+    const iT = (a) => ({ [D10]: fX, [D11]: { ...offc('03:30', '06:30'), extra: [sbD(a, '14:00'), nxt('10:00', '11:00', '14:00')] } });
+    eqj('véspera: assistência em casa às 08:00 e voo chamado às 10:00: curto, 1 h 30 de 12 h (ficava sem veredicto nenhum)', vN(befOf(iT('08:00'), D11, '10:00')), ['bad', null, 90, 720, null]);
+    eqj('véspera: … com a assistência a começar durante o escritório (06:00): curto, 0 h de 12 h', vN(befOf(iT('06:00'), D11, '10:00')), ['bad', null, 0, 720, null]);
+
+    // 9 · (2.ª revisão.) DOIS SERVIÇOS À MESMA HORA, UM SEM HORA DE FIM: não se sabe quando o período acabou — incerto, pela ordem que vier.
+    { const iV = (first) => { const fl = { kind: 'flight', report_time: '08:00', block_on: null, route: 'LIS-FNC-LIS', sectors: 2 }, tr = as('training', '08:00', '10:00'); return { [D10]: first === 'voo' ? { ...fl, extra: [tr] } : { ...tr, extra: [fl] }, [D11]: nxt('00:30', '01:30', '03:30') }; };
+      const k = (d) => { const b = befOf(d, D11); return [b.status, b.kind]; };
+      eqj('empate: voo sem hora de fim e formação à mesma hora: incerto (falta essa hora), nas duas ordens', [k(iV('voo')), k(iV('formação'))], [['unc', 'noPrevEnd'], ['unc', 'noPrevEnd']]); }
+    // … e com um voo a seguir NO MESMO DIA: a formação à mesma hora não tira a dúvida — a escala dá o mesmo que sem ela. (O gerador da
+    // 2.ª revisão apanhou-o: o voo das 14:00 juntava-se à formação, pela regra do mesmo dia, e ficava sem veredicto nenhum.)
+    { const fl = { kind: 'flight', report_time: '08:00', block_on: null, route: 'LIS-FNC-LIS', sectors: 2 }, tr = as('training', '08:00', '10:00'), n2 = nxt('14:00', '15:00', '17:00');
+      const day = (w, first) => ({ [D10]: first === 'formação' ? { ...tr, extra: [fl, n2] } : { ...fl, extra: w ? [tr, n2] : [n2] } });
+      const k = (d) => { const b = befOf(d, D10, '14:00'); return b ? [b.status, b.kind] : null; };
+      eqj('empate: … com um voo às 14:00 do mesmo dia: incerto (falta a hora de fim), com a formação ou sem ela, nas duas ordens', [k(day(false)), k(day(true)), k(day(true, 'formação'))], [['unc', 'noPrevEnd'], ['unc', 'noPrevEnd'], ['unc', 'noPrevEnd']]); }
+
+    // 10 · (2.ª revisão.) UM SERVIÇO EM TERRA A COMEÇAR DURANTE UM VOO SEM HORA DE APRESENTAÇÃO. O sítio é o do voo (acima); mas o período
+    // começou na apresentação desse voo, que não se sabe: o mínimo a seguir não se sabe — incerto ('noReport'), como antes de um voo
+    // conhecido logo a seguir a um serviço assim. Voo com os calços das 05:00 às 18:00 (LIS→…→OPO), escritório das 17:30 às 20:00; voo às 06:30.
+    { const d = (rep) => ({ [D10]: { ...F(rep, '05:00', '18:00', 'LIS-FNC-LIS-OPO'), extra: [offc('17:30', '20:00')] }, [D11]: F('06:30', '07:30', '08:30', 'OPO-LIS') });
+      const b = befOf(d(null), D11), u = restUntilAfter(d(null), D10, C);
+      eqj('sem apresentação: escritório a começar durante o voo; voo 10 h 30 depois: incerto, falta a apresentação (saía "Sim, de 10 h")', [b.status, b.kind, b.actualMin], ['unc', 'noReport', 630]);
+      eqj('sem apresentação: … e o "Repouso até" também não fecha', [!!u.uncertain, u.why], [true, 'noReport']);
+      eqj('sem apresentação: … com a apresentação às 04:00 o período é de 16 h: 10 h 30 só com repouso reduzido', v(befOf(d('04:00'), D11)), ['unc', 'reducedRest', 630, 960, null]); }
+    // … a começar À MESMA HORA dos calços de saída (a apresentação foi antes deles): o mesmo. Calços das 15:00 às 18:00, escritório das
+    // 15:00 às 20:00. (A prova `sitio-a-meio-do-voo.js` apanhou-o: a meio do voo dava incerto, e à hora dos calços "Sim".)
+    { const d = { [D10]: { ...F(null, '15:00', '18:00', 'LIS-OPO'), extra: [offc('15:00', '20:00')] }, [D11]: F('06:30', '07:30', '08:30', 'OPO-LIS') };
+      const b = befOf(d, D11);
+      eqj('sem apresentação: escritório a começar à hora dos calços de saída: incerto, falta a apresentação', [b.status, b.kind, b.actualMin], ['unc', 'noReport', 630]); }
+    // 11 · … E DEPOIS DESSE VOO, NO MESMO DIA, SEM UM REPOUSO PELO MEIO (o buraco antigo que a 2.ª revisão anotou). Com a hora de
+    // apresentação o motor junta os dois (a regra do mesmo dia: menos do que o repouso mínimo entre eles não é um repouso) e o período
+    // conta da apresentação do voo; sem ela, o voo ficava de fora e o período contava só do escritório: "Sim, de 10 h" depois de um
+    // dia de 15 h ou mais. Não se sabe quando o período começou → incerto ('noReport'). Calços das 05:00 às 18:00 (LIS→…→OPO),
+    // escritório das 19:00 às 20:00; voo no dia seguinte.
+    { const d = (rep, nx = '06:30') => ({ [D10]: { ...F(rep, '05:00', '18:00', 'LIS-FNC-LIS-OPO'), extra: [offc('19:00', '20:00')] }, [D11]: F(nx, '07:30', '08:30', 'OPO-LIS') });
+      const b = befOf(d(null), D11), u = restUntilAfter(d(null), D10, C);
+      eqj('sem apresentação: escritório 30 min depois do voo, no mesmo dia; voo 10 h 30 depois: incerto, falta a apresentação (saía "Sim, de 10 h")', [b.status, b.kind, b.actualMin], ['unc', 'noReport', 630]);
+      eqj('sem apresentação: … e o "Repouso até" também não fecha', [!!u.uncertain, u.why], [true, 'noReport']);
+      eqj('sem apresentação: … com a apresentação às 04:00 são um só período, de 16 h (como já era)', v(befOf(d('04:00'), D11)), ['unc', 'reducedRest', 630, 960, null]);
+      eqj('sem apresentação: … com o voo seguinte 9 h depois é curto em qualquer leitura: continua "Não"', befOf(d(null, '05:00'), D11).status, 'bad');
+      // Com um repouso inteiro pelo meio (12 h ou mais) são dois períodos: fica como era.
+      const far = { [D10]: { ...F(null, '01:00', '03:00', 'LIS-OPO'), extra: [offc('16:00', '18:00')] }, [D11]: F('04:30', '05:30', '06:30', 'OPO-LIS') };
+      const bf = befOf(far, D11);
+      eqj('sem apresentação: … com 12 h 30 entre o voo e o escritório são dois períodos: "Sim", como era', [bf.status, bf.actualMin], ['ok', 630]);
+      // … e com esse voo DENTRO das horas de um escritório (os calços das 06:15 às 07:15, o escritório das 05:15 às 08:00): a dúvida é a
+      // mesma que sem o escritório — juntar um serviço não a tira. (O gerador da 2.ª revisão: "incerto passa a Sim".)
+      const ins = (w) => ({ [D10]: { ...F(null, '06:15', '07:15', 'LIS-OPO'), ...(w ? { extra: [offc('05:15', '08:00')] } : {}) }, [D11]: F('02:45', '03:45', '05:00', 'OPO-LIS') });
+      const kI = (w) => { const b = befOf(ins(w), D11); return [b.status, b.kind]; };
+      eqj('sem apresentação: voo dentro das horas de um escritório: incerto (falta a apresentação), com o escritório ou sem ele (saía "Sim")', [kI(false), kI(true)], [['unc', 'noReport'], ['unc', 'noReport']]); }
+
+    // ── 12 · O PERÍODO QUE VEM DA VÉSPERA NÃO PASSA PARA O VOO DO DIA SEGUINTE PELA ASSISTÊNCIA EM CASA (gerador largo dos códigos, ──
+    // escalas sb 1/170 e mix 1/270, lidas sem códigos). Um escritório por cima do fim do voo da véspera é o mesmo período de serviço
+    // (ORO.FTL.105(11)), e um serviço do MESMO dia que fica à parte conta do 1.º serviço do seu dia nesse período (`dutyFrom`). Mas uma
+    // assistência em casa não é serviço para o repouso, e um voo do dia SEGUINTE atribuído durante ela mede-se pela sua apresentação —
+    // "the actual reporting time at the designated reporting point should be used for the purpose of ORO.FTL.235" (GM1 CS FTL.1.225) —,
+    // não pelo escritório da manhã anterior: saía "12 h a 26 h 30" depois de um voo de 4 h, e o repouso seguinte, de 22 h 30, ficava incerto.
+    eq('fonte: GM1 CS FTL.1.225 a chamada da assistência em casa mede-se pela apresentação', cs.includes('the actual reporting time at the designated reporting point should be used for the purpose of ORO.FTL.235'), true);
+    { const p = (o) => ({ '2026-07-01': offc('00:00', '04:00'), '2026-07-02': F('18:30', '19:30', '06:30', 'LIS-FNC-LIS'),
+        '2026-07-03': { ...sbD('07:00', '19:00'), extra: [sbD('22:00', '02:00'), ...(o ? [o] : [])] },
+        '2026-07-04': { ...F('05:00', '06:00', '08:30', 'LIS-FNC-LIS'), extra: [sbD('09:00', '17:00')] } });
+      const u = (o) => { const r = restUntilAfter(p(o), '2026-07-04', C); return [r.requiredMin, !!r.uncertain]; };
+      eqj('véspera: assistências em casa e voo de 4 h no dia seguinte, sem escritório: o "Repouso até" pede 12 h', u(null), [720, false]);
+      eqj('véspera: … com um escritório por cima do fim do voo da véspera (06:30–08:00): as mesmas 12 h (saía "12 h a 26 h 30")', u(offc('06:30', '08:00')), [720, false]);
+      eqj('véspera: … com o escritório a começar a meio desse voo (04:00–08:00): o mesmo (saía "12 h a 29 h")', u(offc('04:00', '08:00')), [720, false]);
+      eqj('véspera: … e o repouso antes do voo continua curto, 3 h de 12 h', [v(befOf(p(offc('06:30', '08:00')), '2026-07-04', '05:00')).slice(0, 4), v(befOf(p(null), '2026-07-04', '05:00')).slice(0, 4)], [['bad', null, 180, 720], ['bad', null, 180, 720]]);
+      const q = (o) => ({ '2026-07-01': F('11:30', '12:00', '16:00', 'LIS-OPO'), '2026-07-02': F('22:00', '23:00', '08:30', 'OPO-LIS-OPO'),
+        '2026-07-03': { ...sbD('15:00', '21:00'), ...(o ? { extra: [o] } : {}) }, '2026-07-04': F('06:30', '07:00', '09:30', 'OPO-LIS-OPO'), '2026-07-05': F('08:30', '09:00', '14:30', 'OPO-LIS-OPO') });
+      eqj('véspera: … 22 h 30 depois do voo do dia 4, fora da base: "Sim" de 10 h, com o escritório por cima do voo da véspera ou sem ele (saía incerto, "10 h a 27 h 30")', [v(befOf(q(offc('06:30', '10:30')), '2026-07-05')), v(befOf(q(null), '2026-07-05'))], [['ok', null, 1350, 600, null], ['ok', null, 1350, 600, null]]);
+      // Controlo: no MESMO dia a regra fica — o voo chamado durante a assistência conta do escritório desse dia (04:30 às 18:30 = 14 h).
+      const s = { '2026-07-02': F('18:30', '19:30', '04:30', 'LIS-FNC-LIS'), '2026-07-03': { ...offc('04:30', '06:00'), extra: [sbD('12:00', '18:00'), F('14:00', '15:00', '18:00', 'LIS-OPO-LIS')] } };
+      eqj('véspera: controlo — o voo do MESMO dia, chamado durante a assistência, conta do escritório desse dia: 14 h', restUntilAfter(s, '2026-07-03', C).requiredMin, 840); }
+  }
 
   // ── E2 · Os pisos de 14 h são desse PSV: uma assistência depois da meia-noite não os apaga. ──
   const augX = { special: { augmented: { restClass: 1, additionalCrew: 1 } } };

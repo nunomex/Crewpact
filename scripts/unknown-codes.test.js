@@ -1272,6 +1272,47 @@ const C = { base: 'LIS', postFlightMin: 30, isPilot: true };
   eq('4.ª rev. 11: um código dentro de um voo sem apresentação, antes de um escritório → sem mínimo, como no gravado', pairOf({ '2026-07-01': F('06:00', null), '2026-07-02': off('12:00', '18:00'), '2026-07-04': { ...F(null, '12:00'), block_off: '08:00' }, '2026-07-06': off('10:00', '12:00') }, { '2026-07-04': [U('K1', '09:00', '11:00')] }, '2026-07-06'), null);
 }
 
+// ── 3h · O CÓDIGO SEM HORAS POR CIMA DO SERVIÇO DO SEU DIA (sessão Fable 5.2, 2026-12-26: os serviços por cima uns dos outros) ──
+// De um código sem horas só se sabe o dia. Se for um serviço, pode ter começado ANTES do serviço conhecido desse dia e acabado DEPOIS dele
+// — e o período de serviço só acaba quando a pessoa fica "free of all duties" (ORO.FTL.105(11)): vai do início do código ao fim dele.
+// O teto do repouso seguinte contava o período só desde o início do serviço conhecido (voo às 06:00 → 18 h); com o código a começar às
+// 00:00 são 24 h. Viu-se quando o repouso passou a contar do fim do serviço que acaba mais tarde (data/today.js, buildLine): a leitura
+// "um escritório o dia inteiro" passou a pedir mais do que o teto que a app dava com o código por conhecer.
+{
+  const G = (kind, rep, on) => ({ kind, report_time: rep, block_on: on, signOff: on, sectors: 0, flight_minutes: 0, route: '' });
+  const off = (a, b) => G('office', a, b), trn = (a, b) => G('training', a, b);
+  const NT = (code) => ({ code, title: code, start: null, end: null });
+  const need = (d, iso, u) => { const r = restUntilAfter(d, iso, { ...C, unknown: u }); return [r.uncertain ? r.requiredLoMin : r.requiredMin, r.uncertain ? r.requiredHiMin : r.requiredMin, r.uncertain ? r.why : null, r.unkCode || null]; };
+  // Voo das 06:00 às 10:30 e, no dia seguinte, voo às 15:00 (na base).
+  const dA = { '2026-07-03': F('06:00', '10:00', 'LIS-OPO-LIS'), '2026-07-04': F('15:00', '20:30') };
+  const kA = { '2026-07-03': [NT('K0')] };
+  eq('3h: sem o código → 12 h certas', need(dA, '2026-07-04', {}), [720, 720, null, null]);
+  // A leitura que o teto tem de cobrir: um escritório das 00:00 às 23:59 por cima do voo → período de 23 h 59; até ao voo das 15:00 houve
+  // 15 h 01 (um repouso reduzido, CS FTL.1.235(c)(1)) → o repouso seguinte aumenta pela diferença ((c)(3)): 12 h + 8 h 58.
+  eq('3h: com um escritório CONHECIDO o dia inteiro por cima do voo → 12 h a 20 h 58', need({ ...dA, '2026-07-03': { ...dA['2026-07-03'], extra: [off('00:00', '23:59')] } }, '2026-07-04', {}).slice(0, 3), [720, 1258, 'reducedRestAfter']);
+  // Com o código: o período pode ir das 00:00 às 24:00 (um serviço em terra o dia inteiro, por cima do voo), e houve 15 h até ao voo:
+  // 12 h + (24 h − 15 h) = 21 h. (2.ª revisão independente, C: somavam-se a essas 24 h as 4 h de um prolongamento — 25 h —, que nenhuma
+  // leitura dá: um período de 24 h não é um PSV prolongado, e o voo conhecido não o é. Só dúvida a mais.)
+  eq('3h: com o código sem horas no dia do voo → 12 h a 21 h (cobre essa leitura, sem mais)', need(dA, '2026-07-04', kA), [720, 1260, 'unknownCode', 'K0']);
+  // O mesmo com um escritório das 09:00 às 17:00 e o voo às 12:00 do dia seguinte: uma formação o dia inteiro por cima dele pede 23 h 58.
+  const dB = { '2026-07-03': off('09:00', '17:00'), '2026-07-04': F('12:00', '17:00') };
+  eq('3h: com uma formação CONHECIDA o dia inteiro por cima do escritório → 12 h a 23 h 58', need({ ...dB, '2026-07-03': { ...dB['2026-07-03'], extra: [trn('00:00', '23:59')] } }, '2026-07-04', {}).slice(0, 3), [720, 1438, 'reducedRestAfter']);
+  // Com o código: as 24 h, menos as 12 h que houve até ao voo (12 h), em cima do que o teto já levava com o código lido ANTES do
+  // escritório (das 00:00 às 17:00 → 21 h, e houve 19 h: 2 h, `unkReducedBefore`). O teto soma as duas leituras, como já somava: 12 + 2 + 12.
+  eq('3h: com o código sem horas no dia do escritório → 12 h a 26 h', need(dB, '2026-07-04', kA), [720, 1560, 'unknownCode', 'K0']);
+  // OS LIMITES. Um código COM as duas horas depois do voo conta de onde começa, como já era (das 06:00 do voo às 18:00: 12 h → 14 h + 4 h,
+  // menos as 21 h que houve: não aumenta nada); na véspera do voo, e com dois dias até ao voo seguinte, fica como estava.
+  eq('3h: código das 17:00 às 18:00 (com horas) → como já era', need(dA, '2026-07-04', { '2026-07-03': [{ code: 'K0', title: 'K0', start: '17:00', end: '18:00' }] }), [720, 720, null, null]);
+  eq('3h: código sem horas na VÉSPERA do voo → como já era (12 h a 22 h)', need(dA, '2026-07-04', { '2026-07-02': [NT('K0')] }), [720, 1320, 'unknownCode', 'K0']);
+  eq('3h: com dois dias até ao voo seguinte → 12 h certas, como já era', need({ '2026-07-03': dA['2026-07-03'], '2026-07-05': dA['2026-07-04'] }, '2026-07-05', kA), [720, 720, null, null]);
+  // (2.ª revisão independente, C.) SEM DÚVIDA A MAIS. Escritório das 10:00 às 14:00 com um código sem horas no mesmo dia; um dia livre;
+  // voo das 02:00 às 08:00 e outro no dia seguinte. A leitura que mais pede é o código das 00:00 às 24:00 (24 h), e houve 26 h até ao
+  // voo das 02:00: não foi um repouso reduzido em leitura nenhuma, e o repouso a seguir a esse voo são 12 h certas, como eram.
+  const dC = { '2026-07-11': off('10:00', '14:00'), '2026-07-13': F('02:00', '08:00'), '2026-07-14': F('04:00', '09:00') };
+  eq('3h: código sem horas no dia de um escritório, 26 h antes do voo → depois desse voo, 12 h certas (saíam 12 h a 14 h)', need(dC, '2026-07-13', { '2026-07-11': [NT('K0')] }), [720, 720, null, null]);
+  eq('3h: … com outro código sem horas na véspera → 12 h a 18 h, como era (saíam 12 h a 20 h)', need(dC, '2026-07-13', { '2026-07-10': [NT('K0')], '2026-07-11': [NT('K1')] }).slice(0, 3), [720, 1080, 'unknownCode']);
+}
+
 // ── 4 · A recuperação (ORO.FTL.235(d)): as três leituras ──
 {
   const W = (rep = '08:00', on = '16:00') => F(rep, on);
