@@ -10,6 +10,7 @@
 // dia ("14 sáb"), fica SEMPRE na cor do tipo, e o problema é um selo no canto (`mark.badge`: 'alert' "!" laranja · 'stop' "✕"
 // vermelho) — o sinal do número do "Notificações" e do ponto laranja da Escala; não depende só da cor. A regra: o dia quando a
 // linha é um dia, o ícone quando não é.
+// `pressAll` = a linha INTEIRA é o botão, com o que vem por baixo (`children`): os motivos de um dia em "Rever a escala" (2026-12-26).
 // Usada nas notificações (NotificationsBell) e na janela do calendário da Escala — uma peça só.
 //
 //   <MarkRow mark={{ bg: CARD.auto.alert, glyph: '!' }} title="A escala mudou" sub="2 dias · toca para rever" time="Calendário" isNew onPress={…} />
@@ -21,14 +22,17 @@ import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
 const W = CARD.auto;
 
 export default function MarkRow({ mark = {}, title, sub, old, time, chevron = false, right = null, isNew = false, onPress, first = false,
-  a11yLabel, a11yLanguage, hint, a11yRole, a11yState, subTone, children }) {
-  const Row = onPress ? TouchableOpacity : View;
+  a11yLabel, a11yLanguage, hint, a11yRole, a11yState, subTone, pressAll = false, children }) {
+  const all = !!(pressAll && onPress);
+  const Row = onPress && !all ? TouchableOpacity : View;
+  const Item = all ? TouchableOpacity : View;
+  const press = { onPress, activeOpacity: 0.7, accessibilityRole: a11yRole || 'button', accessibilityHint: hint, accessibilityState: a11yState };
+  const say = { accessibilityLanguage: a11yLanguage, accessibilityLabel: a11yLabel || [title, sub, time].filter(Boolean).join('. ') };
   // a tinta do quadradinho: sobre a tinta, a folha · sobre o neutro, a tinta do modo (à noite, clara — N3) · sobre uma cor, a dos cartões
   const fg = mark.fg || (mark.bg === W.ink ? W.sheet : (!mark.bg || mark.bg === W.neutral) ? W.ink : CARD.onCard);
   return (
-    <View style={[s.item, first ? null : s.rule]}>
-      <Row style={s.row} {...(onPress ? { onPress, activeOpacity: 0.7, accessibilityRole: a11yRole || 'button', accessibilityHint: hint, accessibilityState: a11yState } : { accessible: true })}
-        accessibilityLanguage={a11yLanguage} accessibilityLabel={a11yLabel || [title, sub, time].filter(Boolean).join('. ')}>
+    <Item style={[s.item, first ? null : s.rule]} {...(all ? { ...press, ...say } : null)}>
+      <Row style={s.row} {...(all ? null : { ...(onPress ? press : { accessible: true }), ...say })}>
         {isNew ? <View style={[s.newDot, { backgroundColor: W.alert }]} /> : null}
         {mark.day != null ? <DayTile day={mark.day} wd={mark.wd} bg={mark.bg} badge={mark.badge} /> : (
           <View style={[s.mark, { backgroundColor: mark.bg || W.neutral }]}>
@@ -46,7 +50,7 @@ export default function MarkRow({ mark = {}, title, sub, old, time, chevron = fa
           : chevron ? <Icon name="chevron" size={14} color={W.tabSub} /> : null)}
       </Row>
       {children}
-    </View>
+    </Item>
   );
 }
 

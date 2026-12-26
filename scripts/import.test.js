@@ -592,6 +592,10 @@ EJU8004 [320] OPO - LIS A21:40 - A22:40`, 'easyjet');
   const ov = [ev('EZY1 LIS-FNC', '2026-11-20T17:30:00', '2026-11-20T20:35:00', { notes: 'RP 16:30' }), ev('EZY2 FNC-LIS', '2026-11-20T19:50:00', '2026-11-20T21:30:00')];
   const co = buildImportCandidates({ activities: acts(ov), ...PIL });
   eq('sobrepostas: um candidato que ENTRA (não fica de fora), incerto, com o que falta', [co.length, candidateKind(co[0]).kind, co[0].status, co[0].prospect.verdict, legTimes(co[0])], [1, 'ready', 'ok', 'unc', true]);
+  const { goesUncertain } = require(path.resolve('data/rosterImport.js'));
+  eq('sobrepostas: na janela é um INCERTO (a secção de cima e a conta), não um "pronto"; o € continua certo', [goesUncertain(co[0]), importSections(co).map((x) => [x.key, x.items.length])], [true, [['fix', 1]]]);
+  eq('goesUncertain: sem hora de fim, sim; voo certo, cancelado e releitura que perdeu horas, não', [goesUncertain({ kind: 'flight', duty: { duty_date: '2026-11-20', report_time: '06:00', block_on: null, route: 'LIS-OPO-LIS' } }), goesUncertain({ kind: 'flight', duty: { duty_date: '2026-11-20', report_time: '06:00', block_off: '07:00', block_on: '10:00', route: 'LIS-OPO-LIS', sectors: 2 } }),
+    goesUncertain({ ...co[0], action: 'delete' }), goesUncertain({ ...co[0], keep: true })], [true, false, false, false]);
   eq('sobrepostas: as horas lidas ficam (corrigem-se, não se apagam)', co[0].duty.legs.map((l) => `${l.off}-${l.on}`), ['17:30-20:35', '19:50-21:30']);
   // O dia conta (ORO.FTL.210): serviço 16:30 → 21:30 + 30 min = 5:30; voo = a soma das pernas, 4:45; PSV máximo 11:15, sem repartido.
   const fo = day([co[0].duty], '2026-11-20');
@@ -765,6 +769,84 @@ EJU8013 [320] LIS - FNC A00:30 - A02:00`, 'easyjet');
   eq('confirmar · vários ficaram como estavam', doneMessage({ saved: 3, deleted: 0, kept: ['2026-11-17', '2026-11-19'] }, 'pt').sub, '2 dias que deixaram de aparecer ficaram como estavam');
   eq('confirmar · nada feito → nada a dizer', doneMessage({ saved: 0, deleted: 0, kept: ['2026-11-17'] }, 'pt'), null);
   eq('confirmar · em inglês', doneMessage({ saved: 1, deleted: 2, kept: ['2026-11-17'] }, 'en'), { title: '1 duty confirmed · 2 deleted', sub: 'Tuesday 17 stays as it was' });
+}
+
+// ── "REVER A ESCALA": OS MOTIVOS DE UM DIA (2026-12-26, a 1 e a C de design/rever-escala-3.html) ──
+// Uma frase curta por motivo, até dois; primeiro o que passa o limite, depois o que o tripulante pode verificar; por extenso ao tocar. As
+// horas dos voos que não batem certo dizem-se e não se corrigem à mão (só o calendário).
+{
+  const { reviewReasons } = require(path.resolve('data/reviewReasons.js'));
+  const { legsClash } = require(path.resolve('ftl/index.js'));
+  const rr = (issues, x = {}) => reviewReasons({ issues, date: '2026-12-27', lang: 'pt', ...x });
+  const one = (it, lang = 'pt', x = {}) => rr([{ level: 'unc', ...it }], { lang, ...x }).all[0].short;
+  const gap = { level: 'unc', type: 'placeGap', dep: 'LIS', from: 'OPO', prevIso: '2026-12-26', rule: 'ORO.FTL.235(a)/(b)' };
+  const rec = { level: 'unc', type: 'recovery', kind: 'recovery168', uncertain: true, why: 'unknown', unkCodes: ['XGND', 'SBYX'], rule: 'ORO.FTL.235(d)' };
+  const two = rr([rec, gap]);
+  eq('motivos · 27/12: os dois, primeiro o que se pode verificar', [two.lines.map((r) => r.short), two.more], [['Falta o posicionamento OPO → LIS?', 'Recuperação por conferir · XGND e SBYX'], 0]);
+  eq('motivos · … por extenso, com o artigo', two.all.map((r) => r.full), [['Parte de LIS, mas o serviço de 26/12 acabou em OPO — falta um posicionamento na escala? · ORO.FTL.235(a)/(b)'], ['Mais de 168 h sem repouso de recuperação (depende do que forem os códigos XGND e SBYX, que a app não conhece) · ORO.FTL.235(d)']]);
+  eq('motivos · em inglês', rr([rec, gap], { lang: 'en' }).lines.map((r) => r.short), ['Is an OPO → LIS positioning missing?', 'Recovery rest to check · XGND and SBYX']);
+  const short = { level: 'bad', type: 'restBefore', status: 'bad', actualMin: 620, requiredMin: 720, rule: 'ORO.FTL.235(a)/(b)' };
+  const three = rr([rec, gap, short]);
+  eq('motivos · o que passa o limite vem sempre primeiro; o terceiro conta-se', [three.lines.map((r) => [r.short, r.bad]), three.more, three.all.length], [[['Repouso antes: 10 h 20 de 12 h', true], ['Falta o posicionamento OPO → LIS?', false]], 1, 3]);
+  eq('motivos · dois avisos com a mesma frase curta são uma linha, com os dois textos', (() => { const r = rr([rec, { ...rec, kind: 'recoveryUnread', loose: 'noEnd' }]); return [r.all.length, r.more, r.all[0].full.length]; })(), [1, 0, 2]);
+  eq('motivos · sem motivos, nada', [rr([]), rr(null)], [{ lines: [], more: 0, all: [] }, { lines: [], more: 0, all: [] }]);
+  // cada tipo, na sua frase curta
+  const U = { status: 'unc', kind: 'unknownCode', unkCode: 'SBYX', unkIso: '2026-12-25', actualMin: 2420 };
+  eq('curta · repouso com um código', [one({ type: 'restBefore', ...U }), one({ type: 'restAfter', ...U, nextIso: '2026-12-26' }), one({ type: 'restBefore', ...U }, 'en')], ['Repouso antes por conferir · código SBYX', 'Repouso a seguir por conferir · código SBYX', 'Rest before to check · code SBYX']);
+  eq('curta · repouso com um serviço sem horas', one({ type: 'restBefore', ...U, unkCode: null, unkWhy: 'noEnd' }), 'Repouso antes por conferir · faltam horas a 25/12');
+  eq('curta · chamado durante a assistência', [one({ type: 'restBefore', status: 'unc', kind: 'standbyCall', actualMin: 240, requiredMin: 720, prevIso: '2026-12-30' }), one({ type: 'restBefore', status: 'unc', kind: 'standbyCall', actualMin: 240, requiredMin: 720, prevIso: '2026-12-30' }, 'en')], ['Repouso antes: 4 h de 12 h, se o voo já estava na escala', 'Rest before: 4 h of 12 h, if the flight was already rostered']);
+  eq('curta · o mínimo entre dois números', one({ type: 'restBefore', status: 'unc', kind: 'standbyHome', actualMin: 660, requiredMin: 600, requiredHiMin: 720 }), 'Repouso antes: 11 h, para um mínimo de 10 h a 12 h');
+  eq('curta · só como repouso reduzido', one({ type: 'restBefore', status: 'unc', kind: 'reducedRest', actualMin: 740, requiredMin: 800, diffMin: 60 }), 'Repouso antes: 12 h 20 de 13 h 20, só como repouso reduzido');
+  eq('curta · as noites da rotação', [one({ level: 'bad', type: 'restBefore', status: 'bad', actualMin: 2000, requiredMin: 720, nightsActual: 1, nightsRequired: 2 }), one({ type: 'restBefore', status: 'unc', kind: 'rotationNights', nightsActual: 1, nightsRequired: 2 })], ['Repouso antes: 1 de 2 noites locais', 'Repouso antes: 1 de 2 noites locais, por conferir']);
+  eq('curta · o sítio dentro do repouso é a mesma pergunta', one({ type: 'restBefore', status: 'unc', kind: 'placeGap', actualMin: 700, gapFrom: 'OPO', gapDep: 'LIS', gapPrevIso: '2026-12-26' }), 'Falta o posicionamento OPO → LIS?');
+  eq('curta · o sítio a seguir', one({ type: 'placeGap', next: true, arr: 'LGW', dep: 'LIS', nextIso: '2026-12-28' }), 'Falta o posicionamento LGW → LIS?');
+  eq('curta · as horas do dia ao lado', one({ type: 'restBefore', status: 'unc', kind: 'legTimes', actualMin: 700, requiredMin: 600, requiredHiMin: 720, prevIso: '2026-12-26' }), 'Repouso antes por conferir · horas de 26/12');
+  eq('curta · o que falta ao dia', [one({ type: 'noReport' }), one({ type: 'missingTimes', why: 'noEnd' }), one({ type: 'missingTimes', why: 'noStart' }), one({ type: 'missingTimes', why: 'noTimes' })], ['Falta a hora de apresentação', 'Falta a hora de fim', 'Falta a hora de início', 'Faltam as horas']);
+  eq('curta · o limite do PSV', [one({ level: 'bad', type: 'fdp', excess: '0:30' }), one({ type: 'fdpUncertain', unknowns: ['accommodation'] })], ['PSV excede o máximo em 30 min', 'Limite por conferir']);
+  eq('curta · a recuperação', [one({ level: 'bad', type: 'recovery', kind: 'recovery168' }), one({ ...rec, kind: 'recovery60', why: 'type', unkCodes: [] }), one({ ...rec, kind: 'transitionNight', unkCodes: [] }), one({ ...rec, kind: 'recoveryDays', month: '2026-12', unkCodes: [] }), one({ ...rec, kind: 'baseChange', unkCodes: ['SBYX'] })],
+    ['Mais de 168 h sem repouso de recuperação', 'Recuperação de 60 h por conferir', 'Noite antes do matinal por conferir', 'Folgas de 2 dias em dezembro por conferir', 'Mudança de base por conferir · código SBYX']);
+  eq('curta · falta o fim do serviço anterior: diz de que dia', [one({ type: 'restBefore', status: 'unc', kind: 'noPrevEnd', prevIso: '2027-01-01' }), one({ type: 'restAfter', status: 'unc', kind: 'noPrevEnd', prevIso: '2027-01-01' }, 'en')], ['Falta o fim do serviço de 1/1', 'Missing the end of the duty on 1/1']);
+  eq('por extenso: não repete a frase curta, só o que falta dizer e o artigo', [rr([{ level: 'bad', type: 'fdp', excess: '0:30', rule: 'ORO.FTL.205(b)' }]).all[0].full, rr([short]).all[0].full, rr([{ level: 'unc', type: 'missingTimes', why: 'noEnd', rule: 'ORO.FTL.210' }]).all[0].full],
+    [['ORO.FTL.205(b)'], ['ORO.FTL.235(a)/(b)'], ['O dia entra incerto (conta, no máximo, até ao serviço seguinte ou 24 h) · ORO.FTL.210']]);
+  eq('curta · os acumulados: o número sem o porquê', one({ type: 'limitUnc', key: 'servico', id: '7d', doneMin: 3480, doneMaxMin: 4380, estDays: 1, missDays: 1 }), 'Serviço 58 h a 73 h em 7 dias (máx. 60 h)');
+  eq('curta · as noites seguidas', [one({ type: 'nightSectors', doubt: true, why: 'unknown', unkCode: 'SBYX', sectors: 5, limit: 4 }), one({ level: 'bad', type: 'nightSectors', sectors: 5, limit: 4, gapNights: 0 })], ['Setores à noite por conferir · código SBYX', '5 setores em noites seguidas (máx. 4)']);
+
+  // as horas dos voos que não batem certo: diz quais são
+  const L = (o) => ({ report_time: '16:30', block_off: '17:30', block_on: '21:30', sectors: 2, route: 'LIS-FNC-LIS', duty_date: '2026-12-28', kind: 'flight', legs: o });
+  const over = L([{ dep: 'LIS', arr: 'FNC', off: '17:30', on: '20:35' }, { dep: 'FNC', arr: 'LIS', off: '19:50', on: '21:30' }]);
+  const lt = { level: 'unc', type: 'fdpUncertain', unknowns: ['legTimes'], rule: 'ORO.FTL.205(b)' };
+  const lr = rr([lt], { duty: over, date: '2026-12-28' }).all[0];
+  eq('horas trocadas: diz que voos e que horas', lr.short, 'FNC → LIS parte às 19:50, mas o voo anterior só chega às 20:35');
+  eq('… o que acontece a seguir, e o artigo por extenso', [lr.note, lr.full], ['Entra incerto. Quando o calendário mudar, a app relê.', ['As horas dos voos não batem certo: sem as certas, o limite e o repouso ficam por conferir · ORO.FTL.105']]);
+  eq('… num PDF não há calendário que mude', rr([lt], { duty: over, date: '2026-12-28', source: 'paste' }).all[0].note, 'Entra incerto, como vem no PDF.');
+  eq('… em inglês', (() => { const r = rr([lt], { duty: over, date: '2026-12-28', lang: 'en' }).all[0]; return [r.short, r.note]; })(), ['FNC → LIS departs at 19:50, but the previous flight only arrives at 20:35', 'Goes in as uncertain. When the calendar changes, the app reads it again.']);
+  eq('… vem antes do que não se pode verificar', rr([rec, lt], { duty: over, date: '2026-12-28' }).lines.map((r) => r.short.slice(0, 11)), ['FNC → LIS p', 'Recuperação']);
+  const inExtra = { report_time: '06:00', block_on: '10:00', kind: 'standby_airport', duty_date: '2026-12-28', extra: [over] };
+  eq('… também quando é o 2.º serviço do dia', rr([lt], { duty: inExtra, date: '2026-12-28' }).all[0].short, 'FNC → LIS parte às 19:50, mas o voo anterior só chega às 20:35');
+  const longGround = L([{ dep: 'LIS', arr: 'FNC', off: '06:00', on: '07:45' }, { dep: 'FNC', arr: 'LIS', off: '18:45', on: '20:25' }]);
+  eq('10 h ou mais em terra: não são horas erradas, são duas leituras', (() => { const r = rr([lt], { duty: { ...longGround, report_time: '05:00' }, date: '2026-12-28' }).all[0]; return [r.short, r.full]; })(),
+    ['11 h em terra em FNC entre dois voos: pode ser um repouso', ['Com 10 h ou mais em terra, a lei admite um intervalo do mesmo serviço ou um repouso entre dois: o limite e o repouso ficam por conferir · ORO.FTL.105(6) · ORO.FTL.235']]);
+  eq('sem pernas que se leiam: a frase geral', rr([lt], { duty: { kind: 'flight' } }).all[0].short, 'As horas dos voos não batem certo');
+  eq('legsClash · a perna, e o tempo em terra', [legsClash(over.legs, { date: '2026-12-28', report: '16:30' }), legsClash(longGround.legs, { date: '2026-12-28', report: '05:00' })], [{ kind: 'before', i: 0, groundMin: 0 }, { kind: 'rest', i: 0, groundMin: 660 }]);
+  eq('legsClash · horas certas, meia-noite pelo meio e uma perna só → nada', [legsClash([{ dep: 'LIS', arr: 'FNC', off: '21:30', on: '23:20' }, { dep: 'FNC', arr: 'LIS', off: '00:05', on: '01:45' }], { date: '2026-12-28', report: '20:30' }), legsClash([over.legs[0]], {}), legsClash(null)], [null, null, null]);
+
+  // O CALENDÁRIO DE TESTE INTEIRO: nenhuma frase vazia, partida ou comprida, e a ordem cumpre-se
+  const { kitEvents } = require(path.resolve('scripts/kit-easyjet.js'));
+const { mapNonFlightDays, unknownDaysOf } = require(path.resolve('data/calendarParse.js'));
+  const { mergeUnknown } = require(path.resolve('ftl/unknownCodes.js'));
+  const day1 = (iso) => new Date(+new Date(`${iso}T12:00:00`) + 86400000).toISOString().slice(0, 10);
+  const evs = [...kitEvents('2026-12-23', 1), ...kitEvents('2026-12-23', 2)].map((e) => (e.from
+    ? { title: e.title, notes: e.notes || '', allDay: false, startDate: `${e.date}T${e.from}:00`, endDate: `${e.endDate || e.date}T${e.to}:00` }
+    : { title: e.title, notes: e.notes || '', allDay: true, startDate: `${e.date}T00:00:00`, endDate: `${day1(e.endDate || e.date)}T00:00:00` }));
+  const fl = buildDuties(evs.map((e) => mapFlight(e, codes)).filter(Boolean), { baseOf: () => 'LIS' }), nf = evs.flatMap((e) => mapNonFlightDays(e, codes));
+  const win = { start: '2026-12-23', end: '2027-02-01' }, unknown = mergeUnknown(null, evs.flatMap((e) => unknownDaysOf(e, codes)), { ...win, today: win.start });
+  let seen = 0; const badTxt = [];
+  for (const isPilot of [true, false]) for (const c of buildImportCandidates({ activities: fl, nonflights: nf, duties: {}, dayLog: {}, window: win, base: 'LIS', baseAt: () => 'LIS', isPilot, unknown })) for (const lang of ['pt', 'en']) {
+    const r = reviewReasons({ issues: (c.prospect && c.prospect.issues) || [], duty: c.duty, date: c.duty.duty_date, lang });
+    for (const x of r.all) { seen++; if (!x.short || x.short.length > 66 || /undefined|NaN|null|\[object/.test(x.short + x.full.join()) || x.short[0] !== x.short[0].toUpperCase() || x.full.some((f) => !f)) badTxt.push(x.short); }
+    if (r.all.some((x, i) => i && x.bad && !r.all[i - 1].bad) || r.lines.length > 2 || r.lines.length + r.more !== r.all.length) badTxt.push(`ordem ${c.duty.duty_date}`);
+  }
+  eq('calendário de teste: todas as frases curtas estão inteiras', [seen > 40, badTxt], [true, []]);
 }
 
 console.log(`\nimportação (bloco 4) — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);

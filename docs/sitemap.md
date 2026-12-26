@@ -50,7 +50,7 @@ fazer o círculo sai e o nome da página vai até à margem (a 1 de `design/bota
 INÍCIO (HomeScreen)
   folhas: Porquê (QuestionDetailSheet) · Prova (ProvaSheet) · Auditoria do mês (AuditSheet) · Hotel da pernoita (HotelSheet, abre a ver)
           · Partilhar o voo (FlightShareCard) · Notificações (NotificationsBell)
-  folha: Rever a escala (RosterReview → RosterImportSheet)   pelo cartão "A escala mudou"; confirma e fica no Início (2026-12-23)
+  folha: Rever a escala (RosterReview → RosterImportSheet)   pelo cartão "A escala mudou"; confirma e fica no Início (2026-12-23); tocar num dia abre os motivos ali mesmo; nada se corrige à mão, o formulário antigo saiu (2026-12-26)
   folha: o serviço (ServiceSheet — a mesma da Escala)   tocar num dia; fecha e fica no Início (achado 3, feito)
   folha: Tenho descanso? · O voo de amanhã (QuestionDetailSheet)   pela linha tracejada do repouso, da recuperação ou do limite por conferir (2026-12-26); só com o limite de amanhã incerto abre a folha do serviço
   folha: Possível RDP (QuestionDetailSheet)   pelo aviso, só cabine; com a mudança já guardada, o botão "Fazer a prova em PDF" (2026-12-23)

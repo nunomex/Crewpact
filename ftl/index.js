@@ -413,6 +413,14 @@ export const legsRestCut = (legs0, opts = {}) => {
   if (gaps.some((g) => g && g.before)) return -1;
   return gaps.findIndex((g) => !!g && g.groundMin >= SHORTEST_REST_MIN);
 };
+// QUAL das pernas não bate certo, para o dizer (data/reviewReasons.js): a perna `i` chega depois de a seguinte partir ('before'), ou
+// entre as duas há 10 h ou mais em terra ('rest'). A mesma regra e a mesma ordem do legsBrokenKind; null se está tudo certo.
+export const legsClash = (legs0, opts = {}) => {
+  const legs = Array.isArray(legs0) ? legs0.filter(Boolean) : [];
+  const gaps = legs.length < 2 ? [] : legGaps(legs, opts || {});
+  const before = gaps.findIndex((g) => !!g && g.before), i = before >= 0 ? before : gaps.findIndex((g) => !!g && g.groundMin >= SHORTEST_REST_MIN);
+  return i < 0 ? null : { kind: before >= 0 ? 'before' : 'rest', i, groundMin: gaps[i].groundMin };
+};
 // Split duty a partir das LEGS (CS FTL.1.220): o MAIOR intervalo em terra ≥3h entre setores (on-block da perna anterior →
 // off-block da seguinte, com volta à meia-noite). "A single break" → só o maior conta. DERIVADO das legs (não persistido à
 // parte) → sempre coerente com as horas reais e sobrevive a gravar/reler (as legs vão no roster_meta). {0,null} se não houver.

@@ -77,7 +77,22 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   porquê e tira o lugar ao tempo). Nas três: só na folga e na véspera; com um código por vir, a linha do código passa a dizer "pode mudar
   o repouso"; se o limite também for incerto, uma só linha; o toque abre "Tenho descanso?". **Erro de hoje, a corrigir com a escolhida:** na
   folga a voz diz "Descansa — está tudo em dia" com o repouso por conferir. Sem código da app ainda.
-- **Por decidir com o Nuno:** que motivo aparece na janela "Rever a escala" quando um dia tem dois (guião, 1.4).
+- **"REVER A ESCALA": A 1 E A C, NO CÓDIGO (o Nuno, 2026-12-26: "1 , C"); falta o iPhone (1.3 a 1.5b, 3.7, 3.12 e 3.13 do guião):** esboço
+  `design/rever-escala-3.html`.
+  - **Os motivos de um dia (a 1):** uma frase curta por motivo, até dois ("e mais N motivos"), e tocar na linha abre-os por extenso, com o
+    artigo. A ordem: o que passa o limite → o que o tripulante pode verificar (o posicionamento que falta, as horas dos voos) → o que só o
+    calendário resolve. As frases e a ordem: `data/reviewReasons.js` (golden em `scripts/import.test.js`); os textos por extenso são os da
+    Simulação (`issueText`). A linha inteira é o botão (`pressAll` do `MarkRow`).
+  - **As horas que não batem certo (a C): não se corrigem à mão.** Diz-se que voo parte antes de o anterior chegar, ou onde há 10 h ou mais em
+    terra (`legsClash`, `ftl/index.js`: a mesma regra das contas, que não mudaram), e o dia entra incerto até o calendário mudar.
+  - **Saiu da app:** `components/DutyFormSheet.js` (o formulário antigo), `Stepper.js` e `AirportRoute.js`, que só ele usava. Ficaram
+    **sem ecrã que os use**, com os testes: `data/flightDetect.js`, `data/aeTexts.js` e os ramos `edited`/`promoteMissing`/`storedFacts` de
+    `data/rosterImport.js`. Apagam-se quando se confirmar que a TAP não precisa deles.
+  - **Mudou face ao esboço:** um dia com as horas trocadas conta em "Incertos", em cima (`goesUncertain`), e não em "Novos": o resumo dizia
+    "3 prontos" e a linha "Entra incerto". A mesma conta no primeiro arranque. O título da secção é só "Incertos".
+  - **Três erros antigos corrigidos:** as horas de um voo de quatro setores cortadas a 375 · um limite passado que ficava escondido num dia a
+    que falta um dado · num dia que mudou e tem avisos, o que mudou não aparecia. Duas frases dos limites incertos mandavam corrigir horas
+    à mão (`data/ftlUnknowns.js`): dizem agora que têm de vir do calendário.
 - **Por corrigir, pela ordem recomendada:** ~~o "Não" vermelho falso de um mês sem serviços (REC-MESLIVRE)~~ FEITO a 2026-12-25 · ~~o
   repouso mínimo com dois ou mais códigos (REP-1 a REP-5 e REP-8)~~ FEITO a 2026-12-25, com a revisão · ~~o que o conferidor do repouso
   ainda encontra, a começar pelo REP-6 e pelo que a revisão lhe juntou~~ FEITO a 2026-12-25 (à noite), com duas revisões · ~~os 6 erros

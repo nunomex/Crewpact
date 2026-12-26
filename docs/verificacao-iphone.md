@@ -46,13 +46,14 @@ Escala → "Sincronizar" → "Mudar calendário" → "CrewPact Guião" → "Usar
       passa de dezembro para janeiro. Se a conta já tinha serviços de outro calendário de teste, vêm em "Deixaram de aparecer":
       toca neles para os apagar.
 - [ ] **1.2** Em "Novos" estão 12 dias. Levam o "!" os dias 17, 20, 24, 26, 27 e 30 de dezembro e 7, 8 e 18 de janeiro.
-- [ ] **1.3** 26/12: "incerto — repouso antes: no máximo 40 h 20 — a 25/12 a escala tem um código que a app não conhece (SBYX)…".
-- [ ] **1.3a** 20/12: "incerto — repouso antes: no máximo 64 h 10 — a 18/12 a escala tem um código que a app não conhece (XGND)…".
-- [ ] **1.4** 27/12: "incerto — mais de 168 h sem repouso de recuperação (depende do que forem os códigos XGND e SBYX, que a app não
-      conhece)". (Mudou a 24/12: antes a app não dava por esta dúvida e a linha dizia "parte de LIS, mas o serviço de 26/12 acabou em
-      OPO — falta um posicionamento na escala?". Esse motivo continua a existir, mas a janela só mostra o primeiro de cada dia.)
-      **Decide:** qual dos dois deve aparecer aqui, ou os dois?
-- [ ] **1.5** 7/1: "repouso antes de 8/1 10 h 20 de 12 h". 8/1: "repouso antes 10 h 20 de 12 h".
+- [ ] **1.3** 26/12: "Repouso antes por conferir · código SBYX". **Toca na linha:** abre por baixo, com o motivo por extenso ("no máximo
+      40 h 20…") e o artigo da lei. Outro toque fecha, e só há um dia aberto de cada vez.
+- [ ] **1.3a** 20/12: "Repouso antes por conferir · código XGND".
+- [ ] **1.4** 27/12 tem **dois motivos, um por linha**: "Falta o posicionamento OPO → LIS?" e, por baixo, "Recuperação por conferir · XGND e
+      SBYX". Aberto, cada um tem a sua explicação. (Mudou a 26/12: a janela só mostrava um.)
+- [ ] **1.5** 7/1: "Repouso a seguir: 10 h 20 de 12 h". 8/1: "Repouso antes: 10 h 20 de 12 h".
+- [ ] **1.5a** 24/12, o voo de quatro setores: as horas dos quatro voos veem-se todas, nenhuma cortada com "…" nem partida ao meio.
+- [ ] **1.5b** Com o VoiceOver, um toque num dia com "!" lê o dia, a rota e os motivos, e diz que se pode abrir.
 - [ ] **1.6** "Também no calendário" sugere 3 dias de férias e 2 de doença.
 - [ ] **1.7** "O que a app leu do calendário" abre e fecha: 15 voos, 3 em terra, 4 de fora. O "Dentista" está de fora.
       **Decide:** as férias e a doença também contam como "de fora", apesar de a app as ter lido. Fica assim?
@@ -105,7 +106,7 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 
 **Os serviços a que faltam horas.** Adiciona agora `easyjet-2-faltam-horas.ics` ao mesmo calendário e sincroniza.
 
-- [ ] **3.7** Uma secção "Incertos · falta um dado" com 1, 3, 4 e 5 de janeiro. Não há "Corrigir ›". O dia 28/12 também lá está, com
+- [ ] **3.7** Uma secção "Incertos", em cima, com 1, 3, 4 e 5 de janeiro. Não há "Corrigir ›". O dia 28/12 também lá está, com
       "a leitura veio sem horas — fica o que estava guardado".
 - [ ] **3.8** Confirma. Os quatro dias ficam na Escala, e o Início e os Números abrem sem erro. É a primeira vez que a app
       guarda um serviço sem fim vindo da importação.
@@ -115,6 +116,14 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
       tempo em terra que se lê de duas maneiras. (Corrigido a 23/12: dizia "sem hora de apresentação".)
 - [ ] **3.11** Apaga do Calendário os dois eventos do ficheiro 2 e sincroniza. Vêm em "Deixaram de aparecer"; toca para os marcar e
       confirma. **Faz isto antes da parte 8.**
+
+**As horas de dois voos que não batem certo.** No Calendário, muda o `EZY9912` de 27/12 para **13:00–14:35** (parte antes de o outro
+chegar, às 13:20) e sincroniza.
+
+- [ ] **3.12** 27/12 vem em "Incertos": "FNC → LIS parte às 13:00, mas o voo anterior só chega às 13:20. Entra incerto. Quando o
+      calendário mudar, a app relê." Em cinzento vê-se o que mudou. **Já não abre nenhum formulário para corrigir as horas** (escolha tua, a C).
+- [ ] **3.13** Confirma: o dia fica na Escala, com o limite incerto. Volta a pôr o voo às **14:00–15:35**, sincroniza e confirma: o
+      limite volta a estar certo.
 
 ## 4 · Início, hoje
 

@@ -35,7 +35,7 @@ que o eCrew escreveria — cada um testa um ramo do parser:
    errada ou "—" **anota-se** (é um fixture novo para o golden).
 3. **Confirmar import**: contagens certas (prontas/a corrigir), linha das FÉRIAS com
    visto amarelo (desligar → não regista; ligar → toast "· 3 dia(s) de férias"),
-   voo sem rota → "Corrigir" abre o formulário manual (manual = correção).
+   voo sem rota → em "Incertos", com "sem rota" (não se corrige à mão: tem de vir do calendário).
 4. **€ do dia** (grelha → dia): CBTB SEM €; SEP com "formação +€"; OFC8 com o valor
    de 3 NS; ADTY com a matriz (chamado/não, ±4h); voo com per-diem.
 5. **Sincronizar + alterações**: mudar as horas de um evento no calendário → voltar à

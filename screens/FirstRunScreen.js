@@ -28,7 +28,7 @@ import { upsertProfile } from '../data/db';
 import { isRealMonth, hasDay, missingFields, profilePayload, profileShape, readSummary, readyCands, whoFromRoster } from '../data/firstRun';
 import { select, success, warning } from '../data/haptics';
 import { tx } from '../data/i18n';
-import { candidateKind, importSaveFields } from '../data/rosterImport';
+import { goesUncertain, importSaveFields } from '../data/rosterImport';
 import { importWindow, readCalendarRoster } from '../data/rosterRead';
 import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
 
@@ -71,7 +71,7 @@ export default function FirstRunScreen() {
       const codes = [...new Set((r.unknown || []).filter((u) => u.dateISO >= isoDay()).map((u) => u.code))];   // o que a app não conhece
       if (!cands.length && !r.vacDates.length && !r.sickDates.length) { setReadCodes(codes); setReadErr('empty'); return; }
       const who = whoFromRoster(r.flown, { airlines, bases, todayISO: isoDay() });
-      setRead({ cal: cal.sel, who, sum: { n: cands.length, vac: r.vacDates.length, sick: r.sickDates.length, codes: codes.length, unc: cands.filter((c) => candidateKind(c).kind === 'unc').length } });
+      setRead({ cal: cal.sel, who, sum: { n: cands.length, vac: r.vacDates.length, sick: r.sickDates.length, codes: codes.length, unc: cands.filter(goesUncertain).length } });
       // quem voltou atrás para ler outro calendário não perde o que já respondeu
       setDraft((d) => (!who.company ? d : who.company === d.company ? { ...d, base: who.base || d.base } : { ...EMPTY, crewType: d.crewType, company: who.company, base: who.base }));
       setViaPdf(false);

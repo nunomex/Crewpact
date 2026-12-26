@@ -1,4 +1,4 @@
-// Deteção de voo para AUTO-FILL do formulário (DutyFormSheet). Reproduz o padrão das
+// Deteção de voo para AUTO-FILL do formulário antigo do serviço, apagado a 2026-12-26 (hoje sem ecrã que o use). Reproduz o padrão das
 // apps de tripulação (CrewLounge/AvionLog): primeiro tenta o HISTÓRICO do utilizador
 // (instantâneo, sem rede, funciona para datas futuras), e só vai à API (Edge Function
 // `flight-status`) se nunca voou esse número. Depois AGREGA os legs numa duty.

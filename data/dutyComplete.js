@@ -3,8 +3,7 @@
 // O que a lei (FTL) ou o acordo de empresa precisam e o calendário nunca traz COMPLETA-SE aqui, um facto de cada vez.
 // Módulo PURO (sem React Native): que linhas aparecem para este tripulante e este serviço, o valor de cada uma, se falta
 // para a lei decidir (`need`), a folha de cada uma (`sheet`) e o que gravar (`apply` → campos para o saveDuty).
-// Os textos e as condições vêm do formulário do serviço (components/DutyFormSheet.js), que continua para a Simulação e a
-// correção na importação.
+// Os textos e as condições vêm do formulário do serviço antigo, apagado a 2026-12-26.
 
 import { serviceRealMin } from './zulu';
 import { legsBroken, legsRestCut } from '../ftl';

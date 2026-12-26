@@ -31,7 +31,7 @@ fadiga (FTL — Reg. UE 83/2014 · CS-FTL.1) e a remuneração prevista pelos ac
    o `pre-push` bloqueia se falhar.
 2. **Citar a lei.** Onde é lei, o artigo; onde é convenção, dizê-lo e escolher o conservador.
 3. **Dinheiro sem arredondar.** Todo o € mostra cêntimos.
-4. **Calendário é a fonte.** Criar serviços à mão morreu; editar é só corrigir importados.
+4. **Calendário é a fonte.** Criar serviços à mão morreu, e corrigir os importados também (o Nuno, 2026-12-26): o que falta ou não bate certo entra incerto e espera pelo calendário.
 5. **Mockups mandam na hierarquia; os números vêm da escala** (Design System 2.0, 2026-11-02). Ler o mockup
    em `design/` antes de tocar num ecrã (os de `design/arquivo/` não se seguem). Texto em `TXT`, espaço em
    `SPACE`, fechar com o "Fechar" escrito (`PillButton`) e voltar com `IconButton`, cabeçalhos de janela com `SheetHeader`, a entrada e a primeira vez com `Entrada` (o aspeto do Início); a porta da app (o bloqueio e a capa do multitarefas) é o

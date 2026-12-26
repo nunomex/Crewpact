@@ -49,6 +49,10 @@ export const candidateKind = (c) => {
   const bad = aps.find((a) => airportCoord(a) == null);
   return bad ? { kind: 'unc', badAp: bad, reason: 'route' } : { kind: 'ready', badAp: null, reason: null };
 };
+// O dia ENTRA INCERTO: falta-lhe um dado (o 'unc' de cima) ou as horas dos voos não batem certo (parte antes de o anterior chegar, ou 10 h e
+// mais em terra). Estas não se corrigem à mão (a C de design/rever-escala-3.html, 2026-12-26): o dia espera pelo calendário, como os outros.
+export const goesUncertain = (c) => !!c && c.action !== 'delete' && !c.keep && (candidateKind(c).kind === 'unc'
+  || !!(c.prospect && (c.prospect.issues || []).some((i) => i.type === 'fdpUncertain' && (i.unknowns || []).includes('legTimes'))));
 
 // Pernoita = NOITE FORA DA BASE (Art. 39 pilotos / Art. 56 cabine): uma duty de VOO acaba
 // num aeroporto ≠ base do tripulante → dormes fora → pernoita. Sem base OU sem rota conhecida
@@ -337,7 +341,7 @@ export const importSections = (cands = []) => {
   const by = {};
   for (const c of cands) {
     if (!c || c.status === 'same') continue;
-    const key = (candidateKind(c).kind === 'unc' || candidateKind(c).kind === 'keep') ? 'fix' : (c.action === 'delete' ? 'removed' : SECTION_OF[c.status]);   // (a secção de cima: os incertos, a que falta um dado)
+    const key = (goesUncertain(c) || candidateKind(c).kind === 'keep') ? 'fix' : (c.action === 'delete' ? 'removed' : SECTION_OF[c.status]);   // (a secção de cima: os incertos, a que falta um dado ou com horas que não batem certo)
     if (!key) continue;
     (by[key] = by[key] || []).push(c);
   }

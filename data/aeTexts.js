@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════════════════════
 // Textos dos acordos mostrados no formulário do serviço — o que cada tipo de serviço paga e a pernoita, pelo acordo do
-// PERFIL (nunca o de outro). Saiu do components/DutyFormSheet.js para ser testável: scripts/citacoes-tap-ftl.test.js e
+// PERFIL (nunca o de outro). Saiu do formulário antigo do serviço (apagado a 2026-12-26) para ser testável: scripts/citacoes-tap-ftl.test.js e
 // scripts/citacoes-easyjet.test.js conferem cada citação no texto oficial de fontes/.
 //   · TAP: cada regulamento do BTE recomeça a numeração → a citação diz SEMPRE o regulamento ("RRRGS Cl. 9.ª"); "AE Cl. N.ª"
 //     é o clausulado geral (auditoria A-104, bloco 7).

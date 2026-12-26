@@ -31,7 +31,7 @@ export const capabilitiesFor = ({ company = null, crewType = 'cabin', contract =
     ae, hasAe, companyHasAe, isPilot, crewType, lifestyle,
     // Página Cálculos: AE → suite de pagamento; FTL → ferramentas regulamentares.
     pay: hasAe,
-    // Campo de rota (AirportRoute): disponível sempre que a COMPANHIA tem AE — mesmo sem cobertura
+    // Campo de rota: disponível sempre que a COMPANHIA tem AE — mesmo sem cobertura
     // individual (registo mais rico; a lei FTL/ORO.FTL.245 não exige aeroportos, mas permite). O
     // per-diem é que gateia em `ae`. FTL-only sem AE → setores pelo stepper.
     route: companyHasAe,

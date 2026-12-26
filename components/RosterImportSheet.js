@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, ActivityIndicator, Alert, LayoutAnimation } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CARD, TXT, TXT3, SPACE, RADIUS } from '../data/constants';
 import { diagnoseEvents } from '../data/calendar';
@@ -7,9 +7,9 @@ import { RE_CODE_SHAPE } from '../data/calendarParse';
 // um evento não reconhecido com horas e com a forma de um código da escala fica no dia ("código novo", unknownOf); o resto fica de fora
 const isNewCode = (e) => !!(e && e.kind === 'other' && !(e.allDay && !e.times) && RE_CODE_SHAPE.test(String(e.title || '').trim()));
 import { importWindow, readCalendarRoster, absenceSuggestions, baseOfFor } from '../data/rosterRead';
-import { buildImportCandidates, importSaveFields, candidateKind, archiveEntry, promoteMissing, verifyCandidates, sortCandidates, storedFacts, importSections, diagSummary } from '../data/rosterImport';
+import { buildImportCandidates, importSaveFields, candidateKind, goesUncertain, archiveEntry, importSections, diagSummary } from '../data/rosterImport';
 import { prettyRoute, monthPillLabel, wdShort } from '../data/escalaDay';
-import { issueText } from '../data/simulation';
+import { reviewReasons } from '../data/reviewReasons';
 import { parseEasyjetRoster, rosterLooksForeign } from '../data/pdfRoster';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';   // SDK 54: deleteAsync vive no /legacy
@@ -19,14 +19,16 @@ import { airportCoord } from '../data/airports';
 import { serviceMoney } from '../data/perdiem';
 import { codeGroups, codesSay } from '../data/codeText';
 import { mergeUnknown, unknownByDay } from '../ftl/unknownCodes';
-import DutyFormSheet from './DutyFormSheet';
 import SheetHeader from './SheetHeader';
 import { WideButton } from './PillButton';
 import MarkRow, { MARK_DAY_INDENT, DayTile } from './MarkRow';
 import Icon from './Icon';
 import { AppContext, isoDay } from '../data/appContext';
 import { t } from '../data/i18n';
-import { success } from '../data/haptics';
+import { select, success } from '../data/haptics';
+import useReduceMotion from '../hooks/useReduceMotion';
+
+const OPEN_MS = 220;   // abrir os motivos de um dia, o mesmo tempo dos campos da folha do dia (components/SimCases.js)
 
 // JANELA ÚNICA e leitura: data/rosterRead.js (partilhadas com o 7.º passo da configuração, 2026-11-03).
 
@@ -46,9 +48,9 @@ const demoCands = () => {
 
 // Importação de escala (calendário do telemóvel ou PDF) → a janela "Rever a escala" à prova de falha → grava o que está pronto.
 // Página inteira (Modal slide-up). DESENHO R1 (design/janela-sincronizar.html, escolhida a 2026-11-14), na linguagem das janelas
-// C1: "Fechar" escrito · folha branca · as secções pelo que é preciso fazer (`importSections`: "A corrigir" primeiro, depois
+// C1: "Fechar" escrito · folha branca · as secções pelo que é preciso fazer (`importSections`: "Incertos" primeiro, depois
 // "Mudou", "Novo", "Deixou de aparecer", "Relido") · cada linha é um dia: H2 + V1 (design/janela-sincronizar-3.html) — o dia
-// DENTRO do quadradinho, sempre na cor do tipo, e o problema num selo no canto ("!" laranja a corrigir ou com aviso, "✕" vermelho
+// DENTRO do quadradinho, sempre na cor do tipo, e o problema num selo no canto ("!" laranja incerto ou com aviso, "✕" vermelho
 // o que saiu); a linha do mês quando a secção passa de um mês para o outro · o antes riscado por cima · o per diem a verde, com
 // cêntimos · "Confirmar N serviços" largo no fundo. A escolha Calendário | PDF saiu do topo (escolhe-se na janela do calendário da Escala, antes de chegar aqui).
 export default function RosterImportSheet({ visible, onClose, onConnect, initialSource, onDone }) {
@@ -65,7 +67,8 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
   const [cands, setCands] = useState([]);
   const [diag, setDiag] = useState(null);   // diagnóstico: o que o calendário (eCrew) tem
   const [pasteDiag, setPasteDiag] = useState(null);  // resumo por dia do PDF lido
-  const [correcting, setCorrecting] = useState(null);          // candidato em correção (modo candidato do DutyFormSheet)
+  const [openKey, setOpenKey] = useState(null);     // o dia com os motivos abertos, um de cada vez
+  const reduceMotion = useReduceMotion();
   // FÉRIAS detetadas no calendário (LVE/ANL/VAC) — sugeridas como EVENTOS vacDays no
   // confirmar (auditoria 2026-07-11: sem isto, o € do mês e o saldo 22 não batiam para
   // quem sincroniza por calendário). Só dias ainda SEM evento de férias; opt-out à vista.
@@ -202,8 +205,7 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
     return !!(ex && !ex.deleted && (!ex.source || ex.source === 'manual'));
   };
   const infos = shown.map((c) => ({ c, info: candInfo(c) }));
-  const fixCount = infos.filter((x) => x.info.kind === 'unc').length;   // os incertos (falta um dado): ENTRAM, com as duas pontas (ponto 3, 2026-11-18)
-  // Entra no import = selecionado E não está "a corrigir" (esses só contam depois de corrigidos).
+  const fixCount = infos.filter((x) => goesUncertain(x.c)).length;   // os incertos (falta um dado, ou as horas dos voos não batem certo): ENTRAM, com as duas pontas (ponto 3, 2026-11-18)
   const importable = infos.filter((x) => x.info.kind !== 'keep');   // entram todos, menos a releitura que perdeu horas (fica o guardado); o que estava "a corrigir" entra incerto
   const saveCount = importable.filter((x) => x.c.action !== 'delete').length;
   const delCount = importable.filter((x) => x.c.action === 'delete').length;                       // cancelados detetados (ausência)
@@ -212,35 +214,16 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
   const nsTotal = importable.reduce((sum, x) => sum + (x.info.nsEur || 0), 0);
   const payTotal = perDiemTotal + nsTotal;
   const replaceCount = infos.filter((x) => replacesManual(x.c)).length;
-  // Corrigir um candidato (aeroporto não reconhecido / sem rota): abre o DutyFormSheet em
-  // MODO CANDIDATO (pré-preenchido) → ao guardar devolve aqui o candidato corrigido (NÃO grava
-  // no `duties`) → reavaliamos estado/per-diem. O gravar real é só no "Confirmar import".
-  const correct = (c) => setCorrecting(c);
-  // A correção abre já com o que está GUARDADO nesse serviço (papel, folga trabalhada, casos especiais, alojamento): vê-se o
-  // que lá está e esvaziar um campo é apagá-lo. Depois de uma 1.ª correção (`edited`) vale o que ficou escrito.
-  const seedCorrection = (c) => {
-    const d = c.duty;
-    const f = (!d.edited && storedFacts(c, duties[d.duty_date])[0]) || {};
-    return { ...d, kind: c.kind, role: d.role || f.role || null, dayOffWorked: d.dayOffWorked || f.dayOffWorked || null, special: d.special || f.special || null, accommodation: d.accommodation || f.accommodation || false };
-  };
   // Opt-in dos CANCELADOS (ausência = sinal fraco, apagar é irreversível): toca para marcar/desmarcar apagar.
   const toggle = (cand) => setCands((cs) => cs.map((c) => (c.duty.duty_date === cand.duty.duty_date && c.kind === cand.kind ? { ...c, selected: !c.selected } : c)));
-  // Depois de corrigir, a verificação corre OUTRA VEZ para todos (risco R8 do bloco 4): o corrigido passa a entrar na escala
-  // desta leitura — é verificado com os outros, e os outros veem o repouso e os limites que ele muda.
-  const applyCorrection = (corrected) => {
-    setCands((cs) => sortCandidates(verifyCandidates(cs.map((c) => {
-      if (!(correcting && c.duty.duty_date === correcting.duty.duty_date && c.kind === correcting.kind)) return { ...c };
-      // Se outro serviço do dia ainda tem horas em falta, passa ele para a frente (é esse que se corrige a seguir).
-      // `edited`: passou pela correção — o que lá ficou escrito (papel, folga trabalhada, casos especiais, alojamento) manda,
-      // e vazio apaga o que estava guardado.
-      const p = promoteMissing({ ...c.duty, ...corrected, edited: true }, corrected.kind || c.kind);
-      return { ...c, duty: { ...p.duty, kind: p.kind }, kind: p.kind };
-    }), { duties, dayLog, base, baseAt: homeBaseAt, isPilot, cabinGapMin, splitAdminMin, postFlightMin, unknown: unknownNow() })));
-    setCorrecting(null);
+  const flip = (key) => {
+    select();
+    if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.create(OPEN_MS, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+    setOpenKey((k) => (k === key ? null : key));
   };
 
   const doImport = () => {
-    const items = importable.map((x) => x.c);   // tudo o que não está "a corrigir" (sem checkbox)
+    const items = importable.map((x) => x.c);   // tudo, menos a releitura que perdeu horas (sem checkbox)
     if (!items.length) return;
     const src = source === 'paste' ? 'pdf' : 'calendar';
     const deletes = items.filter((c) => c.action === 'delete' && c.selected);  // SÓ os cancelados que marcaste
@@ -306,7 +289,7 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
   const infoOf = new Map(infos.map((x) => [x.c, x.info]));
   const plural = (n, one, many) => (n === 1 ? one : many);
   const SEC_LABEL = {
-    fix: () => l('Incertos · falta um dado', 'Uncertain · a fact is missing'),
+    fix: () => l('Incertos', 'Uncertain'),
     changed: (n) => plural(n, l('Mudou', 'Changed'), l('Mudaram', 'Changed')),
     new: (n) => plural(n, l('Novo', 'New'), l('Novos', 'New')),
     removed: (n) => plural(n, l('Deixou de aparecer', 'Stopped appearing'), l('Deixaram de aparecer', 'Stopped appearing')),
@@ -321,25 +304,39 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
   const routeDiff = (c) => (c.diff || []).find((f) => f.key === 'route');
   const otherDiff = (c) => (c.diff || []).filter((f) => f !== routeDiff(c)).map((f) => `${f.label[lang === 'en' ? 'en' : 'pt'].toLowerCase()} ${f.before == null || f.before === '' ? '—' : f.before} → ${f.after == null || f.after === '' ? '—' : f.after}`).join(' · ');
   const metaLow = (c) => [c.duty.report_time ? `report ${c.duty.report_time}` : null, c.duty.sectors ? `${c.duty.sectors} ${plural(c.duty.sectors, l('setor', 'sector'), l('setores', 'sectors'))}` : null, c.multi > 1 ? l(`${c.multi} serviços no dia`, `${c.multi} duties that day`) : null].filter(Boolean).join(' · ');
+  // OS MOTIVOS DO DIA (2026-12-26, a 1 e a C de design/rever-escala-3.html; as frases e a ordem: data/reviewReasons.js). `text` = o que falta ao
+  // próprio dia ("sem hora de fim"), que já diz o essencial: aí só se junta o que passa o limite. Nada se corrige à mão: o que falta, e as
+  // horas que não batem certo, têm de vir do calendário.
   const issueOf = (c, info) => {
-    const legsIssue = (c.action !== 'delete' && c.prospect) ? c.prospect.issues.find((x) => x.type === 'fdpUncertain' && (x.unknowns || []).includes('legTimes')) : null;
-    if (info.kind === 'keep') return { legsIssue, warn: true, text: l('a leitura veio sem horas — fica o que estava guardado', 'this reading has no times — the saved duty stays') };
+    const why = (only) => reviewReasons({ issues: (c.action !== 'delete' && c.prospect ? c.prospect.issues : []).filter((x) => !only || x.level === only), duty: c.duty, date: c.duty.duty_date, lang, source });
+    if (info.kind === 'keep') return { warn: true, text: l('a leitura veio sem horas — fica o que estava guardado', 'this reading has no times — the saved duty stays'), why: null };
     if (info.kind === 'unc') {
-      // Entra com o que a escala diz; o que falta tem de vir do calendário (nada se corrige à mão).
-      return { legsIssue, warn: true, text: info.badAp ? l(`entra incerto — aeroporto «${info.badAp}» não reconhecido`, `goes in as uncertain — airport “${info.badAp}” not recognised`)
+      return { warn: true, why: why('bad'), text: info.badAp ? l(`entra incerto — aeroporto «${info.badAp}» não reconhecido`, `goes in as uncertain — airport “${info.badAp}” not recognised`)
         : info.reason === 'end' ? l('entra incerto — sem hora de fim', 'goes in as uncertain — no end time')
         : info.reason === 'start' ? l('entra incerto — sem hora de início', 'goes in as uncertain — no start time')
         : info.reason === 'times' ? l('entra incerto — sem as horas das pernas', 'goes in as uncertain — no leg times')
         : l('entra incerto — sem rota', 'goes in as uncertain — no route') };
     }
-    if (c.prospect && c.prospect.verdict === 'bad') { const it = c.prospect.issues.find((x) => x.level === 'bad'); if (it) return { legsIssue, warn: true, text: issueText(it, lang, c.duty.duty_date) }; }
-    // O "incerto" também se diz (risco R6 do bloco 4): falta um facto que a lei precisa, ou o sítio não bate.
-    if (c.prospect && c.prospect.verdict === 'unc') {
-      const it = legsIssue || c.prospect.issues.find((x) => x.level === 'unc');
-      if (it) { const tx = String(issueText(it, lang, c.duty.duty_date)).replace(' — incerto: ', ': ').replace(' — uncertain: ', ': '); return { legsIssue, warn: true, text: l(`incerto — ${tx}${legsIssue ? ' · toca para corrigir' : ''}`, `uncertain — ${tx}${legsIssue ? ' · tap to fix' : ''}`) }; }
-    }
-    return { legsIssue, warn: false, text: null };
+    const w = why();
+    return { warn: !!w.all.length, text: null, why: w };
   };
+  // Fechada: até duas frases e quantas faltam. Aberta: cada motivo com o texto por extenso e o artigo.
+  const renderWhy = (w, open) => (
+    <View style={s.why}>
+      <View style={s.flex}>
+        {(open ? w.all : w.lines).map((r, i) => (
+          <View key={r.short} style={open && i ? s.whyNext : null}>
+            <Text style={[open ? TXT3.lineVal : TXT3.slimSub, { color: W.ink }]} maxFontSizeMultiplier={1.3}>{r.short}</Text>
+            {open ? r.full.map((f) => <Text key={f} style={[TXT3.slimSub, { color: W.tabSub }]} maxFontSizeMultiplier={1.3}>{f}</Text>) : null}
+            {r.note ? <Text style={[TXT3.slimSub, { color: W.tabSub }]} maxFontSizeMultiplier={1.3}>{r.note}</Text> : null}
+          </View>
+        ))}
+        {!open && w.more ? <Text style={[TXT3.slimSub, { color: W.tabSub }]} maxFontSizeMultiplier={1.3}>{moreTxt(w.more)}</Text> : null}
+      </View>
+      <Icon name="chevron" size={14} color={W.tabSub} rot={open ? -90 : 90} />
+    </View>
+  );
+  const moreTxt = (n) => l(`e mais ${n} ${plural(n, 'motivo', 'motivos')}`, `and ${n} more ${plural(n, 'reason', 'reasons')}`);
   const tick = (on, label) => (
     <View style={[s.chk, on ? { backgroundColor: W.ink, borderColor: W.ink } : { borderColor: W.ink }]} accessibilityLabel={label}>
       {on ? <Icon name="check" size={13} color={W.sheet} /> : null}
@@ -359,26 +356,31 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
       removed ? (newCodes[iso] ? l(`no lugar está ${newCodes[iso].map((c) => c.code).join(', ')}, que a app não conhece · toca para apagar`, `${newCodes[iso].map((c) => c.code).join(', ')} is there instead, which the app doesn’t know · tap to delete`)
         : l('pode ser atraso do calendário · toca para apagar', 'may be a calendar delay · tap to delete'))
         : c.status === 'refresh' ? l('a escala não mudou', 'the roster did not change')
-        : iss.text || otherDiff(c) || metaLow(c) || null,
+        : iss.text || otherDiff(c) || (iss.warn ? null : metaLow(c)) || null,   // num dia que mudou e tem avisos, vê-se o que mudou e porquê
     ].filter(Boolean).join(' · ');
-    const right = false ? null
-      : removed ? tick(c.selected, c.selected ? l('Marcado para apagar', 'Marked to delete') : l('Não marcado', 'Not marked'))
+    const right = removed ? tick(c.selected, c.selected ? l('Marcado para apagar', 'Marked to delete') : l('Não marcado', 'Not marked'))
       : (info.perDiem != null || info.nsEur != null) ? (
         <View style={s.pay}>
           {info.perDiem != null ? <Text style={[TXT3.lineVal, { color: W.gainOut }]}>+{fmtEur0n(info.perDiem)}</Text> : null}
           {info.nsEur != null ? <Text style={[TXT3.cardSub, { color: W.gainOut }]}>{l('pernoita', 'night stop')} +{fmtEur0n(info.nsEur)}</Text> : null}
         </View>
       ) : null;
-    const onPress = iss.legsIssue ? () => correct(c) : removed ? () => toggle(c) : undefined;   // (o "Corrigir ›" dos incertos saiu: o que falta vem do calendário)
+    const w = iss.why && iss.why.all.length ? iss.why : null, key = `${iso}${c.kind}`, open = !!w && openKey === key;
+    const onPress = w ? () => flip(key) : removed ? () => toggle(c) : undefined;
+    const whySay = !w ? [] : open ? w.all.flatMap((r) => [r.short, ...r.full, r.note]) : [...w.lines.flatMap((r) => [r.short, r.note]), w.more ? moreTxt(w.more) : null];
     const legs = c.kind === 'flight' && Array.isArray(c.duty.legs) && c.duty.legs.length > 1
-      ? c.duty.legs.map((lg) => `${lg.dh ? 'DH ' : ''}${lg.dep || '?'}→${lg.arr || '?'} ${lg.off || '—'}–${lg.on || '—'}`).join('  ·  ') : null;
+      ? c.duty.legs.map((lg) => `${lg.dh ? 'DH ' : ''}${lg.dep || '?'}→${lg.arr || '?'} ${lg.off || '—'}–${lg.on || '—'}`) : null;
     return (
       <MarkRow key={c.duty.duty_date + c.kind} first={first} mark={mark} right={right} onPress={onPress}
-        a11yRole={removed ? 'checkbox' : 'button'} a11yState={removed ? { checked: !!c.selected } : undefined}
+        pressAll={!!w}
+        a11yRole={removed ? 'checkbox' : 'button'} a11yState={removed ? { checked: !!c.selected } : w ? { expanded: open } : undefined}
+        hint={w ? (open ? l('Fecha os motivos', 'Closes the reasons') : l('Mostra os motivos por extenso', 'Shows the reasons in full')) : undefined}
         old={rd && rd.before ? prettyRoute(rd.before) || rd.before : null}
-        a11yLabel={[fmtDayShort(iso), nameOf(c), removed ? l('deixou de aparecer', 'stopped appearing') : info.kind === 'unc' ? l('entra incerto', 'goes in as uncertain') : iss.warn ? l('com aviso', 'with a warning') : null, sub].filter(Boolean).join('. ')}
-        title={nameOf(c)} sub={sub} subTone={iss.warn ? W.ink : undefined}>
-        {legs ? <Text style={[TXT3.cardSub, s.legs, { color: W.tabSub }]} numberOfLines={2}>{legs}</Text> : null}
+        a11yLabel={[fmtDayShort(iso), nameOf(c), removed ? l('deixou de aparecer', 'stopped appearing') : goesUncertain(c) ? l('entra incerto', 'goes in as uncertain') : iss.warn ? l('com aviso', 'with a warning') : null, sub, ...whySay].filter(Boolean).map((x) => x.replace(/\.$/, '')).join('. ').replace(/\?\. /g, '? ')}
+        title={nameOf(c)} sub={sub} subTone={iss.warn && iss.text ? W.ink : undefined}>
+        {w ? renderWhy(w, open) : null}
+        {/* cada perna é uma peça: passa inteira para a linha de baixo, nunca parte a meio de uma hora nem se corta */}
+        {legs ? <View style={s.legs}>{legs.map((x, i) => <Text key={i} style={[TXT3.cardSub, { color: W.tabSub }]} maxFontSizeMultiplier={1.3}>{x}</Text>)}</View> : null}
       </MarkRow>
     );
   };
@@ -555,8 +557,6 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
           </View>
         ) : null}
 
-        {/* Correção no import — DutyFormSheet em modo CANDIDATO (devolve o corrigido, não grava). */}
-        <DutyFormSheet visible={!!correcting} candidate={correcting ? seedCorrection(correcting) : null} onCandidate={applyCorrection} onClose={() => setCorrecting(null)} />
       </View>
     </Modal>
   );
@@ -571,7 +571,9 @@ const s = StyleSheet.create({
   sec: { color: CARD.auto.tabSub, paddingTop: SPACE.md, paddingBottom: SPACE.xs },
   pay: { alignItems: 'flex-end' },
   chk: { width: 24, height: 24, borderRadius: RADIUS.pill, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  legs: { marginLeft: MARK_DAY_INDENT, marginTop: SPACE.xs },
+  legs: { marginLeft: MARK_DAY_INDENT, marginTop: SPACE.xs, flexDirection: 'row', flexWrap: 'wrap', columnGap: SPACE.md },
+  why: { marginLeft: MARK_DAY_INDENT, flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
+  whyNext: { marginTop: SPACE.sm },
   month: { color: CARD.auto.tabSub, letterSpacing: 0.6, paddingTop: SPACE.xs },
   center: { alignItems: 'center', justifyContent: 'center', gap: SPACE.md, paddingVertical: SPACE.xxl },
   centerTxt: { color: CARD.auto.tabSub, textAlign: 'center' },
