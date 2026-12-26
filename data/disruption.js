@@ -13,15 +13,14 @@
 // HONESTIDADE: o motor devolve CANDIDATOS com a cláusula e os factos — nunca "vais receber".
 // As exclusões que a app não pode saber (códigos LATE/NSO/…, chamado de assistência além do
 // kind) são declaradas pelo tripulante na revisão. A aprovação é da empresa (RDF, Cl. 67.ª/7).
-import { esc } from './ftlRecord';
+import { esc, paperDoc, topLine, fields, signature, dayTxt, longDay, seenTxt, madeTxt } from './paper';
 
-import { BRAND } from './constants';
+import { durHM } from './duration';
 import { rdpBarredBy } from './aeEvents';
 export const POST_BLOCK_MIN = 30;   // fim do tempo de serviço = calços dentro + 30 min (Cl. 67.ª/1)
 
 const hm2min = (s) => { const m = /^(\d{1,2}):([0-5]\d)$/.exec(String(s || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; };
 const dutyEndMin = (v) => { const e = hm2min(v && v.end); return e == null ? null : e + POST_BLOCK_MIN; };
-const fmtDelta = (min) => { const a = Math.abs(min); const h = Math.floor(a / 60), m = a % 60; return `${min < 0 ? '−' : '+'}${h ? `${h}h` : ''}${String(m).padStart(h ? 2 : 1, '0')}${h ? '' : ' min'}`; };
 
 // Avalia UMA entrada do arquivo → { type:'rdp'|'snc', clause, dStartMin, dEndMin,
 // sectorsChanged } ou null. `isPilot` decide o regime (RDP é só cabine).
@@ -254,51 +253,6 @@ export const stabilityDelta = (c, lang = 'pt') => {
   return en ? `times changed (${c.before.report}–${c.before.end} → ${c.after.report}–${c.after.end})` : `horas alteradas (${c.before.report}–${c.before.end} → ${c.after.report}–${c.after.end})`;
 };
 
-// Descrição humana da mudança que qualificou (para a revisão e para o PDF).
-export const disruptionDelta = (c, lang = 'pt') => {
-  const en = lang === 'en';
-  if (c.type === 'rdp' && c.sectorsChanged && !(c.dEndMin != null && Math.abs(c.dEndMin) >= 119)) {
-    return (en ? `sectors ${c.before.sectors} → ${c.after.sectors}` : `setores ${c.before.sectors} → ${c.after.sectors}`) + seenLaterNote(c, lang);
-  }
-  if (c.type === 'snc' && c.dStartMin != null && c.dStartMin <= -120) {
-    return en ? `report ${c.before.report} → ${c.after.report} · brought forward ${fmtDelta(c.dStartMin).slice(1)}`
-      : `report ${c.before.report} → ${c.after.report} · antecipado ${fmtDelta(c.dStartMin).slice(1)}`;
-  }
-  return (en ? `end of duty ${c.before.end}+30 → ${c.after.end}+30 · ${fmtDelta(c.dEndMin)}`
-    : `fim do serviço ${c.before.end}+30 → ${c.after.end}+30 · ${fmtDelta(c.dEndMin)}`) + seenLaterNote(c, lang);
-};
-// O candidato incerto (a correção vista depois do dia do serviço, evaluateDisruption 'seenLater'): diz-se sempre.
-const seenLaterNote = (c, lang) => {
-  if (!c || !c.uncertain) return '';
-  if (c.why === 'realBelow') {
-    const r = String(c.realSeenAt || '').slice(0, 10), rd = r ? `${r.slice(8, 10)}/${r.slice(5, 7)}` : '';
-    return lang === 'en' ? ` · the real end, seen on ${rd}, was ${c.realEnd}+30: less than 119 min from the programmed one` : ` · o fim real, visto a ${rd}, ficou às ${c.realEnd}+30: a menos de 119 min do programado`;
-  }
-  if (c.why !== 'seenLater') return '';
-  const d = String(c.detectedAt || '').slice(0, 10), dd = d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : '';
-  return lang === 'en' ? ` · seen on ${dd}, after the day of the duty: it counts if the times changed on the day of operation`
-    : ` · vista a ${dd}, depois do dia do serviço: conta se as horas mudaram no dia da operação`;
-};
-
-// ── PDF-PROVA (mockup design/disrupcao.html frame ③) — a mesma fábrica do 245 ──
-// events: [{ dutyDate, route, type, clause, valueLabel, snapshotAt?, detectedAt,
-//            beforeLine, afterLine, declared }] — tudo strings já resolvidas (crew-aware
-// no ecrã; aqui só se compõe o documento). `fontsCss` como no recordHtml.
-const MONW = {
-  pt: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
-  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-};
-const WDW = {
-  pt: ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'],
-  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-};
-const longDate = (iso, lang) => {
-  const d = new Date(`${String(iso).slice(0, 10)}T12:00:00`);
-  if (isNaN(d)) return String(iso);
-  const W = WDW[lang] || WDW.pt, M = MONW[lang] || MONW.pt;
-  return lang === 'en' ? `${W[d.getDay()]}, ${M[d.getMonth()]} ${d.getDate()} ${d.getFullYear()}`
-    : `${W[d.getDay()]}, ${d.getDate()} ${M[d.getMonth()]} ${d.getFullYear()}`;
-};
 // A declaração do tripulante — o que a app não pode saber, pela regra de CADA acordo (auditoria A-081, bloco 7: o visto era o
 // mesmo para todos, com os códigos LATE/NSO/… que só existem na Cl. 67.ª da cabine, e não dizia a exclusão das 12 h).
 //   SNC pilotos — Art. 63.º, n.º 4 (não é devido se chamado de assistência) e n.º 5 (perturbação fora do controlo da empresa:
@@ -308,117 +262,120 @@ export const declarationFor = (type, clause, lang = 'pt') => {
   const en = lang === 'en';
   if (type === 'rdp') return en
     ? 'Not called from home or airport standby (except a home-standby call-out flown 2 h after the confirmed report time, no. 3); no LATE, NSO, RCON, UNCT, DECL or RFSD on my roster (Cl. 67, no. 2).'
-    : 'Não fui chamado de assistência em casa ou no aeroporto (salvo chamado de casa com o voo 2 h depois da apresentação confirmada, n.º 3) nem tinha LATE, NSO, RCON, UNCT, DECL ou RFSD na escala (Cl. 67.ª, n.º 2).';
+    : 'Não me chamaram de assistência em casa ou no aeroporto (salvo chamada de casa com o voo 2 h depois da apresentação confirmada, n.º 3) nem tinha LATE, NSO, RCON, UNCT, DECL ou RFSD na escala (Cl. 67.ª, n.º 2).';
   const pilot = /Art\./.test(String(clause || ''));
   const pArt = /Art\. 65/.test(String(clause || '')) ? '65' : '63';   // o artigo do acordo em vigor na data do serviço (pilotSncArt)
   const ref = pilot ? (en ? `Art. ${pArt}, nos. 4 and 5` : `Art. ${pArt}.º, n.os 4 e 5`) : (en ? 'Cl. 66, nos. 3 and 4' : 'Cl. 66.ª, n.os 3 e 4');
   return en
     ? `Not called from standby, and the change was not a direct consequence, within 12 h, of a disruption outside the company's control (airport inoperative for easyJet flights, or industrial action by an external agency or subcontractor) (${ref}).`
-    : `Não fui chamado de assistência e a alteração não foi consequência direta, nas 12 h seguintes, de uma perturbação fora do controlo da empresa (aeroporto inoperacional para os voos da easyJet, ou ação industrial de uma agência externa ou subcontratante) (${ref}).`;
+    : `Não me chamaram de assistência e a alteração não foi consequência direta, nas 12 h seguintes, de uma perturbação fora do controlo da empresa (aeroporto inoperacional para os voos da easyJet, ou ação industrial de uma agência externa ou subcontratante) (${ref}).`;
 };
+
+// ── A PROVA (2026-12-26): a 1 de design/pdf-3.html. A folha é a de data/paper.js. ──
+// O QUE A PROVA DIZ DE UM CASO (um candidato do motor): o antes e o depois, a lei por extenso e a dúvida, se a há. O ecrã junta o valor
+// (`valueLabel`). Estava no ecrã, em abreviaturas ("SNC nas 48h (início −2h / fim +2h)") e sem teste.
+const lawText = (c, { isPilot = false, lang = 'pt' } = {}) => {
+  const en = lang === 'en', cl = c.clause || '', at = cl.replace(/\.[ªº]/g, en ? '' : '$&').replace(/, n\.º/, en ? ', no.' : ', n.º');
+  if (c.type === 'rdp') return en ? `easyJet and SNPVAC agreement (BTE 8/2024), ${at}: on the day of operation, the end of duty (on-block plus 30 min) moves by 119 min or more, or sectors are added or lost. Annex I, no. 11.`
+    : `Acordo easyJet e SNPVAC (BTE 8/2024), ${at}: no dia da operação, o fim do serviço (calços mais 30 min) muda 119 min ou mais, ou há setores a mais ou a menos. Anexo I, n.º 11.`;
+  const now = String(c.dutyDate || '') >= '2026-06-26';   // o acordo dos pilotos em vigor na data do serviço (pilotSncArt)
+  const who = isPilot ? (now ? ['SPAC', '29/2026', 11] : ['SPAC', '40/2023', 12]) : ['SNPVAC', '8/2024', 10];
+  const two = en ? 'starting it at least 2 h earlier or ending it at least 2 h later' : 'com o início pelo menos 2 h mais cedo ou o fim pelo menos 2 h mais tarde';
+  // Pilotos, n.º 10: uma assistência que muda não segue a regra das 2 h · n.º 11: o regime reforçado (120 h).
+  const rule = /n\.º 10$/.test(cl) ? (en ? 'a rostered standby brought forward, or, for home standby, a report time less than 90 min after its start' : 'assistência da escala que passa a começar mais cedo, ou, na assistência em casa, apresentação a menos de 90 min do início dela')
+    : /n\.º 11$/.test(cl) ? (en ? `between 1 April and 31 October, with the enhanced scheme active, a change within 120 h of the duty, ${two}` : `entre 1 de abril e 31 de outubro, com o regime reforçado ativo, mudança nas 120 h antes do serviço, ${two}`)
+    : (en ? `a change within 48 h of the duty, ${two}` : `mudança nas 48 h antes do serviço, ${two}`);
+  return en ? `easyJet and ${who[0]} agreement (BTE ${who[1]}), ${at}: ${rule}. Annex I, no. ${who[2]}.` : `Acordo easyJet e ${who[0]} (BTE ${who[1]}), ${at}: ${rule}. Anexo I, n.º ${who[2]}.`;
+};
+const doubtText = (c, lang) => {
+  if (!c.uncertain) return null;
+  const en = lang === 'en';
+  if (c.why === 'realBelow') return en ? `The real end, seen on ${dayTxt(c.realSeenAt, lang)}, was ${c.realEnd} (on-block): less than 119 min from the programmed one.` : `O fim real, visto a ${dayTxt(c.realSeenAt, lang)}, ficou às ${c.realEnd} (calços): a menos de 119 min do programado.`;
+  return en ? `Seen on ${dayTxt(c.detectedAt, lang)}, after the day of the duty: it counts if the times changed on the day of operation.` : `Vista a ${dayTxt(c.detectedAt, lang)}, depois do dia do serviço: conta se as horas mudaram no dia da operação.`;
+};
+export const proofOf = (c, { isPilot = false, lang = 'pt' } = {}) => ({
+  type: c.type, dutyDate: c.dutyDate, route: c.route || null, clause: c.clause, detectedAt: c.detectedAt, declared: true,
+  before: c.before, after: c.after, dStartMin: c.dStartMin, dEndMin: c.dEndMin, sectorsChanged: !!c.sectorsChanged, law: lawText(c, { isPilot, lang }), doubt: doubtText(c, lang),
+});
+
 // O formulário RDF (Cl. 67.ª, n.º 7) só existe no RDP: a cláusula do SNC (66.ª da cabine, Art. 65.º dos pilotos) não diz por onde se pede.
-// `regPlain` e `approvalPlain` = as mesmas linhas sem o RDF (2026-12-23; antes a prova de um SNC mandava para o RDF).
 const DL = {
   pt: {
-    reg: 'Irregularidade de escala — prova de apoio ao RDF', regPlain: 'Irregularidade de escala — prova de apoio', title: 'Relatório de Disrupção de Escala',
-    crew: 'Tripulante', crewId: 'Nº', operator: 'Operador', generated: 'Gerado',
-    published: 'Publicado (snapshot)', change: 'Alteração detetada', law: 'Base legal', decl: 'Declaração',
+    kind: 'Prova de apoio', kindRdf: 'Prova de apoio ao RDF', title: 'Mudanças da escala', what: { snc: 'Mudança da escala com pouca antecedência', rdp: 'Irregularidade de escala' },
+    crew: 'Tripulante', crewId: 'Número', operator: 'Companhia', base: 'Base', made: 'Feito em',
+    before: 'Na escala publicada', after: 'Depois da mudança', rep: 'Apresentação', on: 'Último calço', start: 'Início', end: 'Fim', sectors: 'Setores', earlier: 'mais cedo', later: 'mais tarde',
+    seen: 'Mudança vista pela app', law: 'O que diz o acordo', decl: 'Declaração', doubt: 'Por confirmar',
     declTxt: 'Não chamado de assistência; sem códigos LATE/NSO/RCON/UNCT/DECL/RFSD na escala (confirmado pelo tripulante).',
-    value: 'Valor de referência do Anexo I:', approval: '— a aprovação do pagamento é da competência da empresa (formulário RDF, crew portal).', approvalPlain: '— a aprovação do pagamento é da competência da empresa.',
-    method: 'Método e limitações:', methodTxt: 'Os horários "publicado" e "alteração" provêm do calendário da escala sincronizado com este dispositivo; os carimbos indicam o momento em que a alteração foi DETETADA pela aplicação (sincronização), não o momento de publicação pela empresa. Documento de apoio — não substitui os registos oficiais do operador.',
-    signature: 'Assinatura', placeDate: 'Local e data', sync: 'sincronização do calendário',
+    value: 'Valor de referência', annex: 'Anexo I.', more: 'a mais', fewer: 'a menos', pays: 'Quem aprova o pagamento é a companhia.', rdf: 'Pede-se no formulário RDF, no portal de tripulações.',
+    how: 'Como a app sabe.', howTxt: 'As horas vêm do calendário da escala sincronizado com este telemóvel. A hora da mudança é aquela em que a app a viu, e não aquela em que a companhia a publicou. Documento de apoio: não substitui os registos oficiais do operador.',
   },
   en: {
-    reg: 'Roster irregularity — RDF supporting evidence', regPlain: 'Roster irregularity — supporting evidence', title: 'Roster Disruption Report',
-    crew: 'Crew member', crewId: 'ID', operator: 'Operator', generated: 'Generated',
-    published: 'Published (snapshot)', change: 'Change detected', law: 'Legal basis', decl: 'Declaration',
+    kind: 'Supporting evidence', kindRdf: 'Supporting evidence for the RDF', title: 'Roster changes', what: { snc: 'Roster change at short notice', rdp: 'Roster disruption' },
+    crew: 'Crew member', crewId: 'Number', operator: 'Airline', base: 'Base', made: 'Made on',
+    before: 'On the published roster', after: 'After the change', rep: 'Report', on: 'Last on-block', start: 'Start', end: 'End', sectors: 'Sectors', earlier: 'earlier', later: 'later',
+    seen: 'Change seen by the app', law: 'What the agreement says', decl: 'Declaration', doubt: 'To be confirmed',
     declTxt: 'Not called from standby; no LATE/NSO/RCON/UNCT/DECL/RFSD codes on the roster (confirmed by the crew member).',
-    value: 'Annex I reference value:', approval: '— payment approval rests with the company (RDF form, crew portal).', approvalPlain: '— payment approval rests with the company.',
-    method: 'Method and limitations:', methodTxt: 'The "published" and "change" times come from the roster calendar synced to this device; timestamps mark when the change was DETECTED by the app (sync), not when the company published it. Supporting document — it does not replace the operator’s official records.',
-    signature: 'Signature', placeDate: 'Place and date', sync: 'calendar sync',
+    value: 'Reference value', annex: 'Annex I.', more: 'more', fewer: 'fewer', pays: 'The company approves the payment.', rdf: 'It is claimed on the RDF form, in the crew portal.',
+    how: 'How the app knows.', howTxt: 'The times come from the roster calendar synced to this phone. The time of the change is when the app saw it, not when the company published it. Supporting document: it does not replace the operator’s official records.',
   },
 };
+const CSS = `.fs { margin: 16px 0; }
+  .ba { margin: 4px 0 12px; }
+  .ba td { border-top: .75px solid #D6D4CD; padding: 8px 0; font-size: 14px; line-height: 18px; }
+  .ba tbody tr:first-child td { border-top: 0; }
+  .ba td:first-child, .ba td:last-child { font-size: 10px; }
+  .ba td.a, .ba td.q { font-weight: 800; }
+  .kv { display: flex; border-top: .75px solid #D6D4CD; padding: 9px 0; break-inside: avoid; }
+  .kv .lb { width: 130px; flex-shrink: 0; padding-top: 1px; }
+  .kv > div:last-child { flex: 1; line-height: 15px; }
+  .va { display: flex; align-items: baseline; gap: 10px; padding: 12px 0; border-top: 1.25px solid #141414; break-inside: avoid; }
+  .va .lb, .va b { flex-shrink: 0; }
+  .va b { font-size: 20px; line-height: 24px; }
+  .va b.w { font-size: 11px; line-height: 15px; }
+  .how { margin-top: 14px; }
+  .how b { color: #141414; }
+  .ev + .ev { margin-top: 22px; }
+  .ev h3 { font-size: 15px; line-height: 19px; margin: 0 0 8px; }`;
+// Um caso → o seu bloco. `one` = é o único do papel: o dia já é o título.
+const eventHtml = (e, L, lang, { one, declOf }) => {
+  const nb = (t) => esc(t).replace(/(n\.(?:º|ª|os)|nos?\.) (?=\d)/g, '$1\u00a0');   // "n.º 10" não se parte no fim da linha
+  const kv = (k, v, html = nb(v)) => (v ? `<div class="kv"><div class="lb">${esc(L[k])}</div><div>${html}</div></div>` : '');
+  const fly = (s) => !!s && (s.kind || 'flight') === 'flight', air = fly(e.before) && fly(e.after);
+  // O que conta para o pedido vai a cheio (SNC: 2 h; RDP: 119 min no fim, ou os setores); o resto lê-se na mesma.
+  const main = { rep: e.type === 'snc' && e.dStartMin != null && e.dStartMin <= -120, on: e.type === 'snc' ? e.dEndMin >= 120 : Math.abs(e.dEndMin || 0) >= 119 };
+  const more = e.sectorsChanged && e.before && e.after && e.before.sectors != null && e.after.sectors != null ? e.after.sectors - e.before.sectors : 0;
+  const diff = (m) => (m ? `${durHM(m)} ${m < 0 ? L.earlier : L.later}` : '');
+  const tr = (label, a, b, d, q) => `<tr><td>${esc(label)}</td><td>${esc(a == null || a === '' ? '—' : a)}</td><td class="a">${esc(b == null || b === '' ? '—' : b)}</td><td${q ? ' class="q"' : ''}>${esc(d)}</td></tr>`;
+  const table = e.before && e.after ? `<table class="ba"><colgroup><col/><col style="width:120px"/><col style="width:120px"/><col style="width:120px"/></colgroup><thead><tr><th></th><th>${esc(L.before)}</th><th>${esc(L.after)}</th><th></th></tr></thead><tbody>${
+    tr(air ? L.rep : L.start, e.before.report, e.after.report, diff(e.dStartMin), main.rep)}${tr(air ? L.on : L.end, e.before.end, e.after.end, diff(e.dEndMin), main.on)}${
+    e.sectorsChanged ? tr(L.sectors, e.before.sectors, e.after.sectors, more ? `${Math.abs(more)} ${more > 0 ? L.more : L.fewer}` : '', !!more) : ''}</tbody></table>` : '';
+  const money = /\d/.test(String(e.valueLabel || ''));
+  return `<div class="ev">${one ? '' : `<h3>${esc(longDay(e.dutyDate, lang))}${e.route ? ` · ${esc(String(e.route).replace(/-/g, ' → '))}` : ''}</h3>`}${table}
+  ${table ? '' : kv('before', e.beforeLine) + kv('after', e.afterLine)}${kv('seen', e.detectedAt, `<b>${esc(/T\d/.test(String(e.detectedAt)) ? seenTxt(e.detectedAt, lang, true) : e.detectedAt)}</b>`)}${kv('doubt', e.doubt)}${kv('law', e.law || e.lawLine)}${e.declared ? kv('decl', declOf(e)) : ''}
+  ${e.valueLabel ? `<div class="va"><span class="lb">${esc(L.value)}</span><b${money ? '' : ' class="w"'}>${esc(e.valueLabel)}</b><span class="sm g">${esc([e.valueNote || (money ? L.annex : null), L.pays, e.type === 'rdp' ? L.rdf : null].filter(Boolean).join(' '))}</span></div>` : e.note ? `<div class="kv"><div>${esc(e.note)}</div></div>` : ''}</div>`;
+};
+// `events` = os casos (`proofOf`, com o valor do ecrã). A Estabilidade (TAP) entrega as suas linhas já escritas (`beforeLine`, `afterLine`,
+// `lawLine`, `note`) e os seus rótulos. `fontsCss` como no Registo.
 export const disruptionHtml = ({ header = {}, events = [] } = {}, lang = 'pt', fontsCss = '', labelsOverride = null) => {
-  const D = DL[lang] || DL.pt, rdf = events.every((e) => e.type === 'rdp');
-  const L = { ...D, reg: rdf ? D.reg : D.regPlain, ...(labelsOverride || {}) };
-  const mi = (k, v) => (v ? `<div class="mi"><div class="mk">${esc(L[k])}</div><div class="mv">${esc(v)}</div></div>` : '');
-  const evBlocks = events.map((e) => `
-  <div class="ev">
-    <div class="eTop"><span class="eDay">${esc(longDate(e.dutyDate, lang))}${e.route ? ` · ${esc(e.route)}` : ''}</span><span class="eTag">${esc(e.tag || e.type.toUpperCase())} · ${esc(e.clause)}</span></div>
-    <div class="tl">
-      <div class="row"><div class="w">${esc(L.published)}</div><div class="v">${esc(e.beforeLine)}${e.snapshotAt ? ` — snapshot ${esc(e.snapshotAt)}` : ''}</div></div>
-      <div class="row"><div class="w">${esc(L.change)}</div><div class="v"><b>${esc(e.detectedAt)}</b> (${esc(L.sync)}) · ${esc(e.afterLine)}</div></div>
-      <div class="row"><div class="w">${esc(L.law)}</div><div class="v">${esc(e.lawLine)}</div></div>
-      ${e.declared ? `<div class="row"><div class="w">${esc(L.decl)}</div><div class="v">${esc(labelsOverride && labelsOverride.declTxt ? L.declTxt : declarationFor(e.type, e.clause, lang))}</div></div>` : ''}
-    </div>
-    ${e.valueLabel
-      ? `<div class="law">${esc(L.value)} <span class="eur">${esc(e.valueLabel)}</span> ${esc(e.type === 'rdp' ? L.approval : L.approvalPlain)}</div>`
-      : e.note ? `<div class="law">${esc(e.note)}</div>` : ''}
-  </div>`).join('');
-
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"/>
-<style>
-  ${fontsCss}
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root { --ink:#141414; --ghost:#E2E1DC; --grey:#77776F; --line:#ECEAE4; --soft:#F4F2ED; --yellow:${BRAND.signal}; --warnSoft:#FBEAD2; }
-  @page { margin: 34px 36px; }
-  body { font-family: 'Hanken Grotesk', -apple-system, Helvetica, sans-serif; color: var(--ink); margin: 34px 36px; font-size: 11px; }
-  .brand { display: flex; justify-content: space-between; align-items: baseline; }
-  .wm { font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 800; font-size: 16px; letter-spacing: 1px; }
-  .wm i { font-style: normal; color: var(--yellow); }
-  .reg { font-size: 8px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--grey); }
-  .perHero { position: relative; min-height: 74px; margin-top: 8px; }
-  .perGho { position: absolute; right: -4px; top: -10px; font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 800; font-size: 80px; line-height: 1; letter-spacing: -2px; color: var(--ghost); }
-  .title { font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 700; font-size: 26px; line-height: 1.02; padding-top: 26px; position: relative; max-width: 320px; }
-  .meta { display: flex; gap: 26px; flex-wrap: wrap; margin-top: 12px; }
-  .mi .mk { font-size: 7px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--grey); }
-  .mi .mv { font-size: 10px; font-weight: 800; margin-top: 2px; }
-  .rule { height: 1.5px; background: var(--ink); margin-top: 12px; }
-  .ev { border: 1px solid var(--line); border-radius: 10px; padding: 12px 13px; margin-top: 12px; page-break-inside: avoid; }
-  .eTop { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  .eDay { font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 700; font-size: 15px; }
-  .eTag { font-size: 7.5px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #B07840; background: var(--warnSoft); border-radius: 5px; padding: 2px 6px; white-space: nowrap; }
-  .tl { margin-top: 9px; }
-  .tl .row { display: flex; gap: 10px; font-size: 9px; font-weight: 600; padding: 4px 0; border-bottom: 1px solid var(--line); }
-  .tl .row:last-child { border-bottom: none; }
-  .tl .w { width: 112px; font-weight: 800; letter-spacing: .4px; font-size: 7.5px; text-transform: uppercase; color: var(--grey); padding-top: 1px; }
-  .tl .v { flex: 1; line-height: 1.5; }
-  .ev .law { font-size: 8.5px; font-weight: 600; background: var(--soft); border-radius: 7px; padding: 7px 9px; margin-top: 9px; line-height: 1.55; }
-  .ev .law .eur { background: var(--yellow); padding: 0 3px; font-weight: 800; }
-  .method { font-size: 8px; font-weight: 500; color: var(--grey); line-height: 1.6; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 9px; page-break-inside: avoid; }
-  .method b { color: var(--ink); }
-  .sig { display: flex; gap: 28px; margin-top: 26px; page-break-inside: avoid; }
-  .sig > div { flex: 1; border-top: 1px solid var(--ink); padding-top: 4px; font-size: 7.5px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--grey); }
-</style></head><body>
-  <div class="brand">
-    <div class="wm">CREW<i>PACT</i></div>
-    <div class="reg">${esc(L.reg)}</div>
-  </div>
-  <div class="perHero">
-    <div class="perGho">${esc(header.ghost || '')}</div>
-    <div class="title">${esc(L.title)}</div>
-  </div>
-  <div class="meta">
-    ${mi('crew', header.name)}${mi('crewId', header.crewId)}${mi('operator', header.operator)}${mi('generated', header.generatedAt)}
-  </div>
-  <div class="rule"></div>
-  ${evBlocks}
-  <div class="method"><b>${esc(L.method)}</b> ${esc(L.methodTxt)}</div>
-  <div class="sig">
-    <div>${esc(L.signature)}${header.name ? ` — ${esc(header.name)}` : ''}</div>
-    <div>${esc(L.placeDate)}</div>
-  </div>
-</body></html>`;
+  const L = { ...(DL[lang] || DL.pt), ...(labelsOverride || {}) }, own = labelsOverride && labelsOverride.declTxt;
+  const e0 = events.length === 1 && !labelsOverride ? events[0] : null, rdf = !labelsOverride && events.length > 0 && events.every((e) => e.type === 'rdp');
+  const top = [rdf ? L.kindRdf : L.kind, e0 ? `${e0.type.toUpperCase()}, ${e0.clause}` : null].filter(Boolean).join(' · ');
+  return paperDoc({ lang, css: CSS, fontsCss, body: `${topLine(top)}
+  <h1>${esc(e0 ? longDay(e0.dutyDate, lang) : L.title)}</h1>${e0 ? `<h2>${esc([L.what[e0.type], e0.route ? String(e0.route).replace(/-/g, ' → ') : null].filter(Boolean).join(' · '))}</h2>` : ''}
+  ${fields([[L.crew, header.name], [L.crewId, header.crewId], [L.operator, header.operator], [L.base, header.base], [L.made, header.generatedAt ? madeTxt(header.generatedAt, lang) : '']])}
+  ${events.map((e) => eventHtml(e, L, lang, { one: !!e0, declOf: (x) => (own ? L.declTxt : declarationFor(x.type, x.clause, lang)) })).join('')}
+  <p class="adv how"><b>${esc(L.how)}</b> ${esc(L.howTxt)}</p>
+  ${signature(lang)}` });
 };
 
-// PDF do GUARDIÃO (TAP) — a mesma fábrica, rótulos de CONFORMIDADE (sem €).
+// PDF do GUARDIÃO (TAP) — a mesma folha, rótulos de CONFORMIDADE (sem €).
 const SL = {
   pt: {
-    reg: 'Estabilidade do planeamento — prova de conformidade', title: 'Relatório de Estabilidade do Planeamento',
+    kind: 'Estabilidade do planeamento · prova de conformidade', title: 'Relatório de Estabilidade do Planeamento',
     declTxt: 'Não dei acordo prévio a esta alteração (declarado pelo tripulante).',
   },
   en: {
-    reg: 'Roster stability — compliance evidence', title: 'Roster Stability Report',
+    kind: 'Roster stability · compliance evidence', title: 'Roster Stability Report',
     declTxt: 'I did not give prior agreement to this change (declared by the crew member).',
   },
 };

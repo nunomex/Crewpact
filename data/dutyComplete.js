@@ -233,7 +233,7 @@ export const completeRows = (svc = {}, ctx = {}) => {
     add({
       id: 'preStandby', title: L('Assistência antes do voo', 'Standby before the flight'), cite: 'CS FTL.1.225',
       value: sb ? L(`${sb.type === 'airport' ? 'Aeroporto' : 'Casa/hotel'} · ${sb.standbyH} h`, `${sb.type === 'airport' ? 'Airport' : 'Home/hotel'} · ${sb.standbyH} h`) : (rVal || L('Não', 'No')), need: false,
-      sheet: { intro: L('Foste chamado de uma assistência para este voo? O tempo de assistência reduz o PSV máximo.', 'Were you called from standby for this flight? Standby time reduces the max FDP.') + rIntro,
+      sheet: { intro: L('Chamaram-te de uma assistência para este voo? O tempo de assistência reduz o PSV máximo.', 'Were you called from standby for this flight? Standby time reduces the max FDP.') + rIntro,
         fields: [
           { key: 'type', type: 'choice', value: sb ? sb.type : 'none', options: [
             { id: 'none', label: L('Não', 'No') }, { id: 'airport', label: L('No aeroporto', 'At the airport') }, { id: 'other', label: L('Em casa ou no hotel', 'At home or the hotel') }] },

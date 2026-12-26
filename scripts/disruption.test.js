@@ -25,7 +25,7 @@ Module._extensions['.js'] = function (m, filename) {
   m._compile(transform(fs.readFileSync(filename, 'utf8'), filename), filename);
 };
 
-const { evaluateDisruption, pilotSncArt, disruptionCandidates, disruptionHtml, evaluateStability, stabilityCandidates, stabilityHtml } = require(path.resolve('data/disruption.js'));
+const { evaluateDisruption, pilotSncArt, disruptionCandidates, disruptionHtml, proofOf, declarationFor, evaluateStability, stabilityCandidates, stabilityHtml } = require(path.resolve('data/disruption.js'));
 const snpvac = require(path.resolve('ae/easyjetSnpvac.js'));
 const spac = require(path.resolve('ae/easyjetSpac.js'));
 
@@ -101,7 +101,7 @@ eq('pilotos: detetado após o início → nada', type(mk({ detectedAt: '2026-07-
 // serviço contra o programado; nada o limita às mudanças avisadas antes do voo (o n.º 3 fala de "atraso"). A companhia corrige
 // as horas no calendário depois do voo: essa correção, vista no dia da operação, é um candidato a RDP como qualquer outra.
 {
-  const { disruptionsByDuty, disruptionDelta } = require(path.resolve('data/disruption.js'));
+  const { disruptionsByDuty } = require(path.resolve('data/disruption.js'));
   const pk = (v) => (v ? [v.type, !!v.uncertain, v.why || null] : null);
   eq('RDP: correção depois do voo, vista no próprio dia às 21:40 → candidato certo', pk(evaluateDisruption(mk({ detectedAt: '2026-07-14T21:40' }), { isPilot: false })), ['rdp', false, null]);
   // Vista só no dia seguinte: os factos são os mesmos, mas a app não viu QUANDO as horas mudaram — se foi no dia da operação é RDP
@@ -126,7 +126,7 @@ eq('pilotos: detetado após o início → nada', type(mk({ detectedAt: '2026-07-
   const tweak = mk({ id: 'd', detectedAt: '2026-07-15T07:30', before: { report: '09:30', end: '19:35', sectors: 2, kind: 'flight' }, after: { report: '09:30', end: '19:45', sectors: 2, kind: 'flight' } });
   eq('por serviço: as mudanças do dia chegam aos 119 min → certo', disruptionsByDuty([big, tweak], { isPilot: false }).map((c) => [c.type, c.dEndMin, !!c.uncertain]), [['rdp', 125, false]]);
   // A frase diz a dúvida.
-  eq('a frase do candidato incerto', disruptionDelta(by[0], 'pt'), 'fim do serviço 17:30+30 → 19:40+30 · +2h10 · vista a 15/07, depois do dia do serviço: conta se as horas mudaram no dia da operação');
+  eq('a frase do candidato incerto', proofOf(by[0]).doubt, 'Vista a 15\u00a0jul, depois do dia do serviço: conta se as horas mudaram no dia da operação.');
   // A Auditoria do mês: o candidato incerto aparece, mas o seu valor não entra no total (não é dinheiro certo).
   const { monthAudit } = require(path.resolve('data/audit.js'));
   if (typeof monthAudit === 'function') {
@@ -138,7 +138,7 @@ eq('pilotos: detetado após o início → nada', type(mk({ detectedAt: '2026-07-
 
 // ── 2.ª REVISÃO INDEPENDENTE (2026-11-18) ──
 {
-  const { disruptionsByDuty, disruptionDelta } = require(path.resolve('data/disruption.js'));
+  const { disruptionsByDuty } = require(path.resolve('data/disruption.js'));
   // Achado 8: no dia o fim passa de 17:30 para 20:00 (+150); a correção vista no dia seguinte põe o fim REAL às 18:30 (+60). A
   // cláusula pede as duas coisas — alterado no dia em 119 min ou mais, E o término a mais de 119 do programado: com o fim real
   // abaixo, o candidato não é certo → incerto ('realBelow'), e diz-se.
@@ -146,7 +146,7 @@ eq('pilotos: detetado após o início → nada', type(mk({ detectedAt: '2026-07-
   const real = mk({ id: 'b', detectedAt: '2026-07-15T08:00', before: { report: '09:30', end: '20:00', sectors: 2, kind: 'flight' }, after: { report: '09:30', end: '18:30', sectors: 2, kind: 'flight' } });
   const by = disruptionsByDuty([day, real], { isPilot: false });
   eq('revisão 2/8: +150 no dia, mas o fim real ficou a +60 → incerto', by.map((c) => [c.type, c.dEndMin, !!c.uncertain, c.why, c.realEnd]), [['rdp', 150, true, 'realBelow', '18:30']]);
-  eq('revisão 2/8: a frase', disruptionDelta(by[0], 'pt'), 'fim do serviço 17:30+30 → 20:00+30 · +2h30 · o fim real, visto a 15/07, ficou às 18:30+30: a menos de 119 min do programado');
+  eq('revisão 2/8: a frase', proofOf(by[0]).doubt, 'O fim real, visto a 15\u00a0jul, ficou às 18:30 (calços): a menos de 119 min do programado.');
   // Uma entrada sem horas do lado de depois (um serviço a que faltam horas) não prova nada, nem pelos setores.
   eq('revisão 2/1: "depois" sem hora de fim → nada', type(mk({ after: { report: '14:00', end: null, sectors: 0, kind: 'office' } }), { isPilot: false }), null);
 }
@@ -196,19 +196,67 @@ const html = disruptionHtml({
     beforeLine: 'report 09:30 · fim 17:30+30', afterLine: 'fim 18:00→20:05 · +2h05', detectedAt: '2026-07-14, 09:12',
     lawLine: 'AE …', valueLabel: '23,00 €', declared: true }],
 }, 'pt', '');
-check('prova: wordmark + cláusula + valor marcado', html.includes('CREW<i>PACT</i>') && html.includes('Cl. 67.ª') && html.includes('class="eur">23,00 €'));
+check('prova: a marca, a cláusula e o valor', html.includes('<b>CrewPact</b>') && html.includes('Cl. 67.ª') && html.includes('<b>23,00 €</b>'));
 check('prova: escape do nome', html.includes('Nuno &lt;Silva&gt;'));
 // O formulário RDF só existe no RDP (Cl. 67.ª, n.º 7); a cláusula do SNC (66.ª · Art. 65.º) não diz por onde se pede.
 {
   const ev = (type, clause) => ({ dutyDate: '2026-07-14', route: 'x', type, clause, beforeLine: 'a', afterLine: 'b', detectedAt: 'c', lawLine: 'd', valueLabel: '20,00 €', declared: true });
   const H = (...e) => disruptionHtml({ header: { name: 'A' }, events: e }, 'pt', ''), HE = (...e) => disruptionHtml({ header: { name: 'A' }, events: e }, 'en', '');
   const r = ev('rdp', 'Cl. 67.ª'), s1 = ev('snc', 'Cl. 66.ª'), s2 = ev('snc', 'Art. 65.º');
-  check('prova do RDP: fala do RDF', H(r).includes('prova de apoio ao RDF') && H(r).includes('formulário RDF, crew portal') && HE(r).includes('RDF form'));
+  check('prova do RDP: fala do RDF', H(r).includes('Prova de apoio ao RDF') && H(r).includes('Pede-se no formulário RDF') && HE(r).includes('RDF form'));
   check('prova do SNC: não fala do RDF, na cabine nem nos pilotos', ![H(s1), H(s2), HE(s1), HE(s2)].some((h) => /RDF/.test(h)));
-  check('… e continua a dizer quem aprova', H(s1).includes('a aprovação do pagamento é da competência da empresa.'));
+  check('… e continua a dizer quem aprova', H(s1).includes('Quem aprova o pagamento é a companhia.') && HE(s1).includes('The company approves the payment.'));
   check('as duas juntas: o RDF só na linha do RDP', (H(r, s1).match(/RDF/g) || []).length === 1);
 }
-check('prova: método e limitações presentes', html.includes('DETETADA pela aplicação'));
+check('prova: diz como a app sabe', html.includes('A hora da mudança é aquela em que a app a viu'));
+
+// ── O PAPEL (2026-12-26, a 1 de design/pdf-3.html): o dia é o título; o antes e o depois numa tabela; a lei por extenso. ──
+{
+  const plain = (h) => h.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<\/(td|th|div|p|h1|h2|h3|tr)>/g, ' | ').replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ');
+  const head = { name: 'Rita Almeida', crewId: '48213', operator: 'easyJet', base: 'Lisboa', generatedAt: '2026-12-10' };
+  const K = (x = {}) => ({ type: 'snc', dutyDate: '2026-12-09', route: 'LIS-FNC-LIS', clause: 'Cl. 66.ª', detectedAt: '2026-12-08T17:42', before: { report: '12:35', end: '21:40', kind: 'flight', sectors: 4 }, after: { report: '09:40', end: '18:50', kind: 'flight', sectors: 4 }, dStartMin: -175, dEndMin: -170, ...x });
+  const page = (c, lang = 'pt', o = {}) => plain(disruptionHtml({ header: head, events: [{ ...proofOf(c, { lang, ...o }), valueLabel: '20,00 €' }] }, lang));
+  const says = (name, h, ...xs) => xs.forEach((x) => check(`${name}: "${x}"`, h.includes(x)));
+  const a = page(K());
+  says('prova do SNC', a, 'Prova de apoio · SNC, Cl. 66.ª | Quarta, 9 de dezembro de 2026 | Mudança da escala com pouca antecedência · LIS → FNC → LIS', 'Feito em | 10 dez 2026', 'Base | Lisboa', 'Na escala publicada | Depois da mudança',
+    'Apresentação | 12:35 | 09:40 | 2 h 55 mais cedo', 'Último calço | 21:40 | 18:50 | 2 h 50 mais cedo', 'Mudança vista pela app | 8 dez 2026, às 17:42',
+    'Acordo easyJet e SNPVAC (BTE 8/2024), Cl. 66.ª: mudança nas 48 h antes do serviço, com o início pelo menos 2 h mais cedo ou o fim pelo menos 2 h mais tarde. Anexo I, n.º 10.', 'Valor de referência', '20,00 €');
+  check('com os mesmos setores, a linha dos setores não aparece', !/Setores \|/.test(a));
+  says('em inglês', page(K(), 'en'), 'Wednesday, 9 December 2026', 'Report | 12:35 | 09:40 | 2 h 55 earlier', 'Change seen by the app | 8 Dec 2026, at 17:42', 'easyJet and SNPVAC agreement (BTE 8/2024), Cl. 66:');
+  // O que conta para o pedido vai a cheio; o resto, não.
+  check('a cheio só a diferença que conta', /<td class="q">2 h 55 mais cedo<\/td>/.test(disruptionHtml({ header: head, events: [proofOf(K(), {})] })) && /<td>2 h 50 mais cedo<\/td>/.test(disruptionHtml({ header: head, events: [proofOf(K(), {})] })));
+  // RDP: o fim do serviço, e os setores que mudaram.
+  const r = page(K({ type: 'rdp', clause: 'Cl. 67.ª', dutyDate: '2026-12-08', before: { report: '09:30', end: '17:30', kind: 'flight', sectors: 4 }, after: { report: '09:30', end: '20:05', kind: 'flight', sectors: 2 }, dStartMin: 0, dEndMin: 155, sectorsChanged: true }));
+  says('prova do RDP', r, 'Prova de apoio ao RDF · RDP, Cl. 67.ª', 'Irregularidade de escala', 'Apresentação | 09:30 | 09:30 | |', 'Último calço | 17:30 | 20:05 | 2 h 35 mais tarde', 'Setores | 4 | 2 | 2 a menos',
+    'no dia da operação, o fim do serviço (calços mais 30 min) muda 119 min ou mais, ou há setores a mais ou a menos. Anexo I, n.º 11.', 'Pede-se no formulário RDF');
+  const sec = (b, x, lang) => disruptionHtml({ header: head, events: [proofOf(K({ type: 'rdp', clause: 'Cl. 67.ª', before: { report: '09:30', end: '17:30', kind: 'flight', sectors: b }, after: { report: '09:30', end: '17:30', kind: 'flight', sectors: x }, dStartMin: 0, dEndMin: 0, sectorsChanged: true }), { lang })] }, lang);
+  eq('os setores contam por si: a diferença a cheio', [/<td class="q">1 a mais<\/td>/.test(sec(2, 3, 'pt')), /<td class="q">2 fewer<\/td>/.test(sec(4, 2, 'en')), /<td class="q">1 more<\/td>/.test(sec(2, 3, 'en'))], [true, true, true]);
+  check('sem os dois números, não há diferença inventada', !/a mais<|a menos</.test(sec(null, 3, 'pt')));
+  // Pormenores do papel: "n.º 10" não se parte no fim da linha; o Anexo I diz-se uma vez; a declaração serve a quem a assina, homem ou mulher.
+  check('o número não se separa de "n.º"', /Anexo I, n\.º\u00a010\./.test(disruptionHtml({ header: head, events: [proofOf(K(), {})] })) && /n\.os\u00a03 e 4/.test(disruptionHtml({ header: head, events: [proofOf(K(), {})] })));
+  eq('a nota do valor não repete o Anexo I', (plain(disruptionHtml({ header: head, events: [{ ...proofOf(K({ type: 'rdp', clause: 'Cl. 67.ª' })), law: null, valueLabel: '23,00 €', valueNote: 'Um setor nominal ou o mínimo do Anexo I, o maior dos dois.' }] })).match(/Anexo I/g) || []).length, 1);
+  check('sem valor em euros, também não', (plain(disruptionHtml({ header: head, events: [{ ...proofOf(K(), {}), law: null, valueLabel: 'ver Anexo I do acordo' }] })).match(/Anexo I/g) || []).length === 1);
+  eq('a declaração não escolhe o género', [declarationFor('snc', 'Cl. 66.ª'), declarationFor('snc', 'Art. 65.º'), declarationFor('rdp', 'Cl. 67.ª')].map((t) => /^Não me chamaram de assistência/.test(t) && !/chamado/.test(t)), [true, true, true]);
+  // A dúvida nunca se perde.
+  const late = K({ type: 'rdp', clause: 'Cl. 67.ª', uncertain: true, why: 'seenLater', dEndMin: 155, detectedAt: '2026-12-10T08:00' });
+  says('vista depois do dia', page(late), 'Por confirmar', 'Vista a 10 dez, depois do dia do serviço: conta se as horas mudaram no dia da operação.');
+  says('o fim real abaixo', page({ ...late, why: 'realBelow', realEnd: '19:20', realSeenAt: '2026-12-10T08:00' }), 'O fim real, visto a 10 dez, ficou às 19:20 (calços): a menos de 119 min do programado.');
+  check('sem dúvida, a linha não aparece', !a.includes('Por confirmar'));
+  // Pilotos: o acordo em vigor na data do serviço, e a assistência que muda (n.º 10), que não é a regra das 2 h.
+  const law = (c, lang) => proofOf(c, { isPilot: true, lang }).law;
+  eq('pilotos, 2026', law(K({ clause: 'Art. 65.º' })), 'Acordo easyJet e SPAC (BTE 29/2026), Art. 65.º: mudança nas 48 h antes do serviço, com o início pelo menos 2 h mais cedo ou o fim pelo menos 2 h mais tarde. Anexo I, n.º 11.');
+  eq('pilotos, antes de 26-06-2026', law(K({ dutyDate: '2026-06-25', clause: 'Art. 63.º' })), 'Acordo easyJet e SPAC (BTE 40/2023), Art. 63.º: mudança nas 48 h antes do serviço, com o início pelo menos 2 h mais cedo ou o fim pelo menos 2 h mais tarde. Anexo I, n.º 12.');
+  eq('pilotos, a assistência que muda', law(K({ clause: 'Art. 65.º, n.º 10' })), 'Acordo easyJet e SPAC (BTE 29/2026), Art. 65.º, n.º 10: assistência da escala que passa a começar mais cedo, ou, na assistência em casa, apresentação a menos de 90 min do início dela. Anexo I, n.º 11.');
+  const sb = page(K({ clause: 'Art. 65.º, n.º 10', before: { report: '08:00', end: '16:00', kind: 'standby_home' }, after: { report: '06:00', end: '14:00', kind: 'flight', sectors: 2 }, dStartMin: -120, dEndMin: -120 }), 'pt', { isPilot: true });
+  says('de assistência para voo', sb, 'Início | 08:00 | 06:00 | 2 h mais cedo', 'Fim | 16:00 | 14:00');
+  says('o que falta diz-se com um traço', page(K({ before: { report: null, end: '21:40', kind: 'flight' }, dStartMin: null })), 'Apresentação | — | 09:40 | |');
+  const raw = disruptionHtml({ header: head, events: [proofOf(K(), {})] });
+  check('sem a letra antiga nem margens a dobrar', !/Barlow|@page|text-transform|undefined|NaN|null/.test(raw));
+  eq('nada abaixo de 8 pontos', [...raw.matchAll(/font-size:\s*([\d.]+)px/g)].map((x) => +x[1]).filter((x) => x < 8).length, 0);
+  // Os sinais verdadeiros do motor servem tal como saem.
+  const live = disruptionCandidates([{ dutyDate: '2026-12-09', detectedAt: '2026-12-08T17:42', route: 'LIS-FNC-LIS', before: { report: '12:35', end: '21:40', kind: 'flight', sectors: 4 }, after: { report: '09:40', end: '18:50', kind: 'flight', sectors: 4 } }], { isPilot: false })[0];
+  says('do motor', page(live), 'Apresentação | 12:35 | 09:40 | 2 h 55 mais cedo');
+}
 
 // ── RDP pelo VOO AO VIVO (Cl. 67.ª/1 — lida no BTE 8/2024 p. 304–305, fontes/ae-easyjet/, 2026-11-04) ──
 // O término do tempo de serviço (calços + 30) a ≥ 119 min do programado, no dia da operação, conta — o atraso

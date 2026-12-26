@@ -77,6 +77,25 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   porquê e tira o lugar ao tempo). Nas três: só na folga e na véspera; com um código por vir, a linha do código passa a dizer "pode mudar
   o repouso"; se o limite também for incerto, uma só linha; o toque abre "Tenho descanso?". **Erro de hoje, a corrigir com a escolhida:** na
   folga a voz diz "Descansa — está tudo em dia" com o repouso por conferir. Sem código da app ainda.
+- **OS PDF DOS RELATÓRIOS: A 1 E A A (escolha do Nuno, 2026-12-26; `design/pdf-3.html`), NO CÓDIGO; falta o iPhone (7.1z, 7.1ae, 7.1au e 7.1av do
+  guião):** a 1 é uma folha limpa, só preto e fios finos, com o mês, o dia ou o nome em título; a A diz a hora corrigida por baixo, na linha.
+  Recusadas: 2 a régua do mês · 3 os cartões da app · B a hora riscada · C a nota no fim.
+  - **Uma só folha para os três papéis:** `data/paper.js` (o tamanho, a letra, o topo, os campos, os números, a assinatura, as datas por extenso). O
+    registo é `data/ftlRecord.js`, a carreira `data/careerRecord.js`, a prova de um caso `data/disruption.js` (`proofOf` = o antes e o depois, a lei por
+    extenso e a dúvida; estava no ecrã, em abreviaturas e sem teste). A Estabilidade (TAP) usa a mesma folha, com as linhas já escritas.
+  - **O tamanho:** A4 (a expo-print, sem ordem, usa o americano). No iPhone as margens vão na opção da expo-print; no Android vão no `@page`, com a letra
+    aumentada para ficar do mesmo tamanho. Um mês até 16 serviços cabe numa folha; a mais do que isso, a tabela repete o cabeçalho e a declaração vai com as somas.
+  - **O que o ORO.FTL.245(a)(1) pede e faltava no registo:** a base, o início e o fim de cada serviço, e os dias sem serviço. **Convenção nossa:** não conta como dia
+    sem serviço um dia com um código por conhecer nem um dia em que acaba um serviço da véspera; no mês a decorrer, a lista vai até à véspera do dia em que se faz.
+  - **Erros antigos corrigidos:** as somas em decimais ("37.1 / 60 h") passam a "37 h 05 de 60 h" · nada abaixo de 8 pontos · o serviço acima do limite diz-se
+    por palavras ("✕ PSV acima do limite"), e não só a vermelho · na prova dos pilotos, a assistência que muda (n.º 10) citava a regra das 2 h · os setores a
+    mais ou a menos dizem quantos · "Não me chamaram de assistência" serve a quem assina, homem ou mulher (e a pergunta no ecrã também) · com a app em inglês, tocar fora de
+    uma folha lia-se "Fechar" no VoiceOver · na carreira, um ano com um só mês diz "só dez".
+  - **Testes que mudaram de propósito** (`test:record`, `test:career`, `test:disruption`, `test:changes`, `test:ftl`): os textos do papel antigo, e saíram os dois do número
+    fantasma "'18–'26", que era do desenho antigo.
+  - **Verificado:** os três papéis feitos pelos botões da app, no ensaio do computador, sem erros; 15 folhas em PDF (mês, mês cheio, ano, nome comprido, sem serviços, SNC, RDP por
+    confirmar, carreira, Estabilidade; português e inglês): nada cortado, letra mínima 8, contraste ≥ 6,5. **Não testado:** o PDF feito pelo iPhone e uma folha impressa.
+  - Só um calendário verdadeiro dirá se a easyJet corrige as horas de todos os voos; se corrigir, o registo de um mês passa a duas folhas.
 - **TOCAR EM "AVIÃO" ABRE A FOLGA DO AVIÃO (a W2 de `design/calma-uau.html`), NO CÓDIGO (2026-12-26); falta o iPhone (4.16 e 4.17 do guião):**
   antes do report, o cartão "Tudo a horas" abre por baixo dos três sinais uma linha com três horas (aterra ou aterrou · pronto · partes), a
   folga em palavras e a conta por escrito ("A app conta 35 min entre aterrar e ficar pronto": é da app, não da lei nem da companhia).
@@ -334,7 +353,7 @@ cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`:
        falha ao fazer o PDF, o ano, outro ano, sem serviços feitos, o laranja e o destino dele; 390 e 375, português e inglês, dia e noite: nada
        cortado, contraste ≥ 4,5. **Não testado:** o iPhone, a partilha verdadeira, o VoiceOver, a letra do sistema no máximo, e o CSV aberto num Excel em
        português (usa vírgulas; o Excel de cá pode esperar ponto e vírgula).
-     - O aspeto do PDF e a marca da hora corrigida (ponto 7 da sessão Fable) continuam por desenhar.
+     - O aspeto do PDF e a marca da hora corrigida (ponto 7 da sessão Fable): a 1 e a A de `design/pdf-3.html`, no código a 2026-12-26.
    - **A DISRUPÇÃO: a A, "um botão de cada vez" (escolha do Nuno, 2026-12-23; `design/mudancas-3.html`), no código. POR VER NO IPHONE.** A página
      chama-se "Mudanças da escala" (no menu, "Mudanças"). O topo diz quanto há por reclamar; o caso mais recente está aberto a laranja (o que mudou, quanto vale até, o
      passo a seguir) e os outros numa linha. Confirmar abre a folha do caso com duas perguntas de sim ou não; dois "não" dão a prova (um PDF por caso);

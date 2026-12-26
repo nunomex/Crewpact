@@ -23,6 +23,7 @@ import { HomeTop } from '../components/HomeCards';
 import { topGiant } from '../data/homeCards';
 import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
 import { baseCityName } from '../data/countries';
+import { tidyLabel } from '../data/profileCards';
 import useTabBarSpace from '../hooks/useTabBarSpace';
 import useMenuPage from '../hooks/useMenuPage';
 import { t } from '../data/i18n';
@@ -48,7 +49,6 @@ export default function RelatoriosScreen({ navigation }) {
   const { lang, duties, dayLog, user, company, notify, rosterLog, isPilot, ae, aeAt, crewAt, crewCategory, crewHistory, companyHistory, baseHistory, airlines, bases, serviceStart, base, postFlightMin, rosterUnknown, homeBaseAt, cabinGapMin, splitAdminMin, aeEvents, claims: said } = useContext(AppContext);
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const lg = lang === 'en' ? 'en' : 'pt';
-  const locale = lang === 'en' ? 'en-GB' : 'pt-PT';
   const { width: winW } = useWindowDimensions();
   const tabSpace = useTabBarSpace();
 
@@ -99,14 +99,15 @@ export default function RelatoriosScreen({ navigation }) {
   useMenuPage({ sub: busy ? l('a fazer…', 'making it…') : b.can ? null : l('sem serviços feitos', 'no duties done yet'), busy,
     list: b.papers.map((x) => ({ ...x, press: () => (x.key === 'csv' ? onCsv() : open(x.key)) })) });
 
+  const baseNameOf = (code) => { const x = (bases || []).find((y) => y.code === code); return x ? baseCityName(code, x.city, lg) : code; };
   const makeRecord = async () => {
     const model = buildRecordModel({
       duties: Object.fromEntries(Object.entries(duties || {}).filter(([d]) => d >= range.start && d < range.end)), dayLog, rosterLog,   // o arquivo das mudanças: as correções das horas vão com a linha
       // Serviço até ao sign-off/pós-voo e o repouso que houve até ao serviço seguinte, mesmo fora do período (A-168). Só o que já se fez.
-      asOf: now, postFlightMin: postFlightMin || 0, isPilot, cabinGapMin, splitAdminMin, baseAt: homeBaseAt, allDuties: duties,
+      asOf: now, postFlightMin: postFlightMin || 0, isPilot, cabinGapMin, splitAdminMin, baseAt: homeBaseAt, baseName: baseNameOf, allDuties: duties,
       ...range, unknown: rosterUnknown,   // um código que a app não conhece pode ser um serviço: o papel di-lo, e não afirma o repouso à volta dele
       name: recForm.name, crewId: recForm.crewId, operator: company?.name || '', email: user?.email || '',
-      generatedAt: new Date().toLocaleString(locale),
+      generatedAt: new Date(),
     });
     await printToPdfAndShare(recordHtml(model, lang, fontsCssNow()), 'CrewPact · FTL.245');
     success();
@@ -115,16 +116,15 @@ export default function RelatoriosScreen({ navigation }) {
   const makeCareer = async () => {
     // Linha do tempo do contrato: entradas em companhias, transferências de base e vínculo entram no Percurso, com os nomes do catálogo.
     const coNameOf = (id) => { const a = (airlines || []).find((x) => x.id === id || x.slug === id); return a ? a.name : null; };
-    const baseNameOf = (code) => { const x = (bases || []).find((y) => y.code === code); return x ? baseCityName(code, x.city, lg) : code; };
     const model = buildCareerModel({
       duties, now, crewHistory, companyHistory, baseHistory, companyName: coNameOf, baseName: baseNameOf, serviceStart, postFlightMin,
-      name: recForm.name, crewId: recForm.crewId, operator: company?.name || '', base: base || '', categoryNow: crewCategory || '',
-      generatedAt: new Date().toLocaleDateString(locale),
+      name: recForm.name, crewId: recForm.crewId, operator: company?.name || '', base: base ? baseNameOf(base) : '', categoryNow: crewCategory || '',
+      generatedAt: new Date(),
       // A tabela salarial do AE PROVA a promoção (base superior à data da mudança), com o acordo da companhia DESSE mês.
       baseAt: ae && ae.monthlyBase ? (cat, ym) => { const a = aeAt(ym); return a && a.monthlyBase ? a.monthlyBase(cat, { ym }) : null; } : null,
     });
     // O nome de cada categoria pelo acordo da companhia DESSE mês (sem mês = o atual).
-    const catLbl = (id, ym) => { const a = ym ? aeAt(ym) : ae; return a && a.categoryLabel ? a.categoryLabel(id, lg) : null; };
+    const catLbl = (id, ym) => { const a = ym ? aeAt(ym) : ae; const n = a && a.categoryLabel ? a.categoryLabel(id, lg) : null; return n && lg === 'pt' ? tidyLabel(n) : n; };
     await printToPdfAndShare(careerHtml(model, lg, fontsCssNow(), catLbl), l('CrewPact · Carreira', 'CrewPact · Career'));
     success();
     notify && notify(l('Processo gerado', 'Record generated'));

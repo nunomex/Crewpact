@@ -686,7 +686,7 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
   eq('Registo HTML: nome escapado', html.includes('Ana &lt;Cruz&gt;'), true);
   eq('Registo HTML: sem tag crua', html.includes('<Cruz>'), false);
   eq('Registo HTML: declaração 245', html.includes('ORO.FTL.245'), true);
-  eq('Registo HTML: voo total 07:00', html.includes('07:00'), true);
+  eq('Registo HTML: voo total 7 h', html.includes('<b>7 h</b>'), true);
 }
 
 // ── reconcileDayLog (#1) — preenche dias FTL em falta a partir das duties (fill-only) ──

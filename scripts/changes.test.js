@@ -65,10 +65,10 @@ eq('lê-se só o que faz sentido', [B.readClaims(null), B.readClaims('{'), B.rea
 
 // ── Parte 2 — as perguntas ──
 const Q = (c, claims = {}, lang = 'pt') => B.claimSheet(c, { claims, events: [], eurOf, lang, who: 'easyJet' });
-eq('RDP: assistência e códigos (Cl. 67.ª, n.os 2 e 3)', Q(rdp).qs.map((q) => [q.k, q.t]), [['a', 'Foste chamado de assistência?'], ['b', 'Tinhas algum destes códigos na escala?']]);
+eq('RDP: assistência e códigos (Cl. 67.ª, n.os 2 e 3)', Q(rdp).qs.map((q) => [q.k, q.t]), [['a', 'Chamaram-te de assistência?'], ['b', 'Tinhas algum destes códigos na escala?']]);
 yes('RDP: a exceção do n.º 3 diz-se', /voaste 2 h depois da apresentação confirmada, responde não/.test(Q(rdp).qs[0].s));
 eq('RDP: os seis códigos da cláusula', Q(rdp).qs[1].s, 'LATE, NSO, RCON, UNCT, DECL ou RFSD.');
-eq('SNC: assistência e perturbação (Cl. 66.ª, n.os 3 e 4)', Q(snc).qs.map((q) => q.t), ['Foste chamado de assistência?', 'Foi por um aeroporto parado ou uma greve de fora?']);
+eq('SNC: assistência e perturbação (Cl. 66.ª, n.os 3 e 4)', Q(snc).qs.map((q) => q.t), ['Chamaram-te de assistência?', 'Foi por um aeroporto parado ou uma greve de fora?']);
 yes('SNC: a greve é de entidade externa ou subcontratado, nas 12 h, e só se atrasou o avião ou o tripulante', ['externa', 'subcontratad', '12 h', 'avião', 'não da easyJet'].every((w) => Q(snc).qs[1].s.includes(w)));
 eq('SNC: a exceção das 2 h não existe nesta cláusula', /2 h depois/.test(Q(snc).qs[0].s), false);
 eq('sem resposta, o botão está lá mas apagado (a folha não salta quando se responde)', [Q(rdp).cta, Q(rdp).verdict], [{ act: 'proof', label: 'Fazer a prova', off: true }, 'Responde às duas. Vão na prova como declaração tua.']);

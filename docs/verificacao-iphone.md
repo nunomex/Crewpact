@@ -251,7 +251,11 @@ chegar, às 13:20) e sincroniza.
 - [ ] **7.1y** Perfil → Relatórios: abre no último mês completo, com os serviços, as horas de voo e os setores, e por baixo os serviços um a um. Toca na pílula do mês: a folha
       "Que período?" abre, escolhe outro mês e os números mudam. Toca em 2025, no fim da lista: aparecem os meses desse ano.
 - [ ] **7.1z** Toca no círculo "Fazer" e escolhe "Registo de tempos": a folha pede o nome e o número (usa um nome inventado). "Fazer o PDF" abre a partilha do iPhone. Abre o
-      ficheiro: os serviços, as horas e os acumulados são os do ecrã. Fecha a partilha: nenhum cartão abre sozinho por baixo.
+      ficheiro: os serviços, as horas e as somas são os do ecrã. Fecha a partilha: nenhum cartão abre sozinho por baixo.
+- [ ] **7.1au** O papel do registo: o mês em título, só a preto, uma linha por serviço com o início e o fim, os dias sem serviço por baixo e a assinatura no fim. A folha é A4, as
+      margens são iguais dos dois lados, a letra é a da app e lê-se sem ampliar? Num serviço cujas horas mudaram no calendário depois do voo, a linha diz "Hora corrigida".
+- [ ] **7.1av** Faz o registo de um ano inteiro (toca no ano): a segunda folha começa com o cabeçalho da tabela e com margem em cima, nenhuma linha fica partida ao meio, e a
+      declaração está na mesma folha das somas. Se tiveres impressora, imprime uma folha: a letra mais pequena lê-se?
 - [ ] **7.1aa** Escolhe o mês a decorrer: diz "até hoje", e uma frase diz quantos serviços ainda não fizeste. No PDF não aparece nenhum deles.
       Por cima da lista, uma frase diz o dia e o código que a app não conhece: logo de início o `XGND` de 18/12 e, depois de passar o dia 25, também o `SBYX`. No PDF, a
       frase está por cima da declaração e só diz os dias. Lê-se antes de fazeres o papel? Se avisares a CrewPact na Escala, a frase passa a "Já avisaste a CrewPact."
@@ -261,8 +265,8 @@ chegar, às 13:20) e sincroniza.
 - [ ] **7.1at** Perfil → "A tua conta" → "Exportar (RGPD)": a partilha do iPhone abre. Guarda em Ficheiros e procura no texto um hotel e uma validade teus: estão lá.
 - [ ] **7.1ac** Com uma SNC por reclamar, o cartão laranja está em cima e abre "Mudanças da escala" nesse caso. Sem nenhuma, os Relatórios não falam delas: abrem-se do Perfil.
 - [ ] **7.1ad** "Mudanças da escala": o topo diz quanto há por reclamar e o caso mais recente está aberto a laranja, com o que estava riscado e o que passou a ser. Percebe-se sem explicação?
-- [ ] **7.1ae** "Confirmar" → responde "Não" às duas: a folha não salta e "Fazer a prova" acende. Faz o PDF (nome inventado): leva só aquele caso, e num
-      SNC não fala do RDF. Fecha a partilha: o cartão diz "prova feita hoje" e onde se entrega.
+- [ ] **7.1ae** "Confirmar" → responde "Não" às duas: a folha não salta e "Fazer a prova" acende. Faz o PDF (nome inventado): leva só aquele caso, com
+      o dia em título e o antes e o depois lado a lado, e num SNC não fala do RDF. Fecha a partilha: o cartão diz "prova feita hoje" e onde se entrega.
 - [ ] **7.1af** "Pôr X € no mês" e depois "Desfazer" no aviso: o caso vai e volta. Nos Números, os Extras desse mês sobem e voltam a descer.
 - [ ] **7.1ag** Noutro caso, responde "Sim" a uma pergunta e tira-o da lista: o valor do topo desce e ele fica em "Não se aplicam". Fecha a app e reabre: continua lá.
 - [ ] **7.1ah** Perfil → "O teu trabalho" → "Mudar ou corrigir": abre a página "Companhia" com um cartão (a companhia, a categoria, a cidade e "desde…") e o

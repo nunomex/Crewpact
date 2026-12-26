@@ -2,16 +2,15 @@
 // design/processo-carreira.html, 2026-07-16). Modelo de dados + HTML para PDF assinável,
 // no padrão do ftlRecord: módulo PURO (sem expo), testável por golden; a geração do PDF
 // vive em data/pdf.js. Regra de ouro: HONESTIDADE DE COBERTURA — o documento diz
-// "registos na app desde X" em 3 camadas (etiqueta sob os totais, ponto amarelo no
-// Percurso, marca nos anos parciais) e nunca finge a carreira completa. O € NÃO entra:
+// "registos na app desde X" em 3 camadas (a frase por baixo dos totais, o momento no
+// Percurso, a marca nos anos parciais) e nunca finge a carreira completa. O € NÃO entra:
 // carreira é experiência, não salário. Os números por ano saem do MESMO yearStats das
 // Estatísticas (ae:null) — o logbook bate com a app por construção.
 import { yearStats, availableYears } from './stats';
 import { dayFtlFromDuties } from '../ftl';
-import { esc, doneDuties } from './ftlRecord';
-
-import { BRAND } from './constants';
+import { doneDuties } from './ftlRecord';
 import { durHM } from './duration';
+import { esc, paperDoc, topLine, fields, numbers, signature, dateTxt, ymTxt, madeTxt, mon3 } from './paper';
 // ── Modelo ──────────────────────────────────────────────────────────────────
 // `baseAt(cat, ym)` (opcional) = base mensal da categoria à data, vinda do AE. É o que
 // PROVA uma promoção: a ordem dos arrays CATEGORIES não é fiável (a TAP cabine ordena
@@ -132,215 +131,96 @@ export const buildCareerModel = ({
   }
   timeline.sort((a, b) => (a.ym < b.ym ? -1 : a.ym > b.ym ? 1 : 0));
 
-  // Antiguidade (anos completos) + fantasma do intervalo ("’18–’26").
+  // Antiguidade (anos completos).
   const serviceYears = serviceStart
     ? Math.max(0, Math.floor((now - new Date(`${String(serviceStart).slice(0, 10)}T00:00:00`)) / (365.25 * 86400000)))
     : null;
-  const startY = careerStart ? careerStart.slice(0, 4) : (coverage ? coverage.first.slice(0, 4) : nowY);
-  const ghost = startY === nowY ? nowY : `’${startY.slice(2)}–’${nowY.slice(2)}`;
   // Depois de uma mudança de companhia, a data do cabeçalho é a da ATUAL ("Na companhia desde").
   const multiCompany = coYms.size > 0;
 
   return {
-    header: { name, crewId, operator, base, categoryNow, serviceStart, serviceYears, generatedAt, ghost, multiCompany },
+    header: { name, crewId, operator, base, categoryNow, serviceStart, serviceYears, generatedAt, multiCompany },
     years, totals, destinations, timeline, coverage,
   };
 };
 
-// ── Documento ───────────────────────────────────────────────────────────────
-const MON3 = {
-  pt: ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'],
-  en: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],
-};
+// ── O PAPEL (2026-12-26): a 1 de design/pdf-3.html. O nome é o título; a folha é a de data/paper.js. ──
 const LBL = {
   pt: {
-    title: 'Processo de carreira', subtitle: 'Logbook de tripulante · registo individual',
-    crew: 'Tripulante', crewId: 'Nº de tripulante', operator: 'Operador', category: 'Categoria atual',
-    base: 'Base', started: 'Início de serviço', generated: 'Gerado em',
-    flightH: 'horas de voo', sectors: 'setores', dutyDays: 'dias de serviço', airports: 'aeroportos',
-    path: 'Percurso', startEvt: 'Início de serviço', covEvt: 'Início dos registos nesta aplicação',
-    catChange: 'mudança de categoria', promo: 'promoção', contract: 'Contrato',
-    joined: 'Entrada na', transfer: 'transferência', employment: 'Vínculo', startedCo: 'Na companhia desde',
+    title: 'Processo de carreira', kind: 'Registo pessoal de tripulante', crewId: 'Número', operator: 'Companhia', category: 'Categoria', base: 'Base',
+    since: 'Desde', sinceCo: 'Na companhia desde', made: 'Feito em',
+    unit: { h: 'horas de voo', sectors: ['setor', 'setores'], days: ['dia de serviço', 'dias de serviço'], airports: ['aeroporto', 'aeroportos'] },
+    only: (d) => `Somas dos registos na app, desde ${d}.`, path: 'Percurso', start: (co) => (co ? `Início na ${co}` : 'Início de serviço'), joined: (co) => `Entrada na ${co}`,
+    promo: 'Promoção', change: 'Mudança de categoria', cov: 'Primeiro registo na app', contract: 'Contrato', transfer: 'Transferência de base', employment: 'Vínculo',
     emp: { employee: 'contrato com a companhia', agency: 'agência', independent: 'independente' },
-    perYear: 'Por ano · registos na app', year: 'Ano', days: 'Dias de serviço', flight: 'Voo',
-    duty: 'Serviço', nights: 'Pernoitas', totals: 'Totais', from: 'desde', to: 'até',
-    destT: (n) => `Destinos · ${n} ${n === 1 ? 'aeroporto distinto' : 'aeroportos distintos'}`,
-    years: (n) => `${n} ${n === 1 ? 'ano' : 'anos'}`,
-    covNote: (s) => `Totais dos registos na app — desde ${s}.`,
-    noData: 'Sem registos na aplicação.',
+    perYear: 'Por ano, nos registos da app', cols: ['Ano', 'Dias', 'Setores', 'Voo', 'Serviço', 'Pernoitas'], total: 'Total', from: 'desde', to: 'até', noData: 'Sem registos na aplicação.',
+    dest: 'Destinos', destAll: 'Chegadas a cada aeroporto.', destTop: (n) => `Chegadas aos ${n} aeroportos mais frequentes.`,
     declaration: 'Declaro que os registos acima refletem os meus períodos de serviço tal como registados na aplicação, no período de cobertura indicado.',
-    signature: 'Assinatura', placeDate: 'Local e data',
-    advisory: (s) => `Documento gerado pela CrewPact a partir dos registos individuais do tripulante. Não substitui os registos oficiais do operador nem, para pilotos, a caderneta de voo FCL.050.${s ? ` Cobertura: registos na aplicação desde ${s}.` : ''}`,
+    advisory: (d) => `Documento gerado pela CrewPact a partir dos registos individuais do tripulante. Não substitui os registos oficiais do operador nem, para pilotos, a caderneta de voo FCL.050.${d ? ` Cobertura: registos na aplicação desde ${d}.` : ''}`,
   },
   en: {
-    title: 'Career record', subtitle: 'Crew logbook · individual record',
-    crew: 'Crew member', crewId: 'Crew ID', operator: 'Operator', category: 'Current category',
-    base: 'Base', started: 'Service start', generated: 'Generated',
-    flightH: 'flight hours', sectors: 'sectors', dutyDays: 'duty days', airports: 'airports',
-    path: 'Path', startEvt: 'Service start', covEvt: 'First records in this app',
-    catChange: 'category change', promo: 'promotion', contract: 'Contract',
-    joined: 'Joined', transfer: 'transfer', employment: 'Employment', startedCo: 'With the airline since',
+    title: 'Career record', kind: 'Personal crew record', crewId: 'Number', operator: 'Airline', category: 'Category', base: 'Base',
+    since: 'Since', sinceCo: 'With the airline since', made: 'Made on',
+    unit: { h: 'flight hours', sectors: ['sector', 'sectors'], days: ['duty day', 'duty days'], airports: ['airport', 'airports'] },
+    only: (d) => `Totals of the records in the app, since ${d}.`, path: 'Path', start: (co) => (co ? `Joined ${co}` : 'Service start'), joined: (co) => `Joined ${co}`,
+    promo: 'Promotion', change: 'Category change', cov: 'First record in the app', contract: 'Contract', transfer: 'Base transfer', employment: 'Employment',
     emp: { employee: 'direct contract', agency: 'agency', independent: 'self-employed' },
-    perYear: 'Per year · records in the app', year: 'Year', days: 'Duty days', flight: 'Flight',
-    duty: 'Duty', nights: 'Night stops', totals: 'Totals', from: 'from', to: 'to',
-    destT: (n) => `Destinations · ${n} distinct ${n === 1 ? 'airport' : 'airports'}`,
-    years: (n) => `${n} ${n === 1 ? 'year' : 'years'}`,
-    covNote: (s) => `Totals of the records in the app — since ${s}.`,
-    noData: 'No records in the app.',
+    perYear: 'Per year, in the app records', cols: ['Year', 'Days', 'Sectors', 'Flight', 'Duty', 'Night stops'], total: 'Total', from: 'from', to: 'to', noData: 'No records in the app.',
+    dest: 'Destinations', destAll: 'Arrivals at each airport.', destTop: (n) => `Arrivals at the ${n} most frequent airports.`,
     declaration: 'I declare that the records above reflect my duty periods as recorded in the app, within the stated coverage period.',
-    signature: 'Signature', placeDate: 'Place and date',
-    advisory: (s) => `Document generated by CrewPact from the crew member’s individual records. It does not replace the operator’s official records nor, for pilots, the FCL.050 pilot logbook.${s ? ` Coverage: records in the app since ${s}.` : ''}`,
+    advisory: (d) => `Document generated by CrewPact from the crew member’s individual records. It does not replace the operator’s official records nor, for pilots, the FCL.050 pilot logbook.${d ? ` Coverage: records in the app since ${d}.` : ''}`,
   },
 };
-
-// Inteiros com separador de milhar (PT espaço fino de grupo, EN vírgula) — números
-// tabulares de documento, não de € (o dinheiro não entra neste documento).
+// Inteiros com separador de milhar (PT espaço, EN vírgula); as horas grandes "2 140 h 05", escritas como toda a app (D1, data/duration.js).
 const fmtInt = (n, lang) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, lang === 'en' ? ',' : ' ');
-// Horas grandes "2 140 h 05" — com os milhares separados, como uma caderneta; escritas como toda a app (D1, data/duration.js: as
-// durações com "h"; o Nuno, 2026-11-14: "esses três sítios, mudamos também").
 const fmtH = (min, lang) => (Number(min) > 0 ? durHM(Number(min), { group: (h) => fmtInt(h, lang) }) : '0 h');
-const fmtDate = (iso, lang) => {
-  const s = String(iso || '').slice(0, 10);
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-  if (!m) return s;
-  return `${+m[3]} ${(MON3[lang] || MON3.pt)[+m[2] - 1]} ${m[1]}`;
-};
-const fmtYm = (ym, lang) => {
-  const m = /^(\d{4})-(\d{2})/.exec(String(ym || ''));
-  return m ? `${(MON3[lang] || MON3.pt)[+m[2] - 1]} ${m[1]}` : String(ym || '');
-};
+const CSS = `.ev { display: flex; border-top: .75px solid #D6D4CD; padding: 6px 0; font-size: 11px; break-inside: avoid; }
+  .ev:first-child { border-top: 1.25px solid #141414; }
+  .ev span { width: 80px; flex-shrink: 0; color: #5E5E57; }
+  .ev b { font-weight: 700; }
+  .tt { margin: 16px 0 0; padding: 10px 0; }
+  .only { margin-top: 6px; }
+  td { padding: 6px 0; border-top: .75px solid #D6D4CD; font-size: 10.5px; }
+  tbody tr:first-child td { border-top: 0; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  .yy { font-weight: 800; }
+  .yy i { font-style: normal; font-weight: 500; font-size: 9px; color: #5E5E57; margin-left: 3px; }
+  tbody .tr td { font-weight: 800; border-top: 1.25px solid #141414; }
+  td.em { text-align: center; padding: 16px 0; color: #5E5E57; }
+  .de { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 10.5px; margin-top: 5px; }
+  .de b { font-size: 12px; }
+  .decl { margin-top: 16px; }`;
 
+// `categoryLabel(id, ym)`: o nome da categoria pelo acordo da companhia DESSE mês (sem ym = o atual).
 export const careerHtml = (model, lang = 'pt', fontsCss = '', categoryLabel = null) => {
   const L = LBL[lang] || LBL.pt;
-  const M = MON3[lang] || MON3.pt;
   const { header: hd, years, totals, destinations, timeline, coverage } = model;
-  // `categoryLabel(id, ym)`: o nome da categoria pelo acordo da companhia DESSE mês (sem ym = o atual).
-  const catTxt = (id, ym) => esc(categoryLabel ? (categoryLabel(id, ym) || id) : id);
-  const metaCell = (k, v) => (v ? `<div class="mi"><div class="mk">${esc(L[k])}</div><div class="mv">${esc(v)}</div></div>` : '');
+  const cat = (id, ym) => (id ? (categoryLabel && categoryLabel(id, ym)) || id : null);
+  const join = (...xs) => xs.filter(Boolean).join(' · ');
+  const say = (e) => (e.kind === 'start' ? join(L.start(e.operator || hd.operator), cat(e.category, e.ym))
+    : e.kind === 'coverage' ? L.cov
+    : e.kind === 'contract' ? join(L.contract, e.contract)
+    : e.kind === 'company' ? join(L.joined(e.operator), cat(e.category, e.ym), e.base ? `${L.base} ${e.base}` : null)
+    : e.kind === 'base' ? join(L.transfer, e.base)
+    : e.kind === 'employment' ? join(L.employment, L.emp[e.employment] || e.employment)
+    : join(e.up === true ? L.promo : L.change, cat(e.category, e.ym)));
+  const one = (n, [a, b]) => [fmtInt(n, lang), n === 1 ? a : b];
+  const row = (first, r, cls = '') => `<tr${cls}><td class="yy">${first}</td><td>${fmtInt(r.days, lang)}</td><td>${fmtInt(r.sectors, lang)}</td><td>${fmtH(r.flightMin, lang)}</td><td>${fmtH(r.dutyMin, lang)}</td><td>${fmtInt(r.nightStops, lang)}</td></tr>`;
+  const part = (r) => r.fromMon && r.fromMon === r.toMon ? (lang === 'en' ? `${mon3(r.fromMon - 1, lang)} only` : `só ${mon3(r.fromMon - 1, lang)}`) : [r.fromMon ? `${L.from} ${mon3(r.fromMon - 1, lang)}` : null, r.toMon ? `${L.to} ${mon3(r.toMon - 1, lang)}` : null].filter(Boolean).join(' · ');
+  const since = coverage ? dateTxt(coverage.first, lang) : null;
 
-  // Percurso — o ponto AMARELO marca onde a cobertura da app começa (a linha nunca mente).
-  const tlRow = (e) => {
-    const op = e.operator || hd.operator;
-    const body = e.kind === 'start' ? `${esc(L.startEvt)}${op ? ` · ${esc(op)}` : ''}${e.category ? ` <small>· ${catTxt(e.category, e.ym)}</small>` : ''}`
-      : e.kind === 'coverage' ? `<small>${esc(L.covEvt)}</small>`
-      : e.kind === 'contract' ? `${esc(L.contract)} ${esc(e.contract)}`
-      : e.kind === 'company' ? `${esc(L.joined)} ${esc(e.operator)}${e.category ? ` <small>· ${catTxt(e.category, e.ym)}</small>` : ''}${e.base ? ` <small>· ${esc(L.base)} ${esc(e.base)}</small>` : ''}`
-      : e.kind === 'base' ? `${esc(L.base)} ${esc(e.base)} <small>· ${esc(L.transfer)}</small>`
-      : e.kind === 'employment' ? `${esc(L.employment)} · ${esc((L.emp && L.emp[e.employment]) || e.employment)}`
-      : `${catTxt(e.category, e.ym)} <small>· ${esc(e.up === true ? L.promo : L.catChange)}</small>`;
-    return `<div class="tlR${e.kind === 'coverage' ? ' cov' : ''}"><div class="m">${esc(fmtYm(e.ym, lang))}</div><div class="e">${body}</div></div>`;
-  };
-
-  // Tabela por ano — anos parciais com a marca no próprio ano ("· desde MAR", "· até JUL").
-  const yRow = (r) => {
-    const sfx = [r.fromMon ? `${L.from} ${M[r.fromMon - 1]}` : null, r.toMon ? `${L.to} ${M[r.toMon - 1]}` : null].filter(Boolean).join(' · ');
-    return `<tr><td class="y">${esc(r.year)}${sfx ? ` <small>· ${esc(sfx)}</small>` : ''}</td>
-      <td>${fmtInt(r.days, lang)}</td><td>${fmtInt(r.sectors, lang)}</td>
-      <td>${fmtH(r.flightMin, lang)}</td><td>${fmtH(r.dutyMin, lang)}</td><td>${fmtInt(r.nightStops, lang)}</td></tr>`;
-  };
-  const tableBody = years.length
-    ? years.map(yRow).join('') + `<tr class="tot"><td class="y">${esc(L.totals)}</td>
-      <td><b>${fmtInt(totals.days, lang)}</b></td><td><b>${fmtInt(totals.sectors, lang)}</b></td>
-      <td><b>${fmtH(totals.flightMin, lang)}</b></td><td><b>${fmtH(totals.dutyMin, lang)}</b></td><td><b>${fmtInt(totals.nightStops, lang)}</b></td></tr>`
-    : `<tr><td colspan="6" class="empty">${esc(L.noData)}</td></tr>`;
-
-  const covFirst = coverage ? fmtDate(coverage.first, lang) : null;
-  const startedTxt = hd.serviceStart
-    ? `${fmtDate(hd.serviceStart, lang)}${hd.serviceYears != null ? ` · ${L.years(hd.serviceYears)}` : ''}` : '';
-
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"/>
-<style>
-  ${fontsCss}
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root { --ink:#141414; --ghost:#E2E1DC; --grey:#77776F; --line:#ECEAE4; --soft:#F4F2ED; --yellow:${BRAND.signal}; }
-  @page { margin: 34px 36px; }
-  body { font-family: 'Hanken Grotesk', -apple-system, Helvetica, sans-serif; color: var(--ink); margin: 34px 36px; font-size: 11px; }
-  .brand { display: flex; justify-content: space-between; align-items: baseline; }
-  .wm { font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 800; font-size: 16px; letter-spacing: 1px; }
-  .wm i { font-style: normal; color: var(--yellow); }
-  .reg { font-size: 8.5px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: var(--grey); }
-  .perHero { position: relative; min-height: 78px; margin-top: 8px; }
-  .perGho { position: absolute; right: -4px; top: -10px; font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 800; font-size: 86px; line-height: 1; letter-spacing: -2px; color: var(--ghost); }
-  .title { font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 700; font-size: 28px; line-height: 1.02; padding-top: 26px; position: relative; max-width: 340px; }
-  .meta { display: flex; gap: 26px; flex-wrap: wrap; margin-top: 12px; }
-  .mi { min-width: 64px; }
-  .mk { font-size: 7px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--grey); }
-  .mv { font-size: 10px; font-weight: 800; margin-top: 2px; }
-  .rule { height: 1.5px; background: var(--ink); margin-top: 12px; }
-  .sum { display: flex; gap: 34px; margin: 14px 0 0; }
-  .si .sv { font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 800; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; display: inline-block; border-bottom: 3px solid var(--yellow); padding-bottom: 3px; }
-  .si .sl { font-size: 7px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--grey); margin-top: 5px; }
-  .cov { font-size: 8px; font-weight: 700; color: var(--grey); margin-top: 8px; }
-  .secT { font-size: 8.5px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: var(--grey); margin: 20px 0 7px; }
-  .tl { border-left: 1.5px solid var(--line); padding-left: 14px; }
-  .tlR { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; position: relative; page-break-inside: avoid; }
-  .tlR::before { content: ''; position: absolute; left: -17px; top: 9px; width: 5px; height: 5px; border-radius: 99px; background: var(--ink); }
-  .tlR.cov::before { background: var(--yellow); }
-  .tlR .m { font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 700; font-size: 12px; width: 74px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .tlR .e { font-size: 10px; font-weight: 700; }
-  .tlR .e small { font-weight: 600; color: var(--grey); font-size: 9px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 2px; }
-  tr { page-break-inside: avoid; }
-  th { font-size: 7.5px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--grey); text-align: right; padding: 6px 4px; border-bottom: 1.5px solid var(--ink); }
-  th.y { text-align: left; }
-  td { font-size: 11.5px; padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: right; font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  td.y { text-align: left; font-family: 'Hanken Grotesk', -apple-system, Helvetica, sans-serif; font-weight: 800; font-size: 10px; }
-  td.y small { font-weight: 600; color: var(--grey); font-size: 8px; }
-  tr.tot td { border-bottom: 0; border-top: 1.5px solid var(--ink); font-weight: 800; }
-  tr.tot td.y { font-size: 8.5px; letter-spacing: 1px; text-transform: uppercase; }
-  tr.tot td b { display: inline-block; border-bottom: 2.5px solid var(--yellow); padding-bottom: 1px; font-weight: 800; }
-  .empty { text-align: center; color: var(--grey); padding: 16px; font-family: 'Hanken Grotesk', sans-serif; font-size: 9.5px; }
-  .dest { display: flex; gap: 20px; flex-wrap: wrap; }
-  .de .dc { font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 700; font-size: 15px; }
-  .de .dn { font-size: 8px; font-weight: 700; color: var(--grey); }
-  .decl { font-size: 9px; font-weight: 500; color: var(--grey); line-height: 1.55; margin-top: 18px; page-break-inside: avoid; }
-  .sig { display: flex; gap: 28px; margin-top: 38px; page-break-inside: avoid; }
-  .sig > div { flex: 1; border-top: 1px solid var(--ink); padding-top: 4px; font-size: 8px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--grey); }
-  .adv { font-size: 7.5px; font-weight: 600; color: var(--grey); margin-top: 18px; border-top: 1px solid var(--line); padding-top: 8px; line-height: 1.5; }
-</style></head><body>
-  <div class="brand">
-    <div class="wm">CREW<i>PACT</i></div>
-    <div class="reg">${esc(L.subtitle)}</div>
-  </div>
-  <div class="perHero">
-    <div class="perGho">${esc(hd.ghost)}</div>
-    <div class="title">${esc(L.title)}</div>
-  </div>
-  <div class="meta">
-    ${metaCell('crew', hd.name)}${metaCell('crewId', hd.crewId)}${metaCell('operator', hd.operator)}
-    ${metaCell('category', hd.categoryNow ? (categoryLabel ? (categoryLabel(hd.categoryNow) || hd.categoryNow) : hd.categoryNow) : '')}
-    ${metaCell('base', hd.base)}${metaCell(hd.multiCompany ? 'startedCo' : 'started', startedTxt)}${metaCell('generated', hd.generatedAt)}
-  </div>
-  <div class="rule"></div>
-
-  <div class="sum">
-    <div class="si"><span class="sv">${fmtInt(Math.floor(totals.flightMin / 60), lang)}</span><div class="sl">${esc(L.flightH)}</div></div>
-    <div class="si"><span class="sv">${fmtInt(totals.sectors, lang)}</span><div class="sl">${esc(L.sectors)}</div></div>
-    <div class="si"><span class="sv">${fmtInt(totals.days, lang)}</span><div class="sl">${esc(L.dutyDays)}</div></div>
-    <div class="si"><span class="sv">${fmtInt(destinations.count, lang)}</span><div class="sl">${esc(L.airports)}</div></div>
-  </div>
-  ${covFirst ? `<div class="cov">${esc(L.covNote(covFirst))}</div>` : ''}
-
-  ${timeline.length ? `<div class="secT">${esc(L.path)}</div>
-  <div class="tl">${timeline.map(tlRow).join('')}</div>` : ''}
-
-  <div class="secT">${esc(L.perYear)}</div>
-  <table>
-    <thead><tr>
-      <th class="y">${esc(L.year)}</th><th>${esc(L.days)}</th><th>${esc(L.sectors)}</th>
-      <th>${esc(L.flight)}</th><th>${esc(L.duty)}</th><th>${esc(L.nights)}</th>
-    </tr></thead>
-    <tbody>${tableBody}</tbody>
-  </table>
-
-  ${destinations.count ? `<div class="secT">${esc(L.destT(destinations.count))}</div>
-  <div class="dest">${destinations.top.map((d) => `<div class="de"><div class="dc">${esc(d.code)}</div><div class="dn">${fmtInt(d.n, lang)}×</div></div>`).join('')}</div>` : ''}
-
-  <p class="decl">${esc(L.declaration)}</p>
-  <div class="sig">
-    <div>${esc(L.signature)}${hd.name ? ` — ${esc(hd.name)}` : ''}</div>
-    <div>${esc(L.placeDate)}</div>
-  </div>
-  <div class="adv">${esc(L.advisory(covFirst))}</div>
-</body></html>`;
+  return paperDoc({ lang, css: CSS, fontsCss, body: `${topLine(L.kind)}
+  <h1>${esc(hd.name || L.title)}</h1>${hd.name ? `<h2>${esc(L.title)}</h2>` : ''}
+  ${fields([[L.crewId, hd.crewId], [L.operator, hd.operator], [L.category, cat(hd.categoryNow)], [L.base, hd.base], [hd.multiCompany ? L.sinceCo : L.since, hd.serviceStart ? dateTxt(hd.serviceStart, lang) : ''], [L.made, hd.generatedAt ? madeTxt(hd.generatedAt, lang) : '']])}
+  ${numbers([[fmtInt(Math.floor(totals.flightMin / 60), lang), L.unit.h], one(totals.sectors, L.unit.sectors), one(totals.days, L.unit.days), one(destinations.count, L.unit.airports)])}
+  ${since ? `<p class="sm only">${esc(L.only(since))}</p>` : ''}
+  ${timeline.length ? `<h3>${esc(L.path)}</h3><div>${timeline.map((e) => `<div class="ev"><span>${esc(ymTxt(e.ym, lang))}</span> <b>${esc(say(e))}</b></div>`).join('')}</div>` : ''}
+  <h3>${esc(L.perYear)}</h3>
+  <table><thead><tr>${L.cols.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${years.length
+    ? years.map((r) => row(`${esc(r.year)}${part(r) ? ` <i>${esc(part(r))}</i>` : ''}`, r)).join('') + row(esc(L.total), totals, ' class="tr"')
+    : `<tr><td class="em" colspan="6">${esc(L.noData)}</td></tr>`}</tbody></table>
+  ${destinations.top.length ? `<h3>${esc(L.dest)}</h3><div class="sm g">${esc(destinations.count > destinations.top.length ? L.destTop(destinations.top.length) : L.destAll)}</div><div class="de">${destinations.top.map((d) => `<span><b>${esc(d.code)}</b> ${fmtInt(d.n, lang)}</span>`).join('')}</div>` : ''}
+  <p class="sm decl">${esc(L.declaration)}</p>
+  ${signature(lang)}
+  <p class="adv">${esc(L.advisory(since))}</p>` });
 };

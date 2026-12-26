@@ -147,18 +147,18 @@ eq('245: extra sem horas é ignorado → 1 linha, data limpa', [m3.rows.length, 
   eq('inteiro dentro de um serviço, não falta nada', codes(X('2026-07-01', '07:00', '09:00')), []);
   eq('sem códigos, nada', [codes({}), codes(null), buildRecordModel({}).codes], [[], [], []]);
   eq('sem o período, vale o dos serviços', ['2026-06-30', '2026-07-02', '2026-07-05'].map((d) => buildRecordModel({ duties: days, dayLog: {}, unknown: X(d, '09:00', '17:00') }).codes.length), [0, 1, 0]);
-  const paper = (unknown, lang = 'pt') => recordHtml(buildRecordModel({ ...july, unknown }), lang), says = (h) => (h.match(/<p class="codes">(.*?)<\/p>/) || [])[1];
+  const paper = (unknown, lang = 'pt') => recordHtml(buildRecordModel({ ...july, unknown }), lang), says = (h) => (h.match(/<p class="sm codes">(.*?)<\/p>/) || [])[1];
   // O papel vai para outras pessoas e um compromisso pessoal em maiúsculas passa por código ("AA", "IVF"): diz os dias, nunca o código, que
   // só se vê na página. O dia e o mês não se separam no fim da linha (espaço que não parte).
   const nb = (x) => x && x.replace(/\u00a0/g, '~');
-  eq('no papel: um código', nb(says(paper(X('2026-07-02', '09:00', '17:00')))), 'A 2~JUL, a escala tem um código que a aplicação não conhece. Se for um período de serviço, não está neste registo.');
+  eq('no papel: um código', nb(says(paper(X('2026-07-02', '09:00', '17:00')))), 'A 2~jul, a escala tem um código que a aplicação não conhece. Se for um período de serviço, não está neste registo.');
   eq('no papel: vários dias, por ordem', nb(says(paper({ ...X('2026-07-05', '09:00', '17:00'), '2026-07-09': [{ code: 'ADTY', start: '09:00', end: '17:00' }], ...X('2026-07-25', '09:00', '17:00') }))),
-    'A 5~JUL, 9~JUL e 25~JUL, a escala tem códigos que a aplicação não conhece. Se forem períodos de serviço, não estão neste registo.');
-  eq('no papel: dois códigos no mesmo dia', nb(says(paper({ '2026-07-09': two['2026-07-09'] }))), 'A 9~JUL, a escala tem códigos que a aplicação não conhece. Se forem períodos de serviço, não estão neste registo.');
-  eq('no papel, em inglês', [says(paper(X('2026-07-02', '09:00', '17:00'), 'en')), says(paper(two, 'en'))].map(nb), ['On 2~JUL, the roster has a code the app does not know. If it is a duty period, it is not in this record.',
-    'On 2~JUL and 9~JUL, the roster has codes the app does not know. If they are duty periods, they are not in this record.']);
+    'A 5~jul, 9~jul e 25~jul, a escala tem códigos que a aplicação não conhece. Se forem períodos de serviço, não estão neste registo.');
+  eq('no papel: dois códigos no mesmo dia', nb(says(paper({ '2026-07-09': two['2026-07-09'] }))), 'A 9~jul, a escala tem códigos que a aplicação não conhece. Se forem períodos de serviço, não estão neste registo.');
+  eq('no papel, em inglês', [says(paper(X('2026-07-02', '09:00', '17:00'), 'en')), says(paper(two, 'en'))].map(nb), ['On 2~Jul, the roster has a code the app does not know. If it is a duty period, it is not in this record.',
+    'On 2~Jul and 9~Jul, the roster has codes the app does not know. If they are duty periods, they are not in this record.']);
   eq('o código nunca vai no papel', [paper(two).includes('XYZ'), paper(two).includes('ADTY')], [false, false]);
-  eq('no papel, antes da declaração que se assina', ((h) => h.indexOf('class="codes"') > h.indexOf('</table>') && h.indexOf('class="codes"') < h.indexOf('class="decl"'))(paper(two)), true);
+  eq('no papel, antes da declaração que se assina', ((h) => h.indexOf('class="sm codes"') > h.indexOf('</table>') && h.indexOf('class="sm codes"') < h.indexOf('class="sm decl"'))(paper(two)), true);
   eq('no papel, sem códigos não se diz nada', [says(paper({})), paper({}).includes('não conhece')], [undefined, false]);
 }
 
@@ -235,6 +235,93 @@ eq('245: extra sem horas é ignorado → 1 linha, data limpa', [m3.rows.length, 
   eq('os dias feitos', [Object.keys(dd), dd['2026-12-23'].extra, dd['2026-12-20'] === all['2026-12-20']], [['2026-12-20', '2026-12-21', '2026-12-23'], [], true]);
   const late = { '2026-12-23': { ...F('18:00', '19:00', '22:00', 90), extra: [F('05:00', '06:00', '09:00', 100)] } };   // o 1.º do dia veio como extra
   eq('se só o extra se fez, é ele o dia', (({ report_time, flight_minutes, extra }) => [report_time, flight_minutes, extra])(doneDuties(late, { asOf: new Date('2026-12-23T12:00:00') })['2026-12-23']), ['05:00', 100, []]);
+}
+
+// ── O PAPEL (2026-12-26, a 1 e a A de design/pdf-3.html, escolhidas pelo Nuno) ──
+// Uma folha A4 limpa: o mês é o título, só preto e fios. O que o ORO.FTL.245(a)(1) pede e o papel não dizia: o FIM de cada período de
+// serviço (ii), os dias de folga (iii) e a base (iv). A hora corrigida depois do voo diz-se por baixo da linha.
+{
+  const { printOptions, PAGE } = require(path.resolve('data/paper.js'));
+  const has = (name, h, ...xs) => xs.forEach((x) => eq(`${name}: "${x}"`, h.includes(x), true));
+  const not = (name, h, ...xs) => xs.forEach((x) => eq(`${name}: sem "${x}"`, h.includes(x), false));
+  const plain = (h) => h.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<\/(td|th|div|p|h1|h2|h3|tr)>/g, ' | ').replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ');
+  const F = (r, off, on, min, x = {}) => ({ kind: 'flight', report_time: r, block_off: off, block_on: on, sectors: 2, flight_minutes: min, ...x });
+  const nov = {
+    '2026-10-31': F('20:00', '20:45', '01:00', 200),                                            // acaba às 01:30 de 1 de novembro
+    '2026-11-03': F('05:40', '06:25', '14:05', 325),
+    '2026-11-06': { kind: 'standby_home', report_time: '04:00', block_on: '12:00', sectors: 0, flight_minutes: 0 },
+    '2026-11-09': { kind: 'reserve' },
+    '2026-11-12': F('13:50', '14:35', '22:50', 365),
+    '2026-11-19': F('10:10', '10:55', '01:55', 385, { sectors: 4 }),                             // 15 h 45 de PSV: acima do limite
+    '2026-11-23': { kind: 'positioning', report_time: '09:00', block_off: '10:00', block_on: '12:30', sectors: 0, flight_minutes: 0, route: 'LIS-OPO' },
+    '2026-12-01': F('06:00', '06:45', '12:30', 310),
+  };
+  const log = [{ dutyDate: '2026-11-12', detectedAt: '2026-11-13T08:05', before: { report: '13:50', end: '22:20', kind: 'flight' }, after: { report: '13:50', end: '22:50', kind: 'flight' } }];
+  const inNov = Object.fromEntries(Object.entries(nov).filter(([d]) => d.startsWith('2026-11')));
+  const names = { LIS: 'Lisboa', OPO: 'Porto' };
+  const model = (x = {}) => buildRecordModel({ duties: inNov, allDuties: nov, dayLog: {}, postFlightMin: 30, asOf: new Date('2026-12-02T10:00:00'), start: '2026-11-01', end: '2026-12-01', rosterLog: log, baseAt: () => 'LIS',
+    baseName: (c) => names[c], name: 'Rita Almeida', crewId: '48213', operator: 'easyJet', generatedAt: '2026-12-02', unknown: { '2026-11-27': [{ code: 'XGND', start: '08:00', end: '16:00' }] }, ...x });
+  const m = model();
+  eq('(ii) o fim de cada serviço: calços e o pós-voo; em terra, o fim que está na escala', m.rows.map((r) => [r.iso, r.end]), [['2026-11-03', '14:35'], ['2026-11-06', '12:00'], ['2026-11-12', '23:20'], ['2026-11-19', '02:25'], ['2026-11-23', '12:30']]);
+  eq('o sign-off é o fim', buildRecordModel({ duties: { '2026-11-03': F('05:40', '06:25', '14:05', 325, { signOff: '15:20' }) }, dayLog: {}, postFlightMin: 30 }).rows[0].end, '15:20');
+  eq('sem calços dentro, o fim não se sabe', buildRecordModel({ duties: { '2026-11-03': F('05:40', '06:25', null, 0) }, dayLog: {}, postFlightMin: 30 }).rows[0].end, null);
+  eq('o tipo de cada serviço', m.rows.map((r) => r.kind), ['flight', 'standby_home', 'flight', 'flight', 'positioning']);
+  // (iii) Sem serviço = nem começa nem corre nenhum nesse dia, nem há um código por conhecer. O dia 1 ainda tem o serviço de 31 de outubro, o 20 o de
+  // 19; o 27 tem o código (o papel di-lo à parte); o 9 é de reserva, que não é serviço nem folga, e diz-se em separado.
+  eq('(iii) os dias sem serviço', m.free, [2, 4, 5, 7, 8, 10, 11, 13, 14, 15, 16, 17, 18, 21, 22, 24, 25, 26, 28, 29, 30].map((d) => `2026-11-${String(d).padStart(2, '0')}`));
+  eq('… e os de reserva', m.reserve, ['2026-11-09']);
+  eq('um código sem horas tira só o dia dele', model({ unknown: { '2026-11-27': [{ code: 'XGND', start: null, end: null }] } }).free.includes('2026-11-28'), true);
+  eq('um código que passa a meia-noite tira os dois dias', model({ unknown: { '2026-11-27': [{ code: 'XGND', start: '22:00', end: '06:00' }] } }).free.filter((d) => d > '2026-11-26'), ['2026-11-29', '2026-11-30']);
+  eq('com o mês a decorrer, só até ontem: hoje ainda não acabou', model({ asOf: new Date('2026-11-08T15:00:00') }).free.slice(-2), ['2026-11-05', '2026-11-07']);
+  eq('… e se ontem ainda não acabou o serviço, hoje também não', model({ asOf: new Date('2026-11-21T01:00:00') }).free.slice(-1), ['2026-11-18']);
+  eq('sem o período não há como os contar', buildRecordModel({ duties: inNov, dayLog: {} }).free, null);
+  eq('um serviço que acaba à meia-noite certa não entra no dia seguinte', buildRecordModel({ duties: { '2026-11-03': F('15:00', '15:45', '23:30', 200) }, dayLog: {}, postFlightMin: 30, start: '2026-11-03', end: '2026-11-05' }).free, ['2026-11-04']);
+  // (iv) A base, com o nome; se mudou a meio, as duas.
+  eq('(iv) a base', m.header.bases, [{ name: 'Lisboa', from: '2026-11-01' }]);
+  eq('a base que muda dentro do período', buildRecordModel({ duties: nov, dayLog: {}, start: '2026-01-01', end: '2027-01-01', asOf: new Date('2026-12-02T10:00:00'), baseAt: (d) => (d < '2026-12' ? 'LIS' : 'OPO'), baseName: (c) => names[c] }).header.bases, [{ name: 'Lisboa', from: '2026-01-01' }, { name: 'Porto', from: '2026-12-01' }]);
+  eq('sem saber a base, nada', buildRecordModel({ duties: inNov, dayLog: {}, start: '2026-11-01', end: '2026-12-01' }).header.bases, []);
+
+  const h = recordHtml(m, 'pt'), t = plain(h);
+  has('o papel', t, 'Novembro de 2026 | Registo de tempos de voo e serviço', 'Registo pessoal · modelo do ORO.FTL.245', 'Tripulante | Rita Almeida', 'Número | 48213', 'Companhia | easyJet', 'Base | Lisboa', 'Feito em | 2 dez 2026',
+    '5 serviços', '17 h 55 de voo', '8 setores', 'Dia | Início e fim | Calços | Setores | Voo | PSV | Serviço | Repouso a seguir');
+  has('uma linha de voo', t, '3 ter | 05:40–14:35 | 06:25–14:05 | 2 | 5 h 25 | 8 h 25 | 8 h 55 | 61 h 25');
+  has('em terra diz-se o que foi', t, '6 sex | 04:00–12:00 | assistência em casa | 8 h');
+  has('um posicionamento mostra os calços', t, '23 seg | 09:00–12:30 | 10:00–12:30 | posicionamento | 3 h 30');
+  has('a marca A', t, 'Hora corrigida. Na escala: último calço às 22:20. Mudança vista a 13 nov, às 08:05.');
+  has('o limite passado diz-se com palavras, e não só com a cor', t, '✕ PSV acima do limite');
+  eq('… uma vez só', t.split('✕').length, 2);
+  has('os dias sem serviço', t, 'Dias sem serviço: 2, 4, 5, 7, 8, 10, 11, 13 a 18, 21, 22, 24 a 26 e 28 a 30.', 'Dias de reserva: 9.');
+  has('as somas', t, 'Somas até 23 nov, com os limites do ORO.FTL.210', '7 dias ', 'de 60 h', 'de 1000 h');
+  has('o código por conhecer', t, 'A 27 nov, a escala tem um código que a aplicação não conhece.');
+  not('o papel', h, 'Barlow', 'undefined', 'NaN', '@page', 'text-transform', '#FF', 'NOV');
+  eq('nada abaixo de 8 pontos', [...h.matchAll(/font-size:\s*([\d.]+)px/g)].map((x) => +x[1]).filter((x) => x < 8), []);
+  const E = plain(recordHtml(model(), 'en'));
+  has('em inglês', E, 'November 2026 | Flight and duty time record', 'Made on | 2 Dec 2026', '3 Tue | 05:40–14:35', 'home standby', 'Corrected time. On the roster: last on-block at 22:20. Change seen on 13 Nov, at 08:05.', '✕ FDP over the limit',
+    'Days without duty: 2, 4, 5, 7, 8, 10, 11, 13–18, 21, 22, 24–26 and 28–30.', 'Totals up to 23 Nov, with the ORO.FTL.210 limits');
+
+  // As duas horas corrigidas; um serviço em terra não tem calços; sem a hora em que se viu, só o dia.
+  const two = (before, after, d = '2026-11-12', seen = '2026-11-13T08:05') => plain(recordHtml(model({ rosterLog: [{ dutyDate: d, detectedAt: seen, before, after }] }), 'pt'));
+  has('as duas horas', two({ report: '13:20', end: '22:20', kind: 'flight' }, { report: '13:50', end: '22:50', kind: 'flight' }), 'Horas corrigidas. Na escala: apresentação às 13:20 e último calço às 22:20.');
+  has('em terra', two({ report: '04:00', end: '11:00', kind: 'standby_home' }, { report: '04:00', end: '12:00', kind: 'standby_home' }, '2026-11-06', '2026-11-07T08:05'), 'Hora corrigida. Na escala: fim às 11:00. Mudança vista a 7 nov, às 08:05.');
+
+  // Um mês a decorrer, um ano (com o nome de cada mês na tabela), dois serviços no mesmo dia, o que a escala não diz, e nada feito.
+  has('o mês a decorrer', plain(recordHtml(model({ asOf: new Date('2026-11-08T15:00:00') }), 'pt')), 'Dias sem serviço, até 7 nov: 2, 4, 5 e 7.', 'Somas até 6 nov');
+  const yr = plain(recordHtml(buildRecordModel({ duties: nov, dayLog: {}, postFlightMin: 30, asOf: new Date('2026-12-02T10:00:00'), start: '2026-01-01', end: '2027-01-01', baseAt: (d) => (d < '2026-12' ? 'LIS' : 'OPO'), baseName: (c) => names[c] }), 'pt'));
+  has('o ano', yr, '2026 | Registo de tempos', 'Outubro | | 31 sáb', 'Novembro | | 3 ter', 'Dezembro | | 1 ter', 'Base | Lisboa, Porto desde 1 dez', 'Dias sem serviço, até 1 dez', 'Fevereiro: 1 a 28.');
+  has('dois serviços no dia', plain(recordHtml(buildRecordModel({ duties: { '2026-06-16': d2 }, dayLog: {} }), 'pt')), 'Junho de 2026', '16 ter 1/2 | 05:45–07:45', '16 ter 2/2 | 18:45–20:45');
+  has('o que a escala não diz', plain(recordHtml(buildRecordModel({ duties: { '2026-06-16': { kind: 'flight', route: 'LIS-FNC', sectors: 2 }, '2026-06-17': F('08:00', '08:45', null, 0), '2026-06-18': F(null, '08:45', '11:00', 100) }, dayLog: {} }), 'pt')),
+    '16 ter | — | — | 2 | — | — | — | —', '17 qua | desde 08:00 | desde 08:45 | 2', '18 qui | até 11:00 | 08:45–11:00 | 2');
+  has('nada feito', plain(recordHtml(buildRecordModel({ duties: {}, dayLog: {}, start: '2026-11-01', end: '2026-12-01', asOf: new Date('2026-12-02T10:00:00') }), 'pt')), 'Novembro de 2026', 'Sem serviços feitos neste período.', 'Dias sem serviço: 1 a 30.');
+  // As janelas: o limite passado e a dúvida também se dizem com palavras.
+  const win = (w) => plain(recordHtml({ ...m, cumulative: { duty: [{ id: '7d', limit: 60, done: 0, doneMin: 0, ...w }], flight: [] } }, 'pt'));
+  has('a janela passada', win({ doneMin: 3670, over: true }), '7 dias ✕ 61 h 10 de 60 h, acima do limite');
+  has('a janela incerta', win({ doneMin: 3300, uncertain: true, doneMaxMin: 3780 }), '7 dias 55 h de 60 h, incerto: até 63 h');
+
+  // A folha: A4, e as margens uma vez só. No iPhone são da impressão (o WebKit novo também lê o @page: contavam a dobrar); no Android, do @page.
+  const ios = printOptions('<html><head></head><body></body></html>', 'ios'), droid = printOptions('<html><head></head><body></body></html>', 'android');
+  eq('A4 nos dois', [ios.width, ios.height, droid.width, droid.height], [595, 842, 595, 842]);
+  eq('no iPhone, as margens vão na opção e não no papel', [ios.margins, /@page/.test(ios.html)], [PAGE.margins, false]);
+  eq('no Android, no @page, com a letra do mesmo tamanho', [droid.margins, /@page\{size:A4;margin:34pt 36pt 30pt 36pt\}body\{zoom:1\.3333\}/.test(droid.html)], [undefined, true]);
 }
 
 console.log(`\nregisto 245 —${pass} passou, ${fail} falhou (${pass + fail} asserções)`);

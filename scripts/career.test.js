@@ -94,8 +94,7 @@ eq('início de serviço com a categoria de PARTIDA (FA)', [model.timeline[0].ym,
 eq('promoção CM em FEV 2025', [model.timeline[1].ym, model.timeline[1].category], ['2025-02', 'CM']);
 eq('ponto de cobertura em MAR 2025', model.timeline[2].ym, '2025-03');
 
-// Cabeçalho — fantasma do intervalo + antiguidade.
-eq('fantasma "’18–’26"', model.header.ghost, '’18–’26');
+// Cabeçalho — antiguidade (o fantasma "’18–’26" saiu com o desenho antigo, 2026-12-26).
 eq('antiguidade: 8 anos completos', model.header.serviceYears, 8);
 
 // Mudança SÓ de contrato → evento próprio (não é promoção).
@@ -116,7 +115,7 @@ const { monthlyBase } = require(path.resolve('ae/easyjetSnpvac.js'));
 const baseAt = (cat, ym) => monthlyBase(cat, { ym });
 const mUp = buildCareerModel({ duties, crewHistory: HIST_UP, serviceStart: '2018-05-14', now: NOW, baseAt });
 eq('AE real: FA→CM = promoção (base sobe)', chg(mUp).up, true);
-ok('documento escreve "promoção"', careerHtml(mUp, 'pt').includes('promoção'));
+ok('documento escreve "promoção"', careerHtml(mUp, 'pt').includes('Promoção · '));
 // Descida (CM→FA) → up false → o documento fica NEUTRO (nunca "despromoção").
 const mDown = buildCareerModel({
   duties, serviceStart: '2018-05-14', now: NOW, baseAt,
@@ -125,7 +124,7 @@ const mDown = buildCareerModel({
 eq('AE real: CM→FA → up false', chg(mDown).up, false);
 const htmlDown = careerHtml(mDown, 'pt');
 ok('descida fica neutra ("mudança de categoria", nunca "despromoção")',
-  htmlDown.includes('mudança de categoria') && !htmlDown.includes('despromoção') && !htmlDown.includes('promoção'));
+  htmlDown.includes('Mudança de categoria · ') && !/promoção/i.test(htmlDown));
 // baseAt que rebenta → up null (qualquer dúvida = neutro).
 const mErr = buildCareerModel({ duties, crewHistory: HIST_UP, serviceStart: '2018-05-14', now: NOW, baseAt: () => { throw new Error('x'); } });
 eq('baseAt com erro → up null (neutro)', chg(mErr).up, null);
@@ -157,11 +156,10 @@ eq('promoção a CM provada pelo acordo da easyJet', [mTl.timeline[2].category, 
 const evCo = mTl.timeline[4];
 eq('entrada na TAP: mês, companhia, categoria e base nova', [evCo.ym, evCo.operator, evCo.category, evCo.base], ['2026-05', 'TAP', 'CAB2', 'Porto']);
 ok('a mudança CM→CAB2 NÃO aparece como "mudança de categoria"', !mTl.timeline.some((e) => e.kind === 'change' && e.ym === '2026-05'));
-eq('fantasma = a carreira toda (’18–’26), não só a TAP', mTl.header.ghost, '’18–’26');
 const htmlTl = careerHtml(mTl, 'pt', '', (id, ym) => (ym && ym < '2026-05' ? { FA: 'Tripulante de Cabine', CM: 'Chefe de Cabine' } : { CAB2: 'CAB 2' })[id]);
 ok('documento: "Entrada na TAP"', htmlTl.includes('Entrada na TAP'));
-ok('documento: transferência de base', htmlTl.includes('Base Faro') && htmlTl.includes('transferência'));
-ok('documento: "Início de serviço · easyJet"', htmlTl.includes('Início de serviço · easyJet'));
+ok('documento: transferência de base', htmlTl.includes('Transferência de base · Faro'));
+ok('documento: "Início na easyJet"', htmlTl.includes('Início na easyJet · Tripulante de Cabine'));
 ok('documento: categorias com o nome do acordo de cada companhia', htmlTl.includes('Tripulante de Cabine') && htmlTl.includes('CAB 2'));
 ok('documento: no cabeçalho, "Na companhia desde" (a data é da TAP)', htmlTl.includes('Na companhia desde'));
 // Vínculo: agência → contrato com a companhia, na mesma companhia → momento próprio.
@@ -180,10 +178,14 @@ eq('uma companhia: percurso igual ao de sempre', mOne.timeline.map((e) => e.kind
 const html = careerHtml(model, 'pt', '', (id) => ({ CM: 'Cabin Manager', FA: 'Flight Attendant' }[id]));
 ok('título no documento', html.includes('Processo de carreira'));
 ok('nome ESCAPADO (sem <Silva> cru)', !html.includes('<Silva>') && html.includes('&lt;Silva&gt;'));
-ok('nota de cobertura ("desde 10 MAR 2025")', html.includes('10 MAR 2025'));
+ok('nota de cobertura ("desde 10 mar 2025")', html.includes('Somas dos registos na app, desde 10\u00a0mar 2025.'));
 ok('fronteira dos pilotos dita (FCL.050)', html.includes('FCL.050'));
 ok('rótulo da categoria aplicado (Cabin Manager)', html.includes('Cabin Manager'));
-ok('ano parcial marcado na tabela ("desde MAR")', html.includes('desde MAR'));
+ok('ano parcial marcado na tabela ("desde mar")', html.includes('desde mar'));
+{ // Os registos começam e acabam no mesmo mês: "só dez", e não "desde dez · até dez".
+  const only = { ...model, years: [{ ...model.years[0], fromMon: 12, toMon: 12 }] }, name = (id) => id;
+  eq('um só mês diz-se uma vez', [/só dez</.test(careerHtml(only, 'pt', '', name)), /Dec only</.test(careerHtml(only, 'en', '', name)), /desde dez|até dez/.test(careerHtml(only, 'pt', '', name))], [true, true, false]);
+}
 ok('o € NÃO entra no documento', !html.includes('€'));
 ok('voo total com "h" (14 h 10 — D1, como toda a app)', html.includes('14 h 10') && !html.includes('14:10'));
 
@@ -228,6 +230,25 @@ ok('vazio: sem NaN no documento', !htmlE.includes('NaN'));
   eq('só o da manhã', [m1.totals.flightMin, m1.destinations.count], [150, 2]);
   eq('à noite, os dois', buildCareerModel({ duties: dt, now: new Date('2026-11-06T22:30:00'), postFlightMin: 30 }).totals.flightMin, 280);
   eq('de madrugada, nenhum', buildCareerModel({ duties: dt, now: new Date('2026-11-06T05:00:00'), postFlightMin: 30 }).years.length, 0);
+}
+
+// ── O PAPEL (2026-12-26, a 1 de design/pdf-3.html): o nome é o título, só preto e fios, a mesma folha do Registo. ──
+{
+  const plain = (h) => h.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<\/(td|th|div|p|h1|h2|h3|tr)>/g, ' | ').replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ');
+  const P = (x = {}) => buildCareerModel({ duties, crewHistory, serviceStart: '2018-05-14', now: NOW, name: 'Rita Almeida', crewId: '48213', operator: 'easyJet', base: 'Lisboa', categoryNow: 'CM', generatedAt: '2026-12-02', ...x });
+  const cat = (id) => ({ CM: 'Chefe de cabine', FA: 'Tripulante de cabine' }[id]);
+  const t = plain(careerHtml(P(), 'pt', '', cat)), E = plain(careerHtml(P(), 'en', '', cat));
+  ok('o nome é o título', t.includes('Rita Almeida | Processo de carreira |'));
+  ok('sem nome, o título é o do documento', plain(careerHtml(P({ name: '' }), 'pt', '', cat)).includes('Registo pessoal de tripulante | Processo de carreira | Número'));
+  for (const x of ['Número | 48213', 'Companhia | easyJet', 'Categoria | Chefe de cabine', 'Base | Lisboa', 'Desde | 14 mai 2018', 'Feito em | 2 dez 2026', 'Início na easyJet · Tripulante de cabine', 'Primeiro registo na app', 'Por ano, nos registos da app']) ok(`o papel diz "${x}"`, t.includes(x));
+  for (const x of ['Made on | 2 Dec 2026', 'Career record', 'First record in the app', 'Joined easyJet']) ok(`em inglês diz "${x}"`, E.includes(x));
+  const raw = careerHtml(P(), 'pt', '', cat);
+  ok('sem a letra antiga, o amarelo nem margens a dobrar', !/Barlow|@page|text-transform|undefined|NaN/.test(raw));
+  eq('nada abaixo de 8 pontos', [...raw.matchAll(/font-size:\s*([\d.]+)px/g)].map((x) => +x[1]).filter((x) => x < 8), []);
+  // O modelo só leva os 5 aeroportos com mais chegadas: o papel di-lo, em vez de os dar como todos.
+  const many = Object.fromEntries(['OPO', 'FNC', 'LGW', 'MXP', 'GVA', 'BSL'].map((c, i) => [`2026-01-0${i + 1}`, { report_time: '06:00', block_off: '06:45', block_on: '10:00', sectors: 1, flight_minutes: 120, route: `LIS-${c}`, kind: 'flight' }]));
+  ok('mais de 5 destinos: diz que são os 5 mais frequentes', plain(careerHtml(buildCareerModel({ duties: many, now: NOW }), 'pt')).includes('Chegadas aos 5 aeroportos mais frequentes'));
+  ok('até 5: são todos', plain(careerHtml(buildCareerModel({ duties: { '2026-01-01': many['2026-01-01'] }, now: NOW }), 'pt')).includes('Chegadas a cada aeroporto'));
 }
 
 console.log(`\nprocesso de carreira — ${pass} passou, ${fail} falhou (${pass + fail} asserções)`);

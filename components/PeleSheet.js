@@ -3,9 +3,10 @@
 // (mantém-se montada durante a saída via estado `shown`).  ARRASTAR para baixo ou TOCAR
 // no scrim fecha. Tudo JS-driven (useNativeDriver:false) — o arrasto usa setValue, e misturar
 // com native-driver bloqueava o gesto/animação. Suave que chegue para uma folha.
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useContext } from 'react';
 import { Modal, View, Pressable, Animated, PanResponder, StyleSheet, Dimensions, Keyboard, Platform } from 'react-native';
 import { PELE as P, RADIUS } from '../data/constants';
+import { AppContext } from '../data/appContext';
 import useReduceMotion from '../hooks/useReduceMotion';
 
 const OUT = Dimensions.get('window').height;
@@ -15,6 +16,7 @@ const OUT = Dimensions.get('window').height;
 // `bg`: a cor da folha — a 2.0 é o papel; as janelas da 3.0 passam CARD.auto.sheet (branca, C1 2026-11-13), e então os cantos
 // são os da folha da 3.0 (32, RADIUS.sheet — design-system §14).
 export default function PeleSheet({ visible, onClose, onClosed, children, bg }) {
+  const { lang } = useContext(AppContext) || {};
   const closedRef = useRef(onClosed);
   closedRef.current = onClosed;
   // O arrasto nasce uma vez só: sem isto chamava o `onClose` do primeiro desenho (um formulário via-se vazio e fechava sem perguntar).
@@ -90,7 +92,7 @@ export default function PeleSheet({ visible, onClose, onClosed, children, bg }) 
           DENTRO do Animated.View (padrão da speed-dial). Teclado aberto → fecha o teclado, não a folha. */}
       <Animated.View style={[s.scrim, { opacity: op }]}>
         <Pressable style={s.scrimHit} onPress={() => { if (kbOpen) { Keyboard.dismiss(); } else if (onClose) { onClose(); } }}
-          accessibilityRole="button" accessibilityLabel="Fechar" />
+          accessibilityRole="button" accessibilityLabel={lang === 'en' ? 'Close' : 'Fechar'} />
       </Animated.View>
       <Animated.View style={[s.sheet, bg ? { backgroundColor: bg, borderTopLeftRadius: RADIUS.sheet, borderTopRightRadius: RADIUS.sheet } : null, { transform: [{ translateY: Animated.add(ty, kb) }] }, reduce && { opacity: op }]}>
         <View style={s.grabArea} {...pan.panHandlers}><View style={s.grab} /></View>

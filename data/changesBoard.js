@@ -100,7 +100,7 @@ export const deliver = (c, lang = 'pt') => (c.type === 'rdp'
 //   SNC — Cl. 66.ª, n.os 3 e 4 · Art. 65.º (63.º até 2026-06-25), n.os 4 e 5: assistência; ou consequência direta, nas 12 h seguintes, de um
 //         aeroporto inoperacional para os voos da easyJet ou de ação industrial de uma agência externa ou de um subcontratante.
 const questions = (c, lang, who) => {
-  const l = L(lang), called = l('Foste chamado de assistência?', 'Were you called from standby?');
+  const l = L(lang), called = l('Chamaram-te de assistência?', 'Were you called from standby?');
   if (c.type === 'rdp') return [
     { k: 'a', t: called, s: l('Em casa ou no aeroporto. Se foi de casa e voaste 2 h depois da apresentação confirmada, responde não.', 'At home or at the airport. If it was from home and you flew 2 h after the confirmed report time, answer no.') },
     { k: 'b', t: l('Tinhas algum destes códigos na escala?', 'Did you have any of these codes on your roster?'), s: l('LATE, NSO, RCON, UNCT, DECL ou RFSD.', 'LATE, NSO, RCON, UNCT, DECL or RFSD.') },

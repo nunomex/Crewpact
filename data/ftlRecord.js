@@ -5,50 +5,49 @@
 import { ftlForDuty, restAfterDuty, computeDutyTime, computeFlightTime, dayFtlFromDuties } from '../ftl';
 import { incompleteSpans, unknownOutside, unknownMaybe, capDayMax } from '../ftl/unknownCodes';
 
-import { BRAND } from './constants';
 import { durHM, durText } from './duration';
 import { codeHours } from './codeText';
-// Escape de HTML — toda a entrada dinâmica passa por aqui (nome, ID, operador…).
-export const esc = (v) => String(v == null ? '' : v)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+import { esc, paperDoc, topLine, fields, numbers, signature, monthTxt, monthWord, dayTxt, dateTxt, madeTxt, seenTxt, wd3 } from './paper';
+export { esc };   // (o golden FTL lê-o daqui)
 
-const fh = (hours) => (Number(hours) || 0).toFixed(1); // horas decimais (1 casa)
-
-// Rótulos do documento (bilingue, co-localizados — o PDF é autocontido).
+// Os textos do papel (bilingues, juntos: o PDF não depende do resto da app).
 const LBL = {
   pt: {
-    title: 'Registo de Tempos de Voo e Serviço', subtitle: 'Registo pessoal · modelo do ORO.FTL.245',
-    operator: 'Operador', crew: 'Tripulante', crewId: 'Nº de tripulante', email: 'Email',
-    period: 'Período', generated: 'Gerado em', noData: 'Sem registos no período.',
-    date: 'Data', report: 'Apres.', off: 'Calços fora', on: 'Calços dentro', sectors: 'Set.',
-    flight: 'Voo', fdp: 'PSV', duty: 'Serviço', rest: 'Repouso', totals: 'Totais',
-    cumDuty: 'Serviço acumulado (ORO.FTL.210 a)', cumFlight: 'Voo acumulado (ORO.FTL.210 b)',
-    window: 'Janela', done: 'Realizado', limit: 'Limite',
+    title: 'Registo de tempos de voo e serviço', kind: 'Registo pessoal · modelo do ORO.FTL.245', noData: 'Sem serviços feitos neste período.',
+    crew: 'Tripulante', crewId: 'Número', operator: 'Companhia', base: 'Base', made: 'Feito em', since: 'desde',
+    cols: ['Dia', 'Início e fim', 'Calços', 'Setores', 'Voo', 'PSV', 'Serviço', 'Repouso a seguir'],
+    kinds: { standby_home: 'assistência em casa', standby_airport: 'assistência no aeroporto', positioning: 'posicionamento', office: 'escritório', training: 'formação' }, ground: 'serviço em terra',
+    unit: { duties: ['serviço', 'serviços'], flying: 'de voo', sectors: ['setor', 'setores'] },
+    from: (t) => `desde ${t}`, until: (t) => `até ${t}`, over: 'PSV acima do limite',
+    fix: (many) => (many ? 'Horas corrigidas.' : 'Hora corrigida.'), was: (w) => `Na escala: ${w}.`, seen: (d) => `Mudança vista a ${d}.`, and: ' e ',
+    rep: (t) => `apresentação às ${t}`, on: (t) => `último calço às ${t}`, start: (t) => `início às ${t}`, end: (t) => `fim às ${t}`,
+    free: 'Dias sem serviço', reserve: 'Dias de reserva', none: 'nenhum', upTo: (d) => `até ${d}`, to: (a, b) => `${a} a ${b}`,
+    note: 'PSV: período de serviço de voo. As horas são as do local.', sums: (d) => `Somas até ${d}, com os limites do ORO.FTL.210`,
+    duty: 'Serviço', flight: 'Voo', of: (h) => `de ${h} h`, overWin: 'acima do limite', doubt: (h) => `incerto: até ${h}`,
+    win: { '7d': '7 dias', '14d': '14 dias', '28d': '28 dias', year: 'Ano civil', '12m': '12 meses' },
     declaration: 'Declaro que os registos acima refletem os meus períodos de serviço, períodos de serviço de voo, tempos de voo e períodos de repouso tal como registados na aplicação, no período indicado.',
-    signature: 'Assinatura', placeDate: 'Local e data',
     codes: (one, days) => (one ? `A ${days}, a escala tem um código que a aplicação não conhece. Se for um período de serviço, não está neste registo.`
       : `A ${days}, a escala tem códigos que a aplicação não conhece. Se forem períodos de serviço, não estão neste registo.`),
     advisory: 'Documento gerado pela CrewPact para apoio ao registo individual. Não substitui os registos oficiais do operador.',
   },
   en: {
-    title: 'Flight and Duty Time Record', subtitle: 'Personal record · ORO.FTL.245 template',
-    operator: 'Operator', crew: 'Crew member', crewId: 'Crew ID', email: 'Email',
-    period: 'Period', generated: 'Generated', noData: 'No records in period.',
-    date: 'Date', report: 'Report', off: 'Off-block', on: 'On-block', sectors: 'Sect.',
-    flight: 'Flight', fdp: 'FDP', duty: 'Duty', rest: 'Rest', totals: 'Totals',
-    cumDuty: 'Cumulative duty (ORO.FTL.210 a)', cumFlight: 'Cumulative flight (ORO.FTL.210 b)',
-    window: 'Window', done: 'Done', limit: 'Limit',
+    title: 'Flight and duty time record', kind: 'Personal record · ORO.FTL.245 template', noData: 'No duties done in this period.',
+    crew: 'Crew member', crewId: 'Number', operator: 'Airline', base: 'Base', made: 'Made on', since: 'since',
+    cols: ['Day', 'Start and end', 'Blocks', 'Sectors', 'Flight', 'FDP', 'Duty', 'Rest after'],
+    kinds: { standby_home: 'home standby', standby_airport: 'airport standby', positioning: 'positioning', office: 'office', training: 'training' }, ground: 'ground duty',
+    unit: { duties: ['duty', 'duties'], flying: 'flying', sectors: ['sector', 'sectors'] },
+    from: (t) => `from ${t}`, until: (t) => `until ${t}`, over: 'FDP over the limit',
+    fix: (many) => (many ? 'Corrected times.' : 'Corrected time.'), was: (w) => `On the roster: ${w}.`, seen: (d) => `Change seen on ${d}.`, and: ' and ',
+    rep: (t) => `report at ${t}`, on: (t) => `last on-block at ${t}`, start: (t) => `start at ${t}`, end: (t) => `end at ${t}`,
+    free: 'Days without duty', reserve: 'Reserve days', none: 'none', upTo: (d) => `up to ${d}`, to: (a, b) => `${a}–${b}`,
+    note: 'FDP: flight duty period. All times are local.', sums: (d) => `Totals up to ${d}, with the ORO.FTL.210 limits`,
+    duty: 'Duty', flight: 'Flight', of: (h) => `of ${h} h`, overWin: 'over the limit', doubt: (h) => `uncertain: up to ${h}`,
+    win: { '7d': '7 days', '14d': '14 days', '28d': '28 days', year: 'Calendar year', '12m': '12 months' },
     declaration: 'I declare that the records above reflect my duty periods, flight duty periods, flight times and rest periods as recorded in the app, for the period shown.',
-    signature: 'Signature', placeDate: 'Place and date',
     codes: (one, days) => (one ? `On ${days}, the roster has a code the app does not know. If it is a duty period, it is not in this record.`
       : `On ${days}, the roster has codes the app does not know. If they are duty periods, they are not in this record.`),
     advisory: 'Document generated by CrewPact to support the individual record. It does not replace the operator’s official records.',
   },
-};
-const WIN = {
-  pt: { '7d': '7 dias', '14d': '14 dias', '28d': '28 dias', year: 'Ano civil', '12m': '12 meses' },
-  en: { '7d': '7 days', '14d': '14 days', '28d': '28 days', year: 'Calendar year', '12m': '12 months' },
 };
 
 // O ARQUIVO COMO PROVA (sessão Fable 5.2, ponto 7, 2026-11-17). A companhia corrige as horas no calendário depois do voo; a
@@ -199,6 +198,7 @@ export const buildRecordModel = ({
   duties = {}, dayLog = {}, name = '', crewId = '', operator = '', email = '', generatedAt = null,
   postFlightMin = 0, isPilot = false, baseAt = null, allDuties = null, cabinGapMin, splitAdminMin, rosterLog = null, asOf = null, unknown = null,
   start = null, end = null,   // o período do papel (como em doneServices); sem ele, vai do primeiro ao último serviço
+  baseName = null,            // (código) → o nome da base
 } = {}) => {
   // As correções das horas depois do voo (o arquivo, ver hourCorrections): vão com a linha do serviço que ficou com essas horas.
   const fixes = rosterLog ? hourCorrections(rosterLog) : {};
@@ -228,13 +228,14 @@ export const buildRecordModel = ({
     const m = Math.round((+tl[i + 1].start - +tl[i].end) / 60000);
     return m >= 0 ? durHM(m) : '—';   // (D1, data/duration.js: as durações com "h"; os dois pontos só nas horas do relógio)
   };
+  const clockOf = (x) => (x ? hm(x.getHours() * 60 + x.getMinutes()) : null);
   const svcRow = (date, d, idx, nSvc) => {
     const r = d.report_time ? ftlForDuty(d, { postFlightMin, isPilot, base: baseOf(date), date, cabinGapMin, splitAdminMin, duties: allDuties || duties }) : null;
     const fdpOk = !!(r && r.isFdp && d.block_on);
     const over = fdpOk && !!(r.discretion ? r.discretion.over : r.fdp.over);
     const uncertain = fdpOk && !over && !!(r.discretion ? r.discretion.uncertain : r.fdp.uncertain);
     return {
-      date: nSvc > 1 ? `${date} (${idx + 1}/${nSvc})` : date,
+      date: nSvc > 1 ? `${date} (${idx + 1}/${nSvc})` : date, iso: date, nth: nSvc > 1 ? `${idx + 1}/${nSvc}` : null, kind: d.kind || 'flight', end: clockOf(endOf(date, d, { postFlightMin, isPilot, base: baseOf(date) })),
       report: d.report_time || '—', off: d.block_off || '—', on: d.block_on || '—',
       sectors: d.sectors || 0, flightMin: d.flight_minutes || 0,
       fdp: fdpOk ? (durText(r.fdp.actualFdpStr) || '—') : '—',
@@ -255,183 +256,127 @@ export const buildRecordModel = ({
   const log = asOf ? doneLog(dayLog || {}, allDuties || duties, asOf, { postFlightMin, isPilot, baseAt, cabinGapMin, splitAdminMin }) : dayLog;
   const until = periodEnd ? isoOf(at(periodEnd.slice(0, 10), '12:00', 1)) : null;
 
+  // OS DIAS SEM SERVIÇO E A BASE (2026-12-26): o ORO.FTL.245(a)(1) pede, além das horas, "os dias de folga" (iii) e "a base de afetação" (iv).
+  // Sem serviço = nesse dia não começa nem corre nenhum (o que passa a meia-noite conta nos dois) nem há um código por conhecer. A lei não diz como
+  // se escreve um dia destes; o que não se sabe não se afirma: um código, ou um serviço, sem hora de fim conta no dia em que está. Um dia de
+  // reserva não é serviço (ORO.FTL.230) nem folga: diz-se à parte. Hoje ainda não acabou: só até ontem. null = sem o período não há dias a contar.
+  const next = (iso) => isoOf(at(iso, '12:00', 1)), stop = asOf && isoOf(asOf) < end ? isoOf(asOf) : end;
+  const inside = []; if (start && end) for (let d = start; d < stop; d = next(d)) inside.push(d);
+  const every = Object.entries(allDuties || duties || {}).filter(([, d]) => d && !d.deleted), busy = new Set();
+  const taken = (date, e) => { busy.add(date); if (e && isoOf(new Date(+e - 1)) > date) busy.add(next(date)); };
+  for (const u of unknownOutside(unknown, allDuties || duties, { postFlightMin })) taken(u.iso, u.end);
+  for (const [date, d] of every) for (const sv of svcOf(d)) taken(date, endOf(date, sv, { postFlightMin, isPilot, base: baseOf(date) }));
+  const held = new Set(every.filter(([date, d]) => !busy.has(date) && [d, ...(Array.isArray(d.extra) ? d.extra : [])].some((sv) => sv && sv.kind === 'reserve')).map(([date]) => date));
+  const bases = [];
+  for (const iso of inside.length ? inside : [...new Set(rows.map((r) => r.iso))]) {
+    const code = baseOf(iso), nm = code ? (baseName && baseName(code)) || code : null;
+    if (nm && (!bases.length || bases[bases.length - 1].name !== nm)) bases.push({ name: nm, from: iso });
+  }
+
   return {
-    header: { operator, name, crewId, email, periodStart, periodEnd, generatedAt, count: rows.length, corrected: rows.filter((r) => r.corrected).length },
+    header: { operator, name, crewId, email, periodStart, periodEnd, generatedAt, count: rows.length, corrected: rows.filter((r) => r.corrected).length,
+      start, end, stop: start && end && stop < end ? stop : null, bases, sumsTo: isoOf(ref) },
     rows,
+    free: start && end ? inside.filter((d) => !busy.has(d) && !held.has(d)) : null, reserve: inside.filter((d) => held.has(d)),
     codes: codesInDoubt({ unknown, duties: allDuties || duties, start: start || (periodStart && periodStart.slice(0, 10)), end: end || until, asOf, postFlightMin }),
     totals: { flightMin: totalFlightMin, sectors: totalSectors, duties: rows.length },
     cumulative: { duty: computeDutyTime(log, ref), flight: computeFlightTime(log, ref) },
   };
 };
 
-// Fantasma do período no cabeçalho ("JUL ’26" · "2026" · "’25–’26") — meses FIXOS (Intl varia).
-const MON3 = {
-  pt: ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'],
-  en: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],
+// ── O PAPEL (2026-12-26): a 1 e a A de design/pdf-3.html. A folha é a de data/paper.js. ──
+const CSS = `.fs { margin-top: 12px; }
+  .tt { margin: 10px 0; padding: 7px 0; }
+  .t td { padding: 2px 0; line-height: 13px; border-top: .75px solid #D6D4CD; }
+  .t tbody { break-inside: avoid; page-break-inside: avoid; }
+  .t thead + tbody td { border-top: 0; }
+  .t .wk td { border-top-color: #8E8D86; }
+  .t .d { font-size: 11px; font-weight: 800; }
+  .t .d i { font-style: normal; font-weight: 500; font-size: 9px; color: #5E5E57; }
+  .t .se { font-weight: 700; }
+  .t .kd { text-align: left; padding-left: 14px; color: #3A3A36; }
+  .t .x td { font-weight: 800; }
+  .t .f td { padding-bottom: 0; }
+  .t .n td { border-top: 0; padding: 0 0 3px; text-align: left; white-space: normal; font-size: 8.5px; line-height: 12px; color: #3A3A36; }
+  .t .n b { color: #141414; }
+  .t .mo td { font-size: 11px; font-weight: 800; padding-top: 9px; border-top: 1.25px solid #141414; }
+  .t thead + .mo td { padding-top: 4px; border-top: 0; }
+  .t .em { text-align: center; padding: 16px 0; color: #5E5E57; }
+  .fr { margin: 7px 0 8px; break-inside: avoid; }
+  .cu { display: flex; gap: 28px; margin-top: 4px; break-inside: avoid; }
+  .cu > div { flex: 1; }
+  .cu h4 { font-size: 9.5px; line-height: 14px; font-weight: 800; }
+  .cu .r { display: flex; gap: 4px; border-top: .75px solid #D6D4CD; padding: 2px 0; font-size: 9.5px; line-height: 13px; }
+  .cu .r span:first-child { flex: 1; color: #3A3A36; }
+  .codes { font-weight: 800; margin-top: 8px; break-inside: avoid; }
+  .decl { margin-top: 8px; break-inside: avoid; }
+  .codes + .decl { margin-top: 3px; }
+  .end { break-inside: avoid; }
+  .sig { margin-top: 28px; }`;
+// "2, 4, 5, 7 a 9 e 28 a 30": três ou mais dias seguidos juntam-se.
+const listOf = (xs, L) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')}${L.and}${xs[xs.length - 1]}`);
+const runs = (isos, L) => {
+  const g = [];
+  for (const n of isos.map((d) => +d.slice(8, 10))) { const l = g[g.length - 1]; if (l && l[1] === n - 1) l[1] = n; else g.push([n, n]); }
+  return listOf(g.flatMap(([a, b]) => (b - a >= 2 ? [L.to(a, b)] : a === b ? [a] : [a, b])), L);
 };
-const WD3 = {
-  pt: ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'],
-  en: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'],
+const byMonth = (isos) => { const o = new Map(); for (const d of isos) o.set(d.slice(0, 7), [...(o.get(d.slice(0, 7)) || []), d]); return [...o]; };
+const weekOf = (iso) => Math.floor((Math.round(Date.parse(`${iso}T00:00:00Z`) / 86400000) + 3) / 7);   // a semana começa à segunda
+const span = (a, b, L) => (a && b ? `${a}–${b}` : a ? L.from(a) : b ? L.until(b) : '—');
+const known = (v) => (v && v !== '—' ? v : null);
+
+// A HORA CORRIGIDA (a A): por baixo da linha, a hora que estava na escala e quando a app viu a mudança.
+const fixLine = (r, L, lang) => {
+  const c = r.corrected; if (!c) return null;
+  const fly = r.sectors > 0, was = [c.plannedReport && c.plannedReport !== c.realReport ? (fly ? L.rep : L.start)(c.plannedReport) : null, c.plannedEnd && c.plannedEnd !== c.realEnd ? (fly ? L.on : L.end)(c.plannedEnd) : null].filter(Boolean);
+  return was.length ? `<b>${L.fix(was.length > 1)}</b> ${esc(L.was(was.join(L.and)))} ${esc(L.seen(seenTxt(c.seenAt, lang)))}` : null;
 };
-// Data da linha HUMANIZADA ("SEG 15 JUN", como a app fala) — o ISO cru era frio e ilegível
-// (crítica do user ao 1.º PDF, 2026-07-10). O sufixo (1/2) dos dias com 2 serviços mantém-se.
-const fmtRowDate = (dateStr, lang) => {
-  const s = String(dateStr || '');
-  const iso = s.slice(0, 10);
-  const sfx = s.length > 10 ? s.slice(10).trim() : '';
-  const d = new Date(`${iso}T12:00:00`);
-  if (isNaN(d)) return { main: s, sfx: '' };
-  const W = WD3[lang] || WD3.pt, M = MON3[lang] || MON3.pt;
-  return { main: `${W[d.getDay()]} ${d.getDate()} ${M[d.getMonth()]}`, sfx };
-};
-const periodGhost = (startIso, endIso, lang) => {
-  const a = String(startIso || '').slice(0, 10), b = String(endIso || '').slice(0, 10);
-  if (!a) return '—';
-  const M = MON3[lang] || MON3.pt;
-  const [ya, ma] = [a.slice(0, 4), Number(a.slice(5, 7)) - 1];
-  const [yb, mb] = [b.slice(0, 4), Number(b.slice(5, 7)) - 1];
-  if (ya === yb && ma === mb) return `${M[ma]} ’${ya.slice(2)}`;
-  if (ya === yb) return ya;
-  return `’${ya.slice(2)}–’${yb.slice(2)}`;
+const rowHtml = (r, prev, L, lang) => {
+  const kd = r.kind === 'flight' ? null : L.kinds[r.kind] || L.ground, blocks = known(r.off) && known(r.on);
+  const notes = [r.over ? `<b>✕ ${esc(L.over)}</b>` : null, kd && r.sectors > 0 ? esc(kd) : null, fixLine(r, L, lang)].filter(Boolean);
+  const mid = kd && !r.sectors ? (blocks ? `<td>${esc(r.off)}–${esc(r.on)}</td><td class="kd" colspan="3">${esc(kd)}</td>` : `<td class="kd" colspan="4">${esc(kd)}</td>`)
+    : `<td>${esc(span(known(r.off), known(r.on), L))}</td><td>${esc(r.sectors || '—')}</td><td>${r.flightMin ? durHM(r.flightMin) : '—'}</td><td>${esc(r.fdp)}</td>`;
+  const cls = [notes.length ? 'f' : '', r.over ? 'x' : '', prev && weekOf(prev.iso) !== weekOf(r.iso) ? 'wk' : ''].filter(Boolean).join(' ');
+  return `<tbody><tr${cls ? ` class="${cls}"` : ''}><td class="d">${+r.iso.slice(8, 10)} <i>${esc(wd3(r.iso, lang))}${r.nth ? ` ${r.nth}` : ''}</i></td><td class="se">${esc(span(known(r.report), r.end, L))}</td>${mid}<td>${esc(r.duty)}</td><td>${esc(r.rest)}</td></tr>${notes.length ? `<tr class="n"><td></td><td colspan="7">${notes.join(' · ')}</td></tr>` : ''}</tbody>`;
 };
 
-// Modelo → documento HTML (A4, pronto a imprimir / exportar para PDF) — NA PELE (2026-07-10,
-// mockup design/relatorios.html frame ②): eyebrow + fantasma do período, linha meta, régua
-// ink, tabela com hairlines e números tabulares, amarelo de marcador SÓ nos totais, janelas
-// 210 com mini-barras. `fontsCss` = @font-face base64 injetado pelo caller (o PDF fica
-// autocontido); vazio → cai nas famílias do sistema (o documento continua legível).
+// `fontsCss` = a letra embebida (data/pdfFonts.js), dada por quem faz o PDF.
 export const recordHtml = (model, lang = 'pt', fontsCss = '') => {
   const L = LBL[lang] || LBL.pt;
-  const W = WIN[lang] || WIN.pt;
-  const { header: hd, rows, totals, cumulative, codes = [] } = model;
-  // Identidade em GRELHA de especificação (rótulo em cima, valor em baixo) — os spans
-  // corridos liam-se como sopa (crítica do user ao 1.º PDF).
-  const metaCell = (k, v) => (v ? `<div class="mi"><div class="mk">${esc(L[k])}</div><div class="mv">${esc(v)}</div></div>` : '');
-  const dataRows = rows.length ? rows.map(r => {
-    const dt = fmtRowDate(r.date, lang);
-    return `
-    <tr${r.over ? ' class="over"' : ''}>
-      <td class="d">${esc(dt.main)}${dt.sfx ? `<span class="sfx"> · ${esc(dt.sfx.replace(/[()]/g, ''))}</span>` : ''}</td>
-      <td class="n g">${esc(r.report)}</td>
-      <td class="n g">${esc(r.off)}–${esc(r.on)}</td>
-      <td class="n">${esc(r.sectors)}</td><td class="n">${r.flightMin ? durHM(r.flightMin) : ''}</td>
-      <td class="n">${esc(r.fdp)}</td><td class="n">${esc(r.duty)}</td><td class="n g">${esc(r.rest)}</td>
-    </tr>`;
-  }).join('') : `<tr><td colspan="8" class="empty">${esc(L.noData)}</td></tr>`;
-  // Janelas 210 com mini-barra (feito/limite); acima do limite → barra/valores a vermelho.
-  const winRow = (w) => {
-    const pct = w.limit ? Math.min(100, Math.round((w.done / w.limit) * 100)) : 0;
-    return `<div class="win${w.over ? ' over' : ''}"><div class="wl">${esc(W[w.id] || w.id)}</div>
-      <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="wv">${fh(w.done)} / ${esc(w.limit)} h${w.uncertain && w.doneMaxMin != null ? ` · ${lang === 'en' ? 'uncertain: up to' : 'incerto: até'} ${fh(w.doneMaxMin / 60)} h` : ''}</div></div>`;
+  const { header: hd, rows, totals, cumulative, codes = [], free = null, reserve = [] } = model;
+  // O período: um mês ("Novembro de 2026"), um ano ("2026"), ou, sem ele, do primeiro ao último serviço.
+  const a = String(hd.start || hd.periodStart || '').slice(0, 10), z = hd.end ? isoOf(at(hd.end, '12:00', -1)) : String(hd.periodEnd || '').slice(0, 10);
+  const oneMonth = a.slice(0, 7) === z.slice(0, 7), fullYear = hd.start && a.slice(5) === '01-01' && z.slice(5) === '12-31' && a.slice(0, 4) === z.slice(0, 4);
+  const title = !a ? L.title : oneMonth ? monthTxt(a, lang) : fullYear ? a.slice(0, 4) : `${dateTxt(a, lang)} – ${dateTxt(z, lang)}`;
+  const bases = (hd.bases || []).map((b, i) => (i ? `${b.name} ${L.since} ${dayTxt(b.from, lang)}` : b.name)).join(', ');
+
+  const body = rows.length ? rows.map((r, i) => `${!oneMonth && (!i || rows[i - 1].iso.slice(0, 7) !== r.iso.slice(0, 7)) ? `<tbody class="mo"><tr><td colspan="8">${esc(a.slice(0, 4) === z.slice(0, 4) ? monthWord(r.iso, lang) : monthTxt(r.iso, lang))}</td></tr></tbody>` : ''}${rowHtml(r, oneMonth ? rows[i - 1] : (i && rows[i - 1].iso.slice(0, 7) === r.iso.slice(0, 7) ? rows[i - 1] : null), L, lang)}`).join('')
+    : `<tbody><tr><td class="em" colspan="8">${esc(L.noData)}</td></tr></tbody>`;
+  const cut = hd.stop ? `, ${L.upTo(dayTxt(isoOf(at(hd.stop, '12:00', -1)), lang))}` : '';
+  const days = (what, isos) => {
+    if (!isos.length || oneMonth) return `<span><b>${esc(what + cut)}:</b> ${esc(isos.length ? runs(isos, L) : L.none)}.</span> `;
+    return `<div><b>${esc(what + cut)}</b></div>${byMonth(isos).map(([ym, ds]) => `<div>${esc(monthWord(`${ym}-01`, lang))}: ${esc(runs(ds, L))}.</div>`).join('')}`;
   };
+  // As janelas do ORO.FTL.210: passada ou em dúvida, diz-se por palavras.
+  const win = (w) => `<div class="r"><span>${esc(L.win[w.id] || w.id)}</span> <b>${w.over ? '✕ ' : ''}${durHM(w.doneMin != null ? w.doneMin : Math.round((w.done || 0) * 60))}</b> <span class="g">${esc([L.of(w.limit), w.over ? L.overWin : w.uncertain && w.doneMaxMin != null ? L.doubt(durHM(w.doneMaxMin)) : null].filter(Boolean).join(', '))}</span></div>`;
 
-  // Um código por conhecer pode ser um serviço que falta: diz-se logo antes da declaração, só com os dias ("A 2 JUL e 9 JUL"). O papel vai para
+  // Um código por conhecer pode ser um serviço que falta: diz-se logo antes da declaração, só com os dias ("A 2 jul e 9 jul"). O papel vai para
   // outras pessoas, e um compromisso pessoal em maiúsculas também passa por código: o código em si só se vê na página dos Relatórios.
-  const days = [...new Set(codes.flatMap((c) => c.days))].sort().map((iso) => `${+iso.slice(8, 10)}\u00a0${(MON3[lang] || MON3.pt)[+iso.slice(5, 7) - 1]}`);
-  const doubt = days.length ? L.codes(days.length === 1 && codes.length === 1, [days.slice(0, -1).join(', '), days[days.length - 1]].filter(Boolean).join(lang === 'en' ? ' and ' : ' e ')) : null;
+  const cd = [...new Set(codes.flatMap((c) => c.days))].sort();
+  const doubt = cd.length ? L.codes(cd.length === 1 && codes.length === 1, listOf(cd.map((d) => dayTxt(d, lang)), L)) : null;
+  const one = (n, [s1, sn]) => [n, n === 1 ? s1 : sn];
 
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"/>
-<style>
-  ${fontsCss}
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root { --ink:#141414; --ghost:#E2E1DC; --grey:#77776F; --line:#ECEAE4; --soft:#F4F2ED; --yellow:${BRAND.signal}; --red:#C6362B; }
-  @page { margin: 34px 36px; }
-  body { font-family: 'Hanken Grotesk', -apple-system, Helvetica, sans-serif; color: var(--ink); margin: 34px 36px; font-size: 11px; }
-  .brand { display: flex; justify-content: space-between; align-items: baseline; }
-  .wm { font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 800; font-size: 16px; letter-spacing: 1px; }
-  .wm i { font-style: normal; color: var(--yellow); }
-  .reg { font-size: 8.5px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: var(--grey); }
-  .perHero { position: relative; min-height: 78px; margin-top: 8px; }
-  .perGho { position: absolute; right: -4px; top: -10px; font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 800; font-size: 86px; line-height: 1; letter-spacing: -2px; color: var(--ghost); }
-  .title { font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 700; font-size: 28px; line-height: 1.02; padding-top: 26px; position: relative; max-width: 340px; }
-  /* Identidade em GRELHA de especificação — rótulo pequeno em cima, valor em baixo. */
-  .meta { display: flex; gap: 26px; flex-wrap: wrap; margin-top: 12px; }
-  .mi { min-width: 64px; }
-  .mk { font-size: 7px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--grey); }
-  .mv { font-size: 10px; font-weight: 800; margin-top: 2px; }
-  .rule { height: 1.5px; background: var(--ink); margin-top: 12px; }
-  /* Faixa-resumo — o mês num relance, ANTES da tabela (o leitor não precisa de somar). */
-  .sum { display: flex; gap: 34px; margin: 14px 0 4px; }
-  .si .sv { font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 800; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; display: inline-block; border-bottom: 3px solid var(--yellow); padding-bottom: 3px; }
-  .si .sl { font-size: 7px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--grey); margin-top: 5px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-  tr { page-break-inside: avoid; }
-  th { font-size: 7.5px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--grey); text-align: left; padding: 6px 4px; border-bottom: 1.5px solid var(--ink); }
-  th.n { text-align: right; }
-  td { font-size: 9.5px; padding: 7px 4px; border-bottom: 1px solid var(--line); }
-  /* Hierarquia na linha: a DATA é a âncora (ink, forte); horas de contexto em cinza;
-     os números que contam (setores·voo·PSV·serviço) em Barlow ink. */
-  td.d { font-weight: 800; white-space: nowrap; }
-  td.d .sfx { font-weight: 600; color: var(--grey); font-size: 8px; }
-  td.n { text-align: right; font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-weight: 600; font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  td.n.g { color: var(--grey); font-size: 10.5px; }
-  tr.over td { color: var(--red); font-weight: 800; }
-  .empty { text-align: center; color: var(--grey); padding: 16px; }
-  .secT { font-size: 8.5px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: var(--grey); margin: 0 0 7px; }
-  .winCols { display: flex; gap: 26px; margin-top: 20px; page-break-inside: avoid; }
-  .winCols > div { flex: 1; }
-  .win { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-  .win .wl { width: 96px; font-size: 8.5px; font-weight: 700; }
-  .win .bar { flex: 1; height: 6px; background: var(--soft); border-radius: 3px; overflow: hidden; }
-  .win .bar i { display: block; height: 100%; background: var(--ink); }
-  .win .wv { width: 84px; text-align: right; font-family: 'Barlow Condensed', 'Avenir Next Condensed', sans-serif; font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .win.over .bar i { background: var(--red); }
-  .win.over .wv { color: var(--red); font-weight: 700; }
-  .codes { font-size: 9px; font-weight: 700; line-height: 1.55; margin-top: 18px; page-break-inside: avoid; }
-  .decl { font-size: 9px; font-weight: 500; color: var(--grey); line-height: 1.55; margin-top: 18px; page-break-inside: avoid; }
-  .codes + .decl { margin-top: 6px; }
-  .sig { display: flex; gap: 28px; margin-top: 38px; page-break-inside: avoid; }
-  .sig > div { flex: 1; border-top: 1px solid var(--ink); padding-top: 4px; font-size: 8px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--grey); }
-  .adv { font-size: 7.5px; font-weight: 600; color: var(--grey); margin-top: 18px; border-top: 1px solid var(--line); padding-top: 8px; line-height: 1.5; }
-</style></head><body>
-  <div class="brand">
-    <div class="wm">CREW<i>PACT</i></div>
-    <div class="reg">${esc(L.subtitle)}</div>
-  </div>
-  <div class="perHero">
-    <div class="perGho">${esc(periodGhost(hd.periodStart, hd.periodEnd, lang))}</div>
-    <div class="title">${esc(L.title)}</div>
-  </div>
-  <div class="meta">
-    ${metaCell('crew', hd.name)}${metaCell('crewId', hd.crewId)}${metaCell('operator', hd.operator)}
-    ${metaCell('period', hd.periodStart ? `${String(hd.periodStart).slice(0, 10)} — ${String(hd.periodEnd).slice(0, 10)}` : '')}
-    ${metaCell('generated', hd.generatedAt)}
-  </div>
-  <div class="rule"></div>
-
-  <div class="sum">
-    <div class="si"><span class="sv">${esc(totals.duties)}</span><div class="sl">${lang === 'en' ? 'duty periods' : 'períodos de serviço'}</div></div>
-    <div class="si"><span class="sv">${esc(totals.sectors)}</span><div class="sl">${esc(L.sectors)}</div></div>
-    <div class="si"><span class="sv">${totals.flightMin ? durHM(totals.flightMin) : '0 h'}</span><div class="sl">${lang === 'en' ? 'flight hours' : 'horas de voo'}</div></div>
-  </div>
-
-  <table>
-    <thead><tr>
-      <th>${esc(L.date)}</th><th class="n">${esc(L.report)}</th><th class="n">${esc(L.off)}–${esc(L.on)}</th>
-      <th class="n">${esc(L.sectors)}</th><th class="n">${esc(L.flight)}</th>
-      <th class="n">${esc(L.fdp)}</th><th class="n">${esc(L.duty)}</th><th class="n">${esc(L.rest)}</th>
-    </tr></thead>
-    <tbody>${dataRows}</tbody>
-  </table>
-
-  <div class="winCols">
-    <div>
-      <div class="secT">${esc(L.cumDuty)}</div>
-      ${cumulative.duty.map(winRow).join('')}
-    </div>
-    <div>
-      <div class="secT">${esc(L.cumFlight)}</div>
-      ${cumulative.flight.map(winRow).join('')}
-    </div>
-  </div>
-
-  ${doubt ? `<p class="codes">${esc(doubt)}</p>` : ''}
-  <p class="decl">${esc(L.declaration)}</p>
-  <div class="sig">
-    <div>${esc(L.signature)}${hd.name ? ` — ${esc(hd.name)}` : ''}</div>
-    <div>${esc(L.placeDate)}</div>
-  </div>
-  <div class="adv">${esc(L.advisory)}</div>
-</body></html>`;
+  return paperDoc({ lang, css: CSS, fontsCss, body: `${topLine(L.kind)}
+  <h1>${esc(title)}</h1>${a ? `<h2>${esc(L.title)}</h2>` : ''}
+  ${fields([[L.crew, hd.name], [L.crewId, hd.crewId], [L.operator, hd.operator], [L.base, bases], [L.made, hd.generatedAt ? madeTxt(hd.generatedAt, lang) : '']])}
+  ${numbers([one(totals.duties, L.unit.duties), [totals.flightMin ? durHM(totals.flightMin) : '0 h', L.unit.flying], one(totals.sectors, L.unit.sectors)])}
+  <table class="t"><colgroup><col style="width:58px"/><col style="width:76px"/><col style="width:82px"/><col style="width:44px"/><col style="width:58px"/><col style="width:58px"/><col style="width:58px"/><col/></colgroup>
+    <thead><tr>${L.cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>${body}</table>
+  <div class="sm fr">${free ? days(L.free, free) : ''}${reserve.length ? days(L.reserve, reserve) : ''}<span class="g">${esc(L.note)}</span></div>
+  <div class="end"><div class="lb">${esc(L.sums(dayTxt(hd.sumsTo, lang)))}</div>
+  <div class="cu"><div><h4>${esc(L.duty)}</h4>${cumulative.duty.map(win).join('')}</div><div><h4>${esc(L.flight)}</h4>${cumulative.flight.map(win).join('')}</div></div>
+  ${doubt ? `<p class="sm codes">${esc(doubt)}</p>` : ''}
+  <p class="sm decl">${esc(L.declaration)}</p>
+  ${signature(lang)}
+  <p class="adv">${esc(L.advisory)}</p></div>` });
 };

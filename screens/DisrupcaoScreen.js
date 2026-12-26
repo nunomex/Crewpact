@@ -24,17 +24,17 @@ import { HomeTop } from '../components/HomeCards';
 import useTabBarSpace from '../hooks/useTabBarSpace';
 import useMenuPage from '../hooks/useMenuPage';
 import { topGiant } from '../data/homeCards';
-import { disruptionsByDuty, disruptionDelta, disruptionHtml } from '../data/disruption';
+import { disruptionsByDuty, proofOf, disruptionHtml } from '../data/disruption';
 import { claimMoney, changesBoard, claimSheet, claimKey, answer, mark, euros } from '../data/changesBoard';
+import { baseCityName } from '../data/countries';
 import { printToPdfAndShare } from '../data/pdf';
 import { warmFontsCss, fontsCssNow } from '../data/pdfFonts';
 
 const C = CARD.auto;
 const MAX = 1.3;
-const MON3 = { pt: ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'], en: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] };
 
 export default function DisrupcaoScreen({ navigation, route }) {
-  const { lang, rosterLog, duties, isPilot, aeAt, crewAt, crewCategory, user, company, notify, aeEvents, addAeEvents, removeAeEvent, claims, setClaims } = useContext(AppContext);
+  const { lang, rosterLog, duties, isPilot, aeAt, crewAt, crewCategory, user, company, notify, aeEvents, addAeEvents, removeAeEvent, claims, setClaims, homeBaseAt, bases } = useContext(AppContext);
   const l = (pt, en) => (lang === 'en' ? en : pt);
   const lg = lang === 'en' ? 'en' : 'pt';
   const who = company?.name || 'easyJet';
@@ -116,26 +116,14 @@ export default function DisrupcaoScreen({ navigation, route }) {
       setTimeout(() => setBusy(false), 600);   // engole o toque-fantasma da dispensa da partilha
     }, 450);
   };
-  const header = (c) => ({
-    name: recForm.name, crewId: recForm.crewId, operator: company?.name || '', generatedAt: new Date().toLocaleString(lang === 'en' ? 'en-GB' : 'pt-PT'),
-    ghost: `${MON3[lg][+c.dutyDate.slice(5, 7) - 1]} ’${c.dutyDate.slice(2, 4)}`,
-  });
+  const baseOf = (iso) => { const code = homeBaseAt(iso), x = (bases || []).find((y) => y.code === code); return x ? baseCityName(code, x.city, lg) : code || ''; };
+  const header = (c) => ({ name: recForm.name, crewId: recForm.crewId, operator: company?.name || '', base: baseOf(c.dutyDate), generatedAt: new Date() });
   const evidence = (c) => {
-    const eur = eurOf(c), nominal = c.type === 'rdp' ? l(' (1 setor nominal ou o mínimo do Anexo I — o maior)', ' (1 nominal sector or the Annex I floor — whichever is higher)') : '';
+    const eur = eurOf(c);
     return {
-      dutyDate: c.dutyDate, route: c.route || null, type: c.type, clause: c.clause, declared: true,
-      beforeLine: l(`report ${c.before.report || '—'} · fim do serviço ${c.before.end || '—'}+30`, `report ${c.before.report || '—'} · end of duty ${c.before.end || '—'}+30`),
-      afterLine: disruptionDelta(c, lang), detectedAt: String(c.detectedAt || '').replace('T', ', '),
-      valueLabel: eur != null ? `${euros(eur, lg)}${nominal}` : l('ver Anexo I do AE', 'see CLA Annex I'),
-      lawLine: c.type === 'rdp'
-        ? (c.uncertain
-          ? l('AE easyJet×SNPVAC (BTE 8/2024), Cl. 67.ª: alteração ≥119 min — INCERTO: a app não viu a alteração no dia da operação, ou o fim real ficou abaixo dos 119 min · Anexo I/11', 'easyJet×SNPVAC CLA (BTE 8/2024), Cl. 67: change ≥119 min — UNCERTAIN: the app did not see the change on the day of operation, or the actual end was below 119 min · Annex I/11')
-          : l('AE easyJet×SNPVAC (BTE 8/2024), Cl. 67.ª: alteração ≥119 min no dia da operação · Anexo I/11', 'easyJet×SNPVAC CLA (BTE 8/2024), Cl. 67: change ≥119 min on the day of operation · Annex I/11'))
-        : isPilot
-          ? (String(c.dutyDate || '') >= '2026-06-26'
-            ? l('AE easyJet×SPAC (BTE 29/2026), Art. 65.º: SNC nas 48h (início −2h / fim +2h) · Anexo I/11', 'easyJet×SPAC CLA (BTE 29/2026), Art. 65: SNC within 48h (start −2h / end +2h) · Annex I/11')
-            : l('AE easyJet×SPAC (BTE 40/2023), Art. 63.º: SNC nas 48h (início −2h / fim +2h) · Anexo I/12', 'easyJet×SPAC CLA (BTE 40/2023), Art. 63: SNC within 48h (start −2h / end +2h) · Annex I/12'))
-          : l('AE easyJet×SNPVAC (BTE 8/2024), Cl. 66.ª: SNC nas 48h (início −2h / fim +2h) · Anexo I/10', 'easyJet×SNPVAC CLA (BTE 8/2024), Cl. 66: SNC within 48h (start −2h / end +2h) · Annex I/10'),
+      ...proofOf(c, { isPilot, lang: lg }),
+      valueLabel: eur != null ? euros(eur, lg) : l('ver Anexo I do acordo', 'see Annex I of the agreement'),
+      valueNote: eur != null && c.type === 'rdp' ? l('Um setor nominal ou o mínimo do Anexo I, o maior dos dois.', 'One nominal sector or the Annex I minimum, whichever is higher.') : null,
     };
   };
 

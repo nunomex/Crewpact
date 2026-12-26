@@ -1,18 +1,15 @@
-// Fontes da pele EMBEBIDAS nos PDFs (base64 via expo-asset) — o documento sai igual em
+// A letra da app (Hanken) EMBEBIDA nos PDFs (base64 via expo-asset) — o documento sai igual em
 // qualquer dispositivo. Partilhado pelo Registo 245 e pelo Relatório de Disrupção.
 // Falha em silêncio → devolve '' e o PDF cai nas famílias do sistema (continua legível).
 // NÃO é módulo puro (expo) — não entra em goldens; os HTMLs aceitam fontsCss = ''.
 import { Asset } from 'expo-asset';
 import * as FileSystem from 'expo-file-system/legacy';
-import { BarlowCondensed_600SemiBold, BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold } from '@expo-google-fonts/barlow-condensed';
-import { HankenGrotesk_500Medium, HankenGrotesk_600SemiBold, HankenGrotesk_800ExtraBold } from '@expo-google-fonts/hanken-grotesk';
+import { HankenGrotesk_500Medium, HankenGrotesk_600SemiBold, HankenGrotesk_700Bold, HankenGrotesk_800ExtraBold } from '@expo-google-fonts/hanken-grotesk';
 
 const FONT_MODS = [
-  ['Barlow Condensed', 600, BarlowCondensed_600SemiBold],
-  ['Barlow Condensed', 700, BarlowCondensed_700Bold],
-  ['Barlow Condensed', 800, BarlowCondensed_800ExtraBold],
   ['Hanken Grotesk', 500, HankenGrotesk_500Medium],
   ['Hanken Grotesk', 600, HankenGrotesk_600SemiBold],
+  ['Hanken Grotesk', 700, HankenGrotesk_700Bold],
   ['Hanken Grotesk', 800, HankenGrotesk_800ExtraBold],
 ];
 
