@@ -122,7 +122,11 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
     - **Confirmar que és tu:** continua nas três, com a palavra-passe ou um código. Confirmado uma vez, a folha não volta a pedir: um código só serve uma vez, e um erro a seguir obrigava
       a pedir outro. A meio de um pedido, a folha não se fecha.
     - **Apagar:** as três datas, a cópia dos dados ao lado, a palavra "APAGAR" escrita e 7 dias para voltar atrás. O prazo mostrado é contado no telemóvel; o que vale é o do servidor, no aviso a seguir.
-    - **Por fazer:** o cartão do ano para partilhar (`YearShareCard`), ainda em Barlow: 3 esboços primeiro.
+    (3) **O CARTÃO DO ANO PARA PARTILHAR: A 3, "AS TUAS ROTAS" (o Nuno, 2026-12-26), POR CONSTRUIR:** `design/ano-3.html`. **1** o sol e as horas · **2** o ano em dias, um ponto por dia ·
+    **3** as tuas rotas, num mapa (escolhida). Sem código da app. A folha é igual nas três: `PeleSheet`, o seletor "Publicação / História" e "Partilhar" no fundo, sem deslizar.
+    - **Erros do cartão de hoje, a corrigir em qualquer das três:** conta a escala do ano inteiro, também o que ainda não se voou (`yearStats` não corta em hoje; provado com o motor: 5,3 h feitas,
+      o cartão dizia 13,8 h, enquanto o ecrã dos Números só conta o que está feito); a base aparece como o destino mais voado; e na "Story" o último destino sai cortado.
+    - **Para a 3:** precisa do contorno da costa (Natural Earth, domínio público; 57 KB na região do esboço, a reduzir) e de um golden para as etiquetas não se sobreporem.
 - **O ÍCONE DA APP: A 1, "A CAUDA E O SOL" (o Nuno, 2026-12-26), OS FICHEIROS FINAIS NO CÓDIGO; falta procurar nas marcas registadas e vê-lo na versão instalada (a lista do fim de `docs/dev-build.md`):** esboço `design/icone-3.html`, com o de hoje e o "Amanhecer" de novembro ao lado. O Nuno mandou começar
   (a pausa de novembro, "depois das conversas com os sindicatos", acabou). **1** a cauda e o sol (escolhida: o "Amanhecer" em cores lisas da app; de noite a
   cauda é branca) · **2** as asas da farda nas três cores da escala · **3** o anel do dia com o sol ao meio. Contraste: cauda/céu 9,1, cauda/sol 10,6; sol/céu só
