@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, StyleSheet, ScrollView, Modal, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, Modal, Platform } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CARD, TXT3, SPACE } from '../data/constants';
 import { AppContext } from '../data/appContext';

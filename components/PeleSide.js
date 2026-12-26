@@ -3,7 +3,8 @@
 // um segmento a amarelo. Renderiza-se DENTRO do SafeAreaView do ecrã (fora do ScrollView),
 // como irmão absoluto. Usa `transformOrigin` (RN ≥0.76) p/ rodar como o CSS do mockup.
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import { PELE as P, PELE_FONT as F, BRAND } from '../data/constants';
 
 export default function PeleSide({ label, accent, color, top = 344 }) {

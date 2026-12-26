@@ -2,7 +2,8 @@
 // pergunta tem o tamanho que merece e a app vê-se por trás. Faz-se uma vez por conta, na abertura a seguir à primeira (App.js); fechar é
 // responder "agora não", e muda-se no Perfil. Ligar experimenta o sensor uma vez. As palavras vêm de data/lockDoor.js · offerWords.
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';
 import { WideButton } from './PillButton';

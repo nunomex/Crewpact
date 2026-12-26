@@ -1,6 +1,8 @@
-import React, { useRef, useEffect } from 'react';
-import { Pressable, View, Text, TextInput, StyleSheet, Platform, Keyboard } from 'react-native';
+import React, { useContext, useRef, useEffect } from 'react';
+import { Pressable, View, StyleSheet, Platform, Keyboard } from 'react-native';
+import { Text, TextInput } from './Text';
 import { RADIUS, CARD, SPACE, TXT3 } from '../data/constants';
+import { AppContext } from '../data/appContext';
 
 // Caixa de código OTP (6 dígitos numéricos) — partilhada entre reset de password (Login),
 // confirmação de email (signup) e mudar-email (Settings, dentro de um MODAL).
@@ -12,6 +14,7 @@ import { RADIUS, CARD, SPACE, TXT3 } from '../data/constants';
 // focus → o teclado nunca volta) resolve-se com blur→focus espaçado (100 ms: o iOS
 // precisa de desmontar o teclado antes de o focus() voltar a contar).
 export default function OTPInput({ value, onChange, len = 6, autoFocus = true }) {
+  const { lang } = useContext(AppContext) || {};
   const ref = useRef();
   const kbUp = useRef(false);   // teclado visível?
   // Foco com pequeno atraso: dentro de um Modal, focar no mount (autoFocus) muitas vezes não abre
@@ -43,9 +46,9 @@ export default function OTPInput({ value, onChange, len = 6, autoFocus = true })
   };
   const digits = Array(len).fill('').map((_, i) => value[i] || '');
   return (
-    <Pressable style={otp.row} onPress={forceFocus} accessibilityRole="none">
+    <Pressable style={otp.row} onPress={forceFocus} accessible={false}>
       {digits.map((d, i) => (
-        <View key={i} style={[otp.box, value.length === i && otp.boxActive, d !== '' && otp.boxFilled]}>
+        <View key={i} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[otp.box, value.length === i && otp.boxActive, d !== '' && otp.boxFilled]}>
           <Text style={otp.digit}>{d}</Text>
         </View>
       ))}
@@ -55,6 +58,7 @@ export default function OTPInput({ value, onChange, len = 6, autoFocus = true })
       <TextInput
         ref={ref}
         value={value}
+        accessibilityLabel={lang === 'en' ? `${len}-digit code` : `Código de ${len} dígitos`}
         // SEM maxLength: no iOS, colar conteúdo maior que o limite é BLOQUEADO por inteiro
         // (e o código copiado do Mail traz espaços/quebras). A sanitização abaixo já corta a `len`.
         onChangeText={v => onChange(v.replace(/\D/g, '').slice(0, len))}

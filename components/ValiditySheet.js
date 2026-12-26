@@ -5,7 +5,8 @@
 //   init: { step: 'pick' }  → a lista da função; tocar num tipo passa ao formulário na mesma folha (o ‹ volta à lista)
 //   init: { form }          → o formulário (formOf = corrigir · renewFormOf = "Já renovei" · annualDraft() = "Fiz os quatro no mesmo dia")
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Keyboard, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Keyboard, useWindowDimensions } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';

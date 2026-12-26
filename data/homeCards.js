@@ -459,7 +459,7 @@ export function homeCards(H = {}) {
     const pm = toMin(ps.plan), lo = toMin(ps.max), hi = toMin(ps.hi);
     return { t: 'slim', id: 'limit', color: 'neutral', dashed: true, kind: kindLbl,
       title: ends(d) ? `${l('Incerto', 'Uncertain')} · ${ends(d)}` : l('Limite incerto', 'Uncertain limit'),
-      sub: [pm != null ? `PSV ${F.dur(pm)}${lo != null && hi != null ? ` ${l('de', 'of')} ${F.dur(lo)} ${l('a', 'to')} ${F.dur(hi)}` : ''}` : null,
+      sub: [pm != null ? `${l('PSV', 'FDP')} ${F.dur(pm)}${lo != null && hi != null ? ` ${l('de', 'of')} ${F.dur(lo)} ${l('a', 'to')} ${F.dur(hi)}` : ''}` : null,
         d.legal && d.legal.missing ? `${l('falta', 'missing')} ${d.legal.missing}` : null].filter(Boolean).join(' · ') || null,
       value: null, gain: false, open };
   };
@@ -537,7 +537,7 @@ export function homeCards(H = {}) {
   };
   // O cartão do dia de serviço PLANEADO (antes do report · véspera · disrupção): começa na partida, para não repetir o report de cima.
   const uncertain = (d) => !!(d && d.legal && d.legal.status === 'uncertain');
-  const psvPlanTxt = (ps) => (ps && ps.plan && ps.max ? `PSV ${durOf(ps.plan)} ${l('de', 'of')} ${durOf(ps.max)}${ps.hi ? `–${durOf(ps.hi)}` : ''}` : null);
+  const psvPlanTxt = (ps) => (ps && ps.plan && ps.max ? `${l('PSV', 'FDP')} ${durOf(ps.plan)} ${l('de', 'of')} ${durOf(ps.max)}${ps.hi ? `–${durOf(ps.hi)}` : ''}` : null);
   const planDayCard = (d, { sub, a, dur, b, action = null, gain = null, chev = false, e3 = false, restOk = false } = {}) => {
     const fl = isFlightKind(d.kind);
     const kindLbl = fl ? [l('Dia de serviço', 'Duty day'), d.split ? l('repartido', 'split') : secTxt(d)].filter(Boolean).join(' · ') : l('Serviço em terra', 'Ground duty');
@@ -563,7 +563,7 @@ export function homeCards(H = {}) {
         live.nextDep ? l(`próximo setor às ${live.nextDep}`, `next sector at ${live.nextDep}`) : null,
         d.lastArr && d.lastArr !== (H.phase === 'duty' ? live.depHm : live.arrHm) ? l(`última chegada ${d.lastArr}`, `last arrival ${d.lastArr}`) : null].filter(Boolean).join(' · ') || null,
       gain: null, a: d.report ? { v: d.report, l: 'report' } : null,
-      dur: ps.running ? `PSV ${durOf(ps.running)}${ps.max ? ` ${l('de', 'of')} ${durOf(ps.max)}` : ''}` : null,
+      dur: ps.running ? `${l('PSV', 'FDP')} ${durOf(ps.running)}${ps.max ? ` ${l('de', 'of')} ${durOf(ps.max)}` : ''}` : null,
       b: line && ps.latest ? { v: ps.latest, l: ps.latestNextDay ? l('limite · amanhã', 'limit · tomorrow') : l('limite', 'limit') } : null,   // o limite depois da meia-noite diz-se (iPhone, 2026-11-11)
       pct: line ? Math.max(0, Math.min(100, Math.round(live.nowPct * 100))) : null,
       corner: d.shareable ? 'share' : 'chev', action: null, open: openDay(d) };

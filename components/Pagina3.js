@@ -4,7 +4,8 @@
 // com o teclado. A moldura antiga (components/Pagina.js) fica para a página da Família até à vez dela.
 //   <Pagina3 title lead onBack backLabel footer>{conteúdo}</Pagina3>
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import IconButton from './IconButton';

@@ -4,7 +4,8 @@
 // "agora" (só hoje). Referências: Fi (a faixa clara de 00 a 24 com as marcas) e The Weather Channel (o ponto do agora).
 // Acessibilidade: a régua é uma imagem com uma descrição (as horas dizem-se nos cartões por baixo).
 import React, { useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import { TXT, SPACE, RADIUS } from '../data/constants';
 
 const HATCH = 7;   // traços da WOCL: um a cada 7 pt

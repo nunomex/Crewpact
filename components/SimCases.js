@@ -4,7 +4,8 @@
 // Que casos aparecem, o que se lê e o que muda no serviço decide-o data/simCases.js (golden test:simsheet); esta peça desenha e escreve.
 // `Chips` = as pílulas de escolher, também para as perguntas dos serviços em terra (components/SimDaySheet.js).
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Keyboard, LayoutAnimation } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Keyboard, LayoutAnimation } from 'react-native';
+import { Text } from './Text';
 import { FieldInput, FieldPick } from './Field';
 import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
 import { maskClock } from '../ftl';

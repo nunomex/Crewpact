@@ -6,7 +6,8 @@
 // hotel, o nome em duas linhas) · 3409 (a data à esquerda) · 3417 (a folha). O que vai para onde decide-o data/hotelBoard.js (puro,
 // com teste); o catálogo e as estadias não mudaram (data/hotels.js).
 import React, { useContext, useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Linking, Platform, AppState, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Linking, Platform, AppState, useWindowDimensions } from 'react-native';
+import { Text } from '../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Icon from '../components/Icon';

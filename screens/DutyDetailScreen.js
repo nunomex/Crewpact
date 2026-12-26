@@ -1,5 +1,6 @@
 import React, { useContext, useState, useEffect, useRef } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Linking, Platform } from 'react-native';
+import { View, ScrollView, StyleSheet, TouchableOpacity, Linking, Platform } from 'react-native';
+import { Text } from '../components/Text';
 import { PELE, PELE_FONT, BRAND, TXT, TXT3, SPACE, RADIUS, MONEY, CARD } from '../data/constants';
 import Icon from '../components/Icon';
 import { HomeCards } from '../components/HomeCards';
@@ -237,6 +238,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
   // PROVA (design/prova.html): uma linha com `prova` ganha o § inline sob o rótulo
   // (metadado, não etiqueta — a pílula morreu no passe do designer) e fica tocável
   // (linha inteira) → abre a folha "a lei deste número".
+  const sayRow = (it) => [it.k, it.say || (typeof it.v === 'string' ? it.v : null)].filter(Boolean).join(': ');   // o que o VoiceOver lê: o nome e o valor
   const Panel = ({ rows }) => {
     const items = rows.filter(Boolean);
     if (!items.length) return null;
@@ -246,7 +248,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
           // Uma NOTA (o motivo de um "incerto" ou de um máximo com duas pontas): o título em cima e o texto inteiro por baixo,
           // sem cortar — visto no iPhone a 2026-11-13: numa linha só, o motivo ficava "falta quantas horas de assistência houve antes d…".
           if (it.note) return (
-            <View key={i} style={[s.row, s.rowNote, i === 0 && s.rowFirst]}>
+            <View key={i} style={[s.row, s.rowNote, i === 0 && s.rowFirst]} accessible accessibilityLabel={`${it.k}: ${it.note}`}>
               <Text style={[s.rowNoteK, it.color ? { color: it.color } : null]}>{it.k}</Text>
               <Text style={s.rowNoteT}>{it.note}</Text>
             </View>
@@ -263,16 +265,16 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
           return it.prova ? (
             <TouchableOpacity key={i} style={[s.row, i === 0 && s.rowFirst]} activeOpacity={0.7}
               onPress={() => { select(); setProva({ ...it.prova, value: typeof it.v === 'string' ? it.v : null }); }}
-              accessibilityRole="button" accessibilityLabel={`${it.k} — ${l('ver a lei', 'see the law')}`}>
+              accessibilityRole="button" accessibilityLabel={sayRow(it)} accessibilityHint={l('Mostra a lei', 'Shows the law')}>
               {inner}
             </TouchableOpacity>
           ) : it.go ? (
             <TouchableOpacity key={i} style={[s.row, i === 0 && s.rowFirst]} activeOpacity={0.7} onPress={() => { select(); it.go(); }}
-              accessibilityRole="button" accessibilityLabel={`${it.k}${typeof it.v === 'string' ? ` — ${it.v}` : ''}`}>
+              accessibilityRole="button" accessibilityLabel={sayRow(it)}>
               {inner}
             </TouchableOpacity>
           ) : (
-            <View key={i} style={[s.row, i === 0 && s.rowFirst]}>{inner}</View>
+            <View key={i} style={[s.row, i === 0 && s.rowFirst]} accessible accessibilityLabel={sayRow(it)}>{inner}</View>
           );
         })}
       </View>
@@ -283,7 +285,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
     <View style={[s.card, { backgroundColor: C3.neutral }]}>
       {kind ? (
         <View style={s.cardHead}>
-          <Text style={[TXT3.kind, s.flex1, { color: C3.neutralKind }]}>{kind}</Text>
+          <Text style={[TXT3.kind, s.flex1, { color: C3.neutralKind }]} accessibilityRole="header">{kind}</Text>
           {src ? <Text style={[TXT3.kind, { color: C3.neutralKind }]}>{src}</Text> : null}
         </View>
       ) : null}
@@ -298,7 +300,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
     if (!v) return null;
     const plan = plannedOf(duty, field);
     const sub = [z ? `${z}Z` : null, plan ? l(`previsto ${plan}`, `planned ${plan}`) : null].filter(Boolean).join(' · ');
-    return { k, v, node: (
+    return { k, v, say: [v, plan ? l(`previsto ${plan}`, `planned ${plan}`) : null].filter(Boolean).join(', '), node: (
       <View style={{ alignItems: 'flex-end' }}>
         <View style={s.realLine}>
           {plan ? <View style={s.realTag}><Text style={s.realTagT}>{l('real', 'actual')}</Text></View> : null}
@@ -375,8 +377,12 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
     const act = hasEnd ? F.act : null;
     return { lo, hi, act, two: hi !== lo, over: !!(over || aeOver) };
   })() : null;
+  const psvSay = !psv ? null : [aeStricter ? l('PSV, acordo da TAP', 'FDP, TAP agreement') : l('Serviço de voo, PSV', 'Flight duty period'),
+    `${psv.act != null ? hm(psv.act) : l('por calcular', 'not yet')} ${l('de', 'of')} ${hm(psv.lo)}${psv.two ? ` ${l('a', 'to')} ${hm(psv.hi)}` : ''}`,
+    psv.act == null || SL.doubt ? null : psv.over ? l(`passa ${hm(psv.act - psv.hi)}`, `over by ${hm(psv.act - psv.hi)}`)
+      : psv.two ? l(`faltam ${hm(Math.max(0, psv.lo - psv.act))} a ${hm(psv.hi - psv.act)}`, `${hm(Math.max(0, psv.lo - psv.act))} to ${hm(psv.hi - psv.act)} left`) : l(`faltam ${hm(psv.lo - psv.act)}`, `${hm(psv.lo - psv.act)} left`)].filter(Boolean).join(', ');
   const psvBar = psv ? (
-    <View style={[s.b9, { borderBottomColor: CARD.rule }]}>
+    <View style={[s.b9, { borderBottomColor: CARD.rule }]} accessible accessibilityLabel={psvSay}>
       <Text style={[TXT3.kind, { color: C3.neutralKind }]}>{aeStricter ? l('PSV · acordo da TAP', 'FDP · TAP agreement') : l('Serviço de voo (PSV)', 'Flight duty period (FDP)')}</Text>
       <View style={s.b9Val}>
         <Text style={[TXT3.cardTitle, { color: psv.over ? PELE.red : C3.ink }]} allowFontScaling={false}>
@@ -448,7 +454,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
             (!sbAccD && (over || (!F.uncertain && psv && psv.two)) && !F.exact && F.unknowns.length > 0) && { k: l('Dois máximos', 'Two maximums'), note: l(`Falta ${unknownsText(F.unknowns, 'pt')}.`, `Missing: ${unknownsText(F.unknowns, 'en')}.`) },
             (hasEnd && SL.rest) && { k: l('Repouso mínimo depois', 'Min rest after'), v: SL.rest.text, prova: provaFor('repouso', provaCtx) },
             (hasEnd && SL.rest && SL.rest.note) && { k: l('Porque não é certo', 'Why it is not certain'), note: SL.rest.note },
-            fat && { k: l('Fadiga', 'Fatigue'), node: fatPill },
+            fat && { k: l('Fadiga', 'Fatigue'), say: fatLabel(fat.band), node: fatPill },
           ]} />
           {tapAe && aeFdp && aeFdp.limit == null ? (
             <Text style={[TXT3.cardSub, { color: C3.soft }]}>
@@ -492,7 +498,9 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
           onPress={() => { select(); Linking.openURL(hotelMapsUrl(nsHotel.name, nsSt, Platform.OS)).catch(() => {}); }}
           onLongPress={() => { select(); setHotelOpen(true); }}
           accessibilityRole="button" accessibilityLabel={`${l('Hotel', 'Hotel')} ${nsHotel.name}`}
-          accessibilityHint={l('Toque abre os mapas · toque longo edita', 'Tap opens maps · long press edits')}>
+          accessibilityHint={l('Abre os Mapas', 'Opens Maps')}
+          accessibilityActions={[...(nsHotel.phone ? [{ name: 'call', label: l('Ligar ao hotel', 'Call the hotel') }] : []), { name: 'edit', label: l('Editar o hotel', 'Edit the hotel') }]}
+          onAccessibilityAction={(e) => { select(); if (e.nativeEvent.actionName === 'call') Linking.openURL(hotelTelUrl(nsHotel.phone)).catch(() => {}); else setHotelOpen(true); }}>
           <View style={[s.hotelIc, { backgroundColor: C3.neutral }]}><Icon name="bed" size={18} color={C3.ink} /></View>
           <View style={s.flex1}>
             <Text style={[TXT3.lineVal, { color: C3.ink }]} numberOfLines={2}>{nsHotel.name}</Text>
@@ -532,7 +540,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
     <Card kind={l('Pagamento · estimado', 'Pay · estimated')}>
       <Panel rows={payRows} />
       {(payTotal > 0 && !ranged) ? (
-        <View style={[s.totRow, { borderTopColor: C3.ink }]}>
+        <View style={[s.totRow, { borderTopColor: C3.ink }]} accessible accessibilityLabel={`${l('Este serviço', 'This duty')}: ${fmtEur0(payTotal)}`}>
           <Text style={[TXT3.lineVal, s.flex1, { color: C3.ink }]}>{l('Este serviço', 'This duty')}</Text>
           <Text style={[TXT3.slimVal, { color: C3.ink }]} allowFontScaling={false}>
             {lang === 'en' ? `€${payI.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}` : payI.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}
@@ -552,7 +560,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
         const lbl = fl ? (String(sv.route || '').replace(/-/g, ' → ') || l('Voo', 'Flight')) : t('duties.kind.' + sv.kind, lang);
         const psvX = (!joint && rr && rr.isFdp && rr.fdp.actualFdpStr) ? durText(rr.fdp.actualFdpStr) : null;   // só PSV de quem tem setores
         return (
-          <TouchableOpacity key={`x${i}`} style={s.b7} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={lbl}
+          <TouchableOpacity key={`x${i}`} style={s.b7} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={[lbl, `${sv.report_time || '—'} ${l('a', 'to')} ${sv.block_on || '—'}`, psvX ? `${l('PSV', 'FDP')} ${psvX}` : null].filter(Boolean).join(', ')}
             onPress={() => { select(); if (onOpenService) onOpenService(i + 1); }}>
             <View style={[s.b7Sq, { backgroundColor: fl ? C3.flight : C3.ground }]}><Icon name={fl ? 'plane' : 'home'} size={17} color={CARD.onCard} /></View>
             <View style={s.flex1}>
@@ -582,7 +590,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
         ? l('A escala vem do PDF. Se algo estiver errado, importa o PDF atualizado: a app mostra a mudança para confirmares.', 'The roster comes from the PDF. If something is wrong, import the updated PDF: the app shows the change for you to confirm.')
         : l('A escala vem do calendário. Se algo estiver errado, corrige-se no eCrew e a app atualiza ao sincronizar.', 'The roster comes from the calendar. If something is wrong, it is fixed in eCrew and the app updates when you sync.')}</Text>
       {isManual && idx === 0 ? (
-        <TouchableOpacity style={s.delBtn} activeOpacity={0.8} onPress={confirmDelete}>
+        <TouchableOpacity style={s.delBtn} activeOpacity={0.8} onPress={confirmDelete} accessibilityRole="button">
           <Icon name="trash" size={16} color={PELE.red} />
           <Text style={[TXT3.lineVal, { color: PELE.red }]}>{l('Apagar serviço', 'Delete duty')}</Text>
         </TouchableOpacity>
@@ -628,7 +636,7 @@ const s = StyleSheet.create({
   realTagT: { ...TXT.tag, color: C3.ink },
   // B9 · a barra do limite
   b9: { gap: SPACE.s, paddingBottom: SPACE.md, borderBottomWidth: 1 },
-  b9Val: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: SPACE.sm },
+  b9Val: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: SPACE.sm },
   b9Track: { height: 8, borderRadius: RADIUS.pill, overflow: 'hidden' },
   b9Fill: { height: 8, borderRadius: RADIUS.pill },
   // o estado FTL numa linha

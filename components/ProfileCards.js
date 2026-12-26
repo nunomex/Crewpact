@@ -4,7 +4,8 @@
 // 3426 (os interruptores). Mobbin: Messenger e Timeleft (grupos de uma a quatro linhas, com o valor à direita).
 // Linhas de 48 a 54 (o mínimo do dedo é 44) e ícones sem círculo: a primeira A tinha um cartão de 368 pontos.
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Switch } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Switch } from 'react-native';
+import { Text } from './Text';
 import Icon from './Icon';
 import { CARD, PELE, TXT3, SPACE, RADIUS } from '../data/constants';
 
@@ -82,7 +83,7 @@ export function AppSettings({ l, lang, lockOn, onLock, remindersOn, onReminders,
           {[['pt', 'PT'], ['en', 'EN']].map(([k, t]) => {
             const on = lang === k;
             return (
-              <TouchableOpacity key={k} onPress={() => onLang && onLang(k)} style={[s.segB, on ? { backgroundColor: C.ink } : null]} hitSlop={{ top: SPACE.sm, bottom: SPACE.sm }}
+              <TouchableOpacity key={k} onPress={() => onLang && onLang(k)} style={[s.segB, on ? { backgroundColor: C.ink } : null]} hitSlop={{ top: SPACE.sm, bottom: SPACE.sm, left: SPACE.xxs, right: SPACE.xxs }}
                 accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={k === 'pt' ? 'Português' : 'English'}>
                 <Text style={[TXT3.badge, { color: on ? C.sheet : C.soft }]} allowFontScaling={false}>{t}</Text>
               </TouchableOpacity>

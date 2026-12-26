@@ -7,7 +7,8 @@
 // (quem o usa anuncia o texto) · sem animação (nada a respeitar nos movimentos reduzidos) · os botões têm 44 de alvo, com 32 à vista.
 // Tocar no balão não conta como tocar na página (o Início fecha-o ao primeiro toque fora dele).
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import { CARD, PELE, TXT, TXT3, SPACE, RADIUS, SHADOW } from '../data/constants';
 
 // O balão é sempre escuro, de dia e de noite: a placa (`PELE.slab` — de dia a tinta, à noite um degrau acima da folha, para se

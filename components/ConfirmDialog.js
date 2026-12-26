@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Modal, StyleSheet, Pressable } from 'react-native';
+import { View, TouchableOpacity, Modal, StyleSheet, Pressable } from 'react-native';
+import { Text } from './Text';
 import { Ionicons } from '@expo/vector-icons';
 import { PELE as P, PELE_FONT as F, SHADOW } from '../data/constants';
 
@@ -14,19 +15,20 @@ export default function ConfirmDialog({ visible, onCancel, onConfirm, icon = 'he
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onCancel} statusBarTranslucent>
       {/* Tocar FORA cancela: o overlay É o Pressable e o cartão ENGOLE o toque (ver CenterDialog —
           o Touchable absoluteFill media altura 0 sob RN 0.86/Fabric; device 2026-09-03). */}
-      <Pressable style={s.overlay} onPress={onCancel} accessibilityRole="button">
-        <View style={s.card} onStartShouldSetResponder={() => true}>
+      {/* `accessible={false}`: um Pressable é UM elemento para o VoiceOver e escondia o texto e os dois botões (2026-12-26). */}
+      <Pressable style={s.overlay} onPress={onCancel} accessible={false}>
+        <View style={s.card} onStartShouldSetResponder={() => true} accessibilityViewIsModal onAccessibilityEscape={onCancel}>
           <View style={[s.iconWrap, { backgroundColor: accentSoft }]}>
             <Ionicons name={icon} size={28} color={accent} />
           </View>
-          <Text style={s.title} allowFontScaling={false}>{title}</Text>
+          <Text style={s.title} maxFontSizeMultiplier={1.3} accessibilityRole="header">{title}</Text>
           {message ? <Text style={s.msg}>{message}</Text> : null}
           <View style={s.btns}>
-            <TouchableOpacity style={[s.btn, s.btnCancel]} activeOpacity={0.85} onPress={onCancel}>
-              <Text style={s.btnCancelTxt}>{cancelLabel}</Text>
+            <TouchableOpacity style={[s.btn, s.btnCancel]} activeOpacity={0.85} onPress={onCancel} accessibilityRole="button">
+              <Text style={s.btnCancelTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{cancelLabel}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[s.btn, { backgroundColor: accent }]} activeOpacity={0.9} onPress={onConfirm}>
-              <Text style={s.btnConfirmTxt}>{confirmLabel}</Text>
+            <TouchableOpacity style={[s.btn, { backgroundColor: accent }]} activeOpacity={0.9} onPress={onConfirm} accessibilityRole="button">
+              <Text style={s.btnConfirmTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{confirmLabel}</Text>
             </TouchableOpacity>
           </View>
         </View>

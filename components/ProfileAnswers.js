@@ -2,7 +2,8 @@
 // primeira vez (screens/FirstRunScreen.js) e na página "Companhia" (components/CompanySheet.js): tocar numa opção escolhe. As perguntas
 // de cada companhia vêm de data/firstRun.js (profileShape). A data tem a roda própria, em cada folha.
 import React, { useState } from 'react';
-import { View, Text, TextInput, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
+import { Text, TextInput } from './Text';
 import { getLocales } from 'expo-localization';
 import Icon from './Icon';
 import { ChoiceCard } from './SettingParts';

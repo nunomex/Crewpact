@@ -8,7 +8,8 @@
 // O que se decide está em data/changesBoard.js (golden test:changes); os casos, em data/disruption.js. Referências: as imagens 3409, 3435,
 // 3432 e 3417 do Nuno e as do Mobbin citadas no esboço.
 import React, { useContext, useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Keyboard, AppState, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, Keyboard, AppState, useWindowDimensions } from 'react-native';
+import { Text } from '../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '../data/secureStorage';

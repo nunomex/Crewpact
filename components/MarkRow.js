@@ -15,9 +15,11 @@
 //
 //   <MarkRow mark={{ bg: CARD.auto.alert, glyph: '!' }} title="A escala mudou" sub="2 dias · toca para rever" time="Calendário" isNew onPress={…} />
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import Icon from './Icon';
 import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
+import { say } from '../data/spoken';
 
 const W = CARD.auto;
 
@@ -27,12 +29,12 @@ export default function MarkRow({ mark = {}, title, sub, old, time, chevron = fa
   const Row = onPress && !all ? TouchableOpacity : View;
   const Item = all ? TouchableOpacity : View;
   const press = { onPress, activeOpacity: 0.7, accessibilityRole: a11yRole || 'button', accessibilityHint: hint, accessibilityState: a11yState };
-  const say = { accessibilityLanguage: a11yLanguage, accessibilityLabel: a11yLabel || [title, sub, time].filter(Boolean).join('. ') };
+  const read = { accessibilityLanguage: a11yLanguage, accessibilityLabel: say(a11yLabel || [title, sub, time].filter(Boolean).join('. ')) };
   // a tinta do quadradinho: sobre a tinta, a folha · sobre o neutro, a tinta do modo (à noite, clara — N3) · sobre uma cor, a dos cartões
   const fg = mark.fg || (mark.bg === W.ink ? W.sheet : (!mark.bg || mark.bg === W.neutral) ? W.ink : CARD.onCard);
   return (
-    <Item style={[s.item, first ? null : s.rule]} {...(all ? { ...press, ...say } : null)}>
-      <Row style={s.row} {...(all ? null : { ...(onPress ? press : { accessible: true }), ...say })}>
+    <Item style={[s.item, first ? null : s.rule]} {...(all ? { ...press, ...read } : null)}>
+      <Row style={s.row} {...(all ? null : { ...(onPress ? press : { accessible: true }), ...read })}>
         {isNew ? <View style={[s.newDot, { backgroundColor: W.alert }]} /> : null}
         {mark.day != null ? <DayTile day={mark.day} wd={mark.wd} bg={mark.bg} badge={mark.badge} /> : (
           <View style={[s.mark, { backgroundColor: mark.bg || W.neutral }]}>

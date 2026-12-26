@@ -5,7 +5,8 @@
 //   · TODOS OS TEXTOS: as fontes oficiais, cada uma abre no navegador.
 // Segue a regra das folhas (docs/design-system.md §11): campos e linhas, sem cartões. Os textos vêm prontos de data/libraryBoard.js.
 import React from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Text } from './Text';
 import Icon from './Icon';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';

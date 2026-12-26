@@ -11,7 +11,8 @@
 //   <Field label="A regra · resumo da app" text="Aclimatado, …" />
 //   <FieldInput label="Nome do hotel" value={name} onChangeText={setName} error={attempted && !name ? 'Falta o nome.' : null} />
 import React, { forwardRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text, TextInput } from './Text';
 import Icon from './Icon';
 import MonthYearWheel from './MonthYearWheel';
 import { CARD, TXT3, SPACE } from '../data/constants';
@@ -69,7 +70,7 @@ export const FieldInput = forwardRef(function FieldInput({ label, error, invalid
   const [focus, setFocus] = useState(false);
   return (
     <View style={[s.field, focus ? s.focus : null, error || invalid ? s.err : null, style]}>
-      <Text style={[TXT3.kind, s.label]}>{label}</Text>
+      <Text style={[TXT3.kind, s.label]} accessible={false}>{label}</Text>
       <View style={s.inRow}>
         <TextInput ref={ref} {...input} style={[s.input, s.inFlex]} placeholderTextColor={W.caption} accessibilityLabel={label}
           onFocus={(e) => { setFocus(true); input.onFocus && input.onFocus(e); }}
@@ -131,7 +132,7 @@ const s = StyleSheet.create({
   text: { color: W.soft, marginTop: SPACE.xxs },
   input: { fontFamily: TXT3.fact.fontFamily, fontSize: TXT3.fact.fontSize, color: W.ink, paddingVertical: SPACE.xxs, paddingHorizontal: 0 },
   inRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
-  inFlex: { flex: 1 },
+  inFlex: { flex: 1, minWidth: 0 },   // o campo cede: o olho da palavra-passe nunca sai do ecrã
   errTxt: { color: W.ink },
   dateRow: { flexDirection: 'row', alignItems: 'flex-end', gap: SPACE.sm },
   dateMain: { flex: 1, gap: SPACE.xxs },

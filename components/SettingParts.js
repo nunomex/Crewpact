@@ -4,7 +4,8 @@
 // dentro das folhas → a roda do mês) · 3424 (o chip "ATUAL"). Mobbin: Future Pro, Claude, Waymo, Substack (as opções num só cartão,
 // título + explicação + ✓ à direita). Só o desenho: as gravações continuam em hooks/usePerfilActions.
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import Icon from './Icon';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';
@@ -20,7 +21,7 @@ const MAX = 1.3;
 export function ChoiceCard({ items = [], isSel, isCur, onPick, l, title }) {
   return (
     <View style={s.card} accessibilityRole="radiogroup">
-      {title ? <Text style={[TXT3.kind, s.cardKind, { color: C.neutralKind }]}>{title}</Text> : null}
+      {title ? <Text style={[TXT3.kind, s.cardKind, { color: C.neutralKind }]} accessibilityRole="header">{title}</Text> : null}
       {items.map((it, i) => {
         const sel = !!(isSel && isSel(it.id));
         const cur = !!(isCur && isCur(it.id));
@@ -76,7 +77,7 @@ export function HistoryLine({ items = [], l }) {
   if (!items.length) return null;
   return (
     <View style={s.hist} accessible accessibilityLabel={`${l('Histórico', 'History')}: ${items.join(', ')}`}>
-      <Text style={[TXT3.kind, { color: C.neutralKind }]} maxFontSizeMultiplier={MAX}>{l('Histórico', 'History')}</Text>
+      <Text style={[TXT3.kind, { color: C.neutralKind }]} accessibilityRole="header" maxFontSizeMultiplier={MAX}>{l('Histórico', 'History')}</Text>
       <View style={s.histRow}>
         {items.map((t, i) => (
           <View key={`${t}${i}`} style={s.histItem}>

@@ -1,5 +1,6 @@
 import React, { useContext, useState, useMemo, useRef, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Animated, Dimensions } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Animated, Dimensions } from 'react-native';
+import { Text } from '../components/Text';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PELE, RADIUS, SPACE, CARD, TXT, TXT3 } from '../data/constants';
@@ -199,6 +200,8 @@ export default function StatsScreen({ navigation }) {
   const flightShownH = isYear ? Math.floor(legalYearMin / 6) / 10 : st.flightHours;   // trunca, como a percentagem (899,95 h ≠ "900 h · 99 %")
   const chartData = isYear ? st.months : st.days;   // 12 meses · ou dias do mês
   const maxBar = Math.max(1, ...chartData.map((m) => m.flightMin));
+  // o gráfico numa frase: só os dias (ou os meses) em que se voa — antes lia-se o eixo, número a número
+  const chartSay = `${isYear ? l('Voo por mês', 'Flight by month') : l('Voo por dia', 'Flight by day')}: ${chartData.map((m, i) => (m.flightMin > 0 ? `${isYear ? monthAbbr(i) : `${l('dia', 'day')} ${i + 1}`}, ${durHM(m.flightMin)}` : null)).filter(Boolean).join('; ') || l('sem voos', 'no flights')}`;
   const kindsPresent = STAT_KINDS.filter((k) => st.byKind[k] > 0);
   const svcTotal = STAT_KINDS.reduce((a, k) => a + (st.byKind[k] || 0), 0);   // nº de SERVIÇOS (≥ dias, multi-serviço)
   const aeBlock = isYear ? st.aeYtd : st.aeMonth;   // bloco AE conforme o âmbito
@@ -406,7 +409,7 @@ export default function StatsScreen({ navigation }) {
       {[['month', l('Mês', 'Month')], ['year', l('Ano', 'Year')]].map(([id, label]) => {
         const on = scope === id;
         return (
-          <TouchableOpacity key={id} onPress={() => { select(); setScope(id); }} activeOpacity={0.8} style={[s.segB, on ? { backgroundColor: C.ink } : null]}
+          <TouchableOpacity key={id} onPress={() => { select(); setScope(id); }} activeOpacity={0.8} style={[s.segB, on ? { backgroundColor: C.ink } : null]} hitSlop={{ top: SPACE.sm, bottom: SPACE.sm }}
             accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}>
             <Text style={[TXT3.pill, { color: on ? C.desk : C.soft }]} allowFontScaling={false}>{label}</Text>
           </TouchableOpacity>
@@ -465,7 +468,7 @@ export default function StatsScreen({ navigation }) {
           const press = isEx ? () => { select(); setExtrasOpen(true); } : pv ? () => { select(); setProva({ ...pv, value: `${o.val < 0 ? '−' : '+'}${fmtEur0(Math.abs(o.val))}` }); } : undefined;
           return (
             <View key={o.k} style={[s.mRow, i === 0 ? s.mRowFirst : null]}>
-              <Row style={s.mMain} {...(press ? { onPress: press, activeOpacity: 0.7, accessibilityRole: 'button', accessibilityHint: isEx ? l('Abre os extras do período', 'Opens the period’s extras') : undefined } : {})}
+              <Row style={s.mMain} accessible {...(press ? { onPress: press, activeOpacity: 0.7, accessibilityRole: 'button', accessibilityHint: isEx ? l('Abre os extras do período', 'Opens the period’s extras') : undefined } : {})}
                 accessibilityLabel={`${o.nm}: ${fmtEur0(o.val)}${o.sub ? `. ${o.sub}` : ''}`}>
                 <View style={[s.mSw, { backgroundColor: PART_C[o.k] || C.round }]} />
                 <View style={s.flex}>
@@ -516,7 +519,7 @@ export default function StatsScreen({ navigation }) {
   );
   const slimCards = [
     { t: 'slim', id: 'voo', color: 'neutral', title: l('Voo', 'Flight'), sub: `${st.flights || 0} ${l(st.flights === 1 ? 'voo' : 'voos', st.flights === 1 ? 'flight' : 'flights')} · ${st.sectors || 0} ${l(st.sectors === 1 ? 'setor' : 'setores', st.sectors === 1 ? 'sector' : 'sectors')}${st.topDest && st.topDest.length ? ` · ${st.topDest.slice(0, 3).map((d) => d.code).join(', ')}` : ''}`, value: fmtH(flightShownH), gain: false, open: { to: 'voo' } },
-    { t: 'slim', id: 'corpo', color: 'neutral', title: l('Repouso', 'Rest'), sub: `${st.minRestUnc ? l('o mais curto que se sabe', 'the shortest known') : l('o mais curto', 'the shortest')} · ${st.reducedRests || 0} ${l('abaixo do mínimo', 'below the minimum')}${st.uncertainRests ? ` · ${st.uncertainRests} ${l('incertos', 'uncertain')}` : ''}`, value: st.minRestH != null ? fmtH(st.minRestH) : '—', gain: false, open: { to: 'corpo' } },
+    { t: 'slim', id: 'corpo', color: 'neutral', title: l('Repouso', 'Rest'), sub: `${st.minRestUnc ? l('o mais curto que se sabe', 'the shortest known') : l('o mais curto', 'the shortest')} · ${st.reducedRests || 0} ${l('abaixo do mínimo', 'below the minimum')}${st.uncertainRests ? ` · ${st.uncertainRests} ${st.uncertainRests === 1 ? l('incerto', 'uncertain') : l('incertos', 'uncertain')}` : ''}`, value: st.minRestH != null ? fmtH(st.minRestH) : '—', gain: false, open: { to: 'corpo' } },
     audit && audit.count > 0 ? { t: 'slim', id: 'audit', color: 'alert', title: l('Auditoria do mês', 'Month audit'), sub: `${audit.count} ${audit.count === 1 ? l('item por confirmar', 'item to confirm') : l('itens por confirmar', 'items to confirm')}${audit.totalEur > 0 ? ` · ≈ ${fmtEur0(audit.totalEur)}` : ''}`, value: null, gain: false, open: { to: 'audit' } } : null,
     isYear && st.flightMin > 0 ? { t: 'slim', id: 'share', color: 'neutral', title: l('Partilhar o meu ano de voo', 'Share my year in the air'), sub: l('um cartão com o teu ano, para enviar', 'a card with your year, to send'), value: null, gain: false, open: { to: 'share' } } : null,
   ].filter(Boolean);
@@ -632,7 +635,7 @@ export default function StatsScreen({ navigation }) {
             if (!rows.length) return null;
             return (
               <View key={g} style={s.shGroup}>
-                <Text style={[TXT3.kind, { color: C.tabSub }]}>{grpName(g)}</Text>
+                <Text style={[TXT3.kind, { color: C.tabSub }]} accessibilityRole="header">{grpName(g)}</Text>
                 {rows.map((o, i) => <View key={o.k} style={s.limField}><LimitRow o={o} label={limLabel(o.w)} delay={100 + i * 40} /></View>)}
               </View>
             );
@@ -662,8 +665,8 @@ export default function StatsScreen({ navigation }) {
           </Field>
           <Field label={l('Voos e setores', 'Flights and sectors')} value={`${st.flights} ${l('voos', 'flights')} · ${st.sectors} ${l('setores', 'sectors')}`} />
           <View style={s.shGroup}>
-            <Text style={[TXT3.kind, { color: C.tabSub }]}>{isYear ? l('Voo por mês', 'Flight by month') : l('Voo por dia', 'Flight by day')}</Text>
-            <View style={s.chart}>
+            <Text style={[TXT3.kind, { color: C.tabSub }]} accessibilityRole="header">{isYear ? l('Voo por mês', 'Flight by month') : l('Voo por dia', 'Flight by day')}</Text>
+            <View style={s.chart} accessible accessibilityRole="image" accessibilityLabel={chartSay}>
               {chartData.map((m, i) => {
                 const r = m.flightMin / maxBar;
                 const isNow = isYear ? (+year === nowD.getFullYear() && i === nowD.getMonth()) : (st.ym === nowYm && (i + 1) === nowD.getDate());
@@ -671,7 +674,8 @@ export default function StatsScreen({ navigation }) {
                 return (
                   <View key={i} style={s.chartCol}>
                     <View style={s.chartWrap}><MonthBar ratio={r} color={m.flightMin > 0 ? (isNow ? C.flight : C.ink) : C.neutral} delay={120 + i * (isYear ? 30 : 12)} /></View>
-                    <Text style={[TXT3.tab, { color: isNow ? C.ink : C.tabSub }]} numberOfLines={1}>{lbl}</Text>
+                    {/* a etiqueta é mais larga do que a barra do dia (~9 pt): sai para os dois lados, senão lia-se "1. 1. 2." em vez de 10, 15, 20 */}
+                    <View style={s.chartLbl}>{lbl ? <Text style={[TXT3.tab, s.chartTxt, { color: isNow ? C.ink : C.tabSub }]} maxFontSizeMultiplier={1.15}>{lbl}</Text> : null}</View>
                   </View>
                 );
               })}
@@ -679,13 +683,13 @@ export default function StatsScreen({ navigation }) {
           </View>
           {kindsPresent.length ? (
             <View style={s.shGroup}>
-              <Text style={[TXT3.kind, { color: C.tabSub }]}>{l('Por tipo', 'By type')}</Text>
+              <Text style={[TXT3.kind, { color: C.tabSub }]} accessibilityRole="header">{l('Por tipo', 'By type')}</Text>
               <LineRows rows={kindsPresent.map((k) => ({ k: kindLabel(k), v: String(st.byKind[k]) }))} />
             </View>
           ) : null}
           {st.topDest.length ? (
             <View style={s.shGroup}>
-              <Text style={[TXT3.kind, { color: C.tabSub }]}>{l('Destinos', 'Destinations')}</Text>
+              <Text style={[TXT3.kind, { color: C.tabSub }]} accessibilityRole="header">{l('Destinos', 'Destinations')}</Text>
               <LineRows rows={st.topDest.slice(0, 6).map((d) => ({ k: d.code, v: `×${d.n}` }))} />
             </View>
           ) : null}
@@ -706,7 +710,7 @@ export default function StatsScreen({ navigation }) {
           <View style={s.rad}>
             <TouchableOpacity style={s.radRow} activeOpacity={0.7}
               onPress={() => { select(); setProva({ ...provaFor('radiacao', provaCtx), value: `≈ ${fmtMsv(rad.mSv)} mSv` }); }}
-              accessibilityRole="button" accessibilityLabel={l('Radiação cósmica — ver a lei', 'Cosmic radiation — see the law')}>
+              accessibilityRole="button" accessibilityLabel={`${l('Radiação cósmica, estimativa', 'Cosmic radiation, estimate')}: ${fmtMsv(rad.mSv)} mSv`} accessibilityHint={l('Mostra a lei', 'Shows the law')}>
               <Text style={s.radLab}>{l('Radiação cósmica · estimativa', 'Cosmic radiation · estimate')} §</Text>
               <Text style={[s.radVal, radTone ? { color: radTone } : null]} allowFontScaling={false}>≈ {fmtMsv(rad.mSv)}<Text style={s.radValU}> mSv</Text></Text>
             </TouchableOpacity>
@@ -779,6 +783,8 @@ const s = StyleSheet.create({
   law: { color: CARD.auto.ink, marginTop: SPACE.xs },
   chart: { flexDirection: 'row', alignItems: 'flex-end', height: 120, gap: SPACE.xxs },
   chartCol: { flex: 1, alignItems: 'center', gap: SPACE.xs },
+  chartLbl: { height: 16, width: '100%', alignItems: 'center' },
+  chartTxt: { width: 32, textAlign: 'center' },
   chartWrap: { height: 96, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
   pickYear: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: SPACE.sm },
   pickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, paddingBottom: SPACE.lg },

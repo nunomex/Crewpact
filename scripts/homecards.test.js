@@ -384,6 +384,11 @@ eq('repouso de 2 dias · o dia junto da hora', rot.cards[0].b, { v: '06:00', l: 
 // "cumpre-se" enquanto o repouso não chega à hora; "cumprido" quando chega (a barra a 100 %) — nunca o passado para uma hora que vem
 const restDone = homeCards({ ...S.posvoo, rest: { ...S.posvoo.rest, pct: 100 } });
 eq('repouso que já chegou à hora · "cumprido"', restDone.cards[0].b, { v: '02:20', l: 'cumprido' });
+// 2026-12-26: em inglês o PSV é "FDP" em todo o lado (o cartão do serviço a decorrer, o próximo e o limite incerto diziam "PSV")
+{ const all = Object.entries(S).map(([k, v]) => [k, JSON.stringify(homeCards({ ...v, lang: 'en' }), (key, x) => (key === 'prova' ? undefined : x))]).filter(([, j]) => /\bPSV\b/.test(j)).map(([k]) => k);
+  eq('em inglês · nenhum estado do Início diz "PSV"', all, []);
+  eq('em inglês · o serviço a decorrer', homeCards({ ...S.emVoo, lang: 'en' }).cards.map((c) => c.dur).filter(Boolean)[0], 'FDP 7 h 30 of 11 h 45');
+  eq('em inglês · o limite incerto', homeCards({ ...S.incerto, lang: 'en' }).cards.filter((c) => c.id === 'limit').map((c) => /^FDP /.test(c.sub)), [true]); }
 eq('em inglês · antes e depois', [homeCards({ ...S.posvoo, lang: 'en' }).cards[0].b.l, homeCards({ ...S.posvoo, lang: 'en', rest: { ...S.posvoo.rest, pct: 100 } }).cards[0].b.l], ['will be met', 'met']);
 eq('o dia que fechou dentro dos limites · em inglês', homeCards({ ...S.posvoo, lang: 'en' }).cards[0].sub, 'the day closed within limits');
 

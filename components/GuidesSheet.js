@@ -2,7 +2,8 @@
 // docs/guias.md, regra 4). A folha é a da ideia 3 do mesmo esboço: um desenho por linha (Mobbin: Venmo). Os três sinais do Início leem-se
 // aqui; a legenda da Escala abre-se lá, sobre o mês verdadeiro.
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';
 import Icon from './Icon';

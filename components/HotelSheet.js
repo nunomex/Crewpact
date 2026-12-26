@@ -8,7 +8,8 @@
 // "Editar" e "Juntar outro" passam a escrever, e o ‹ volta ao hotel.
 //   `view` = abre a ver, se o aeroporto já tem hotel (os Hotéis e o Início); sem ele, a escrever (a Escala e o Detalhe).
 import React, { useState, useEffect, useContext, useMemo, useRef } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Linking, Platform, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Linking, Platform, useWindowDimensions } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';

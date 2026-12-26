@@ -63,6 +63,9 @@ for (const f of FILES) {
   if (f !== 'components/IconButton.js') atual[f] = measure(src);
   else atual[f] = { ...measure(src), iconeNavSolto: 0 };
   // ── regras DURAS ──
+  // o texto vem de components/Text.js (o limite da letra grande vive lá; o defaultProps deixou de valer no React 19)
+  if (f !== 'components/Text.js' && /import\s*\{[^}]*\bText(Input)?\b[^}]*\}\s*from\s*'react-native'/.test(src)) duras.push(`${f}: importa Text/TextInput do react-native — usar components/Text (a letra grande pára em 1,4×)`);
+  for (const m of src.matchAll(/<Animated\.Text\b[^>]*>/g)) if (!/maxFontSizeMultiplier|allowFontScaling/.test(m[0])) duras.push(`${f}: <Animated.Text> sem limite da letra grande (maxFontSizeMultiplier={FONT_MAX})`);
   if (/fontWeight\s*:/.test(src)) duras.push(`${f}: usa fontWeight (proibido — a FAMÍLIA carrega o peso)`);
   src.split(/\r?\n/).forEach((line, i) => {
     if (/LayoutAnimation\.configureNext/.test(line) && !/reduce/i.test(line)) duras.push(`${f}:${i + 1}: LayoutAnimation sem ramo de movimentos reduzidos`);
@@ -112,6 +115,40 @@ for (const k of Object.keys(atual)) if (Object.values(atual[k]).every((v) => v =
         if (vistos.has(n) || p.scope.hasBinding(n, true) || GLOBAIS.has(n)) return;
         vistos.add(n);
         duras.push(`${f}:${p.node.loc ? p.node.loc.start.line : '?'}: "${n}" é usado mas não está definido — a app rebenta quando este código correr`);
+      },
+    });
+  }
+}
+
+// Regra DURA (2026-12-26, revisão de acessibilidade): nada em que se toca pode viver DENTRO de um botão ou de um grupo lido como um só
+// elemento. O VoiceOver só alcança o de fora: as janelas de confirmar tinham o fundo como botão, e com ele ligado não se conseguia
+// terminar sessão, apagar a conta nem mudar o e-mail. Fica fora: o grupo que dá as mesmas ações pelo VoiceOver (`accessibilityActions`,
+// os − e +) e o que só agrupa quando não há nada para tocar (`accessible={condição}`).
+{
+  const traverse = require(path.resolve('node_modules/@babel/traverse')).default;
+  const TOCA = /^(TouchableOpacity|Pressable|TouchableWithoutFeedback|TouchableHighlight)$/;
+  const DENTRO = /^(TouchableOpacity|Pressable|TouchableHighlight|TextInput|Switch|IconButton|PillButton|WideButton|PrimaryButton|FieldInput|FieldAction|FieldPick)$/;
+  const nome = (n) => (n.type === 'JSXIdentifier' ? n.name : n.type === 'JSXMemberExpression' ? `${nome(n.object)}.${n.property.name}` : '');
+  const attr = (o, k) => o.attributes.find((x) => x.type === 'JSXAttribute' && x.name.name === k);
+  const grupo = (o) => {   // true = um só elemento · false = não agrupa · null = depende do que há para tocar
+    const x = attr(o, 'accessible');
+    if (!x) return TOCA.test(nome(o.name));
+    if (!x.value) return true;
+    const e = x.value.expression;
+    return e && e.type === 'BooleanLiteral' ? e.value : null;
+  };
+  for (const f of FILES) {
+    const ast = babel.parseSync(fs.readFileSync(f, 'utf8'), { filename: f, babelrc: false, configFile: false, parserOpts: { sourceType: 'module', plugins: ['jsx'] } });
+    traverse(ast, {
+      JSXElement(p) {
+        const o = p.node.openingElement;
+        if (grupo(o) !== true || attr(o, 'accessibilityActions') || attr(o, 'accessibilityElementsHidden')) return;
+        p.traverse({
+          JSXOpeningElement(q) {
+            if (q.node === o || !(DENTRO.test(nome(q.node.name)) || (nome(q.node.name) === 'Text' && attr(q.node, 'onPress')))) return;
+            duras.push(`${f}:${q.node.loc.start.line}: <${nome(q.node.name)}> dentro de um botão ou grupo (linha ${o.loc.start.line}) — o VoiceOver não lhe chega`);
+          },
+        });
       },
     });
   }

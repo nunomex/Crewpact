@@ -2,7 +2,8 @@
 // "Pormenores" pediam as horas de cada perna para isto. Dois campos lado a lado, por baixo da rota: o que se lê, quando aparecem e o que está
 // errado decide-o data/simSheet.js (simHours, golden test:simsheet); esta peça desenha e escreve.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import { FieldInput } from './Field';
 import { CARD, TXT3, SPACE } from '../data/constants';
 import { maskClock } from '../ftl';

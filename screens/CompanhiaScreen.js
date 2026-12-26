@@ -4,7 +4,8 @@
 // 2026-12-23). O calendário da escala fica à vista, porque mudar de companhia pode mudar de calendário. As contas dos períodos e as
 // frases vêm de data/companyBoard.js (puro, com teste). Imagens do Nuno: 3431 (a linha do tempo) · 3447/3448 (as listas).
 import React, { useContext, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { Text } from '../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import IconButton from '../components/IconButton';

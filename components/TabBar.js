@@ -17,7 +17,8 @@
 // voltar; tocar a meio inverte a partir de onde está. Com os movimentos reduzidos as peças mudam logo de sítio e só a letra se esbate.
 // Sem o desfoque do vídeo: na Expo Go não é garantido. A lista nasce do centro do círculo (90 % → 100 %, 220 ms, a sair em 144).
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, useWindowDimensions, AccessibilityInfo } from 'react-native';
+import { View, Pressable, StyleSheet, useWindowDimensions, AccessibilityInfo } from 'react-native';
+import { Text } from './Text';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withDelay, interpolate, Extrapolation, Easing, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from './Icon';

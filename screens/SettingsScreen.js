@@ -1,5 +1,6 @@
 import React, { useContext, useState, useRef, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, Alert, Animated, Share, Linking, AppState, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, ScrollView, Alert, Animated, Share, Linking, AppState, useWindowDimensions } from 'react-native';
+import { Text, TextInput } from '../components/Text';
 import { StatusBar } from 'expo-status-bar';
 import Storage from '../data/secureStorage';   // o mesmo caminho dos Relatórios e das Mudanças: o nome e o número têm de ser os mesmos
 import { markDeletion } from '../data/accountPurge';
@@ -52,7 +53,7 @@ function AccField({ label, value, sub, onPress, danger, last }) {
       <View style={s.flex}>
         <Text style={[TXT3.kind, { color: W.neutralKind }]}>{label}</Text>
         <Text style={[TXT3.slimTitle, s.accVal, { color: W.ink }]} numberOfLines={2}>{value}</Text>
-        {sub ? <Text style={[TXT3.cardSub, { color: W.tabSub }]} numberOfLines={1}>{sub}</Text> : null}
+        {sub ? <Text style={[TXT3.cardSub, { color: W.tabSub }]} numberOfLines={2}>{sub}</Text> : null}
       </View>
       {danger ? <View style={s.accStop}><Icon name="trash" size={14} color={W.ink} /></View> : <Icon name="chevron" size={14} color={W.caption} />}
     </TouchableOpacity>
@@ -301,10 +302,10 @@ export default function SettingsScreen({ navigation }) {
           </Animated.View>
           {/* Legal — acesso PERMANENTE aos termos e à privacidade (a aceitação vive na entrada) */}
           <View style={s.legalRow}>
-            <Text style={[TXT3.cardSub, s.legalLink]} onPress={() => Linking.openURL('https://crewpact.app/termos').catch(() => {})}>{l('Termos', 'Terms')}</Text>
-            <Text style={[TXT3.cardSub, { color: C.caption }]}>·</Text>
-            <Text style={[TXT3.cardSub, s.legalLink]} onPress={() => Linking.openURL('https://crewpact.app/privacidade').catch(() => {})}>{l('Privacidade', 'Privacy')}</Text>
-            <Text style={[TXT3.cardSub, { color: C.caption }]}>{`·  v${appJson.expo.version}`}</Text>
+            <Text style={[TXT3.cardSub, s.legalLink]} accessibilityRole="link" onPress={() => Linking.openURL('https://crewpact.app/termos').catch(() => {})}>{l('Termos', 'Terms')}</Text>
+            <Text style={[TXT3.cardSub, { color: C.caption }]} accessible={false}>·</Text>
+            <Text style={[TXT3.cardSub, s.legalLink]} accessibilityRole="link" onPress={() => Linking.openURL('https://crewpact.app/privacidade').catch(() => {})}>{l('Privacidade', 'Privacy')}</Text>
+            <Text style={[TXT3.cardSub, { color: C.caption }]} accessibilityLabel={`${l('Versão', 'Version')} ${appJson.expo.version}`}>{`·  v${appJson.expo.version}`}</Text>
           </View>
         </ScrollView>
       </View>
@@ -351,12 +352,12 @@ export default function SettingsScreen({ navigation }) {
           <ProofField email={user?.email} value={delProof} onChange={(v) => { setDelProof(v); setDelErr(''); }} lang={lang} disabled={delBusy} styles={{ fieldLabel: s.fieldLabel, pwInputRow: s.pwInputRow, pwInput: s.pwInput, pwEye: s.pwEye, emErr: s.emErr }} />
           <Text style={s.fieldLabel}>{l(`Escreve ${CONFIRM_WORD} para confirmar`, `Type ${CONFIRM_WORD} to confirm`)}</Text>
           <View style={s.pwInputRow}>
-            <TextInput value={delWord} onChangeText={(v) => { setDelWord(v); setDelErr(''); }}
+            <TextInput accessibilityLabel={l(`Escreve ${CONFIRM_WORD} para confirmar`, `Type ${CONFIRM_WORD} to confirm`)} value={delWord} onChangeText={(v) => { setDelWord(v); setDelErr(''); }}
               autoCapitalize="characters" autoCorrect={false} placeholder={CONFIRM_WORD} placeholderTextColor={PELE.grey}
               style={s.pwInput} editable={!delBusy} />
           </View>
           {delErr ? <Text style={{ color: PELE.red, fontSize: 13, marginTop: 8 }}>{delErr}</Text> : null}
-          <TouchableOpacity onPress={handleDeleteAccount} disabled={delBusy || !delReady} activeOpacity={0.85}
+          <TouchableOpacity onPress={handleDeleteAccount} disabled={delBusy || !delReady} activeOpacity={0.85} accessibilityRole="button" accessibilityState={{ disabled: delBusy || !delReady, busy: !!delBusy }}
             style={[s.delBtn, (delBusy || !delReady) && s.delBtnOff]}>
             <Text style={s.delBtnTxt}>{delBusy ? l('A apagar…', 'Deleting…') : l('Apagar a minha conta', 'Delete my account')}</Text>
           </TouchableOpacity>
@@ -380,7 +381,7 @@ export default function SettingsScreen({ navigation }) {
               <Text style={s.emSub}>{l('Escreve o teu novo e-mail. Vamos enviar-lhe um código de confirmação.', 'Enter your new email. We’ll send it a confirmation code.')}</Text>
               <Text style={s.fieldLabel}>{l('Novo e-mail', 'New email')}</Text>
               <View style={s.pwInputRow}>
-                <TextInput value={emNew} onChangeText={(v) => { setEmNew(v); setEmErr(''); }} keyboardType="email-address"
+                <TextInput accessibilityLabel={l('Novo e-mail', 'New email')} value={emNew} onChangeText={(v) => { setEmNew(v); setEmErr(''); }} keyboardType="email-address"
                   style={s.pwInput} placeholder="nome@exemplo.com" placeholderTextColor={PELE.grey} autoCapitalize="none" autoCorrect={false} editable={!emBusy} />
               </View>
               {emErr ? <Text style={s.emErr}>{emErr}</Text> : null}
@@ -396,7 +397,7 @@ export default function SettingsScreen({ navigation }) {
               <OTPInput value={emCode} onChange={(v) => { setEmCode(v); setEmErr(''); }} />
               {emErr ? <Text style={s.emErr}>{emErr}</Text> : null}
               <PrimaryButton onPress={handleEmVerify} disabled={emCode.length < 6} loading={emBusy} label={l('Confirmar', 'Confirm')} style={{ marginTop: 4 }} />
-              <TouchableOpacity onPress={handleEmResend} disabled={emLeft > 0} hitSlop={10} style={{ alignSelf: 'center', marginTop: 16 }}>
+              <TouchableOpacity onPress={handleEmResend} disabled={emLeft > 0} hitSlop={14} accessibilityRole="button" style={{ alignSelf: 'center', marginTop: 16 }}>
                 <Text style={[s.emResend, emLeft > 0 && { color: PELE.grey }]}>
                   {emLeft > 0 ? l(`Reenviar em ${emLeft}s`, `Resend in ${emLeft}s`) : l('Reenviar código', 'Resend code')}
                 </Text>
@@ -417,10 +418,10 @@ export default function SettingsScreen({ navigation }) {
             <View key={i} style={{ marginBottom: 12 }}>
               <Text style={s.fieldLabel}>{f.label}</Text>
               <View style={s.pwInputRow}>
-                <TextInput value={f.val} onChangeText={f.set} secureTextEntry={!pwShown[i]}
-                  style={s.pwInput} placeholderTextColor={PELE.placeholder} placeholder={f.ph} autoCapitalize="none" autoCorrect={false}
+                <TextInput accessibilityLabel={f.label} value={f.val} onChangeText={f.set} secureTextEntry={!pwShown[i]}
+                  style={s.pwInput} placeholderTextColor={PELE.grey} placeholder={f.ph} autoCapitalize="none" autoCorrect={false}
                   textContentType="newPassword" autoComplete="new-password" />
-                <TouchableOpacity onPress={() => setPwShown(p => ({ ...p, [i]: !p[i] }))} hitSlop={8} style={s.pwEye}
+                <TouchableOpacity onPress={() => setPwShown(p => ({ ...p, [i]: !p[i] }))} hitSlop={10} style={s.pwEye} accessibilityRole="button"
                   accessibilityLabel={pwShown[i] ? t('profile.pwHide', lang) : t('profile.pwShow', lang)}>
                   <Icon name="eye" size={19} color={PELE.grey} />
                 </TouchableOpacity>
@@ -466,7 +467,7 @@ const s = StyleSheet.create({
   pwEye: { padding: 4, marginLeft: 6 },
   // Apagar conta (destrutivo)
   delWarn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: PELE.redSoft, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 11, marginBottom: 14 },
-  delWarnTxt: { flex: 1, fontSize: 13, fontFamily: PELE_FONT.body, color: PELE.red, lineHeight: 16 },
+  delWarnTxt: { flex: 1, fontSize: 13, fontFamily: PELE_FONT.body, color: PELE.ink, lineHeight: 16 },
   delBody: { fontSize: 14, color: PELE.ink, lineHeight: 20, marginBottom: 16 },
   delBtn: { backgroundColor: PELE.red, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 14 },
   delBtnOff: { opacity: 0.4 },

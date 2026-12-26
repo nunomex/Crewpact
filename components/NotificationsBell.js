@@ -1,5 +1,6 @@
 import React, { useContext, useState, useMemo } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Modal, Platform, Linking } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Modal, Platform, Linking } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { RADIUS, SPACE, PELE, PELE_FONT, BRAND, CARD, TXT3 } from '../data/constants';

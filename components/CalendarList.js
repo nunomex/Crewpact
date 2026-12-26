@@ -1,7 +1,8 @@
 // CrewPact · Os calendários do telemóvel, para escolher o da escala: cada um numa linha com a cor dele no quadradinho e o visto a tinta no
 // escolhido. A MESMA lista na folha "Escolher calendário" (components/CalendarPickerSheet.js) e na da companhia (CompanySheet.js).
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ActivityIndicator } from 'react-native';
+import { Text } from './Text';
 import Icon from './Icon';
 import MarkRow from './MarkRow';
 import { listCalendars } from '../data/calendar';

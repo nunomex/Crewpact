@@ -6,7 +6,8 @@
 // Imagens do Nuno: 3447 (as listas em cartões) · 3416 (os textos com a seta para fora). O que vai para onde e o que cada regra diz
 // decide-o data/libraryBoard.js (puro, com teste); as citações conferem-se no texto oficial.
 import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Keyboard } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Keyboard } from 'react-native';
+import { Text, TextInput } from '../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Icon from '../components/Icon';

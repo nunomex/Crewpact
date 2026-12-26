@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, ActivityIndicator, Alert, LayoutAnimation } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, ScrollView, Modal, ActivityIndicator, Alert, LayoutAnimation } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CARD, TXT, TXT3, SPACE, RADIUS } from '../data/constants';
 import { diagnoseEvents } from '../data/calendar';
@@ -302,6 +303,8 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
   const nameOf = (c) => (c.kind === 'flight' ? (prettyRoute(c.duty.route) || l('Voo', 'Flight')) : t('duties.kind.' + c.kind, lang));
   // O antes riscado: a rota de antes (se mudou); as outras mudanças dizem-se na linha de baixo ("report 06:10 → 07:00").
   const routeDiff = (c) => (c.diff || []).find((f) => f.key === 'route');
+  // O que o VoiceOver lê das férias e da doença: "de … a …" no lugar da seta.
+  const evSay = (name, ds, act) => `${name}, ${ds.length} ${l(plural(ds.length, 'dia', 'dias'), plural(ds.length, 'day', 'days'))}. ${l('De', 'From')} ${fmtDayShort(ds[0])} ${l('a', 'to')} ${fmtDayShort(ds[ds.length - 1])}. ${act}`;
   const otherDiff = (c) => (c.diff || []).filter((f) => f !== routeDiff(c)).map((f) => `${f.label[lang === 'en' ? 'en' : 'pt'].toLowerCase()} ${f.before == null || f.before === '' ? '—' : f.before} → ${f.after == null || f.after === '' ? '—' : f.after}`).join(' · ');
   const metaLow = (c) => [c.duty.report_time ? `report ${c.duty.report_time}` : null, c.duty.sectors ? `${c.duty.sectors} ${plural(c.duty.sectors, l('setor', 'sector'), l('setores', 'sectors'))}` : null, c.multi > 1 ? l(`${c.multi} serviços no dia`, `${c.multi} duties that day`) : null].filter(Boolean).join(' · ');
   // OS MOTIVOS DO DIA (2026-12-26, a 1 e a C de design/rever-escala-3.html; as frases e a ordem: data/reviewReasons.js). `text` = o que falta ao
@@ -513,12 +516,14 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
                   {vacDates.length ? (
                     <MarkRow first mark={{ icon: 'sun' }} onPress={() => setVacSel((v) => !v)} a11yRole="checkbox" a11yState={{ checked: vacSel }}
                       title={l(`Férias · ${vacDates.length} ${plural(vacDates.length, 'dia', 'dias')}`, `Leave · ${vacDates.length} ${plural(vacDates.length, 'day', 'days')}`)}
+                      a11yLabel={evSay(l('Férias', 'Leave'), vacDates, l('registar como férias', 'log as leave'))}
                       sub={`${fmtDayShort(vacDates[0])} → ${fmtDayShort(vacDates[vacDates.length - 1])} · ${l('registar como férias (acordo e saldo)', 'log as leave (agreement and balance)')}`}
                       right={tick(vacSel)} />
                   ) : null}
                   {sickDates.length ? (
                     <MarkRow first={!vacDates.length} mark={{ icon: 'medical' }} onPress={() => setSickSel((v) => !v)} a11yRole="checkbox" a11yState={{ checked: sickSel }}
                       title={l(`Doença · ${sickDates.length} ${plural(sickDates.length, 'dia', 'dias')}`, `Sick · ${sickDates.length} ${plural(sickDates.length, 'day', 'days')}`)}
+                      a11yLabel={evSay(l('Doença', 'Sick'), sickDates, l('registar como episódio de doença', 'log as a sick episode'))}
                       sub={`${fmtDayShort(sickDates[0])} → ${fmtDayShort(sickDates[sickDates.length - 1])} · ${l('registar como episódio de doença', 'log as a sick episode')}`}
                       right={tick(sickSel)} />
                   ) : null}

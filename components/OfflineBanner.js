@@ -4,7 +4,8 @@
 // iPhone, que de dia também é escuro. Agora fica por baixo do relógio e o conteúdo desce a altura dela. Cada ecrã já traz a sua margem do topo
 // (insets.top); por isso o corpo sobe essa margem, e o que se lê começa mesmo por baixo da faixa, seja qual for o tamanho da letra.
 import React, { useContext } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CARD, PELE as P, TXT3, SPACE, RADIUS } from '../data/constants';
 import Icon from './Icon';

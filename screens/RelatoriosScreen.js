@@ -7,7 +7,8 @@
 // período numa pílula) · 3407 e 3439 (o ano em meses) · 3417 (a folha com campos). Mobbin: Venmo e Lightyear (o extrato: tipo, período,
 // PDF) · Canva (a folha) · Ladder (a lista que sobe do botão redondo).
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, Share, Keyboard, AppState, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Alert, Share, Keyboard, AppState, useWindowDimensions } from 'react-native';
+import { Text } from '../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';

@@ -1,6 +1,7 @@
 import React, { useRef, useContext, useState, useEffect } from 'react';
 import * as FileSystem from 'expo-file-system/legacy';   // apagar a captura temporária (auditoria 2026-09-03)
-import { View, Text, StyleSheet, ScrollView, Alert, Share, Platform, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, ScrollView, Alert, Share, Platform, useWindowDimensions } from 'react-native';
+import { Text } from './Text';
 import ViewShot, { captureRef } from 'react-native-view-shot';
 import ArrivalImage from './ArrivalImage';
 import PeleSheet from './PeleSheet';

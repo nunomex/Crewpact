@@ -9,7 +9,8 @@
 // confirmados (os cálculos dependem deles); só então se entra. Se essa leitura falhar entra-se na mesma, e o Início avisa.
 // Referências do Nuno (referencias/Para a app): 3412/3434 o seletor com a pílula · 3417 os campos · 3454 a opção escolhida a tinta.
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Linking, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Linking, useWindowDimensions } from 'react-native';
+import { Text } from '../components/Text';
 import AsyncStorage from '../data/secureStorage';
 import Icon from '../components/Icon';
 import Entrada, { StepNote, entradaTxt as E, useSlide } from '../components/Entrada';

@@ -94,7 +94,8 @@ export default function PeleSheet({ visible, onClose, onClosed, children, bg }) 
         <Pressable style={s.scrimHit} onPress={() => { if (kbOpen) { Keyboard.dismiss(); } else if (onClose) { onClose(); } }}
           accessibilityRole="button" accessibilityLabel={lang === 'en' ? 'Close' : 'Fechar'} />
       </Animated.View>
-      <Animated.View style={[s.sheet, bg ? { backgroundColor: bg, borderTopLeftRadius: RADIUS.sheet, borderTopRightRadius: RADIUS.sheet } : null, { transform: [{ translateY: Animated.add(ty, kb) }] }, reduce && { opacity: op }]}>
+      <Animated.View style={[s.sheet, bg ? { backgroundColor: bg, borderTopLeftRadius: RADIUS.sheet, borderTopRightRadius: RADIUS.sheet } : null, { transform: [{ translateY: Animated.add(ty, kb) }] }, reduce && { opacity: op }]}
+        onAccessibilityEscape={onClose}>
         <View style={s.grabArea} {...pan.panHandlers}><View style={s.grab} /></View>
         {children}
       </Animated.View>

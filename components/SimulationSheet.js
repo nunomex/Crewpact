@@ -11,7 +11,8 @@
 // fim do dia (no telemóvel). O que se mostra decide-o data/simSheet.js (simSequence/seqCards/seqDayCards, golden test:simsheet);
 // o motor é o da Simulação (simulateDuty, golden test:simulation).
 import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet, AccessibilityInfo } from 'react-native';
+import { Modal, View, ScrollView, TouchableOpacity, StyleSheet, AccessibilityInfo } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PillButton from './PillButton';
 import { HomeCards } from './HomeCards';

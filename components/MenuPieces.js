@@ -2,7 +2,8 @@
 // (components/TabBar.js) e para a porta da app (screens/LockScreen.js), onde o mesmo círculo diz "Abrir": é por estarem no mesmo sítio
 // ao ponto que a porta se abre sem nada saltar. As medidas são as de data/menuDock.js.
 import React from 'react';
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ActivityIndicator } from 'react-native';
+import { Text } from './Text';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSequence, Easing, ReduceMotion } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import Icon from './Icon';

@@ -5,7 +5,8 @@
 // esquerda) · 3428 e 3447 (as listas agrupadas) · 3408 e 3462. O que vai para onde decide-o data/validityBoard.js (puro, com teste);
 // juntar, corrigir e "Já renovei" são a folha components/ValiditySheet.js. As contas dos prazos não mudaram (data/validities.js).
 import React, { useContext, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Text } from '../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Icon from '../components/Icon';
@@ -27,7 +28,7 @@ const MAX = 1.3;
 
 // A data grande à esquerda do cartão: o dia e o mês.
 const DateCol = ({ g, ink, sub }) => (
-  <View style={s.date}>
+  <View style={s.date} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
     <Text style={[TXT3.fact, { color: ink }]} allowFontScaling={false}>{g.day}</Text>
     <Text style={[TXT3.kind, { color: sub }]} allowFontScaling={false}>{g.mon}</Text>
   </View>

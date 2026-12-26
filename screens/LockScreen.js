@@ -12,7 +12,8 @@
 // sai logo, e o fundo e o menu esbatem-se a partir de meio. Quem tira a capa é um relógio, não o fim da animação: se ela não correr, a app
 // abre na mesma. Com os movimentos reduzidos, só se esbate.
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, AppState, Platform, useWindowDimensions } from 'react-native';
+import { View, Pressable, StyleSheet, AppState, Platform, useWindowDimensions } from 'react-native';
+import { Text } from '../components/Text';
 import { FullWindowOverlay } from 'react-native-screens';
 import Animated, { useSharedValue, useAnimatedStyle, withDelay, withTiming, Easing, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

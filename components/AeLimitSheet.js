@@ -7,7 +7,8 @@
 // Fecha sempre com o que o AE pede (resumo da app), a CITAÇÃO LITERAL do BTE com a cláusula e a página, o
 // botão para a fonte oficial e como a app conta (as convenções escritas no motor).
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';
 import Icon from './Icon';

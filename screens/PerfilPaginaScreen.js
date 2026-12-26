@@ -9,7 +9,8 @@
 //   · ESCOLHA RÁPIDA (pós-voo) ou contador (férias) — grava logo, sem botão.
 // As gravações são as de sempre (hooks/usePerfilActions); nenhuma regra nova.
 import React, { useContext, useState } from 'react';
-import { View, Text, TextInput, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text, TextInput } from '../components/Text';
 import { getLocales } from 'expo-localization';
 import Pagina from '../components/Pagina3';
 import { itemsOf } from '../data/optLabels';

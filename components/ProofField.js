@@ -11,7 +11,8 @@
 //   if (!proofReady(proof)) …            → botão desligado
 //   const re = await proveOwnership(user.email, proof, lang)   (data/auth.js)
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import { Text, TextInput } from './Text';
 import Icon from './Icon';
 import OTPInput from './OTPInput';
 import PrimaryButton from './PrimaryButton';
@@ -82,15 +83,15 @@ export default function ProofField({ email, value, onChange, lang = 'pt', disabl
     <View style={{ marginBottom: SPACE.md }}>
       <Text style={styles.fieldLabel}>{l('Palavra-passe atual', 'Current password')}</Text>
       <View style={styles.pwInputRow}>
-        <TextInput value={v.pw} onChangeText={(pw) => { setMsg(''); onChange({ ...v, pw }); }} secureTextEntry={!show}
-          style={styles.pwInput} placeholder={l('a tua palavra-passe atual', 'your current password')} placeholderTextColor={PELE.placeholder}
+        <TextInput accessibilityLabel={l('Palavra-passe atual', 'Current password')} value={v.pw} onChangeText={(pw) => { setMsg(''); onChange({ ...v, pw }); }} secureTextEntry={!show}
+          style={styles.pwInput} placeholder={l('a tua palavra-passe atual', 'your current password')} placeholderTextColor={PELE.grey}
           autoCapitalize="none" autoCorrect={false} textContentType="password" autoComplete="current-password" editable={!disabled} />
-        <TouchableOpacity onPress={() => setShow((x) => !x)} hitSlop={8} style={styles.pwEye}
+        <TouchableOpacity onPress={() => setShow((x) => !x)} hitSlop={10} style={styles.pwEye}
           accessibilityRole="button" accessibilityLabel={show ? l('Esconder', 'Hide') : l('Mostrar', 'Show')}>
           <Icon name="eye" size={19} color={PELE.grey} />
         </TouchableOpacity>
       </View>
-      <TouchableOpacity onPress={() => toMode('code')} hitSlop={10} style={{ marginTop: SPACE.sm }} accessibilityRole="button" disabled={disabled}>
+      <TouchableOpacity onPress={() => toMode('code')} hitSlop={14} style={{ marginTop: SPACE.sm }} accessibilityRole="button" disabled={disabled}>
         <Text style={linkStyle}>{l('Não tens palavra-passe? Confirmar com um código', 'No password? Confirm with a code')}</Text>
       </TouchableOpacity>
     </View>

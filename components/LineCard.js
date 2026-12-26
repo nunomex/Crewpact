@@ -7,7 +7,8 @@
 //
 //   <LineCard kind="A lei"><LineRows rows={[{ k: 'Artigo', v: 'ORO.FTL.205(b)' }, …]} /></LineCard>
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
 
 const W = CARD.auto;
@@ -17,7 +18,7 @@ export default function LineCard({ kind, src, children, style }) {
     <View style={[s.card, style]}>
       {kind ? (
         <View style={s.head}>
-          <Text style={[TXT3.kind, s.flex, { color: W.neutralKind }]}>{kind}</Text>
+          <Text style={[TXT3.kind, s.flex, { color: W.neutralKind }]} accessibilityRole="header">{kind}</Text>
           {src ? <Text style={[TXT3.kind, { color: W.neutralKind }]}>{src}</Text> : null}
         </View>
       ) : null}

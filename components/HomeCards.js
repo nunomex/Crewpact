@@ -7,7 +7,9 @@
 // botões À PARTE (irmãos, não filhos — o VoiceOver chega aos três). O número gigante não cresce com a letra grande (a largura
 // é calculada pelas métricas da fonte); os cartões crescem e a folha desliza.
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions, Animated, Easing, LayoutAnimation } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, useWindowDimensions, Animated, Easing, LayoutAnimation } from 'react-native';
+import { Text, FONT_MAX } from './Text';
+import { say } from '../data/spoken';
 import Svg, { Circle, Path, Line } from 'react-native-svg';
 import Icon from './Icon';
 import GuideBubble, { GUIDE_W } from './GuideBubble';
@@ -91,7 +93,7 @@ export function ShiftView({ go = 0, out = false, dy, delay, dur, style, children
 }
 function ShiftText({ go = 0, out = false, dy, delay, dur, style, children, ...rest }) {
   const a = useShiftStyle(go, { dy, delay, dur, out });
-  return <Animated.Text style={a ? [style, a] : style} {...rest}>{children}</Animated.Text>;
+  return <Animated.Text maxFontSizeMultiplier={FONT_MAX} style={a ? [style, a] : style} {...rest}>{children}</Animated.Text>;
 }
 const giantAt = (size) => ({ fontFamily: PELE_FONT.bodyBold, fontSize: size, lineHeight: Math.round(size * GIANT_LINE.lh), letterSpacing: size * GIANT.ls, paddingRight: Math.ceil(-size * GIANT.ls) });
 // A linha do número na passagem: a linha inteira fica onde está (as medidas não mudam — o `tail` e a unidade como sempre); os
@@ -203,7 +205,8 @@ export function HomeTop({ top, C, size = GIANT.min, onPill2, right, rightW = 44,
   // à direita (e tira-se ao espaço antes da unidade, para a distância à vista não mudar).
   const tail = Math.ceil(-size * GIANT.ls);
   const giantStyle = { fontFamily: PELE_FONT.bodyBold, fontSize: size, lineHeight: lh, letterSpacing: size * GIANT.ls, color: C.ink, paddingRight: tail };
-  const giantA11y = `${g.l1 || ''}${g.unit ? ` ${g.unit}` : ''}${g.unit && g.l1b ? ` ${g.l1b}` : ''}`;   // D1: "8 h 35"
+  const monthBtn = !!(top.title && top.title.text);   // o mês em título (a Escala e os Números); no Perfil `top.title` é o nome, que vem em `left`
+  const giantA11y = `${g.l1 || ''}${g.unit ? `${/^[,.]/.test(g.unit) ? '' : ' '}${g.unit}` : ''}${g.unit && g.l1b ? ` ${g.l1b}` : ''}`;   // D1: "8 h 35"
   const heroA11y = [top.what, giantA11y, g.l2 ? `${g.l2}${g.zulu ? `, ${g.zulu.replace(/Z$/, '')} ${l('em UTC', 'UTC')}` : ''}` : null, ...(top.facts || []).map((f) => `${f.tone === 'was' ? l('estava', 'was') + ' ' : ''}${f.v} ${f.l}`)].filter(Boolean).join('. ');
   const P2 = top.pill2 && top.pill2.iso ? TouchableOpacity : View;
   const p2Props = top.pill2 ? (top.pill2.iso ? { onPress: () => onPill2(top.pill2.iso), activeOpacity: 0.7, hitSlop: { top: 7, bottom: 7, left: 4, right: 4 },
@@ -231,17 +234,17 @@ export function HomeTop({ top, C, size = GIANT.min, onPill2, right, rightW = 44,
         {left}
         {head ? (
           <View style={s.titleWrap} accessible accessibilityRole="header" accessibilityLanguage={AL} accessibilityLabel={top.pill.live ? `${top.pill.text}, ${l('agora', 'now')}` : top.pill.text}>
-            <ShiftText go={titleGo} dy={SHIFT.title} delay={SHIFT.delayIn} style={[TXT3.stateTitle, s.titleTxt, { color: C.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15}>{top.pill.text}</ShiftText>
+            <ShiftText go={titleGo} dy={SHIFT.title} delay={SHIFT.delayIn} style={[TXT3.stateTitle, s.titleTxt, { color: C.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>{top.pill.text}</ShiftText>
             {/* o ponto "ao vivo" com o aro de tinta de dia (S2, design/cores-decisoes.html): o amarelo sozinho dava 1,33:1 sobre a secretária */}
             {top.pill.live ? <View style={[s.stateDot, { backgroundColor: BRAND.signal }, C.liveRing ? [s.stateDotRing, { borderColor: C.liveRing }] : null]} /> : null}
             {/* M2 · o título anterior sobe e desvanece no mesmo sítio, enquanto o novo entra de baixo */}
             {titleGo ? <ShiftText go={titleGo} out dy={SHIFT.title} style={[TXT3.stateTitle, s.titleOld, { color: fC.ink }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{fT.pill.text}</ShiftText> : null}
           </View>
         ) : null}
-        {top.title ? (
+        {monthBtn ? (
           <TouchableOpacity style={s.titleBtn} onPress={() => onPill2 && onPill2(top.title.iso)} activeOpacity={0.7} accessibilityRole="button" accessibilityLanguage={AL}
             accessibilityLabel={[top.title.text, top.title.year].filter(Boolean).join(' ')} accessibilityHint={top.title.hint}>
-            <Text style={[TXT3.stateTitle, s.titleTxt, { fontSize: titleFit(top.title, winW - 2 * SPACE.lgPlus - rightW - SPACE.sm).size, color: C.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15}>
+            <Text style={[TXT3.stateTitle, s.titleTxt, { fontSize: titleFit(top.title, winW - 2 * SPACE.lgPlus - rightW - SPACE.sm).size, color: C.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>
               {top.title.text}{top.title.year ? <Text style={[TXT3.fact, { color: C.soft }]}>{` ${top.title.year}`}</Text> : null}
             </Text>
             <Icon name="chevron" rot={90} size={TITLE.chevron} color={C.ink} />
@@ -259,18 +262,18 @@ export function HomeTop({ top, C, size = GIANT.min, onPill2, right, rightW = 44,
             {top.pill2.chevron ? <Icon name="chevron" rot={90} size={12} color={C.ink} /> : null}
           </P2>
         ) : null}
-        {top.title ? null : <View style={s.grow} />}
+        {monthBtn ? null : <View style={s.grow} />}
         {right}
       </View>
       {compact ? null : head && top.pill2 ? (
         <ShiftView go={whatGo} style={s.whatRow}>
-          <Text style={[TXT3.what, s.whatTxt, { color: C.soft }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{top.what}</Text>
+          <Text style={[TXT3.what, s.whatTxt, { color: C.soft }]} numberOfLines={1} maxFontSizeMultiplier={1.15} accessible={!top.giant}>{top.what}</Text>
           <P2 style={[s.pillSm, { borderColor: C.ink }]} {...p2Props}>
             <Text style={[TXT3.pill, { color: C.ink }]} numberOfLines={1} allowFontScaling={false}>{top.pill2.text}</Text>
             {top.pill2.iso ? <Icon name="chevron" size={11} color={C.ink} /> : null}
           </P2>
         </ShiftView>
-      ) : !top.what ? null : <ShiftText go={whatGo} style={[TXT3.what, { color: C.soft }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{top.what}</ShiftText>}
+      ) : !top.what ? null : <ShiftText go={whatGo} style={[TXT3.what, { color: C.soft }]} numberOfLines={1} maxFontSizeMultiplier={1.15} accessible={!top.giant}>{top.what}</ShiftText>}
       {compact || !top.line ? null : (
         <Text style={[TXT3.what, { color: C.soft }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15} accessibilityLanguage={AL} accessibilityLabel={top.lineA11y}>
           {top.line.map((p, i) => <Text key={i} style={p.gain ? [s.lineB, { color: C.gainOut }] : p.b ? [s.lineB, { color: C.ink }] : null}>{p.t}</Text>)}
@@ -352,8 +355,8 @@ function BigCard({ c, C, onOpen, l }) {
   const a11y = [c.kind, c.title, c.cities, c.flightNo, c.sub, c.gain && `${c.gainLbl || ''} ${c.gain}`.trim(), lineA11y, c.quiet && !c.quiet.open && limitA11y(c.quiet), ...legsA11y, c.a && `${c.a.l} ${c.a.v}`, c.dur, c.b && `${c.b.l} ${c.b.v}`].filter(Boolean).join('. ');
   const Main = c.open ? TouchableOpacity : View;
   const mainProps = c.open
-    ? { activeOpacity: 0.85, onPress: () => onOpen(c.open), accessibilityRole: 'button', accessibilityLanguage: AL, accessibilityLabel: a11y, accessibilityHint: l('Abre o detalhe', 'Opens the detail') }
-    : { accessible: true, accessibilityLanguage: AL, accessibilityLabel: a11y };
+    ? { activeOpacity: 0.85, onPress: () => onOpen(c.open), accessibilityRole: 'button', accessibilityLanguage: AL, accessibilityLabel: say(a11y), accessibilityHint: l('Abre o detalhe', 'Opens the detail') }
+    : { accessible: true, accessibilityLanguage: AL, accessibilityLabel: say(a11y) };
   const share = c.corner === 'share';
   return (
     <View style={[s.cd, { backgroundColor: T.bg }]}>
@@ -407,12 +410,12 @@ function BigCard({ c, C, onOpen, l }) {
         {(c.a || c.dur || c.b) ? (
           <View style={s.cdRow}>
             <View style={s.cdEnd}>
-              {c.a ? <Text style={[TXT3.cardNum, { color: T.fg }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.a.v}</Text> : null}
+              {c.a ? <Text style={[TXT3.cardNum, { color: T.fg }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={MAX_SCALE}>{c.a.v}</Text> : null}
               {c.a ? <Text style={[TXT3.cardNumLbl, { color: T.sub }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.a.l}</Text> : null}
             </View>
-            {c.dur ? <View style={[s.dur, { backgroundColor: T.dur }]}><Text style={[TXT3.dur, { color: T.durFg }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.dur}</Text></View> : null}
+            {c.dur ? <View style={[s.dur, s.durMid, { backgroundColor: T.dur }]}><Text style={[TXT3.dur, { color: T.durFg }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={MAX_SCALE}>{c.dur}</Text></View> : null}
             <View style={[s.cdEnd, s.cdEndR]}>
-              {c.b ? (c.b.gain ? <GainChip text={c.b.v} /> : <Text style={[TXT3.cardNum, { color: T.fg }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.b.v}</Text>) : null}
+              {c.b ? (c.b.gain ? <GainChip text={c.b.v} /> : <Text style={[TXT3.cardNum, { color: T.fg }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={MAX_SCALE}>{c.b.v}</Text>) : null}
               {c.b ? <Text style={[TXT3.cardNumLbl, { color: T.sub }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.b.l}</Text> : null}
             </View>
           </View>
@@ -548,7 +551,7 @@ function Legs({ legs, T }) {
           ) : null}
           <View style={s.leg}>
             <View style={s.cdEnd}>
-              <Text style={[TXT3.cardNum, { color: T.fg }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{g.a.v}</Text>
+              <Text style={[TXT3.cardNum, { color: T.fg }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={MAX_SCALE}>{g.a.v}</Text>
               <Text style={[TXT3.cardNumLbl, { color: T.sub }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{g.a.l}</Text>
             </View>
             <View style={s.legMid}>
@@ -561,7 +564,7 @@ function Legs({ legs, T }) {
               ) : null}
             </View>
             <View style={[s.cdEnd, s.cdEndR]}>
-              <Text style={[TXT3.cardNum, { color: T.fg }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{g.b.v}</Text>
+              <Text style={[TXT3.cardNum, { color: T.fg }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={MAX_SCALE}>{g.b.v}</Text>
               <Text style={[TXT3.cardNumLbl, { color: T.sub }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{g.b.l}</Text>
             </View>
           </View>
@@ -587,7 +590,7 @@ function Slim({ c, C, onOpen, l, onLayout }) {
   const Box = c.open ? TouchableOpacity : View;
   // `longOpen` (a pernoita da Escala: o toque abre os mapas, o toque longo edita o hotel) — dito ao VoiceOver como ação à parte.
   const longP = c.open && c.longOpen ? { onLongPress: () => onOpen(c.longOpen), accessibilityActions: [{ name: 'longpress', label: l('Editar', 'Edit') }], onAccessibilityAction: (e) => { if (e.nativeEvent.actionName === 'longpress') onOpen(c.longOpen); } } : {};
-  const props = c.open ? { activeOpacity: 0.85, onPress: () => onOpen(c.open), accessibilityRole: 'button', accessibilityLanguage: AL, accessibilityLabel: a11y, ...longP } : { accessible: true, accessibilityLanguage: AL, accessibilityLabel: a11y };
+  const props = c.open ? { activeOpacity: 0.85, onPress: () => onOpen(c.open), accessibilityRole: 'button', accessibilityLanguage: AL, accessibilityLabel: say(a11y), ...longP } : { accessible: true, accessibilityLanguage: AL, accessibilityLabel: say(a11y) };
   return (
     <Box style={[s.slim, { backgroundColor: T.bg }, c.dashed ? [s.slimDashed, { borderColor: C.neutralKind }] : null]} onLayout={onLayout} {...props}>
       {/* `ring` (a Escala, P1): o anel do tipo num disco branco à frente — liga a cor do dia no mês a este serviço */}
@@ -598,7 +601,7 @@ function Slim({ c, C, onOpen, l, onLayout }) {
       {c.swatch && C[c.swatch] ? <View style={[s.swatchLead, { backgroundColor: C[c.swatch] }]} /> : null}
       <View style={s.slimT}>
         {c.kind ? <Text style={[TXT3.kind, { color: T.kind }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.kind}</Text> : null}
-        <Text style={[TXT3.slimTitle, { color: T.fg }]} numberOfLines={c.titleLines || (c.kind ? 2 : 1)} maxFontSizeMultiplier={MAX_SCALE}>{c.title}</Text>
+        <Text style={[TXT3.slimTitle, { color: T.fg }]} numberOfLines={c.titleLines || 2} maxFontSizeMultiplier={MAX_SCALE}>{c.title}</Text>
         {c.sub ? <Text style={[TXT3.slimSub, { color: T.sub }]} numberOfLines={c.subLines || 2} maxFontSizeMultiplier={MAX_SCALE}>{c.sub}</Text> : null}
         {/* `sign` (a Simulação, A de design/pormenores-3.html): o que o dia tem de especial, com a folha dele fechada */}
         {c.sign ? <Text style={[TXT3.slimSub, { color: T.fg }]} numberOfLines={3} maxFontSizeMultiplier={MAX_SCALE}>{c.sign}</Text> : null}
@@ -638,7 +641,7 @@ function Group({ c, C, onOpen, l }) {
           const a11y = [r.title, r.sub, r.value].filter(Boolean).join('. ');
           const props = r.open ? { activeOpacity: 0.7, onPress: () => onOpen(r.open), accessibilityRole: 'button' } : { accessible: true };
           return (
-            <Row key={r.id} style={[s.grpRow, i > 0 ? [s.grpRule, { borderTopColor: alert ? CARD.onCardTrack : T.track }] : null]} {...props} accessibilityLanguage={AL} accessibilityLabel={a11y}>
+            <Row key={r.id} style={[s.grpRow, i > 0 ? [s.grpRule, { borderTopColor: alert ? CARD.onCardTrack : T.track }] : null]} {...props} accessibilityLanguage={AL} accessibilityLabel={say(a11y)}>
               {lead ? <View style={[s.swatchLead, r.swatch && C[r.swatch] ? { backgroundColor: C[r.swatch] } : null]} /> : null}
               <View style={s.slimT}>
                 <Text style={[TXT3.lineVal, { color: T.fg }]} numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE}>{r.title}</Text>
@@ -663,7 +666,7 @@ function Lines({ c, C, onOpen, l }) {
   const whole = !!c.open && !c.link && !(c.rows || []).some((r) => r.open);
   const Box = whole ? TouchableOpacity : View;
   const a11y = [c.kind, ...(c.rows || []).map((r) => `${r.k}${r.v ? `: ${r.v}` : ''}`), ...(c.foot || []).map((r) => `${r.k}: ${r.v}`), c.note].filter(Boolean).join('. ');
-  const props = whole ? { activeOpacity: 0.85, onPress: () => onOpen(c.open), accessibilityRole: 'button', accessibilityLanguage: AL, accessibilityLabel: a11y } : {};
+  const props = whole ? { activeOpacity: 0.85, onPress: () => onOpen(c.open), accessibilityRole: 'button', accessibilityLanguage: AL, accessibilityLabel: say(a11y) } : {};
   const row = (r) => {
     const R = r.open ? TouchableOpacity : View;
     return (
@@ -766,7 +769,7 @@ function Checks({ c, C, l, still = false, onReveal = null }) {
     accessibilityHint: shown ? l('Fecha a folga do avião', 'Closes the aircraft’s spare time') : l('Mostra a folga do avião', 'Shows the aircraft’s spare time') } : null;
   // `plain` (a folga, F2): os três sinais pousam na folha, sem caixa, por baixo da voz — alinhados com o texto dos cartões
   return (
-    <Box style={c.plain ? s.ckPlain : [s.ck, { backgroundColor: T.bg }]} accessible accessibilityLanguage={AL} accessibilityLabel={a11y} {...press}>
+    <Box style={c.plain ? s.ckPlain : [s.ck, { backgroundColor: T.bg }]} accessible accessibilityLanguage={AL} accessibilityLabel={say(a11y)} {...press}>
       {c.title || c.seen ? (
         <View style={s.ckHead}>
           <Text style={[TXT3.slimTitle, s.ckTitle, { color: T.fg }]} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{c.title}</Text>
@@ -811,7 +814,7 @@ function Changes({ c, C, onOpen, l }) {
   const a11y = [c.kind, c.title, c.seen, ...rowsA11y, c.more ? l(`e mais ${c.more}`, `and ${c.more} more`) : null, c.action && c.action.note].filter(Boolean).join('. ');
   return (
     <TouchableOpacity style={[s.chg, { backgroundColor: T.bg }]} activeOpacity={0.85} onPress={() => onOpen(c.open)}
-      accessibilityRole="button" accessibilityLanguage={AL} accessibilityLabel={a11y} accessibilityHint={l('Abre a revisão', 'Opens the review')}>
+      accessibilityRole="button" accessibilityLanguage={AL} accessibilityLabel={say(a11y)} accessibilityHint={l('Abre a revisão', 'Opens the review')}>
       <View style={s.chgHead}>
         {c.mark ? <View style={s.ringLead}><Text style={[TXT3.badge, { color: CARD.onCard }]} allowFontScaling={false}>{c.mark}</Text></View> : null}
         <View style={s.chgHeadT}>
@@ -1037,6 +1040,7 @@ const s = StyleSheet.create({
   cdRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: SPACE.sm },
   cdEnd: { flexShrink: 1, minWidth: 0 },
   cdEndR: { alignItems: 'flex-end' },
+  durMid: { flexShrink: 6, minWidth: 0 },   // entre as duas horas: é ela que cede quando a letra do iPhone é grande
   dur: { height: 28, paddingHorizontal: SPACE.md, borderRadius: RADIUS.pill, backgroundColor: CARD.dur, alignItems: 'center', justifyContent: 'center', flexShrink: 1 },
   prog: { height: 12, justifyContent: 'center', marginTop: -SPACE.s },
   progTrack: { position: 'absolute', left: 0, right: 0, height: 4, borderRadius: RADIUS.pill },

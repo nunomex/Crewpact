@@ -8,7 +8,8 @@
 //   ano), a começar em "—" = não sei o dia. `value`/`onChange` 'AAAA-MM' (sem o dia) ou 'AAAA-MM-DD'. O dia nunca passa do
 //   último do mês, nem de hoje no mês atual.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import { PELE, PELE_FONT, SPACE, RADIUS } from '../data/constants';
 import { select } from '../data/haptics';
 

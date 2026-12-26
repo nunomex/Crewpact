@@ -7,7 +7,8 @@
 //   <RecordIdentitySheet visible={recOpen} onClose={…} form={recForm} setForm={setRecForm} onGenerate={…} lang={lang}
 //     sub="…" cta="Gerar prova (PDF)" hint="…" />
 import React from 'react';
-import { Text, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text } from './Text';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';
 import { FieldInput } from './Field';

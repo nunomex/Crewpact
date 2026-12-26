@@ -2,7 +2,8 @@
 // outros anos. Tocar escolhe e fecha; tocar noutro ano mostra os meses dele. Quem está na lista decide-o data/reportBoard.js.
 //   <PeriodSheet visible onClose={…} list={(year) => reportPeriods({ year, … })} year="2026" onPick={(id) => …} lang={lang} />
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Text } from './Text';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';
 import Icon from './Icon';

@@ -5,7 +5,8 @@
 // A palavra-passe continua como alternativa. A lógica auditada (anti-duplo-submit, contagem do reenviar, preenchimento automático,
 // abanar, a passagem entre vistas) está intacta.
 import React, { useContext, useState, useRef, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform, Animated, ActivityIndicator, Linking } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Platform, Animated, ActivityIndicator, Linking } from 'react-native';
+import { Text } from '../components/Text';
 import { Ionicons } from '@expo/vector-icons';   // só os logótipos Google/Apple do login social (dev build)
 import StrengthBar from '../components/StrengthBar';
 import OTPInput from '../components/OTPInput';

@@ -6,7 +6,8 @@
 // ícone; à direita o € a tinta e a ação ("Marcar ›"); o § da lei por baixo, a abrir a Prova. O total num campo (`Field`, rótulo
 // pequeno, valor grande). Imagens do Nuno: 3409 e 3435 (listas de alterações e eventos), 3417 (o campo).
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Text } from './Text';
 import PeleSheet from './PeleSheet';
 import ProvaSheet from './ProvaSheet';
 import SheetHeader from './SheetHeader';

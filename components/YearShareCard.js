@@ -1,6 +1,7 @@
 import React, { useRef, useContext, useState } from 'react';
 import * as FileSystem from 'expo-file-system/legacy';   // apagar a captura temporária (auditoria 2026-09-03)
-import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView, Dimensions, LayoutAnimation, Platform, UIManager, PixelRatio } from 'react-native';
+import { View, Modal, TouchableOpacity, StyleSheet, ScrollView, Dimensions, LayoutAnimation, Platform, UIManager, PixelRatio } from 'react-native';
+import { Text } from './Text';
 import ViewShot, { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import Icon from './Icon';
@@ -224,7 +225,7 @@ const s = StyleSheet.create({
   segOn: { backgroundColor: P.ink },
   segT: { fontSize: 11.5, fontFamily: F.bodyHeavy, color: P.grey },
   segTOn: { color: P.paper },
-  dim: { fontSize: 9.5, fontFamily: F.bodyHeavy, letterSpacing: 1.2, color: P.placeholder, marginBottom: 12 },
+  dim: { fontSize: 9.5, fontFamily: F.bodyHeavy, letterSpacing: 1.2, color: P.grey, marginBottom: 12 },
   hint: { fontSize: 11, color: P.grey, fontFamily: F.bodyMed, lineHeight: 16, marginTop: 14, alignSelf: 'stretch' },
 
   // o poster (cores FIXAS)

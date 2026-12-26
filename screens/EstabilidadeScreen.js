@@ -4,7 +4,8 @@
 // O visto amarelo é a TUA declaração ("não dei acordo prévio"); só os declarados entram no
 // PDF-prova. Sem € em lado nenhum: é conformidade, não pagamento.
 import React, { useContext, useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, Keyboard } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Alert, Keyboard } from 'react-native';
+import { Text } from '../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '../data/secureStorage';
 import { GUTTER, PELE, PELE_FONT, BRAND, TXT3, SPACE } from '../data/constants';

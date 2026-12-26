@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Text } from './Text';
 import { PELE, PELE_FONT } from '../data/constants';
 
 // Rótulo "eyebrow" partilhado — PELE-FICADO por dentro (2026-07-09), API intacta.

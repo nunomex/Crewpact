@@ -1,0 +1,20 @@
+// O texto da app: respeita a letra grande do iPhone e pára em 1,4×, para caber nos cartões e nos campos de altura fixa.
+// Um texto que precise de outro limite di-lo em `maxFontSizeMultiplier`. O limite não pode viver em `Text.defaultProps`: o React 19
+// deixou de o ler (medido a 2026-12-26: 356 textos cresciam sem limite). O guardião (`test:design`) não deixa importar o do react-native.
+import React, { createContext, useContext } from 'react';
+import { say } from '../data/spoken';
+import { Text as NativeText, TextInput as NativeInput, unstable_TextAncestorContext as RNInside } from 'react-native';
+
+export const FONT_MAX = 1.4;
+const Inside = RNInside || createContext(false);   // o nome é "unstable": se um dia sair do RN, a app não rebenta
+
+// Um texto DENTRO de outro não leva limite: herda o de fora (com o seu próprio, crescia mais do que a frase onde está).
+export function Text(props) {
+  const nested = useContext(Inside);
+  if (nested) return <NativeText {...props} />;
+  const { children, accessibilityLabel } = props;
+  const spoken = accessibilityLabel == null && typeof children === 'string' && children.includes('→') ? { accessibilityLabel: say(children) } : null;
+  return <NativeText maxFontSizeMultiplier={FONT_MAX} {...props} {...spoken} />;
+}
+
+export function TextInput(props) { return <NativeInput maxFontSizeMultiplier={FONT_MAX} {...props} />; }

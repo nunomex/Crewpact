@@ -107,7 +107,12 @@ secundários, nunca se empilham mais de 2.
 
 - Alvos de toque **≥44pt** (hitSlop quando o layout não dá).
 - **Reduce-motion** respeitado em toda a animação ([motion §5](motion-design-system.md)).
-- Dynamic type cap **1.4**.
+- Dynamic type cap **1.4**, por omissão, em `components/Text.js`: `Text` e `TextInput` importam-se SEMPRE daí, nunca do `react-native`
+  (o `defaultProps` deixou de valer no React 19). Um texto que não cabe passa para a linha de baixo; um número ou um botão encolhe
+  (`adjustsFontSizeToFit`); nada se corta.
+- **Nada em que se toca vive dentro de um botão ou de um grupo `accessible`**: o VoiceOver só chega ao de fora. O fundo de uma janela que fecha ao
+  tocar leva `accessible={false}`, e a janela `accessibilityViewIsModal` e `onAccessibilityEscape`. Exceção: o grupo com `accessibilityActions` (− e +).
+- **Uma linha lê-se de uma vez, com o nome e o valor** ("PSV máximo: 11 h 45"). As rotas passam por `say()` (`data/spoken.js`): "LIS, OPO", sem "seta".
 - Contraste: cores de estado vivas só em fills ≥3px e números ≥24px; texto informativo usa tokens `*Text` escurecidos (as vivas falham AA abaixo de 18px — calculado, não estimado).
 - **Amarelo sobre papel = 1,73 : 1** (medido 2026-11-02, `#FFB800` sobre `#FFFFFF`). Chumba em QUALQUER tamanho:
   texto normal pede 4,5 e texto grande/ícones pedem 3. Por isso o amarelo **nunca é texto nem ícone informativo
@@ -280,7 +285,7 @@ Cada ecrã migrado vê-se no iPhone antes de fechar — passar de 12,5 para 13 m
   do `constants.js` — só `BRAND.<papel>` · toda a `LayoutAnimation` respeita os
   movimentos reduzidos · todo o ficheiro que anima com `Animated` lê o reduce-motion · todo o componente
   usado em JSX está importado (o pacote gera sem ele, mas a app rebenta ao abrir o ecrã — apanhou 2
-  casos reais na migração).
+  casos reais na migração) · o texto vem de `components/Text` e o `<Animated.Text>` tem limite · nenhum botão dentro de um botão (2026-12-26, §6).
 - **Roquete (dívida antiga):** por ficheiro conta tipo fora da escala, letra < 11, espaço fora, raio fora,
   cores soltas, Ionicons e ✕/‹ soltos. **Só pode descer.** Ao migrar um ecrã:
   `node scripts/design.test.js --atualizar` grava o novo chão (recusa se algo subiu).

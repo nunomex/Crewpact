@@ -5,7 +5,8 @@
 // folha da regra (components/AeLimitSheet). Os números vêm do motor (ae/tapLimits.js); as frases, de
 // data/tapLimitsText.js. Nunca "legal": "Dentro / Excede / Incerto".
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import Icon from './Icon';
 import { PELE, TXT, SPACE, RADIUS } from '../data/constants';
 import { groupRules, describe, summaryFor, ruleTitle, clauseShort } from '../data/tapLimitsText';

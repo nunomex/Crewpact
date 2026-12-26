@@ -96,6 +96,21 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   - **Verificado:** os três papéis feitos pelos botões da app, no ensaio do computador, sem erros; 15 folhas em PDF (mês, mês cheio, ano, nome comprido, sem serviços, SNC, RDP por
     confirmar, carreira, Estabilidade; português e inglês): nada cortado, letra mínima 8, contraste ≥ 6,5. **Não testado:** o PDF feito pelo iPhone e uma folha impressa.
   - Só um calendário verdadeiro dirá se a easyJet corrige as horas de todos os voos; se corrigir, o registo de um mês passa a duas folhas.
+- **A REVISÃO DE ACESSIBILIDADE DOS ECRÃS DA EASYJET (2026-12-26, pedido "sim , começa a revisao"), NO CÓDIGO; GRAVADO E ENVIADO no mesmo dia; POR VER NO IPHONE (parte 13 do guião):** os erros
+  claros corrigidos em todos os ecrãs, folhas, na entrada, no bloqueio e nas janelas da conta. Medido no ensaio do computador; o VoiceOver verdadeiro só no iPhone.
+  - **A letra grande não tinha limite.** O `Text.defaultProps` deixou de valer no React 19, por isso o limite de 1,4 não se aplicava. O texto vem agora de
+    `components/Text.js` (`Text`, `TextInput`, `FONT_MAX`), que o tem por omissão: 77 ficheiros trocados, e o guardião não deixa importar do `react-native`.
+  - **Com o VoiceOver não se conseguia** terminar sessão, apagar a conta, mudar o e-mail ou a palavra-passe (o fundo da janela era um botão que engolia o que estava
+    dentro), nem chegar ao campo do código de 6 dígitos. O guardião passa a recusar um botão dentro de um botão ou de um grupo (provado com o ficheiro antigo).
+  - **O que se ouvia mal:** a rota ("LIS seta para a direita OPO" → "LIS, OPO", `data/spoken.js`, golden `test:spoken`); as linhas da folha do serviço e dos Números, que
+    não diziam o valor; os dias da Escala sem o dia da semana; os títulos que não eram títulos; o gráfico do voo, agora numa frase. Uma folha fecha com o gesto de sair.
+  - **Erros que se viam sem VoiceOver:** uma seta sem função ao lado do nome no Perfil; o eixo do gráfico do voo com "1. 1. 2." em vez de 10, 15, 20; "1 incertos"; em inglês,
+    quatro sítios diziam "PSV" em vez de "FDP" (golden no `test:homecards`); os exemplos dos campos da conta quase não se liam (contraste 2,2 → 4,5).
+  - **Letra no máximo:** nada se corta nos ecrãs vistos a 375 e a 390; o que é comprido passa para a linha de baixo ou encolhe. **Toques:** todos com 44 ou mais.
+  - **O Nuno disse que sim às duas (2026-12-26, "sim aos dois , grava e começa"):** (1) deixar os textos de leitura (Biblioteca, explicações, avisos) crescer até 2×, em vez de 1,4× — as regras de acessibilidade pedem 200 %;
+    recomendado. (2) **As janelas da conta ainda têm o desenho antigo** (mudar o e-mail, mudar a palavra-passe, apagar a conta e a pergunta de confirmar: `CenterDialog` e
+    `ConfirmDialog`, com o título em Barlow), e o cartão do ano para partilhar (`YearShareCard`) também usa essa letra: 3 esboços primeiro.
+  - **Anotado:** "O teu nome e número" ainda fala das "provas da Disrupção e da Estabilidade" (a página chama-se "Mudanças da escala").
 - **O ÍCONE DA APP: A 1, "A CAUDA E O SOL" (o Nuno, 2026-12-26), OS FICHEIROS FINAIS NO CÓDIGO; falta procurar nas marcas registadas e vê-lo na versão instalada (a lista do fim de `docs/dev-build.md`):** esboço `design/icone-3.html`, com o de hoje e o "Amanhecer" de novembro ao lado. O Nuno mandou começar
   (a pausa de novembro, "depois das conversas com os sindicatos", acabou). **1** a cauda e o sol (escolhida: o "Amanhecer" em cores lisas da app; de noite a
   cauda é branca) · **2** as asas da farda nas três cores da escala · **3** o anel do dia com o sol ao meio. Contraste: cauda/céu 9,1, cauda/sol 10,6; sol/céu só

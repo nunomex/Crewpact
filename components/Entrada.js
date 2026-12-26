@@ -9,7 +9,8 @@
 //   <Entrada onBack={…} pill="3 de 3" title="Confirma quem és" sub="…" footer={o botão largo} stepKey="who" slide={slide}>…</Entrada>
 //   slide  = o estilo da passagem entre passos (useSlide), igual no título e na folha.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, Keyboard, ScrollView, Animated, Easing, AccessibilityInfo } from 'react-native';
+import { View, StyleSheet, KeyboardAvoidingView, Platform, Keyboard, ScrollView, Animated, Easing, AccessibilityInfo } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import IconButton from './IconButton';

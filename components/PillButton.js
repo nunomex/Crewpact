@@ -11,7 +11,8 @@
 //   <PillButton label={t('common.close', lang)} onPress={onClose} />
 //   <PillButton label="Notificações" badge={3} ring={C.desk} onPress={open} a11yLabel="Notificações · 3 por ler" />
 import React from 'react';
-import { TouchableOpacity, View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { TouchableOpacity, View, StyleSheet, ActivityIndicator } from 'react-native';
+import { Text } from './Text';
 import Icon from './Icon';
 import { CARD, TXT3, SPACE, RADIUS } from '../data/constants';
 
@@ -51,7 +52,7 @@ export function WideButton({ label, onPress, glyph, bg = CARD.auto.ink, fg = CAR
       {loading ? <ActivityIndicator color={ink} /> : (
         <>
           {glyph ? <Icon name={glyph} size={18} color={ink} /> : null}
-          <Text style={[TXT3.slimTitle, { color: ink }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{label}</Text>
+          <Text style={[TXT3.slimTitle, s.wideTxt, { color: ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.3}>{label}</Text>
         </>
       )}
     </TouchableOpacity>
@@ -60,6 +61,7 @@ export function WideButton({ label, onPress, glyph, bg = CARD.auto.ink, fg = CAR
 
 const s = StyleSheet.create({
   wide: { minHeight: 54, borderRadius: RADIUS.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.sm, paddingHorizontal: SPACE.lg },
+  wideTxt: { flexShrink: 1 },   // um nome comprido encolhe, não se corta ("Confirmar 12 serviços · +1 796,64 €")
   outline: { borderWidth: 1.5, borderColor: CARD.auto.ink },
   pill: { height: H, paddingHorizontal: SPACE.lg, borderRadius: RADIUS.pill, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   off: { opacity: 0.4 },

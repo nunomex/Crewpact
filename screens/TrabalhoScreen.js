@@ -3,7 +3,8 @@
 // trabalho e do acordo, cada uma com o valor e a abrir a sua página (screens/PerfilPaginaScreen) — as mesmas condições de antes
 // (hooks/usePerfilActions). No aspeto novo: a mesa, o voltar (IconButton), o título, a folha branca com os cartões de linhas.
 import React, { useContext } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { Text } from '../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import IconButton from '../components/IconButton';
@@ -27,9 +28,9 @@ function Row({ label, value, dot, onPress, first }) {
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={[s.row, first ? s.rowFirst : null]}
       accessibilityRole="button" accessibilityLabel={[label, value].filter(Boolean).join(', ')}>
-      <Text style={[TXT3.line, s.flex, { color: C.ink }]} numberOfLines={1}>{label}</Text>
+      <Text style={[TXT3.line, s.flex, { color: C.ink }]} numberOfLines={2}>{label}</Text>
       {dot ? <View style={s.dot} /> : null}
-      <Text style={[TXT3.lineVal, s.val, { color: C.soft }]} numberOfLines={1}>{value || ''}</Text>
+      <Text style={[TXT3.lineVal, s.val, { color: C.soft }]} numberOfLines={2}>{value || ''}</Text>
       <Icon name="chevron" size={14} color={C.caption} />
     </TouchableOpacity>
   );

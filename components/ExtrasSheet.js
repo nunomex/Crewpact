@@ -7,7 +7,8 @@
 // O que vem da escala diz o que é, uma linha por tipo (2026-12-24: antes era tudo "papéis e escritório", mesmo um DDO).
 //   <ExtrasSheet visible title events total parts={{ items: [{ id, n, eur }], cash, sick }} periodLbl onClose />
 import React, { useContext } from 'react';
-import { View, Text, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Text } from './Text';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';
 import { AppContext } from '../data/appContext';

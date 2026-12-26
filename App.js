@@ -1,13 +1,6 @@
 import React, { useState, useEffect, useRef, useContext, useCallback, useMemo } from 'react';
-import { View, ActivityIndicator, Text, TextInput, TouchableOpacity, StyleSheet, AppState, Animated, Alert } from 'react-native';
-
-// Acessibilidade: respeita a definição "Texto grande" do sistema, mas limita a
-// ampliação a 1.4× — chega para melhorar a leitura sem partir os layouts de
-// altura fixa (inputs, badges, cartões).
-Text.defaultProps = Text.defaultProps || {};
-Text.defaultProps.maxFontSizeMultiplier = 1.4;
-TextInput.defaultProps = TextInput.defaultProps || {};
-TextInput.defaultProps.maxFontSizeMultiplier = 1.4;
+import { View, ActivityIndicator, TouchableOpacity, StyleSheet, AppState, Animated, Alert } from 'react-native';
+import { Text, TextInput } from './components/Text';
 import { NavigationContainer, DefaultTheme, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
 import useDark from './hooks/useDark';
 import useItemSync from './hooks/useItemSync';

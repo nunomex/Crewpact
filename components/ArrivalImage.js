@@ -5,7 +5,8 @@
 // CANTOS RETOS: um PNG com cantos transparentes vira JPEG no WhatsApp, com os cantos pretos. O redondo põe-no quem a mostra.
 // Os textos: data/arrivalBoard.js · imageText (golden test:arrival). Sem nomes, sem escala, sem o endereço do link.
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import Icon from './Icon';
 import { CARD, PELE_FONT } from '../data/constants';
 

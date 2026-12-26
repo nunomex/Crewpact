@@ -9,7 +9,8 @@
 // pequenos, a verde) · porquê (a regra, resumo da app) · onde está escrito (lei, artigo, texto, fonte ou "em vigor", vale para) · o
 // esquema da companhia e a nota informativa · "Abrir a fonte oficial" largo no fundo. A lista desliza; o botão fica.
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Text } from './Text';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';
 import { Field } from './Field';

@@ -5,7 +5,8 @@
 //   <ClaimSheet visible sheet={claimSheet(…)} lang onAnswer={(k, v) => …} onAct={(act) => …} onClose={…} />
 //   onAct: 'proof' (fazer a prova) · 'out' (tirar da lista) · 'unlog' (tirar do mês)
 import React, { useRef } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, ScrollView, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
+import { Text } from './Text';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';
 import { WideButton } from './PillButton';

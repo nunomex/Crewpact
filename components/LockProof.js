@@ -3,7 +3,8 @@
 // (components/Entrada). Quem criou a conta com um código não tem palavra-passe: por isso as duas formas estão à vista e o teclado não
 // se abre sozinho. "Sair da conta" vive aqui, e não na porta, e pergunta antes: para voltar a entrar é preciso internet.
 import React, { useEffect, useRef, useState } from 'react';
-import { Text, View, TouchableOpacity, StyleSheet, Platform, Keyboard, Linking, Alert } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Platform, Keyboard, Linking, Alert } from 'react-native';
+import { Text } from './Text';
 import Animated from 'react-native-reanimated';
 import Entrada, { StepNote, entradaTxt as E, useKeyboardOpen, useSlide, say } from './Entrada';
 import OTPInput from './OTPInput';

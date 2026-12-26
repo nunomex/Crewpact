@@ -8,7 +8,8 @@
 //   <SheetHeader eyebrow="Escala · Importar" title="Confirmar import" onClose={onClose}
 //                closeLabel={t('common.close', lang)} />
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import IconButton from './IconButton';
 import PillButton from './PillButton';
 import Eyebrow from './Eyebrow';

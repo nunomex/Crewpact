@@ -6,7 +6,8 @@
 // "Calculadoras da lei" e os "Pormenores", que eram páginas à parte com o desenho antigo, saíram a 2026-12-26.
 // O veredicto e a voz vêm de data/simSheet.js (seqDayCards, golden test:simsheet); esta folha só desenha e escreve.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Keyboard, Platform, useWindowDimensions } from 'react-native';
+import { View, ScrollView, TouchableOpacity, StyleSheet, Keyboard, Platform, useWindowDimensions } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PeleSheet from './PeleSheet';
 import PillButton from './PillButton';
@@ -134,7 +135,7 @@ export default function SimDaySheet({ visible, id, form, duty, verdict, cases, l
                   accessibilityLabel={l('Setores', 'Sectors')} accessibilityValue={{ text: byRoute ? l(`${nSec}, pela rota`, `${nSec}, from the route`) : String(nSec) }}
                   accessibilityState={{ disabled: byRoute }} accessibilityActions={byRoute ? [] : STEPS} onAccessibilityAction={adjust(stepSec)}>
                   <View style={[s.grow, s.top]}>
-                    <Text style={[TXT3.kind, s.lbl]}>{l('Setores', 'Sectors')}</Text>
+                    <Text style={[TXT3.kind, s.lbl]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{l('Setores', 'Sectors')}</Text>
                     <Text style={[TXT3.fact, s.val]}>{String(nSec)}</Text>
                   </View>
                   {byRoute ? (

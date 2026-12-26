@@ -3,7 +3,8 @@
 // (o mapa B). O que diz decide-o data/deletionBoard.js (golden test:lock). Aparece no lugar da app (App.js) até se escolher.
 // Manter = cancelar o apagamento no servidor; sair = deixar correr o prazo. Prazo terminado: só se sai (o servidor recusa).
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, ScrollView, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
+import { Text } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { HomeTop } from '../components/HomeCards';

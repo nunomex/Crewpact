@@ -424,6 +424,26 @@ O `supabase/user-items.sql` já foi corrido no Supabase (2026-12-24). Precisa de
 - [ ] **12.4** Apaga o hotel. No Supabase a linha fica com `deleted` ligado e sem dados. Fecha e abre a app: não volta.
 - [ ] **12.5** Sai da conta e entra com outra conta de teste: não aparece nada da primeira. Volta à primeira: está tudo lá.
 
+## 13 · Com o VoiceOver e com a letra no máximo
+
+VoiceOver: Definições do iPhone → Acessibilidade → VoiceOver. Um toque lê, dois toques abrem, deslizar para o lado passa ao elemento seguinte.
+
+- [ ] **13.1** Perfil → A tua conta → Terminar sessão: chegas aos dois botões da janela. O gesto de sair (dois dedos, a desenhar um Z) fecha-a.
+- [ ] **13.2** Na mesma página, abre "Alterar palavra-passe": chegas aos três campos, cada um diz o nome, e ao "Fechar".
+- [ ] **13.3** Entrar com um código (conta de teste): chegas ao campo, que diz "Código de 6 dígitos", e consegues escrever.
+- [ ] **13.4** No Início, o cartão do voo lê a rota como "LIS, OPO", sem dizer "seta".
+- [ ] **13.5** Na folha de um serviço, cada linha diz o nome e o valor de uma vez ("PSV máximo: 11 h 45"). O gesto de sair fecha a folha.
+- [ ] **13.6** Na Escala, cada dia diz o dia da semana, o número e o que tem. Em Números → Voo, o gráfico lê-se numa só frase.
+
+Letra: Definições → Acessibilidade → Ecrã e tamanho do texto → Texto maior, no máximo.
+
+- [ ] **13.7** Percorre o Início, a Escala, a folha de um serviço, os Números e o Perfil: a letra cresce e nada fica cortado com "…".
+- [ ] **13.8** Em "Rever a escala", o botão "Confirmar … serviços · +… €" lê-se inteiro.
+
+Sem nada ligado:
+
+- [ ] **13.9** Em Números → Voo, os dias por baixo do gráfico são 1, 5, 10, 15, 20, 25 e 30. No Perfil não há seta ao lado do nome.
+
 ## O que este guião não cobre
 
 - **Só na versão de teste instalada (dev build):** tocar numa notificação, ler um PDF e o Face ID.

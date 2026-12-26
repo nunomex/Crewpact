@@ -9,7 +9,8 @@
 // Para abrir esta folha logo depois de outra (a Auditoria do mês): esperar que a outra acabe de fechar (SHEET_AFTER_MS) — no iOS,
 // apresentar um Modal com o anterior ainda a fechar bloqueia o ecrã (components/PeleSheet.js).
 import React, { useContext, useRef } from 'react';
-import { Modal, View, Text, ScrollView, StyleSheet } from 'react-native';
+import { Modal, View, ScrollView, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import PillButton from './PillButton';
 import { DutyDetailBody } from '../screens/DutyDetailScreen';
 import { AppContext } from '../data/appContext';
@@ -47,7 +48,7 @@ export default function ServiceSheet({ svc, onClose, onPick, onDeleted, navigati
           <View style={s.grab}><View style={[s.grabBar, { backgroundColor: C.round }]} /></View>
           <View style={s.head}>
             <View style={s.title}>
-              <Text style={[TXT3.slimTitle, { color: C.ink }]} numberOfLines={1} accessibilityRole="header">{titleOf(shown)}</Text>
+              <Text style={[TXT3.slimTitle, { color: C.ink }]} numberOfLines={2} accessibilityRole="header">{titleOf(shown)}</Text>
               <Text style={[TXT3.cardSub, { color: C.tabSub }]} numberOfLines={1}>{dayOf(shown.iso)}</Text>
             </View>
             <PillButton label={l('Fechar', 'Close')} onPress={onClose} ink={C.ink} />

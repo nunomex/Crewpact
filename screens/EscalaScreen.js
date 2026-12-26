@@ -1,5 +1,6 @@
 import React, { useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, RefreshControl, Linking, Platform, PanResponder, Dimensions, LayoutAnimation, PixelRatio, Animated, Easing, AccessibilityInfo } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Alert, RefreshControl, Linking, Platform, PanResponder, Dimensions, LayoutAnimation, PixelRatio, Animated, Easing, AccessibilityInfo } from 'react-native';
+import { Text } from '../components/Text';
 import Svg, { Circle as SvgCircle } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -389,7 +390,7 @@ export default function EscalaScreen({ navigation, route }) {
     const gapLen = segs.length > 1 ? (CIRC * RING_GAP_DEG) / 360 : 0;
     const segLen = segs.length ? CIRC / segs.length - gapLen : 0;
     const a11y = [
-      `${c.day} ${monthName}`,
+      dayDateLbl(c.iso),   // com o dia da semana: os cabeçalhos das colunas não se leem um a um
       c.today ? l('hoje', 'today') : null,
       c.past && main ? l('feito', 'done') : null,
       main ? `${svcs.length > 1 ? `${svcs.length} ${l('serviços', 'duties')}: ` : ''}${kindLabel(main.kind || 'flight')}${(main.kind || 'flight') === 'flight' && main.route ? ` ${main.route}` : ''}` : abs ? extraLabel(abs.type) : c.unk ? null : l('sem serviço', 'no duty'),
@@ -556,7 +557,7 @@ export default function EscalaScreen({ navigation, route }) {
             link: { label: l('Remover deste dia', 'Remove from this day'), open: { to: 'rmAbs', id: abs.id } } }], ctx) : null}
           {lines.map(({ c, sv }) => (
             <View key={c.id} style={s.svcBlock}>
-              {cardsOf([{ ...((sv && sv.nightStop && nsName) ? { ...c, sub: [c.sub, l(`pernoita em ${nsName}`, `night stop in ${nsName}`)].filter(Boolean).join(' · ') } : c), ring: c.color === 'flight' ? C.flight : C.ground }], ctx)}
+              {cardsOf([{ ...((sv && sv.nightStop && nsName) ? { ...c, sub: [c.sub, l(`pernoita em ${nsName}`, `night stop in ${nsName}`)].filter(Boolean).join(' · ') } : c), titleLines: 3, ring: c.color === 'flight' ? C.flight : C.ground }], ctx)}
             </View>
           ))}
           {/* Extras PAGOS neste dia trabalhado (SNC/RDP) — compensações por cima do serviço, no cartão das ausências: o valor do dia (as
@@ -584,7 +585,7 @@ export default function EscalaScreen({ navigation, route }) {
         {renderDaySigns(iso)}
         {body}
         {tourSteps.length ? (
-          <TouchableOpacity onPress={startTour} hitSlop={{ top: SPACE.sm, bottom: SPACE.sm }} accessibilityRole="button" style={s.ask}>
+          <TouchableOpacity onPress={startTour} hitSlop={{ top: SPACE.md, bottom: SPACE.md }} accessibilityRole="button" style={s.ask}>
             <Text style={[TXT.label, s.askTxt, { color: C.tabSub }]}>{l('O que quer dizer cada sinal? Ver no meu mês', 'What does each sign mean? Show me on my month')}</Text>
           </TouchableOpacity>
         ) : null}
@@ -599,7 +600,7 @@ export default function EscalaScreen({ navigation, route }) {
     return (
       <View style={s.dsHead}>
         <View style={[s.flex, s.dsTitle]}>
-          <Text style={[TXT3.slimTitle, { color: C.ink }]} numberOfLines={1} accessibilityRole="header">{dayTitleOf(iso)}</Text>
+          <Text style={[TXT3.slimTitle, { color: C.ink }]} numberOfLines={2} accessibilityRole="header">{dayTitleOf(iso)}</Text>
           <Text style={[TXT3.cardSub, { color: C.tabSub }]} numberOfLines={1}>{sub}</Text>
         </View>
         <PillButton label={l('Fechar', 'Close')} onPress={closeDay} ink={C.ink} a11yLabel={l('Fechar o dia', 'Close the day')} />
@@ -660,7 +661,7 @@ export default function EscalaScreen({ navigation, route }) {
   const renderMonth = () => (
     <View>
       <View {...monthPan.panHandlers}>
-      <View style={s.wkhead}>{WD.map((w, i) => <Text key={i} style={[TXT.tag, s.wkh, { width: cellW, color: C.tabSub }]} allowFontScaling={false}>{w}</Text>)}</View>
+      <View style={s.wkhead} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{WD.map((w, i) => <Text key={i} style={[TXT.tag, s.wkh, { width: cellW, color: C.tabSub }]} allowFontScaling={false}>{w}</Text>)}</View>
       <View style={s.cal} onLayout={(e) => { const { width: w, y: cy } = e.nativeEvent.layout; calYRef.current = SPACE.md + cy; setGridW((p) => (Math.abs(w - p) > 0.5 ? w : p)); }}>
         {cellW ? (
           <>
@@ -858,7 +859,7 @@ const s = StyleSheet.create({
   // P1 · o dia explica-se: os sinais do dia em pílulas neutras e o "Ver no meu mês" no fim
   signs: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.s, paddingHorizontal: SPACE.xs },
   sign: { height: 28, flexDirection: 'row', alignItems: 'center', gap: SPACE.s, paddingLeft: SPACE.sm, paddingRight: SPACE.md, borderRadius: RADIUS.pill },
-  ask: { alignSelf: 'flex-start', paddingHorizontal: SPACE.xs, marginTop: SPACE.xs },
+  ask: { alignSelf: 'flex-start', paddingHorizontal: SPACE.xs, paddingVertical: SPACE.xs },
   askTxt: { textDecorationLine: 'underline' },
   legSw: { width: 14, height: 14, alignItems: 'center', justifyContent: 'center' },
   legDot: { width: 8, height: 8, borderRadius: RADIUS.pill, borderWidth: 1.5 },   // como o ponto do mês: o âmbar com o aro de tinta

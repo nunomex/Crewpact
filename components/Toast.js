@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useContext } from 'react';
-import { Animated, View, Text, TouchableOpacity, StyleSheet, AccessibilityInfo, Easing } from 'react-native';
+import { Animated, View, TouchableOpacity, StyleSheet, AccessibilityInfo, Easing } from 'react-native';
+import { Text } from './Text';
 import Icon from './Icon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // O aviso é SEMPRE escuro, de dia e de noite (N3, 2026-11-17): a placa (`PELE.slab` — à noite um degrau acima da folha) e, por cima,

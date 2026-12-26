@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Modal, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Pressable } from 'react-native';
+import { View, Modal, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Pressable } from 'react-native';
+import { Text } from './Text';
 import Icon from './Icon';
 import PillButton from './PillButton';
 import Eyebrow from './Eyebrow';
@@ -21,12 +22,14 @@ export default function CenterDialog({ visible, onClose, title, eyebrow, closeLa
             (onStartShouldSetResponder) — os botões/inputs lá dentro continuam a ganhar primeiro
             (o responder pergunta ao mais fundo). Antes: Touchable absoluteFill por trás do cartão,
             que sob RN 0.86/Fabric media ALTURA 0 → tocar fora não fazia nada (device 2026-09-03). */}
-        <Pressable style={s.overlay} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel}>
-        <View style={s.card} onStartShouldSetResponder={() => true}>
+        {/* `accessible={false}`: um Pressable é UM elemento para o VoiceOver — a janela inteira lia-se "Fechar" e não se chegava
+            aos campos nem aos botões (2026-12-26). Fecha-se no "Fechar" escrito ou com o gesto de sair do VoiceOver. */}
+        <Pressable style={s.overlay} onPress={onClose} accessible={false}>
+        <View style={s.card} onStartShouldSetResponder={() => true} accessibilityViewIsModal onAccessibilityEscape={onClose}>
           <View style={[s.head, { alignItems: hasEye ? 'flex-start' : 'center' }]}>
             <View style={{ flex: 1 }}>
               {hasEye ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-              <Text style={[s.title, { fontSize: hasEye ? 22 : 24, marginTop: hasEye ? 2 : 0 }]} allowFontScaling={false}>{title}</Text>
+              <Text style={[s.title, { fontSize: hasEye ? 22 : 24, marginTop: hasEye ? 2 : 0 }]} maxFontSizeMultiplier={1.3} accessibilityRole="header">{title}</Text>
             </View>
             <PillButton label={closeLabel} onPress={onClose} />
           </View>

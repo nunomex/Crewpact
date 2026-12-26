@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Text } from './Text';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';
 import { Field } from './Field';
@@ -109,14 +110,14 @@ function DetailContent({ item, lang, winH }) {
   return (
     <ScrollView style={{ maxHeight: Math.round(winH * 0.58) }} contentContainerStyle={st.body} showsVerticalScrollIndicator={false}>
       {/* A resposta: grande, a tinta, com o sinal ao lado quando é preciso olhar ou parar. */}
-      <View style={st.verdictRow}>
+      <View style={st.verdictRow} accessible accessibilityRole="header" accessibilityLabel={d.verdict}>
         <Mark tone={tone} />
         <Text style={[TXT3.cardTitle, st.flex, { color: W.ink }]}>{d.verdict}</Text>
       </View>
 
       {d.bars.length ? (
         <View style={st.group}>
-          <Text style={[TXT3.kind, st.lab]}>{l('Porquê', 'Why')}</Text>
+          <Text style={[TXT3.kind, st.lab]} accessibilityRole="header">{l('Porquê', 'Why')}</Text>
           {d.bars.map((b, i) => {
             const t = barTone(b.tone);
             const [val, max] = String(b.label).split(' / ');

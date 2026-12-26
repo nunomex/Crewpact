@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from './Text';
 import { Ionicons } from '@expo/vector-icons';
 import { RADIUS, SPACE, PELE, PELE_FONT } from '../data/constants';
 import { t } from '../data/i18n';

@@ -1,6 +1,7 @@
 import { nightSectorIssues } from '../data/simulation';
 import React, { useContext, useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, AppState, Linking, RefreshControl, useWindowDimensions, Animated } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Alert, AppState, Linking, RefreshControl, useWindowDimensions, Animated } from 'react-native';
+import { Text } from '../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { CARD, TXT, TXT3, SPACE, RADIUS, BRAND } from '../data/constants';
@@ -965,7 +966,7 @@ export default function HomeScreen({ navigation }) {
     const ex = r.kind === 'psvOver' ? hm(r.excess) : null;
     const res = r.psv ? hm(r.psv.result) : null, mx = r.psv ? hm(r.psv.max) : null;
     return { kind: l('O limite de hoje', 'Today’s limit'), title: `${l('Acima do limite', 'Over the limit')}${ex ? ` · ${durTxt(ex)} ${l('a mais', 'over')}` : ''}`,
-      sub: r.kind === 'psvOver' && res != null && mx != null ? `PSV ${durTxt(res)} ${l('de', 'of')} ${durTxt(mx)} · ${l('confirma com a companhia', 'confirm with the company')}`
+      sub: r.kind === 'psvOver' && res != null && mx != null ? `${l('PSV', 'FDP')} ${durTxt(res)} ${l('de', 'of')} ${durTxt(mx)} · ${l('confirma com a companhia', 'confirm with the company')}`
         : String(it.answer || '').replace(/^(Não|No)\s*—\s*/, '') };
   };
   if (bandAlerts.length) pushW({ id: 'ftl', first: true, tone: 'stop', ...(bandAlerts[0].id === 'legal' ? overW(bandAlerts[0]) : { title: bandAlerts[0].q, sub: bandAlerts[0].answer }), open: { to: 'item', id: bandAlerts[0].id } });

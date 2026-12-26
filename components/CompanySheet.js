@@ -6,7 +6,8 @@
 //   onSave(form, calendar) → devolve null, ou a frase do erro   ·   onRemove(index) → o mesmo
 // Imagens do Nuno: 3417 (os campos) · 3412/3434 (o seletor com a pílula) · 3461 (a roda dentro da folha) · 3408 ("em breve").
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PeleSheet from './PeleSheet';
 import SheetHeader from './SheetHeader';

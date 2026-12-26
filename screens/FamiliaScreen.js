@@ -5,7 +5,8 @@
 // tracejado, e sem botão. Para quem vai escolhe-se no iPhone; a app não guarda nomes. Imagens do Nuno: 3418 (o voo num cartão) · 3417 (o
 // botão redondo dentro do cartão). O que vai para onde decide-o data/arrivalBoard.js (puro, golden test:arrival).
 import React, { useContext } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Text } from '../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Icon from '../components/Icon';
