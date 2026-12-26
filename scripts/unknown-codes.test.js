@@ -826,6 +826,452 @@ const C = { base: 'LIS', postFlightMin: 30, isPilot: true };
   eq('R19: … e na Simulação', [/último voo/.test(i19({ unkNoArr: true }, 'pt')), /last flight/.test(i19({ unkNoArr: true }, 'en')), /não se sabe onde ficaste/.test(i19({ unkNoArr: true }, 'pt')), /depois do último voo/.test(i19({}, 'pt'))], [false, false, true, true]);
 }
 
+// ── 3g · OS ERROS ANTIGOS QUE A 2.ª REVISÃO INDEPENDENTE DEIXOU ANOTADOS (sessão Fable 5.2, 2026-12-25/26; o Nuno: "corrige os 3") ──
+// Seis achados (5, 7, 8, 9, 11 e 12) que o motor gravado em 1394f22 já tinha, mais o do conferidor dos subconjuntos (um código sem horas
+// que tirava uma dúvida). Cada regra tem aqui o cenário exato da revisão e o caso que a limita.
+{
+  const G = (kind, rep, on) => ({ kind, report_time: rep, block_on: on, signOff: on, sectors: 0, flight_minutes: 0, route: '' });
+  const off = (a, b) => G('office', a, b), trn = (a, b) => G('training', a, b), sbh = (a, b) => G('standby_home', a, b), sba = (a, b) => G('standby_airport', a, b);
+  const cx = (u) => ({ ...C, unknown: u });
+  const flag = (v) => (v.unkSbCut ? 'corta' : v.unkSbLink ? 'ligação' : v.unkSb ? 'assistência' : v.unkAfter ? 'depois' : v.unkPlace ? 'sítio' : v.unkGround ? 'terra' : v.unkGlued ? 'colado' : v.unkPrev ? 'antes' : null);
+  const pv = (v) => (v ? [v.status, v.kind || null, v.actualMin, v.unkCode || null, flag(v)] : null);
+  const pairOf = (d, u, next) => pv(restVerdicts(d, cx(u)).find((v) => v.nextIso === next));
+  const need = (d, iso, u) => { const r = restUntilAfter(d, iso, cx(u)); return [r.uncertain ? r.requiredLoMin : r.requiredMin, r.uncertain ? r.requiredHiMin : r.requiredMin, r.uncertain ? r.why : null, r.unkCode || null, flag(r)]; };
+
+  // R22 · A PARTIDA DO BLOCO SEGUINTE SÓ TIRA A DÚVIDA DO SÍTIO SE A CONFIRMAR (achado 5). O piso é do sítio onde COMEÇA o PSV seguinte —
+  // 12 h na base, 10 h fora (ORO.FTL.235(a)(1)/(b)). Escritório a 2/7 sem chegada nenhuma conhecida antes (o sítio é o valor por omissão,
+  // a base), um código na véspera e, 11 h depois do escritório, um voo que parte de MADRID. Se o código for o voo que levou o tripulante
+  // para Madrid, o PSV começa fora da base e bastam 10 h. A regra do sítio saía da conta logo que o bloco seguinte tinha rota ("é ele que
+  // diz onde começa o PSV") — e ficava o piso da base: "curto", onde uma leitura diz "certo".
+  const d22 = { '2026-07-02': off('12:00', '19:00'), '2026-07-03': F('06:00', '10:00', 'MAD-LIS', 1) };
+  const k22 = { '2026-07-01': [U('KM', '15:00', '18:00')] };
+  eq('R22: código na véspera, escritório e voo que parte de fora com 11 h → incerto pelo sítio', pairOf(d22, k22, '2026-07-03'), ['unc', 'unknownCode', 660, 'KM', 'sítio']);
+  eq('R22: … e o "Repouso até" do escritório vai de 10 h a 12 h', need(d22, '2026-07-02', k22), [600, 720, 'unknownCode', 'KM', 'sítio']);
+  eq('R22: … sem chegada conhecida, a frase não fala do "último voo"', !!restVerdicts(d22, cx(k22)).find((v) => v.nextIso === '2026-07-03').unkNoArr, true);
+  eq('R22: com menos de 10 h continua curto (o mínimo de todas as leituras)', pairOf({ ...d22, '2026-07-02': off('12:00', '20:30') }, k22, '2026-07-03'), ['bad', null, 570, null, null]);
+  eq('R22: … mas o "Repouso até" continua a ir de 10 h a 12 h', need({ ...d22, '2026-07-02': off('12:00', '20:30') }, '2026-07-02', k22), [600, 720, 'unknownCode', 'KM', 'sítio']);
+  // Se o voo seguinte parte da BASE, a rota confirma o sítio que a app já dava: curto em todas as leituras coerentes, como estava.
+  eq('R22: o voo seguinte parte da base → a rota confirma o sítio: curto', pairOf({ ...d22, '2026-07-03': F('06:00', '10:00', 'LIS-MAD', 1) }, k22, '2026-07-03'), ['bad', null, 660, null, null]);
+  // Depois de uma assistência em casa (achado 5b): código de 12 h na véspera e, três dias depois, um voo que parte do Porto.
+  eq('R22: assistência em casa, com o voo seguinte a partir de fora → a ponta de baixo desce às 10 h', need({ '2026-07-01': sbh('09:00', '17:00'), '2026-07-04': F('20:00', '21:30', 'OPO-LIS-OPO') }, '2026-07-01', { '2026-06-30': [U('KM', '09:30', '21:30')] }).slice(0, 4), [600, 2130, 'unknownCode', 'KM']);
+  // Dois códigos (achado 5c): um antes do escritório e outro depois — a ida e a volta. O voo conhecido que vem a seguir parte da base, mas
+  // já não confirma nada: o PSV seguinte pode ser o código da volta, que começa fora.
+  const d22c = { '2026-07-02': off('09:00', '17:00'), '2026-07-04': F('20:00', '21:30', 'LIS-MAD', 1) };
+  eq('R22: um código antes e outro depois (a ida e a volta) → de 10 h a 12 h', need(d22c, '2026-07-02', { '2026-07-01': [U('K0', '09:30', '13:30')], '2026-07-03': [U('K1', '12:00', '16:00')] }), [600, 720, 'unknownCode', 'K0', 'sítio']);
+  eq('R22: … só com o código de antes, a partida da base confirma o sítio → 12 h', need(d22c, '2026-07-02', { '2026-07-01': [U('K0', '09:30', '13:30')] }), [720, 720, null, null, null]);
+  // (3.ª revisão independente, 2026-12-26, achado 9 — uma regressão da R22.) "A VIAGEM DE VOLTA" PEDE DOIS CÓDIGOS: um que pode ser a ida
+  // e outro, diferente e depois dele, que pode ser a volta. Um só código não faz os dois papéis: com um que começa antes de o escritório
+  // acabar e acaba depois dele, a app punha o sítio em dúvida, e 10 h 30 de repouso antes de um voo que parte de Lisboa passavam de
+  // "curto" a "incerto". Em nenhuma leitura chegam: sem o código são 10 h 30 para um mínimo de 12 h (o PSV começa na base, ORO.FTL.235
+  // (a)(1)); com ele como serviço o repouso conta do fim dele e é ainda menor.
+  const d22r = { '2026-07-02': off('09:00', '17:30'), '2026-07-03': F('04:00', '10:00') };
+  const k22r = { '2026-07-02': [U('KB', '17:00', '19:00')] };
+  eq('R22: um só código, a acabar depois do escritório, e o voo seguinte a partir da base → curto, como no gravado', pairOf(d22r, k22r, '2026-07-03'), ['bad', null, 630, null, null]);
+  eq('R22: … e o "Repouso até" do escritório volta às 12 h (sem a dúvida do sítio)', [need(d22r, '2026-07-02', k22r)[0], need(d22r, '2026-07-02', k22r)[4]], [720, null]);
+  eq('R22: … depois de uma assistência no aeroporto, com o código a começar durante ela → curto', pairOf({ '2026-07-02': sba('14:00', '22:00'), '2026-07-03': { ...sbh('08:30', '20:00'), extra: [F('12:00', '18:00')] } }, { '2026-07-02': [U('KA', '20:00', '23:30')] }, '2026-07-03'), ['bad', null, 630, null, null]);
+  // … e um código que só começa DEPOIS da apresentação do voo seguinte não diz nada sobre onde o tripulante estava antes dele: o
+  // veredicto é o mesmo que sem o código.
+  const d22s = { '2026-07-01': { ...off('06:00', '09:30'), extra: [sbh('20:30', '08:00')] }, '2026-07-02': F('00:00', '02:30', 'OPO-LIS', 1) };
+  eq('R22: um código depois do voo seguinte não põe em dúvida o sítio antes dele', pairOf(d22s, { '2026-07-02': [U('K0', '03:30', '07:30')] }, '2026-07-02'), pairOf(d22s, {}, '2026-07-02'));
+  eq('R22: … (e esse veredicto não fala do código)', pairOf(d22s, { '2026-07-02': [U('K0', '03:30', '07:30')] }, '2026-07-02').slice(3), [null, null]);
+  // … E NO PAR, com o voo seguinte a partir do sítio esperado, nem com dois códigos: esse PSV começa na base em todas as leituras (12 h,
+  // ORO.FTL.235(a)(1)), e com o código da volta como serviço o repouso antes dele é ainda menor. A ida e a volta só contam para o
+  // "Repouso até" do escritório — aí o PSV seguinte pode ser o código da volta, que começa fora da base (10 h, ORO.FTL.235(b)) — e
+  // só se ela for um PSV À PARTE: 1 h depois do escritório, no mesmo dia, é o mesmo período de serviço em todas as leituras (a regra dos
+  // blocos), o repouso começa depois dela e o PSV seguinte é o voo, a partir da base (12 h).
+  const d22p = { '2026-07-02': off('09:00', '17:00'), '2026-07-03': F('04:00', '08:00', 'LIS-MAD', 1) };
+  const k22p = { '2026-07-01': [U('K0', '09:30', '13:30')], '2026-07-02': [U('K1', '18:00', '19:00')] };
+  eq('R22: a ida e a volta, e o voo seguinte a partir da base 11 h depois → o par continua curto, como no gravado', pairOf(d22p, k22p, '2026-07-03'), ['bad', null, 660, null, null]);
+  eq('R22: … e o "Repouso até" do escritório fica nas 12 h (a volta, 1 h depois, é do mesmo período: o PSV seguinte é o voo)', need(d22p, '2026-07-02', k22p)[0], 720);
+  const k22q = { '2026-07-01': [U('K0', '09:30', '13:30')], '2026-07-03': [U('K1', '01:00', '03:00')] };
+  eq('R22: a volta no dia seguinte, 8 h depois do escritório → o par é curto na mesma (12 h em todas as leituras)', pairOf(d22p, k22q, '2026-07-03'), ['bad', null, 660, null, null]);
+  eq('R22: … e aí o "Repouso até" do escritório desce às 10 h (o PSV seguinte pode ser o código da volta, fora da base)', need(d22p, '2026-07-02', k22q)[0], 600);
+  // … e DEPOIS DE UMA ASSISTÊNCIA EM CASA a volta é sempre um PSV à parte, mesmo 2 h depois dela no mesmo dia: a assistência em casa não
+  // é serviço para o repouso (CS FTL.1.225(b)(4); EASA FAQ 47630) e não se junta a um voo pela regra do mesmo dia — ou o voo foi chamado
+  // nela, ou já estava na escala. O "Repouso até" continua a descer às 10 h (as escalas 568, 1739 e 2203 das provas, grupo "s").
+  const d22h = { '2026-07-01': sbh('03:30', '18:30'), '2026-07-02': F('16:30', '22:00') };
+  const k22h = { '2026-06-30': [U('K1', '21:30', '23:30')], '2026-07-01': [U('K0', '20:30', '22:30')] };
+  eq('R22: assistência em casa, a ida na véspera e a volta 2 h depois dela → o "Repouso até" desce às 10 h', need(d22h, '2026-07-01', k22h)[0], 600);
+  eq('R22: … sem a ida não desce', need(d22h, '2026-07-01', { '2026-07-01': k22h['2026-07-01'] })[0], 720);
+  // … MAS NO PAR A DÚVIDA FICA quando o código da volta deixa, antes DELE, o repouso que fora da base chega: se a volta é o 1.º voo do
+  // período seguinte (colada à frente do voo conhecido) ou um PSV à parte, o repouso que conta é o que houve até ELA, e ela começa
+  // fora da base (10 h, ORO.FTL.235(b)). Voo até às 23:30, a ida às 13:00, formação até às 21:30, a volta às 07:30 e o voo de Lisboa
+  // às 08:30: 11 h para 12 h na base, mas 10 h até à volta — "Sim" numa leitura (a escala 2339 das provas, grupo "x"). Com a volta
+  // às 06:00 são 8 h 30 até ela: curto em todas as leituras.
+  const d22v = { '2026-07-01': F('15:00', '23:30'), '2026-07-02': trn('18:00', '21:30'), '2026-07-03': F('08:30', '11:00') };
+  const k22v = (a, b) => ({ '2026-07-02': [U('K0', '13:00', '15:00')], '2026-07-03': [U('K1', a, b)] });
+  eq('R22: a volta 10 h depois da formação, colada à frente do voo → o par fica incerto (o sítio)', pairOf(d22v, k22v('07:30', '08:00'), '2026-07-03'), ['unc', 'unknownCode', 660, 'K0', 'sítio']);
+  eq('R22: … a volta 8 h 30 depois → curto em todas as leituras', pairOf(d22v, k22v('06:00', '06:30'), '2026-07-03'), ['bad', null, 660, null, null]);
+  // Dois códigos por cima do fim do escritório são do mesmo período dele (a regra dos blocos): nenhum é uma volta à parte.
+  const k22o = { '2026-07-02': [U('KA', '16:00', '20:00'), U('KB', '17:00', '19:00')] };
+  eq('R22: dois códigos por cima um do outro no fim do escritório → curto, e o "Repouso até" fica nas 12 h', [pairOf(d22r, k22o, '2026-07-03'), need(d22r, '2026-07-02', k22o)[0]], [['bad', null, 630, null, null], 720]);
+
+  // R23 · O REPOUSO TALVEZ REDUZIDO LÊ-SE TAMBÉM NA LINHA DA CHAMADA (achado 7). Voo das 16:00 às 04:00 com um código colado antes dele
+  // (04:00–14:00); assistência em casa 18 h depois; voo 3 h depois de a assistência acabar (a bifurcação: chamado durante ela, ou não) e
+  // outro voo no dia seguinte. Se o voo foi atribuído durante a assistência, o repouso antes dele é o de antes dela (CS FTL.1.225(b)(5)):
+  // 18 h. Com o código, o período do 1.º voo pode pedir até 28 h 30 — as 18 h podem ter sido um repouso reduzido, e o repouso depois do
+  // voo chamado aumenta pela diferença (CS FTL.1.235(c)(3)): 12 h + 10 h 30. Só se lia a linha "sem chamada" (3 h: nem repouso reduzido é).
+  const d23 = { '2026-07-03': F('16:00', '04:00'), '2026-07-04': sbh('22:30', '08:00'), '2026-07-05': F('11:00', '18:30'), '2026-07-06': F('10:00', '11:00') };
+  const k23 = { '2026-07-03': [U('KR', '04:00', '14:00')] };
+  eq('R23: sem o código → 12 h, certo', need(d23, '2026-07-05', {}), [720, 720, null, null, null]);
+  eq('R23: código colado antes do voo de antes da assistência → 12 h a 22 h 30', need(d23, '2026-07-05', k23), [720, 1350, 'unknownCode', 'KR', 'antes']);
+  eq('R23: … o voo 15 h depois → incerto', pairOf(d23, k23, '2026-07-06'), ['unc', 'unknownCode', 900, 'KR', 'antes']);
+  // Com 42 h entre o 1.º voo e a assistência já houve o mais que esse período pode pedir, com o código e tudo (28 h 30): nada aumenta.
+  const d23x = { '2026-07-03': F('16:00', '04:00'), '2026-07-05': sbh('22:30', '08:00'), '2026-07-06': F('11:00', '18:30'), '2026-07-07': F('10:00', '11:00') };
+  eq('R23: com 42 h entre o 1.º voo e a assistência → 12 h, certo', need(d23x, '2026-07-06', k23), [720, 720, null, null, null]);
+  eq('R23: … e o voo 15 h depois → certo', pairOf(d23x, k23, '2026-07-07').slice(0, 2), ['ok', null]);
+
+  // R24 · DEPOIS DE UMA ASSISTÊNCIA EM CASA, O ÚLTIMO SERVIÇO VERDADEIRO LEVA TUDO O QUE OS CÓDIGOS LHE PODEM PEDIR (achados 8a e 8b). Numa
+  // das leituras o mínimo depois da assistência mede-se pelo último serviço verdadeiro (CS FTL.1.225(b)(4)). O que esse serviço pode pedir
+  // com os códigos de antes dele é o mesmo que a app já mostra no "Repouso até" DELE — também o repouso talvez reduzido um serviço mais
+  // atrás (8a) e a linha da chamada (8b). Depois da assistência só se viam os códigos colados ou logo atrás desse serviço.
+  const d24 = { '2026-07-01': F('22:00', '05:30', 'LIS-OPO', 1), '2026-07-02': F('19:00', '00:30', 'OPO-LIS-OPO'), '2026-07-03': sbh('04:00', '16:00'), '2026-07-04': F('12:00', '17:30', 'OPO-LIS', 1) };
+  const k24 = { '2026-07-01': [U('KA', '01:00', '13:00')] };
+  eq('R24: sem o código, depois da assistência → 10 h, certo', need(d24, '2026-07-03', {}), [600, 600, null, null, null]);
+  eq('R24: depois do voo de antes da assistência → 10 h a 30 h (já era assim)', need(d24, '2026-07-02', k24).slice(0, 4), [600, 1800, 'unknownCode', 'KA']);
+  eq('R24: … e depois da assistência em casa também (o repouso reduzido um serviço mais atrás)', need(d24, '2026-07-03', k24).slice(0, 4), [600, 1800, 'unknownCode', 'KA']);
+  eq('R24: … o voo 20 h depois da assistência → incerto', pairOf(d24, k24, '2026-07-04').slice(0, 4), ['unc', 'unknownCode', 1200, 'KA']);
+  eq('R24: … e essas 20 h podem ter sido um repouso reduzido: o de depois desse voo vai até 22 h', need(d24, '2026-07-04', k24).slice(0, 4), [720, 1320, 'unknownCode', 'KA']);
+  const d24b = { '2026-07-01': { ...sbh('03:30', '14:00'), extra: [F('19:00', '23:30', 'LIS-OPO', 1)] }, '2026-07-02': sbh('16:00', '21:00'), '2026-07-03': F('12:00', '18:00', 'OPO-LIS', 1) };
+  const k24b = { '2026-07-01': [U('KB', '00:30', '01:00')] };
+  eq('R24: depois do voo chamado → 10 h a 27 h 30 (já era assim)', need(d24b, '2026-07-01', k24b).slice(0, 4), [600, 1650, 'unknownCode', 'KB']);
+  eq('R24: … e depois da assistência do dia seguinte também (a linha da chamada)', need(d24b, '2026-07-02', k24b).slice(0, 4), [600, 1650, 'unknownCode', 'KB']);
+  eq('R24: … o voo 15 h depois dessa assistência → incerto', pairOf(d24b, k24b, '2026-07-03').slice(0, 4), ['unc', 'unknownCode', 900, 'KB']);
+  eq('R24: … e o repouso depois desse voo vai até 24 h 30', need(d24b, '2026-07-03', k24b).slice(0, 4), [720, 1470, 'unknownCode', 'KB']);
+
+  // R25 · UM SERVIÇO EM TERRA NUM BLOCO SÓ DELE DEPOIS DO ÚLTIMO PSV (achado 9). As horas a mais de um PSV — as do prolongamento, os pisos de
+  // 14 h, o aumento depois de um repouso talvez reduzido — podem ainda pedir-se ao repouso de depois de um escritório, se desde esse PSV
+  // não houve nenhum repouso com o mínimo dele (a regra 'groundBetween' do motor). Com um código, o que o PSV pode pedir é o que a app já
+  // mostra no "Repouso até" dele: voo com um código colado depois (17:30–01:30), voo 13 h depois, escritório 14 h depois desse voo e outro
+  // voo no dia seguinte. Depois do escritório só se via o mínimo sem códigos, e saía "certo".
+  const d25 = { '2026-07-01': F('08:30', '16:00'), '2026-07-02': F('14:30', '02:30'), '2026-07-03': off('17:00', '19:00'), '2026-07-04': F('10:00', '14:30') };
+  const k25 = { '2026-07-01': [U('KG', '17:30', '01:30')] };
+  eq('R25: sem o código, depois do escritório → 12 h, certo', need(d25, '2026-07-03', {}), [720, 720, null, null, null]);
+  eq('R25: depois do voo → 12 h 30 a 20 h 30 (já era assim)', need(d25, '2026-07-02', k25).slice(0, 4), [750, 1230, 'unknownCode', 'KG']);
+  eq('R25: … e depois do escritório, 14 h depois desse voo → 12 h a 20 h 30', need(d25, '2026-07-03', k25), [720, 1230, 'unknownCode', 'KG', 'terra']);
+  eq('R25: … o voo 15 h depois do escritório → incerto', pairOf(d25, k25, '2026-07-04'), ['unc', 'unknownCode', 900, 'KG', 'terra']);
+  {
+    const st = restStatus(d25, '2026-07-03', at('2026-07-03', '20:00'), cx(k25));
+    const sg = (lang) => String(restItem(st, { status: 'ok', issues: [] }, lang).suggestion);
+    eq('R25: a frase do Início fala do último voo e do serviço em terra pelo meio', [st.status, !!st.unkGround, /antes do teu último voo/.test(sg('pt')), /pelo meio houve um serviço em terra/.test(sg('pt')), /before your last flight/.test(sg('en')), /a ground duty in between/.test(sg('en'))], ['warn', true, true, true, true, true]);
+    const sim = (lang) => issueText({ type: 'restBefore', status: 'unc', kind: 'unknownCode', actualMin: 900, unkCode: 'KG', unkIso: '2026-07-01', unkGround: true }, lang);
+    eq('R25: … e na Simulação', [/antes do último voo/.test(sim('pt')), /serviço em terra/.test(sim('pt')), /before the last flight/.test(sim('en')), /ground duty/.test(sim('en'))], [true, true, true, true]);
+  }
+  // Com 20 h 30 entre o voo e o escritório já houve o mais que o voo pode pedir: depois do escritório fica o mínimo dele.
+  eq('R25: com 20 h 30 entre o voo e o escritório → 12 h, certo', need({ ...d25, '2026-07-03': off('23:30', '23:45') }, '2026-07-03', k25), [720, 720, null, null, null]);
+  // (3.ª revisão independente, 2026-12-26, achado 10.) A R25 VALE TAMBÉM, DE PROPÓSITO, PARA UM SERVIÇO CERTO A QUE FALTA UMA HORA, sem
+  // código nenhum (é "tempo que pode ser serviço e a escala não diz", como um código). Escritório a 1/7 só com a hora de fim (06:00), voo
+  // a 2/7, formação a 3/7 e voo a 5/7. O "Repouso até" do voo de 2/7 já ia de 10 h a 29 h 30 (o escritório pode ter acabado na madrugada
+  // seguinte — a convenção dos serviços sem hora de início, ftl/unknownCodes.js `amb` — e o repouso antes do voo ter sido reduzido); a
+  // formação veio 11 h 30 depois, e o repouso a seguir a ela dava "10 h, certo", sem nenhum repouso desse tamanho pelo meio. Agora os
+  // dois dizem o mesmo teto, e o repouso antes do voo de 5/7 (21 h 30) fica incerto. Uma escala sem códigos muda, e é de propósito.
+  const d25y = { '2026-07-01': off(null, '06:00'), '2026-07-02': F('20:30', '05:30', 'LIS-OPO', 1), '2026-07-03': trn('17:30', '02:30'), '2026-07-05': F('00:00', '03:30', 'OPO-LIS-OPO') };
+  eq('R25: serviço sem hora de início antes do último voo, sem códigos → o "Repouso até" do voo e o da formação têm o mesmo teto', [need(d25y, '2026-07-02', {})[1] > 600, need(d25y, '2026-07-03', {})[1] === need(d25y, '2026-07-02', {})[1], need(d25y, '2026-07-03', {})[4]], [true, true, 'terra']);
+  eq('R25: … e o repouso antes do voo seguinte fica incerto', pairOf(d25y, {}, '2026-07-05'), ['unc', 'unknownCode', 1290, null, 'terra']);
+  eq('R25: … com a hora de início do escritório → certo, como sempre', pairOf({ ...d25y, '2026-07-01': off('00:00', '06:00') }, {}, '2026-07-05').slice(0, 2), ['ok', null]);
+  {
+    const st = restStatus(d25y, '2026-07-04', at('2026-07-04', '12:00'), cx({}));
+    const sg = (lang) => String(restItem(st, { status: 'ok', issues: [] }, lang).suggestion);
+    eq('R25: … o Início fala do serviço sem hora de início (não de um código)', [st.status, st.kind, /A 01\/07 a escala tem um serviço sem hora de início/.test(sg('pt')), /código/.test(sg('pt')), /On 01\/07 the roster has a duty without a start time/.test(sg('en'))], ['warn', 'unknownCode', true, false, true]);
+    const sim = (lang) => issueText({ type: 'restBefore', status: 'unc', kind: 'unknownCode', actualMin: 1290, unkIso: '2026-07-01', unkWhy: 'noStart', unkGround: true }, lang);
+    eq('R25: … e a Simulação não diz "se for um serviço" de um serviço que o é', [/se for um serviço/.test(sim('pt')), /sem essa hora, esse voo pode pedir mais repouso/.test(sim('pt')), /if it is a duty/.test(sim('en')), /without that time, that flight may call for more rest/.test(sim('en'))], [false, true, false, true]);
+    // (4.ª revisão independente, achados 14 e 15.) Falta UMA hora: "sem essa hora" (dizia-se "sem as horas dele", que se lia como as do
+    // voo); sem horas nenhumas, "sem essas horas". E o mesmo antes do serviço anterior, onde ainda se dizia "se for um serviço".
+    const simT = (lang) => issueText({ type: 'restBefore', status: 'unc', kind: 'unknownCode', actualMin: 1290, unkIso: '2026-07-01', unkWhy: 'noTimes', unkGround: true }, lang);
+    eq('4.ª rev. 14: … com um serviço sem horas nenhumas diz "sem essas horas"', [/sem essas horas, esse voo/.test(simT('pt')), /without those times, that flight/.test(simT('en'))], [true, true]);
+    const simP = (lang) => issueText({ type: 'restBefore', status: 'unc', kind: 'unknownCode', actualMin: 700, unkIso: '2026-07-01', unkWhy: 'noStart', unkPrev: true }, lang);
+    eq('4.ª rev. 15: … e antes do serviço anterior também não diz "se for um serviço"', [/se for um serviço/.test(simP('pt')), /sem essa hora, o repouso antes do serviço anterior pode ter sido reduzido/.test(simP('pt')), /if it is a duty/.test(simP('en')), /without that time, the rest before the previous duty may have been reduced/.test(simP('en'))], [false, true, false, true]);
+  }
+
+  // R26 · O CÓDIGO DEPOIS DE UMA ASSISTÊNCIA NO AEROPORTO DA VÉSPERA (achado 11). Um voo que se apresenta depois de uma assistência no
+  // aeroporto do dia anterior, com menos do que o repouso mínimo pelo meio, pode ter sido atribuído durante ela ("if an assigned FDP
+  // starts during airport standby", CS FTL.1.225(a)(2)): não houve repouso entre os dois, e "airport standby shall count in full as duty
+  // period for the purpose of points ORO.FTL.210 and ORO.FTL.235" (ORO.FTL.225(c)) — a bifurcação que o motor já lê com um voo
+  // conhecido. (3.ª revisão independente, achado 11: citava-se o ORO.FTL.225(d), que é dos outros serviços no aeroporto.) Assistência no aeroporto das 14:00 às 20:30; no dia seguinte um código às 06:30 (10 h depois) colado a uma formação. Se o
+  // código for esse voo, o período começa às 14:00 da véspera: 23 h 30, que podem pedir até 27 h 30. Lia-se o código sozinho (7 h → 18 h).
+  const d26 = { '2026-07-03': sba('14:00', '20:30'), '2026-07-04': trn('12:30', '13:30'), '2026-07-05': F('09:30', '20:30') };
+  const k26 = { '2026-07-04': [U('KV', '06:30', '12:30')] };
+  eq('R26: código 10 h depois da assistência no aeroporto, colado à formação → 12 h a 27 h 30', need(d26, '2026-07-04', k26), [720, 1650, 'unknownCode', 'KV', 'colado']);
+  eq('R26: … o voo 20 h depois → incerto', pairOf(d26, k26, '2026-07-05').slice(0, 4), ['unc', 'unknownCode', 1200, 'KV']);
+  eq('R26: … e o repouso depois desse voo pode aumentar (20 h podem ter sido um repouso reduzido)', need(d26, '2026-07-05', k26).slice(0, 4), [720, 1170, 'unknownCode', 'KV']);
+  // Com 12 h entre a assistência e o código houve o repouso mínimo: não há bifurcação, e o período conta do código.
+  eq('R26: com 12 h entre a assistência no aeroporto e o código → 12 h a 18 h, como estava', need({ ...d26, '2026-07-03': sba('12:00', '18:30') }, '2026-07-04', k26), [720, 1080, 'unknownCode', 'KV', 'colado']);
+  // Depois de um ESCRITÓRIO da véspera não há bifurcação nenhuma (de um dia para o outro os serviços não se juntam): como estava.
+  eq('R26: depois de um escritório da véspera → 12 h a 18 h, como estava', need({ ...d26, '2026-07-03': off('14:00', '20:30') }, '2026-07-04', k26), [720, 1080, 'unknownCode', 'KV', 'colado']);
+
+  // R27 · UM CÓDIGO DURANTE A ASSISTÊNCIA EM CASA, ANTES DO VOO CHAMADO NO DIA SEGUINTE (achado 12a). Assistência das 19:30 às 07:30, um
+  // código das 23:00 às 00:00 e o voo às 05:30, ainda durante a assistência. Sem o código é uma chamada: o repouso que conta é o de antes
+  // da assistência. Se o código for um serviço, entre ele e o voo só houve assistência — que não é repouso ("free of all duties, standby
+  // and reserve", ORO.FTL.105(21)) — e de um dia para o outro os dois não são o mesmo período: com um escritório conhecido nessas horas o
+  // motor dá "curto" (5 h 30). A app não dizia nada.
+  const d27 = { '2026-07-04': sbh('19:30', '07:30'), '2026-07-05': F('05:30', '14:00') };
+  const k27 = { '2026-07-04': [U('KN', '23:00', '00:00')] };
+  const before = (d, u, pick) => { const r = restAround(d, pick, cx(u)); return r ? pv(r.before) : 'sem serviço'; };
+  const isFl = (s, iso) => s.kind === 'flight' && iso === '2026-07-05';   // o voo chamado (o de 5 de julho)
+  eq('R27: escritório conhecido nessas horas → curto (5 h 30)', before({ ...d27, '2026-07-04': { ...sbh('19:30', '07:30'), extra: [off('23:00', '00:00')] } }, {}, isFl).slice(0, 3), ['bad', null, 330]);
+  eq('R27: sem o código, antes do voo chamado não há nada a dizer', before(d27, {}, isFl), null);
+  eq('R27: código durante a assistência, voo chamado no dia seguinte → incerto, no máximo 5 h 30', before(d27, k27, isFl), ['unc', 'unknownCode', 330, 'KN', 'corta']);
+  eq('R27: … também nas Estatísticas (todos os repousos da escala)', pv(restVerdicts(d27, cx(k27)).find((v) => v.nextIso === '2026-07-05')), ['unc', 'unknownCode', 330, 'KN', 'corta']);
+  // Com um serviço conhecido antes da assistência e o repouso cumprido antes dela (20 h): a dúvida é a mesma.
+  eq('R27: com um voo 20 h antes da assistência → incerto pelo código', before({ '2026-07-03': F('10:00', '23:00'), ...d27 }, k27, isFl), ['unc', 'unknownCode', 330, 'KN', 'corta']);
+  // No MESMO dia do voo os dois são um só período (a regra dos blocos: o serviço da chamada e o voo, sem repouso pelo meio): o repouso
+  // que conta é o de antes da assistência, e aqui não há nada antes dela.
+  eq('R27: código e voo no mesmo dia → nada (um só período)', before(d27, { '2026-07-05': [U('KN', '01:00', '02:00')] }, isFl), null);
+  // Com o mais que o código pode pedir entre ele e o voo (18 h), também não.
+  eq('R27: com 18 h entre o código e o voo → nada', before({ '2026-07-04': sbh('06:00', '03:00'), '2026-07-05': F('02:30', '09:00') }, { '2026-07-04': [U('KN', '07:30', '08:30')] }, isFl), null);
+  // "Curto" pela leitura sem o código (10 h antes da assistência, na base): fica curto se também o for com o código como serviço — do
+  // fim dele ao voo, menos do que o mínimo de todas as leituras desse sítio (12 h na base, 10 h fora); com isso ou mais, nessa leitura o
+  // repouso antes do voo chega.
+  const d27s = { '2026-07-03': F('16:00', '01:30'), '2026-07-04': sbh('12:00', '04:00'), '2026-07-05': F('03:30', '09:00') };
+  eq('R27: curto sem o código → curto, sem código nenhum', before(d27s, {}, isFl).slice(0, 3), ['bad', null, 600]);
+  eq('R27: … com o código 6 h 30 antes do voo → continua curto', before(d27s, { '2026-07-04': [U('KN', '20:00', '21:00')] }, isFl).slice(0, 3), ['bad', null, 600]);
+  eq('R27: … com o código 11 h antes do voo, na base → continua curto', before(d27s, { '2026-07-04': [U('KN', '15:30', '16:30')] }, isFl).slice(0, 3), ['bad', null, 600]);
+  eq('R27: … com o código 14 h 30 antes do voo → incerto', before(d27s, { '2026-07-04': [U('KN', '12:30', '13:00')] }, isFl), ['unc', 'unknownCode', 870, 'KN', 'corta']);
+  {
+    const it = restItem({ id: 'rest', status: 'warn', kind: 'unknownCode', actualMin: 870, unkCode: 'KN', unkIso: '2026-07-04', unkSb: true, unkSbCut: true }, { status: 'ok', issues: [] }, 'pt');
+    eq('R27: … e o Início diz "no máximo" (sem o código já era curto)', String(it.answer), 'Incerto · no máximo 14 h 30 antes do report');
+  }
+  {
+    const st = restStatus(d27, '2026-07-04', at('2026-07-04', '18:00'), cx(k27));
+    const sg = (lang) => String(restItem(st, { status: 'ok', issues: [] }, lang).suggestion);
+    eq('R27: o Início diz o mesmo antes de a assistência começar', [st.status, st.kind, st.actualMin, !!st.unkSbCut], ['warn', 'unknownCode', 330, true]);
+    eq('R27: a frase fala da assistência, que não é repouso', [/durante a tua assistência em casa, antes do voo/.test(sg('pt')), /a assistência não é repouso/.test(sg('pt')), /during your home standby, before the flight/.test(sg('en')), /standby is not rest/.test(sg('en'))], [true, true, true, true]);
+    const sim = (lang) => issueText({ type: 'restBefore', status: 'unc', kind: 'unknownCode', actualMin: 330, unkCode: 'KN', unkIso: '2026-07-04', unkSb: true, unkSbCut: true }, lang);
+    eq('R27: … e na Simulação', [/durante a tua assistência em casa, antes do voo/.test(sim('pt')), /during your home standby, before the flight/.test(sim('en'))], [true, true]);
+  }
+
+  // R28 · SEM SERVIÇO ANTERIOR NA ESCALA, UM CÓDIGO TAMBÉM PODE FAZER DO BLOCO UM PSV (achado 12b). Assistência em casa das 06:30 às 13:30
+  // com um código que começa durante ela (12:00): pode ser o voo da chamada, e o repouso que conta é o de antes da assistência (CS
+  // FTL.1.225(b)(5)). Antes dela só há outro código, que acaba 10 h antes: se for um serviço, esse repouso pode não chegar. Com um serviço
+  // conhecido antes a app já o dizia (a regra E); sem nenhum, saía da conta por o bloco não ter um PSV.
+  const d28 = { '2026-07-01': sbh('06:30', '13:30') };
+  const k28 = { '2026-06-30': [U('K1', '12:30', '20:30')], '2026-07-01': [U('K0', '12:00', '14:00')] };
+  const isSb = (s) => s.kind === 'standby_home';
+  eq('R28: dois códigos (um antes, outro durante a assistência), sem serviço anterior → incerto, com a frase da assistência', before(d28, k28, isSb), ['unc', 'unknownCode', 600, 'K0', 'assistência']);
+  eq('R28: … também nas Estatísticas', pv(restVerdicts(d28, cx(k28))[0]), ['unc', 'unknownCode', 600, 'K0', 'assistência']);
+  eq('R28: só o código durante a assistência → nada (antes dela não há nada)', before(d28, { '2026-07-01': k28['2026-07-01'] }, isSb), null);
+  eq('R28: só o código de antes → nada (antes de uma assistência a lei não fixa mínimo)', before(d28, { '2026-06-30': k28['2026-06-30'] }, isSb), null);
+  eq('R28: com 18 h entre o código de antes e a assistência → nada', before(d28, { '2026-06-30': [U('K1', '04:30', '12:30')], '2026-07-01': k28['2026-07-01'] }, isSb), null);
+
+  // R29 · DOIS CÓDIGOS NO MESMO DIA NÃO TÊM UM REPOUSO CURTO ENTRE ELES (o conferidor dos subconjuntos: juntar um código sem horas tirava
+  // uma dúvida). A regra dos blocos do motor: dois serviços do mesmo dia com menos do que o repouso mínimo entre eles são um só período; com
+  // o mínimo ou mais, houve o repouso. Em nenhuma leitura há um repouso curto ENTRE dois códigos do mesmo dia — a regra dos códigos
+  // seguidos pedia-lhes o mais que o 1.º pode pedir (18 h), e dizia "incerto". Um 3.º código sem horas nesse dia, que se conta como o dia
+  // inteiro, tapava os outros dois e a dúvida desaparecia: a resposta dependia de um código que não acrescenta nada.
+  const d29 = { '2026-07-04': off('14:00', '20:00'), '2026-07-07': sbh('06:00', '14:00') };
+  const k29 = [U('K3', '14:00', '14:45'), U('K2', '20:00', '21:00')];
+  eq('R29: dois códigos no mesmo dia, 5 h entre eles, antes de uma assistência → sem mínimo', pairOf(d29, { '2026-07-06': k29 }, '2026-07-07'), null);
+  eq('R29: … com um 3.º código sem horas nesse dia → o mesmo', pairOf(d29, { '2026-07-06': [{ code: 'K1', title: 'K1', start: null, end: null }, ...k29] }, '2026-07-07'), null);
+  // Antes de um VOO o período dos dois códigos conta inteiro (14:00–21:00, que pode pedir até 18 h): 19 h depois chega, 13 h não.
+  eq('R29: os dois códigos e um voo 19 h depois → certo', pairOf({ '2026-07-04': off('14:00', '20:00'), '2026-07-07': F('16:00', '20:00') }, { '2026-07-06': k29 }, '2026-07-07').slice(0, 2), ['ok', null]);
+  eq('R29: … e um voo 13 h depois → incerto', pairOf({ '2026-07-04': off('14:00', '20:00'), '2026-07-07': F('10:00', '14:00') }, { '2026-07-06': k29 }, '2026-07-07').slice(0, 2), ['unc', 'unknownCode']);
+  // De um dia para o outro não é o mesmo período: aí o repouso entre os dois pode ser curto, como estava.
+  eq('R29: dois códigos em dias diferentes, 3 h entre eles → incerto, como estava', pairOf(d29, { '2026-07-05': [U('K3', '22:00', '23:00')], '2026-07-06': [U('K2', '02:00', '03:00')] }, '2026-07-07').slice(0, 2), ['unc', 'unknownCode']);
+  // (3.ª revisão independente, 2026-12-26, achado 1 — uma regressão da R29.) PELO "MESMO DIA" SÓ SE JUNTAM DOIS CÓDIGOS. Um serviço CERTO a
+  // que falta a hora de início (um escritório que acaba às 13:00) e um código 3 h depois, no mesmo dia: se o código for um voo, é do
+  // período do escritório, e esse período começou à hora — que a escala não diz — a que o escritório começou. O repouso antes dele,
+  // desde as 22:00 da véspera, pode ter sido de 2 h: incerto, como no gravado. A R29 juntava os dois num só período já visto e dizia
+  // "sem mínimo".
+  const d29s = { '2026-07-01': F('14:00', '21:30'), '2026-07-02': off(null, '13:00'), '2026-07-04': off('10:00', '12:00') };
+  const k29s = { '2026-07-02': [U('KQ', '16:00', '18:00')] };
+  {
+    const v = restVerdicts(d29s, cx(k29s)).find((x) => x.nextIso === '2026-07-04');
+    eq('R29: um escritório sem hora de início e um código 3 h depois, no mesmo dia → incerto, como no gravado', v ? [v.status, v.kind, v.actualMin, v.unkWhy || null] : null, ['unc', 'unknownCode', 3600, 'noStart']);
+  }
+  eq('R29: … só o escritório sem hora de início, sem código → sem mínimo', pairOf(d29s, {}, '2026-07-04'), null);
+  eq('R29: … com dois CÓDIGOS no lugar deles → sem mínimo (a regra fica)', pairOf({ '2026-07-01': F('14:00', '21:30'), '2026-07-04': off('10:00', '12:00') }, { '2026-07-02': [U('KP', '11:00', '13:00'), U('KQ', '16:00', '18:00')] }, '2026-07-04'), null);
+
+  // R30 · DEPOIS DE UM SERVIÇO SEM HORA DE APRESENTAÇÃO, UM CÓDIGO QUE PODE SER UM VOO DEIXA O REPOUSO INCERTO (o conferidor por leituras
+  // com as escalas da 2.ª revisão, depois da R29: a escala 2083). Um voo de que a escala só traz os calços é um serviço certo, mas a app
+  // não sabe quanto durou: o repouso mínimo a seguir não se sabe ("12 h ou mais"; ORO.FTL.235(a)/(b): "o serviço precedente ou 12 h/10 h,
+  // o que for maior"), e antes de um voo CONHECIDO a app já dizia "incerto" (`noReport`). Com um CÓDIGO a seguir, que pode ser esse voo,
+  // dizia "sem mínimo": esse serviço está fora da linha do repouso e as contas dos códigos não olhavam para ele. Só se via com dois
+  // códigos no mesmo dia, e por outro motivo (a regra que a R29 corrigiu).
+  const fNoRep = (on, bOff, route = 'OPO-LIS', sectors = 1) => ({ ...F(null, on, route, sectors), block_off: bOff });
+  const d30 = { '2026-07-02': { ...fNoRep('07:30', '04:00'), extra: [sbh('23:00', '14:30')] } };
+  const k30 = { '2026-07-02': [U('KV', '11:00', '14:00')] };
+  eq('R30: voo sem apresentação, um código 3 h depois e assistência em casa à noite → incerto pelo código', before(d30, k30, isSb), ['unc', 'unknownCode', 900, 'KV', null]);
+  eq('R30: … com o código 12 h depois também (o mínimo não se sabe, por muito que passe)', before(d30, { '2026-07-02': [U('KV', '20:00', '21:00')] }, isSb), ['unc', 'unknownCode', 900, 'KV', null]);
+  eq('R30: … também nas Estatísticas', pv(restVerdicts(d30, cx(k30)).find((v) => v.prevIso === '2026-07-02' && v.nextIso === '2026-07-02')), ['unc', 'unknownCode', 900, 'KV', null]);
+  eq('R30: … sem código → sem mínimo, como estava', before(d30, {}, isSb), ['na', 'notFdp', 900, null, null]);
+  // Com a hora de apresentação o mínimo sabe-se: 3 h não chegam (já era incerto), 12 h na base chegam.
+  const d30k = { '2026-07-02': { ...F('03:00', '07:30', 'OPO-LIS', 1), extra: [sbh('23:00', '14:30')] } };
+  eq('R30: o mesmo com a hora de apresentação, código 3 h depois → incerto (já era)', before(d30k, k30, isSb), ['unc', 'unknownCode', 900, 'KV', null]);
+  // … e o código que pode fazer do PRÓPRIO bloco um PSV (um escritório e, a seguir no mesmo dia, um código — a regra E): o repouso antes
+  // desse PSV é o de antes do escritório, e depois de um voo sem hora de apresentação não tem teto.
+  const d30b = { '2026-07-01': fNoRep('19:30', '16:00', 'LIS-FNC-LIS', 2), '2026-07-02': off('10:00', '12:00') };
+  const k30b = { '2026-07-02': [U('KW', '13:00', '15:00')] };
+  const isOf = (s) => s.kind === 'office';
+  eq('R30: voo sem apresentação, escritório 14 h depois e um código a seguir no mesmo dia → incerto pelo código', before(d30b, k30b, isOf), ['unc', 'unknownCode', 840, 'KW', 'depois']);
+  eq('R30: … também nas Estatísticas', pairOf(d30b, k30b, '2026-07-02'), ['unc', 'unknownCode', 840, 'KW', 'depois']);
+  eq('R30: … sem código → sem mínimo', before(d30b, {}, isOf), ['na', 'notFdp', 840, null, null]);
+  eq('R30: … com a hora de apresentação o mínimo sabe-se (12 h) e as 14 h chegam → sem mínimo', before({ ...d30b, '2026-07-01': F('14:00', '19:30') }, k30b, isOf), ['na', 'notFdp', 840, null, null]);
+  // … E COM UMA ASSISTÊNCIA EM CASA PELO MEIO: o mínimo antes de um voo depois de assistência em casa mede-se pelo último serviço verdadeiro
+  // (o motor: `estBeforeStandby`), e esse é o que não tem hora de apresentação. (As escalas 1287 e 2432 das mesmas provas.)
+  const d30c = { '2026-07-03': { ...fNoRep('04:30', '02:30'), extra: [sbh('18:00', '06:30')] }, '2026-07-06': sbh('06:30', '19:00') };
+  const k30c = { '2026-07-06': [U('K0', '10:30', '11:00')] };
+  const is6 = (s, iso) => iso === '2026-07-06' && s.kind === 'standby_home';
+  eq('R30: voo sem apresentação, assistência em casa, e dois dias depois outra assistência com um código durante ela → incerto pelo código', before(d30c, k30c, is6), ['unc', 'unknownCode', 2880, 'K0', 'assistência']);
+  eq('R30: … sem código → sem mínimo', before(d30c, {}, is6), ['na', 'notFdp', 2880, null, null]);
+  eq('R30: … com a hora de apresentação → sem mínimo (as 48 h chegam)', before({ ...d30c, '2026-07-03': { ...F('01:30', '04:30', 'OPO-LIS', 1), extra: [sbh('18:00', '06:30')] } }, k30c, is6), ['na', 'notFdp', 2880, null, null]);
+  const d30d = { '2026-07-02': fNoRep('11:00', '08:00', 'OPO-LIS-OPO', 2), '2026-07-05': sbh('00:00', '16:00'), '2026-07-06': off('16:00', '19:30') };
+  const k30d = { '2026-07-06': [U('K2', '20:30', '21:00')] };
+  eq('R30: voo sem apresentação, assistência em casa três dias depois, escritório no dia seguinte com um código a seguir → incerto pelo código', before(d30d, k30d, isOf), ['unc', 'unknownCode', 1440, 'K2', 'depois']);
+  eq('R30: … também nas Estatísticas', pairOf(d30d, k30d, '2026-07-06'), ['unc', 'unknownCode', 1440, 'K2', 'depois']);
+  eq('R30: … sem código → sem mínimo', before(d30d, {}, isOf), ['na', 'notFdp', 1440, null, null]);
+  // … e o código ENTRE a assistência e o escritório (pode ser um voo depois da assistência): o mesmo.
+  const k30e = { '2026-07-06': [U('K3', '08:00', '09:00')] };
+  eq('R30: … com o código antes do escritório, noutro período → incerto pelo código', before(d30d, k30e, isOf), ['unc', 'unknownCode', 1440, 'K3', null]);
+  {
+    const st = restStatus(d30d, '2026-07-06', at('2026-07-06', '06:00'), cx(k30d));
+    eq('R30: … e a frase não diz que o repouso conta do fim desse serviço (conta do fim da assistência): diz de que serviço depende o mínimo', [!!st.unkEst, st.unkEstIso, /o repouso mínimo antes desse período depende do serviço de 02\/07\. Esse serviço não tem hora de apresentação/.test(String(restItem(st, { status: 'ok', issues: [] }, 'pt').suggestion)), /conta do fim/.test(String(restItem(st, { status: 'ok', issues: [] }, 'pt').suggestion))], [true, '2026-07-02', true, false]);
+  }
+  // O que se diz: sem número (o que se vê não é o repouso antes desse voo) e com o motivo — o serviço sem hora de apresentação.
+  {
+    const st = restStatus(d30, '2026-07-02', at('2026-07-02', '09:00'), cx(k30));
+    const it = (lang) => restItem(st, { status: 'ok', issues: [] }, lang);
+    eq('R30: o Início diz o mesmo, com o dia do serviço sem apresentação', [st.status, st.kind, !!st.unkNoNum, !!st.unkEst, st.unkEstIso], ['warn', 'unknownCode', true, true, '2026-07-02']);
+    eq('R30: … a resposta não traz número', String(it('pt').answer), 'Incerto · código KV de 02/07 antes do report');
+    eq('R30: … e a frase fala do serviço sem hora de apresentação', [/Se for um voo, o repouso mínimo antes dele depende do serviço de 02\/07\. Esse serviço não tem hora de apresentação/.test(String(it('pt').suggestion)), /If it is a flight, the minimum rest before it depends on the duty on 02\/07\. That duty has no report time/.test(String(it('en').suggestion))], [true, true]);
+    const sim = (lang) => issueText({ type: 'restBefore', status: 'unc', kind: 'unknownCode', actualMin: 900, unkCode: 'KV', unkIso: '2026-07-02', unkNoNum: true, unkEst: true, unkEstIso: '2026-07-02' }, lang);
+    eq('R30: … na Simulação também (e não diz que o código não tem horas)', [/não tem hora de apresentação/.test(sim('pt')), /sem horas/.test(sim('pt')), /has no report time/.test(sim('en')), /without times/.test(sim('en'))], [true, false, true, false]);
+  }
+  {
+    const st = restStatus(d30b, '2026-07-02', at('2026-07-02', '06:00'), cx(k30b));
+    eq('R30: o escritório com o código a seguir, no Início', [st.status, st.kind, !!st.unkAfter, !!st.unkNoNum, !!st.unkEst, st.unkEstIso], ['warn', 'unknownCode', true, true, true, '2026-07-01']);
+    eq('R30: … e a frase diz de que serviço se conta', /no dia de um serviço em terra, sem repouso entre os dois\. Se for um voo, é do mesmo período de serviço, e o repouso mínimo antes desse período depende do serviço de 01\/07\. Esse serviço não tem hora de apresentação/.test(String(restItem(st, { status: 'ok', issues: [] }, 'pt').suggestion)), true);
+  }
+
+  // (3.ª revisão independente, 2026-12-26, achado 8.) ATÉ UM CÓDIGO, SEM SERVIÇO SEGUINTE, COM UM VOO SEM HORA DE APRESENTAÇÃO PELO MEIO. O
+  // repouso antes do código conta do fim DESSE voo (os calços de chegada sabem-se), não do último serviço com as horas todas: voo até
+  // às 12:30, outro voo só com os calços (14:00–16:00, acaba às 16:30) e um código às 00:00 do dia seguinte. O Início dizia "11 h 30
+  // antes do código" como número exato; são 7 h 30. E o mínimo depende desse voo, de que não se sabe quanto durou (como o 'noReport'
+  // diz antes de um voo conhecido): a frase diz-o.
+  {
+    const d30s = { '2026-07-01': { ...F('06:00', '12:00'), extra: [{ ...F(null, '16:00'), block_off: '14:00' }] } };
+    const k30s = { '2026-07-02': [U('KX', '00:00', '03:00')] };
+    const st = restStatus(d30s, '2026-07-01', at('2026-07-01', '20:00'), cx(k30s));
+    const it = (lang) => restItem(st, { status: 'ok', issues: [] }, lang);
+    eq('Até um código, com um voo sem apresentação pelo meio: conta do fim desse voo (7 h 30), não do anterior (11 h 30)', [st.status, st.kind, st.actualMin, !!st.toCode, !!st.unkEst, st.unkEstIso], ['warn', 'unknownCode', 450, true, true, '2026-07-01']);
+    eq('… a resposta traz esse número', String(it('pt').answer), 'Incerto · 7 h 30 antes do código KX');
+    eq('… e a frase diz de que serviço depende o mínimo', [/Se for um voo, o repouso mínimo antes dele depende do serviço de 01\/07\. Esse serviço não tem hora de apresentação/.test(String(it('pt').suggestion)), /If it is a flight, the minimum rest before it depends on the duty on 01\/07\. That duty has no report time/.test(String(it('en').suggestion))], [true, true]);
+    // Sem o voo dos calços fica como estava: 11 h 30 desde o fim do voo conhecido, e a frase de sempre.
+    const st0 = restStatus({ '2026-07-01': F('06:00', '12:00') }, '2026-07-01', at('2026-07-01', '20:00'), cx(k30s));
+    eq('… sem o voo sem apresentação: 11 h 30, como estava', [st0.status, st0.kind, st0.actualMin, !!st0.toCode, !!st0.unkEst], ['warn', 'unknownCode', 690, true, false]);
+  }
+  // (3.ª revisão independente, 2026-12-26, achado 11.) "PELO MENOS 0 MIN" NÃO DIZ NADA: a Simulação escrevia-o (um código só com a hora de
+  // início durante a assistência em casa, antes do voo chamado durante ela); o Início já escondia o número. Sem número nas duas.
+  {
+    const sim = (extra, lang) => issueText({ type: 'restBefore', status: 'unc', kind: 'unknownCode', actualMin: 0, unkCode: 'KN', unkIso: '2026-07-04', unkLoose: true, unkAtLeast: true, ...extra }, lang);
+    eq('Simulação: "pelo menos 0 min" não se escreve (durante a assistência, antes do voo)', [/pelo menos 0/.test(sim({ unkSbCut: true, unkSb: true }, 'pt')), /at least 0/.test(sim({ unkSbCut: true, unkSb: true }, 'en')), /durante a tua assistência em casa, antes do voo/.test(sim({ unkSbCut: true, unkSb: true }, 'pt'))], [false, false, true]);
+    eq('Simulação: … nem nas outras frases do código (durante a assistência; depois de um serviço em terra; a de sempre)', [sim({ unkSb: true }, 'pt'), sim({ unkAfter: true }, 'pt'), sim({}, 'pt'), sim({ unkSb: true }, 'en'), sim({ unkAfter: true }, 'en'), sim({}, 'en')].map((t) => /pelo menos 0|at least 0|: 0 min/.test(t)), [false, false, false, false, false, false]);
+    eq('Simulação: … com um número a sério continua a dizê-lo', /pelo menos 14 h 30/.test(issueText({ type: 'restBefore', status: 'unc', kind: 'unknownCode', actualMin: 870, unkCode: 'KN', unkIso: '2026-07-04', unkSbCut: true, unkSb: true, unkAtLeast: true }, 'pt')), true);
+  }
+  // R31 · ANTES DE UM BLOCO QUE NÃO É PSV, O CÓDIGO QUE PODE SER UM VOO MEDE-SE PELO TETO DO "REPOUSO ATÉ" (o conferidor por leituras com as
+  // escalas da 2.ª revisão, depois da R30: as escalas 2115 e 1358). Se o código for um voo, antes dele tem de ter havido o mais que o
+  // serviço anterior pode pedir — e esse "mais" é o que a app já mostra no "Repouso até" (`needAfter`): com um serviço SEM HORA DE FIM
+  // antes do último serviço (o mínimo vai até ao teto que a lei lhe dá, ORO.FTL.235(a)/(b): "o serviço precedente ou 12 h/10 h, o que for
+  // maior"), ou com o repouso de antes talvez reduzido (o seguinte aumenta pela diferença, CS FTL.1.235(c)(3)). A conta do código media
+  // só pelo mínimo sem essas dúvidas (12 h/10 h), e saía "sem mínimo" onde, com o código lido como voo, o motor diz "incerto".
+  // Voo sem hora de fim a 1/7, formação a 2/7 (08:00–15:00): o "Repouso até" é 12 h a 41 h. Código às 11:00 de 3/7 (20 h depois) e
+  // assistência em casa às 21:00.
+  const d31 = { '2026-07-01': F('02:00', null), '2026-07-02': trn('08:00', '15:00'), '2026-07-03': sbh('21:00', '06:00') };
+  const k31 = { '2026-07-03': [U('K0', '11:00', '12:00')] };
+  eq('R31: o controlo — o "Repouso até" depois da formação, sem códigos, é 12 h a 41 h (falta a hora de fim do voo da véspera)', need(d31, '2026-07-02', {}).slice(0, 3), [720, 2460, 'noEnd']);
+  eq('R31: voo sem hora de fim, formação, e um código 20 h depois (antes da assistência em casa) → incerto pelo código', before(d31, k31, isSb), ['unc', 'unknownCode', 1800, 'K0', null]);
+  eq('R31: … também nas Estatísticas', pairOf(d31, k31, '2026-07-03'), ['unc', 'unknownCode', 1800, 'K0', null]);
+  eq('R31: … sem código → sem mínimo, como estava', before(d31, {}, isSb), ['na', 'notFdp', 1800, null, null]);
+  eq('R31: … com a hora de fim do voo o mínimo sabe-se (12 h) e as 20 h chegam → sem mínimo', before({ ...d31, '2026-07-01': F('02:00', '06:00') }, k31, isSb), ['na', 'notFdp', 1800, null, null]);
+  // O teto é o da lei: para lá dele já chega em qualquer leitura.
+  const d31b = { '2026-07-01': F('02:00', null), '2026-07-02': trn('08:00', '15:00'), '2026-07-04': sbh('21:00', '06:00') };
+  eq('R31: o código 40 h depois (aquém das 41 h) → incerto', before(d31b, { '2026-07-04': [U('K0', '07:00', '08:00')] }, isSb), ['unc', 'unknownCode', 3240, 'K0', null]);
+  eq('R31: o código 45 h depois (para lá das 41 h) → sem mínimo', before(d31b, { '2026-07-04': [U('K0', '12:00', '13:00')] }, isSb), ['na', 'notFdp', 3240, null, null]);
+  // O código DURANTE a assistência em casa (pode ser o voo da chamada: o repouso que conta é o de antes dela, 30 h, aquém das 41 h).
+  eq('R31: o código durante a assistência em casa → incerto, com a frase da assistência', before(d31, { '2026-07-03': [U('K0', '23:00', '23:30')] }, isSb), ['unc', 'unknownCode', 1800, 'K0', 'assistência']);
+  {
+    const st = restStatus(d31, '2026-07-03', at('2026-07-03', '18:00'), cx(k31));
+    const it = restItem(st, { status: 'ok', issues: [] }, 'pt') || {};
+    eq('R31: o Início diz o mesmo, com o número pelo que é ("no máximo": o código vem pelo meio)', [st.status, st.kind, st.unkCode, /no máximo 30 h antes do report/.test(String(it.answer || '')), /undefined|null/.test(String(it.suggestion || ''))], ['warn', 'unknownCode', 'K0', true, false]);
+  }
+  // O repouso de antes talvez reduzido: assistência no aeroporto a 1/7 (16:00–00:00) e voo para o Porto às 03:00 de 2/7 (chamada, ou um
+  // repouso de 3 h); assistência em casa 10 h depois do voo, e um código durante ela. O "Repouso até" depois do voo é 10 h a 14 h 30.
+  const d31c = { '2026-07-01': sba('16:00', '00:00'), '2026-07-02': { ...F('03:00', '06:00', 'LIS-OPO', 1), extra: [sbh('16:30', '02:00')] } };
+  const k31c = { '2026-07-02': [U('K0', '23:00', '07:00')] };
+  eq('R31: o controlo — o "Repouso até" depois do voo, sem códigos, é 10 h a 14 h 30 (o repouso de antes talvez reduzido)', need(d31c, '2026-07-02', {}).slice(0, 2), [600, 870]);
+  eq('R31: repouso de antes talvez reduzido, assistência em casa 10 h depois e um código durante ela → incerto pelo código', before(d31c, k31c, isSb), ['unc', 'unknownCode', 600, 'K0', 'assistência']);
+  eq('R31: … sem código → sem mínimo', before(d31c, {}, isSb), ['na', 'notFdp', 600, null, null]);
+  eq('R31: … sem a assistência no aeroporto da véspera as 10 h chegam (fora da base) → sem mínimo', before({ '2026-07-02': d31c['2026-07-02'] }, k31c, isSb), ['na', 'notFdp', 600, null, null]);
+
+  // ── A 4.ª REVISÃO INDEPENDENTE (2026-12-26): onde as regras desta sessão tinham ficado PIORES do que o motor gravado ──
+  // O SÍTIO EM DÚVIDA (R22), mais apertado. Em todos estes casos nenhuma leitura dá a dúvida que a app mostrava.
+  //   · A ida ACABA DEPOIS do fim do bloco (começa antes de o escritório acabar e acaba depois dele): nessa leitura o período vai até
+  //     ao fim DELA e o repouso conta daí — a descida para as 10 h mede-se do fim do código, não do fim do escritório
+  //     (ORO.FTL.235(b): "o serviço precedente ou 10 h, o que for maior").
+  const d4a = { '2026-07-03': off('09:00', '17:00'), '2026-07-04': F('03:30', '07:30', 'MAD-LIS', 1) };
+  const k4a = (b) => ({ '2026-07-03': [U('K0', '16:00', b)] });
+  eq('4.ª rev. 1: a ida acaba 2 h 30 depois do escritório, o voo parte de fora 10 h 30 depois dele → curto (8 h desde o código)', pairOf(d4a, k4a('19:30'), '2026-07-04'), ['bad', null, 630, null, null]);
+  eq('4.ª rev. 1: … e o "Repouso até" do escritório fica nas 12 h', need(d4a, '2026-07-03', k4a('19:30'))[0], 720);
+  eq('4.ª rev. 1: … a acabar 30 min depois → incerto pelo sítio (10 h desde o código); o "Repouso até" desce às 10 h 30', [pairOf(d4a, k4a('17:30'), '2026-07-04'), need(d4a, '2026-07-03', k4a('17:30'))[0]], [['unc', 'unknownCode', 630, 'K0', 'sítio'], 630]);
+  eq('4.ª rev. 1: … a acabar 1 h depois → curto (9 h 30 desde o código); o "Repouso até" desce só às 11 h', [pairOf(d4a, k4a('18:00'), '2026-07-04'), need(d4a, '2026-07-03', k4a('18:00'))[0]], [['bad', null, 630, null, null], 660]);
+  //   · … e na ida e volta: escritório até às 13:00, a ida das 12:00 às 20:00, a volta às 00:00 e o voo de Lisboa às 00:30 — só 4 h
+  //     entre a ida e a volta.
+  const d4b = { '2026-07-03': off('05:00', '13:00'), '2026-07-04': F('00:30', '04:30', 'LIS-MAD', 1) };
+  const k4b = { '2026-07-03': [U('K1', '12:00', '20:00')], '2026-07-04': [U('K2', '00:00', '08:00')] };
+  eq('4.ª rev. 1: a ida acaba 7 h depois do escritório e a volta começa 4 h depois dela → curto; o "Repouso até" fica nas 12 h', [pairOf(d4b, k4b, '2026-07-04'), need(d4b, '2026-07-03', k4b)[0]], [['bad', null, 690, null, null], 720]);
+  //   · … mas SÓ ONDE A REGRA É NOVA (o bloco seguinte tem rota). Sem bloco seguinte, ou com um sem rota, a descida fica como no motor
+  //     gravado, sem contar o fim do código: um código curto colado DEPOIS do fim do bloco pode ser o voo de saída (10 h desde o fim
+  //     dele) e não é candidato — com a descida à medida do outro código, a ponta de baixo ficava acima do que essa leitura dá (a
+  //     escala 1542 do grupo "e" das provas: uma falha nova face ao gravado).
+  const d4x = { '2026-07-01': off('09:00', '17:00') };
+  eq('4.ª rev., acerto: sem bloco seguinte a descida fica como no gravado (10 h), com um código por cima do fim do escritório', need(d4x, '2026-07-01', { '2026-07-01': [U('K1', '10:00', '19:00')] })[0], 600);
+  eq('4.ª rev., acerto: … e com outro, curto, colado depois do escritório (se for o voo de saída são 11 h desde o escritório)', need(d4x, '2026-07-01', { '2026-07-01': [U('K0', '17:00', '18:00'), U('K1', '10:00', '19:00')] })[0], 600);
+  //   · A IDA É O VOO DA CHAMADA (começa durante a assistência em casa que fecha o bloco): nessa leitura a assistência acaba com a
+  //     apresentação (CS FTL.1.225(b)(5)), o bloco vai até ao fim da ida e é DAÍ que conta o repouso; e a volta julga-se em relação
+  //     à ida, não ao fim que a escala dá à assistência — depois do fim da ida, e sem ser do mesmo período dela (o mesmo dia e
+  //     menos de 10 h: a regra dos blocos). (As provas depois da 4.ª revisão: a medida das dúvidas que nenhuma leitura dá.)
+  const nx4 = { '2026-07-04': F('20:00', '23:00', 'LIS-MAD', 1) };
+  const need3 = (d, k) => need(d, '2026-07-03', k)[0];
+  eq('acerto: a ida chamada acaba 7 h 30 depois do fim da assistência → o "Repouso até" fica nas 12 h', need3({ '2026-07-03': sbh('03:30', '10:00'), ...nx4 }, { '2026-07-03': [U('K1', '07:30', '17:30')], '2026-07-04': [U('K0', '05:00', '07:00')] }), 720);
+  eq('acerto: a volta 6 h depois da ida chamada, no mesmo dia, é do mesmo período dela → fica nas 12 h', need3({ '2026-07-03': sbh('06:00', '14:00'), ...nx4 }, { '2026-07-03': [U('K0', '07:00', '08:00'), U('K1', '14:00', '18:00')] }), 720);
+  eq('acerto: a volta 10 h 30 depois da ida chamada, ainda dentro das horas da assistência → desce às 10 h (desde a ida)', need3({ '2026-07-03': sbh('08:00', '23:30'), ...nx4 }, { '2026-07-03': [U('K0', '10:00', '12:00'), U('K1', '22:30', '23:50')] }), 600);
+  eq('acerto: … e a volta de madrugada, com a assistência a passar a meia-noite', need3({ '2026-07-03': sbh('14:00', '04:00'), ...nx4 }, { '2026-07-03': [U('K0', '15:00', '17:00')], '2026-07-04': [U('K1', '01:00', '03:00')] }), 600);
+  eq('acerto (o controlo): a volta depois do fim da assistência, 10 h 30 depois da ida → desce às 10 h', need3({ '2026-07-03': sbh('08:00', '20:00'), ...nx4 }, { '2026-07-03': [U('K0', '10:00', '12:00'), U('K1', '22:30', '23:50')] }), 600);
+  //     … e o período de serviço dessa leitura conta desde o 1.º SERVIÇO VERDADEIRO do bloco (ORO.FTL.235(b): "o período de serviço
+  //     precedente"), não só o código: escritório das 09:00 às 14:00, assistência em casa até às 04:00 e a ida chamada das 22:00 à
+  //     01:00 são 16 h de serviço — o repouso dessa leitura são 16 h, mais do que as 12 h: nada desce.
+  const nx5 = { '2026-07-05': F('20:00', '23:00', 'LIS-MAD', 1) };
+  eq('acerto: escritório + assistência em casa + a ida chamada: o período conta desde o escritório → fica nas 12 h', need3({ '2026-07-03': { ...off('09:00', '14:00'), extra: [sbh('14:00', '04:00')] }, ...nx5 }, { '2026-07-03': [U('K2', '22:00', '01:00')], '2026-07-04': [U('K1', '12:00', '13:00')] }), 720);
+  eq('acerto (o controlo): só a assistência em casa e a mesma ida chamada → desce às 10 h', need3({ '2026-07-03': sbh('14:00', '04:00'), ...nx5 }, { '2026-07-03': [U('K2', '22:00', '01:00')], '2026-07-04': [U('K1', '12:00', '13:00')] }), 600);
+  //   · A volta SÓ COM HORA DE INÍCIO sabe-se quando começou: 2 h depois do escritório, no mesmo dia, é do mesmo período dele.
+  const k4n = (iso, h) => ({ '2026-07-01': [U('K0', '09:30', '13:30')], [iso]: [U('K1', h, null)] });
+  eq('4.ª rev. 2: a volta sem hora de fim, 2 h depois do escritório → curto; o "Repouso até" fica nas 12 h', [pairOf(d22p, k4n('2026-07-02', '19:00'), '2026-07-03'), need(d22p, '2026-07-02', k4n('2026-07-02', '19:00'))[0]], [['bad', null, 660, null, null], 720]);
+  eq('4.ª rev. 2: … no dia seguinte, 8 h depois do escritório → curto; o "Repouso até" desce às 10 h (ela pode ser o PSV seguinte)', [pairOf(d22p, k4n('2026-07-03', '01:00'), '2026-07-03'), need(d22p, '2026-07-02', k4n('2026-07-03', '01:00'))[0]], [['bad', null, 660, null, null], 600]);
+  //   · A volta que começa ANTES do fim do bloco não é um PSV à parte — nem durante uma assistência em casa (aí seria o voo da chamada,
+  //     e o repouso só começa depois dele, já na base: 12 h).
+  eq('4.ª rev. 3: a volta começa durante a assistência em casa → o "Repouso até" fica nas 12 h', need({ '2026-07-03': sbh('09:00', '20:00'), '2026-07-04': F('14:00', '18:00', 'LIS-MAD', 1) }, '2026-07-03', { '2026-07-02': [U('K0', '09:30', '13:30')], '2026-07-03': [U('K1', '19:30', '21:30')] })[0], 720);
+  eq('4.ª rev. 4: o único código depois começa antes de o escritório acabar → curto; o "Repouso até" fica nas 12 h', [pairOf({ '2026-07-03': off('20:00', '05:00'), '2026-07-04': F('14:00', '18:00', 'LIS-MAD', 1) }, { '2026-07-03': [U('K0', '15:30', '16:00')], '2026-07-04': [U('K1', '04:00', '12:00')] }, '2026-07-04'), need({ '2026-07-03': off('20:00', '05:00'), '2026-07-04': F('14:00', '18:00', 'LIS-MAD', 1) }, '2026-07-03', { '2026-07-03': [U('K0', '15:30', '16:00')], '2026-07-04': [U('K1', '04:00', '12:00')] })[0]], [['bad', null, 540, null, null], 720]);
+  //   · O fim do bloco é o do voo CHAMADO, não o fim que a escala dá à assistência em casa: um código que começa 3 h 30 depois desse voo
+  //     estica o período até ao fim dele, e daí até à volta já não desce nada.
+  eq('4.ª rev. 5: assistência em casa com voo chamado, e um código 3 h 30 depois do fim do voo → o "Repouso até" fica nas 12 h', need({ '2026-07-03': { ...sbh('06:00', '17:00'), extra: [F('07:00', '12:00')] }, '2026-07-04': F('23:30', '02:00', 'LIS-MAD', 1) }, '2026-07-03', { '2026-07-03': [U('K0', '16:00', '18:00')], '2026-07-04': [U('K1', '03:30', '05:00')] })[0], 720);
+  eq('4.ª rev. 5: … com a assistência a passar a meia-noite', need({ '2026-07-03': { ...sbh('15:00', '02:00'), extra: [F('15:30', '17:30')] }, '2026-07-04': F('14:30', '18:00', 'LIS-MAD', 1) }, '2026-07-03', { '2026-07-04': [U('K0', '01:00', '03:00'), U('K1', '07:00', '07:30')] })[0], 720);
+  // OS CÓDIGOS SEGUIDOS (R29), mais apertados: "mais um código" não pode dar "menos dúvida".
+  //   · Pelo "mesmo dia" só se junta um código quando TODOS os do período são desse dia (ou já estão longe): um código da véspera que
+  //     acaba 6 h antes continua a deixar a dúvida — com ele como serviço e o seguinte como voo são 6 h de repouso —, haja ou não outro
+  //     código por cima do fim dele.
+  const d47 = { '2026-07-01': F('06:00', '12:00'), '2026-07-06': off('16:00', '18:00') };
+  const k47 = (x) => ({ '2026-07-03': [U('K1', '22:00', '04:00')], '2026-07-04': [...x, U('K3', '10:00', '12:00')] });
+  eq('4.ª rev. 7: um código da véspera até às 04:00 e outro às 10:00 → incerto (o controlo)', pairOf(d47, k47([]), '2026-07-06').slice(0, 4), ['unc', 'unknownCode', 7410, 'K1']);
+  eq('4.ª rev. 7: … com um 3.º código por cima do fim do primeiro → a dúvida fica, como no gravado', (pairOf(d47, k47([U('K2', '03:00', '05:00')]), '2026-07-06') || []).slice(0, 4), ['unc', 'unknownCode', 7410, 'K1']);
+  eq('4.ª rev. 7: … também antes de um voo', (pairOf({ ...d47, '2026-07-06': F('16:00', '20:00') }, k47([U('K2', '03:00', '05:00')]), '2026-07-06') || []).slice(0, 4), ['unc', 'unknownCode', 7410, 'K1']);
+  //   · … e nunca com um serviço CERTO a que faltam horas por cima do período: voo só com a hora dos calços (17:00), um código às 10:20
+  //     e outro às 14:50, no mesmo dia.
+  const d48 = { '2026-07-03': F('06:00', '15:30'), '2026-07-04': { ...F(null, null), block_off: '17:00' }, '2026-07-07': off('03:20', '07:20') };
+  eq('4.ª rev. 8: um código antes de um voo sem horas → incerto (o controlo)', pairOf(d48, { '2026-07-04': [U('K0', '10:20', '14:20')] }, '2026-07-07').slice(0, 4), ['unc', 'unknownCode', 5000, 'K0']);
+  eq('4.ª rev. 8: … com outro código 30 min depois, por cima desse voo → a dúvida fica, como no gravado', (pairOf(d48, { '2026-07-04': [U('K0', '10:20', '14:20'), U('K1', '14:50', '21:50')] }, '2026-07-07') || []).slice(0, 4), ['unc', 'unknownCode', 5000, 'K0']);
+  // SEM TETO CONHECIDO (R31): um código inteiro DENTRO de um serviço conhecido não tem leitura própria — não é ele que traz a dúvida.
+  eq('4.ª rev. 11: um código dentro de um voo sem apresentação, antes de um escritório → sem mínimo, como no gravado', pairOf({ '2026-07-01': F('06:00', null), '2026-07-02': off('12:00', '18:00'), '2026-07-04': { ...F(null, '12:00'), block_off: '08:00' }, '2026-07-06': off('10:00', '12:00') }, { '2026-07-04': [U('K1', '09:00', '11:00')] }, '2026-07-06'), null);
+}
+
 // ── 4 · A recuperação (ORO.FTL.235(d)): as três leituras ──
 {
   const W = (rep = '08:00', on = '16:00') => F(rep, on);

@@ -68,7 +68,10 @@ existir todas no motor anterior.
 Para comparar com o motor de outra versão, copia `data/`, `ftl/` e `ae/` dessa versão para uma pasta fora do projeto e corre
 com `ROOT=<essa pasta> PROJ=<a raiz> NODE_PATH=<a raiz>/node_modules`. A 2026-12-25, com as sementes 1, 2 e 3, 300 escalas
 cada, nos três modos do gerador largo (2700 escalas): 72 escalas com falha agora, 558 com o motor do commit `1394f22`, e
-nenhuma falha nova.
+nenhuma falha nova. A 2026-12-26 (as regras R22 a R32): 58 escalas com falha, 72 com o motor do commit `090c614`, e nenhuma
+falha nova; o gerador normal continua em zero. Três das 58 (sb3 escala 43, mix3 escalas 82 e 190) não são da app: um código
+lido como serviço em terra que começa durante um voo fica, no motor, no sítio de antes do voo — está anotado em
+`docs/decisoes.md` ("um serviço em terra que começa DURANTE um voo").
 
 `meses-leituras.js` faz o mesmo para a recuperação de 2 dias locais: escalas de 66 a 81 dias com folgas de 1 a 36 dias,
 assistências em casa e 1 a 3 códigos (em dias de folga, em dias de serviço, antes e depois da escala). Compara, mês a mês, o

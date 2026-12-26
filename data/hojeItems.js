@@ -74,7 +74,8 @@ export function restItem(rest, rec, lang) {
     // (Revisão independente, 2026-12-24.) Até um código: exato quando se sabe a hora a que começa (com as duas horas, ou só com a de
     // início); "pelo menos" quando só se sabe o dia; até um serviço só com a hora dos calços é "no máximo" (a apresentação vem antes).
     // Quando o número não é nem um mínimo nem um máximo (`unkNoNum`), ou o mínimo é zero, diz-se o motivo sem o número.
-    const exact = rest.unkGlued || rest.unkPrev || rest.unkAfter || rest.unkPlace || rest.unkExact || (rest.toCode && !rest.unkAtLeast && rest.unkWhy !== 'noEnd');
+    // (2026-12-26, R28.) `unkAfter` sem serviço conhecido antes conta do fim de um código: aí é "pelo menos" (ou sem número), não exato.
+    const exact = rest.unkGlued || rest.unkPrev || rest.unkGround || (rest.unkAfter && !rest.unkAtLeast && !rest.unkNoNum) || rest.unkPlace || rest.unkExact || (rest.toCode && !rest.unkAtLeast && rest.unkWhy !== 'noEnd');
     const qual = exact ? '' : rest.unkAtLeast ? l('pelo menos ', 'at least ') : l('no máximo ', 'at most ');
     const tail = !rest.toCode ? l('antes do report', 'before report') : rest.unkCode ? l(`antes do código ${rest.unkCode}`, `before code ${rest.unkCode}`) : l(`antes do serviço de ${dd}`, `before the duty on ${dd}`);
     const noNum = !exact && (rest.unkNoNum || (rest.unkAtLeast && !(rest.actualMin > 0)));
@@ -89,6 +90,22 @@ export function restItem(rest, rec, lang) {
       suggestion = rest.unkWhy === 'noTimes'
         ? l(`A ${dd} a escala tem um serviço sem horas: não se sabe quando foi, nem o repouso antes e depois dele (ORO.FTL.235). As horas têm de vir do calendário.`, `On ${dd} the roster has a duty without times: when it took place is unknown, and so is the rest before and after it (ORO.FTL.235). The times have to come from the calendar.`)
         : l(`A ${dd} a escala tem um serviço sem hora de ${rest.unkWhy === 'noEnd' ? 'fim' : 'início'}: não se sabe quanto durou, nem o repouso mínimo a seguir (ORO.FTL.235). A hora tem de vir do calendário.`, `On ${dd} the roster has a duty without ${rest.unkWhy === 'noEnd' ? 'an end' : 'a start'} time: its length is unknown, and so is the minimum rest after it (ORO.FTL.235). The time has to come from the calendar.`);
+    } else if (rest.unkEst) {
+      // (2026-12-26, R30.) O motivo é um serviço SEM HORA DE APRESENTAÇÃO antes do código: se o código for um voo, o mínimo do repouso
+      // antes dele depende desse serviço e não se sabe (o mesmo que o 'noReport' diz antes de um voo conhecido). Não se diz de onde o
+      // repouso conta: pode ser do fim desse serviço ou do fim de uma assistência em casa que veio depois dele.
+      const ee = rest.unkEstIso ? `${rest.unkEstIso.slice(8, 10)}/${rest.unkEstIso.slice(5, 7)}` : '';
+      const where = rest.unkSbLink ? l(' logo depois da tua assistência em casa', ' right after your home standby') : rest.unkSb ? l(' durante a tua assistência em casa', ' during your home standby') : rest.unkAfter ? l(' no dia de um serviço em terra, sem repouso entre os dois', ' on the day of a ground duty, with no rest between the two') : '';
+      const how = rest.unkSb || rest.unkSbLink
+        ? l(`Se houver um voo nesse período, o repouso que conta é o de antes da assistência, e o mínimo dele depende do serviço de ${ee}`, `If there is a flight in that period, the rest that counts is the one before the standby, and its minimum depends on the duty on ${ee}`)
+        : rest.unkAfter
+          ? l(`Se for um voo, é do mesmo período de serviço, e o repouso mínimo antes desse período depende do serviço de ${ee}`, `If it is a flight, it belongs to the same duty period, and the minimum rest before that period depends on the duty on ${ee}`)
+          : l(`Se for um voo, o repouso mínimo antes dele depende do serviço de ${ee}`, `If it is a flight, the minimum rest before it depends on the duty on ${ee}`);
+      suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode})${where}. ${how}. Esse serviço não tem hora de apresentação: sem ela não se sabe quanto durou, nem o repouso mínimo a seguir (ORO.FTL.235). A hora tem de vir do calendário.${conv} ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode})${where}. ${how}. That duty has no report time: without it its length is unknown, and so is the minimum rest after it (ORO.FTL.235). The time has to come from the calendar.${conv} ${cp}`);
+    } else if (rest.unkSbCut) {
+      // (2026-12-26, R27.) O código começa durante a assistência em casa, antes do voo chamado durante ela: se for um serviço, a assistência
+      // acabou com ele e o repouso antes do voo conta do fim dele; se não for, conta o de antes da assistência (CS FTL.1.225(b)(5)).
+      suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode}) durante a tua assistência em casa, antes do voo. Se for um serviço, o repouso antes do voo conta do fim dele; se não for, conta o de antes da assistência, porque a assistência não é repouso (ORO.FTL.235; ORO.FTL.105(21)).${conv} ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode}) during your home standby, before the flight. If it is a duty, the rest before the flight counts from its end; if it is not, the rest before the standby is the one that counts, because standby is not rest (ORO.FTL.235; ORO.FTL.105(21)).${conv} ${cp}`);
     } else if (rest.unkSbLink) {
       // (R21.) O código vem logo DEPOIS da assistência em casa e o dia continua sem o repouso mínimo pelo meio: pode ligá-la a um voo, ou ser ele o voo.
       suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode}) logo depois da tua assistência em casa, e o dia continua sem o repouso mínimo pelo meio. Se houver um voo nesse período, o repouso antes dele pode não chegar: a assistência não é repouso (ORO.FTL.235; ORO.FTL.105(21)).${conv} ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode}) right after your home standby, and the day goes on without the minimum rest in between. If there is a flight in that period, the rest before it may not be enough: standby is not rest (ORO.FTL.235; ORO.FTL.105(21)).${conv} ${cp}`);
@@ -105,6 +122,9 @@ export function restItem(rest, rec, lang) {
     } else if (rest.unkAfter) {
       // (2026-12-25.) O código vem no dia de um serviço em terra, sem repouso pelo meio: se for um voo, é do mesmo período de serviço.
       suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode}) no dia de um serviço em terra, sem repouso entre os dois. Se for um voo, é do mesmo período de serviço, e o repouso antes dele pode não chegar (ORO.FTL.235).${conv} ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode}) on the day of a ground duty, with no rest between the two. If it is a flight, it belongs to the same duty period, and the rest before it may not be enough (ORO.FTL.235).${conv} ${cp}`);
+    } else if (rest.unkGround) {
+      // (2026-12-26, R25.) O código é de antes do último voo e pelo meio houve um serviço em terra: a dúvida do 'groundBetween'.
+      suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode}) antes do teu último voo. Se for um serviço, esse voo pode pedir mais repouso (ORO.FTL.235; CS FTL.1.235(c)(3)) e desde então não tiveste um repouso assim; pelo meio houve um serviço em terra, e a lei não diz se essas horas a mais ainda se pedem.${conv} ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode}) before your last flight. If it is a duty, that flight may call for more rest (ORO.FTL.235; CS FTL.1.235(c)(3)) and you have not had such a rest since; there was a ground duty in between, and the law does not say whether those extra hours still apply.${conv} ${cp}`);
     } else if (rest.unkGlued) {
       suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode}) ${rest.unkLoose ? 'que pode ter sido ' : ''}logo antes do teu último serviço. Se fizer parte dele, o serviço foi mais longo e o repouso mínimo a seguir é maior (ORO.FTL.235).${conv} ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode}) ${rest.unkLoose ? 'that may have been ' : ''}right before your last duty. If it is part of it, the duty was longer and the minimum rest after it is longer (ORO.FTL.235).${conv} ${cp}`);
     } else if (rest.unkPrev) {
