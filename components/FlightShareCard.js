@@ -93,7 +93,7 @@ export default function FlightShareCard({ card, onClose, onSent }) {
             </ViewShot>
           </View>
 
-          <Text style={[TXT3.cardSub, s.hint]} maxFontSizeMultiplier={1.3}>{link && link.expiresAt
+          <Text read style={[TXT3.cardSub, s.hint]}>{link && link.expiresAt
             ? l(`Vai a imagem e o mesmo link, que funciona até ${whenHm(link.expiresAt, Date.now(), 'pt')}. A seguir escolhes para quem.`, `The image goes with the same link, which works until ${whenHm(link.expiresAt, Date.now(), 'en')}. Then you choose who gets it.`)
             : l('Vai a imagem e o link ao vivo, que funciona 24 horas. A seguir escolhes para quem.', 'The image goes with the live link, which works for 24 hours. Then you choose who gets it.')}</Text>
       </ScrollView>

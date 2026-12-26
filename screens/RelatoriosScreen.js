@@ -9,6 +9,7 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet, Alert, Share, Keyboard, AppState, useWindowDimensions } from 'react-native';
 import { Text } from '../components/Text';
+import Lead from '../components/Lead';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
@@ -198,11 +199,12 @@ export default function RelatoriosScreen({ navigation }) {
       ) : (
         <View style={s.top}>
           <View style={s.topRow}>{back}<Text style={[TXT3.month, s.flex, { color: C.ink }]} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('Relatórios', 'Reports')}</Text></View>
-          <Text style={[TXT3.what, { color: C.soft }]} maxFontSizeMultiplier={MAX}>{b.lead}</Text>
+          <Lead text={b.lead} />
         </View>
       )}
       <View style={[s.sheet, { backgroundColor: C.sheet }]}>
         <ScrollView ref={scroll} style={s.flex} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
+          <Lead sheet text={b.top ? null : b.lead} />
           {claims.map((c) => card({ key: `c${c.ym}`, title: c.title, sub: c.sub, hot: !c.done, onPress: () => go('Disrupcao', { ym: c.ym }), hint: l('Abre os casos desse mês', 'Opens that month’s cases') }))}
           {signals ? card({ key: 'sinais', title: l(signals === 1 ? '1 sinal fora dos limites' : `${signals} sinais fora dos limites`, signals === 1 ? '1 flag outside the limits' : `${signals} flags outside the limits`),
             sub: l('estabilidade do planeamento', 'roster stability'), hot: true, onPress: () => go('Estabilidade') }) : null}
@@ -212,9 +214,9 @@ export default function RelatoriosScreen({ navigation }) {
                 <Text style={[TXT3.pill, s.flex, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{b.head.what}</Text>
                 <Text style={[TXT3.cardSub, { color: C.tabSub }]} maxFontSizeMultiplier={MAX}>{b.head.unit}</Text>
               </View>
-              {b.doubt ? <Text style={[TXT3.cardSub, s.note]} maxFontSizeMultiplier={MAX}>{b.doubt}</Text> : null}
+              {b.doubt ? <Text read style={[TXT3.cardSub, s.note]}>{b.doubt}</Text> : null}
               <View style={[s.list, { backgroundColor: C.neutral }]}>{b.rows.map(row)}</View>
-              {b.note ? <Text style={[TXT3.cardSub, s.note]} maxFontSizeMultiplier={MAX}>{b.note}</Text> : null}
+              {b.note ? <Text read style={[TXT3.cardSub, s.note]}>{b.note}</Text> : null}
             </>
           ) : (
             <View style={s.empty}>
@@ -223,7 +225,7 @@ export default function RelatoriosScreen({ navigation }) {
             </View>
           )}
           {hasStability && !signals ? card({ key: 'estabilidade', title: l('Estabilidade do planeamento', 'Roster stability'), sub: l('os limites do acordo, mês a mês', 'the agreement’s limits, month by month'), onPress: () => go('Estabilidade') }) : null}
-          <Text style={[TXT3.cardSub, s.note]} maxFontSizeMultiplier={MAX}>
+          <Text read style={[TXT3.cardSub, s.note]}>
             {l(`Tudo é feito no teu telemóvel. A ${company?.name || 'companhia'} mantém os registos oficiais dela.`, `Everything is made on your phone. ${company?.name || 'Your airline'} keeps its own official records.`)}
           </Text>
         </ScrollView>

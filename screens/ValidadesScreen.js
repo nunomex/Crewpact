@@ -7,6 +7,7 @@
 import React, { useContext, useState } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '../components/Text';
+import Lead from '../components/Lead';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Icon from '../components/Icon';
@@ -43,6 +44,7 @@ export default function ValidadesScreen({ navigation }) {
   const [open, setOpen] = useState(false);
   const [init, setInit] = useState(null);
   const b = validityBoard(validities, { isPilot, lang });
+  const lead = b.lead || l('Escreves a data uma vez; a app avisa antes de caducar.', 'Enter the date once; the app warns you before it expires.');
 
   const byId = (id) => (validities || []).find((v) => v.id === id);
   const show = (x) => { select(); setInit(x); setOpen(true); };
@@ -119,11 +121,12 @@ export default function ValidadesScreen({ navigation }) {
         // Sem nenhuma data não há número em grande: o nome da página e uma frase.
         <View style={s.top}>
           <View style={s.topRow}>{back}<Text style={[TXT3.month, s.flex, { color: C.ink }]} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('Validades', 'Currency')}</Text></View>
-          <Text style={[TXT3.what, { color: C.soft }]} maxFontSizeMultiplier={MAX}>{b.lead || l('Escreves a data uma vez; a app avisa antes de caducar.', 'Enter the date once; the app warns you before it expires.')}</Text>
+          <Lead text={lead} />
         </View>
       )}
       <View style={[s.sheet, { backgroundColor: C.sheet }]}>
         <ScrollView style={s.flex} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
+          <Lead sheet text={b.top ? null : lead} />
           {!b.total ? (
             <>
               <View style={s.empty}>
@@ -132,7 +135,7 @@ export default function ValidadesScreen({ navigation }) {
                   ? l('Toca em Juntar, em baixo, e põe a primeira data: o médico, a licença, as qualificações ou os controlos do operador. Nenhuma foto, nenhum ficheiro.', 'Tap Add, below, and enter the first date: your medical, licence, ratings or operator checks. No photos, no files.')
                   : l('Toca em Juntar, em baixo, e põe a primeira data: o médico, o passaporte ou os refrescamentos anuais. Nenhuma foto, nenhum ficheiro.', 'Tap Add, below, and enter the first date: your medical, passport or annual recurrents. No photos, no files.')}</Text>
               </View>
-              <Text style={[TXT3.cardSub, s.foot]} maxFontSizeMultiplier={MAX}>{remindersOn
+              <Text read style={[TXT3.cardSub, s.foot]}>{remindersOn
                 ? l('A app avisa 30 dias antes, 7 dias antes e no próprio dia.', 'The app warns you 30 days before, 7 days before and on the day.')
                 : l('O Início mostra o que caduca em 30 dias. Para receberes também um aviso no telemóvel, liga os lembretes no Perfil.', 'Home shows what expires within 30 days. To also get a phone alert, turn on reminders in Profile.')}</Text>
             </>

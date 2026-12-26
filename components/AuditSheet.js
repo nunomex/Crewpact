@@ -59,7 +59,7 @@ export default function AuditSheet({ visible, onClose, audit, monthName = '', la
     <PeleSheet visible={visible} onClose={onClose} bg={W.sheet}>
       <SheetHeader card title={title} onClose={onClose} closeLabel={l('Fechar', 'Close')} style={s.head} />
       <ScrollView style={{ maxHeight: Math.round(winH * 0.66) }} contentContainerStyle={s.body} showsVerticalScrollIndicator={false}>
-        <Text style={[TXT3.cardSub, s.lead]}>{`${l('Auditoria', 'Audit')}${monthName ? l(` de ${String(monthName).toLowerCase()}`, ` · ${monthName}`) : ''} · ${l('deteção automática da escala — confirma antes de reclamar', 'auto-detected from your roster — confirm before claiming')}`}</Text>
+        <Text read style={[TXT3.cardSub, s.lead]}>{`${l('Auditoria', 'Audit')}${monthName ? l(` de ${String(monthName).toLowerCase()}`, ` · ${monthName}`) : ''} · ${l('deteção automática da escala — confirma antes de reclamar', 'auto-detected from your roster — confirm before claiming')}`}</Text>
         {items.map((it, i) => {
           const meta = KIND_META[it.kind] || KIND_META.route;
           const lb = label(it);
@@ -91,7 +91,7 @@ export default function AuditSheet({ visible, onClose, audit, monthName = '', la
           <Field label={l('Em causa · estimado', 'At stake · estimated')} value={`≈ ${fmtEur(audit.totalEur, lang)}`} last />
         ) : null}
 
-        <Text style={[TXT3.cardSub, s.note]}>{l('Deteções automáticas — podem ter explicação (ex.: pernoita paga por outra via). Confirma antes de registar; a app estima, o recibo e a companhia mandam.',
+        <Text read style={[TXT3.cardSub, s.note]}>{l('Deteções automáticas — podem ter explicação (ex.: pernoita paga por outra via). Confirma antes de registar; a app estima, o recibo e a companhia mandam.',
           'Automatic detections — there may be an explanation (e.g. a night stop paid another way). Confirm before logging; the app estimates, the payslip and the company decide.')}</Text>
       </ScrollView>
 

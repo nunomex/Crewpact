@@ -89,13 +89,13 @@ export default function ProvaSheet({ visible, onClose, prova, lang = 'pt' }) {
         {/* Esquema da companhia (2026-11-03, análise da concorrência): as melhores calculadoras dizem-no.
             A app calcula a especificação de referência (CS FTL.1); o esquema aprovado do operador pode diferir. */}
         {prova.scheme ? (
-          <Text style={[TXT3.cardSub, s.note]}>
+          <Text read style={[TXT3.cardSub, s.note]}>
             <Text style={[TXT3.dur, { color: W.ink }]}>{l('O esquema da tua companhia prevalece. ', 'Your airline’s scheme prevails. ')}</Text>
             {l('A app calcula a especificação de referência da EASA (CS FTL.1); se o Manual de Operações da tua companhia (parte A, cap. 7) for diferente, é ele que vale.',
               'The app computes EASA’s reference specification (CS FTL.1); where your airline’s Operations Manual (part A, ch. 7) differs, that is what applies.')}
           </Text>
         ) : null}
-        <Text style={[TXT3.cardSub, s.note]}>{l('Resumo informativo — o texto que vale é o do artigo. Valores de referência; confirma sempre com a companhia.',
+        <Text read style={[TXT3.cardSub, s.note]}>{l('Resumo informativo — o texto que vale é o do artigo. Valores de referência; confirma sempre com a companhia.',
           'Informative summary — the article’s text is what counts. Reference values; always confirm with the company.')}</Text>
       </ScrollView>
       {prova.url ? (

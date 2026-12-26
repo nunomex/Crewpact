@@ -7,6 +7,7 @@
 import React, { useContext } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '../components/Text';
+import Lead from '../components/Lead';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Icon from '../components/Icon';
@@ -62,11 +63,12 @@ export default function FamiliaScreen({ navigation }) {
       ) : (
         <View style={s.top}>
           <View style={s.topRow}>{back}<Text style={[TXT3.month, s.flex, { color: C.ink }]} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('Família', 'Family')}</Text></View>
-          <Text style={[TXT3.what, { color: C.soft }]} maxFontSizeMultiplier={MAX}>{b.lead}</Text>
+          <Lead text={b.lead} />
         </View>
       )}
       <View style={[s.sheet, { backgroundColor: C.sheet }]}>
         <ScrollView style={s.flex} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
+          <Lead sheet text={b.top ? null : b.lead} />
           {b.main ? (
             // este envia-se com o círculo do menu; os outros têm cada um o seu botão
             <View style={[s.card, s.row, s.flight, { backgroundColor: C.flightFill }]}>
@@ -102,7 +104,7 @@ export default function FamiliaScreen({ navigation }) {
               {round(l(`Enviar outra vez o link de ${k.title}`, `Send the ${k.title} link again`), C.round, C.ink, () => resend(k.rec))}
             </View>
           ))}
-          <Text style={[TXT3.cardSub, s.foot]} maxFontSizeMultiplier={MAX}>{l('Quem tem o link vê o voo, a hora a que aterras e o tempo no destino. Não vê a tua escala nem a tripulação.', 'Whoever has the link sees the flight, when you land and the weather there. They do not see your roster or the crew.')}</Text>
+          <Text read style={[TXT3.cardSub, s.foot]}>{l('Quem tem o link vê o voo, a hora a que aterras e o tempo no destino. Não vê a tua escala nem a tripulação.', 'Whoever has the link sees the flight, when you land and the weather there. They do not see your roster or the crew.')}</Text>
         </ScrollView>
       </View>
       <FlightShareCard {...sheet} />

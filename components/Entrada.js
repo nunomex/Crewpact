@@ -129,7 +129,7 @@ export function StepNote({ tone = 'alert', children, style }) {
       <View style={[s.noteMark, { backgroundColor: tone === 'stop' ? C.stop : C.alert }]}>
         <Text style={[TXT3.badge, { color: CARD.badgeFg }]} allowFontScaling={false}>{tone === 'stop' ? '✕' : '!'}</Text>
       </View>
-      <Text style={[entradaTxt.err, s.flex]} maxFontSizeMultiplier={MAX}>{children}</Text>
+      <Text read style={[entradaTxt.err, s.flex]}>{children}</Text>
     </View>
   );
 }

@@ -154,12 +154,12 @@ export default function CompanySheet({ init, profile, onClose, onSave, onRemove 
             {f.calendar && calendarId ? (
               <View>
                 <View style={s.pair}>{field('calendar')}</View>
-                <Text style={[TXT3.cardSub, s.under]} maxFontSizeMultiplier={MAX}>{l('Se a escala nova vem noutro calendário, troca-o aqui.', 'If the new roster comes in another calendar, change it here.')}</Text>
+                <Text read style={[TXT3.cardSub, s.under]}>{l('Se a escala nova vem noutro calendário, troca-o aqui.', 'If the new roster comes in another calendar, change it here.')}</Text>
               </View>
             ) : null}
           </ScrollView>
-          {alert ? <Text style={[TXT3.line, s.alert]} accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX}>{alert}</Text>
-            : f.note ? <Text style={[TXT3.cardSub, s.note]} maxFontSizeMultiplier={MAX}>{f.note}</Text> : null}
+          {alert ? <Text read style={[TXT3.line, s.alert]} accessibilityLiveRegion="polite">{alert}</Text>
+            : f.note ? <Text read style={[TXT3.cardSub, s.note]}>{f.note}</Text> : null}
           <WideButton label={!add ? t('common.save', lang) : f.shape.airline && draft.company !== prof?.company ? l(`Juntar ${f.shape.airline.name}`, `Add ${f.shape.airline.name}`) : l('Juntar', 'Add')}
             onPress={save} loading={busy} disabled={!!f.error || (!add && !f.changed)} style={s.save} />
           {job && board.length > 1 ? (

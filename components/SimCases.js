@@ -134,7 +134,7 @@ export default function SimCases({ rows, lang, kbOpen, onCase, onReveal }) {
     return (
       <View key={`${row.id}-panel`} style={s.panel} onLayout={(e) => { ys.current[`${row.id}/panel`] = e.nativeEvent.layout.y; }}>
         {out}
-        {row.note ? <Text style={[TXT3.cardSub, s.note]}>{row.note}</Text> : null}
+        {row.note ? <Text read style={[TXT3.cardSub, s.note]}>{row.note}</Text> : null}
       </View>
     );
   };

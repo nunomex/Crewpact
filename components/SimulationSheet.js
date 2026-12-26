@@ -227,7 +227,7 @@ export default function SimulationSheet({ visible, onClose }) {
                 <Text style={[TXT3.act, s.clearTxt]} maxFontSizeMultiplier={MAX_SCALE}>{l('Limpar a simulação', 'Clear the simulation')}</Text>
               </TouchableOpacity>
             ) : null}
-            <Text style={[TXT.caption, s.foot]}>{l('Simulação · nada fica na tua escala. Valores de referência — confirma sempre com a companhia.', 'Simulation · nothing goes on your roster. Reference values — always confirm with the company.')}</Text>
+            <Text read style={[TXT.caption, s.foot]}>{l('Simulação · nada fica na tua escala. Valores de referência — confirma sempre com a companhia.', 'Simulation · nothing goes on your roster. Reference values — always confirm with the company.')}</Text>
           </ScrollView>
         </View>
 

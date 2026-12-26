@@ -10,6 +10,7 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, Keyboard, AppState, useWindowDimensions } from 'react-native';
 import { Text } from '../components/Text';
+import Lead from '../components/Lead';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '../data/secureStorage';
@@ -159,11 +160,12 @@ export default function DisrupcaoScreen({ navigation, route }) {
       ) : (
         <View style={s.top}>
           <View style={s.topRow}>{back}<Text style={[TXT3.month, s.flex, { color: C.ink }]} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={MAX}>{TITLE}</Text></View>
-          <Text style={[TXT3.what, { color: C.soft }]} maxFontSizeMultiplier={MAX}>{b.lead}</Text>
+          <Lead text={b.lead} />
         </View>
       )}
       <View style={[s.sheet, { backgroundColor: C.sheet }]}>
         <ScrollView style={s.flex} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
+          <Lead sheet text={b.top ? null : b.lead} />
           {/* Com a prova feita: onde se entrega, e pô-lo no mês. */}
           {b.done.map((r) => (
             <View key={r.key} style={[s.card, { backgroundColor: C.neutral }]}>
@@ -213,7 +215,7 @@ export default function DisrupcaoScreen({ navigation, route }) {
           {b.logged.map((r) => row(r, { key: r.cand, id: r.id }))}
           {b.out.length ? heading(l('Não se aplicam', 'Don’t apply')) : null}
           {b.out.map((r) => row(r))}
-          <Text style={[TXT3.cardSub, s.foot]} maxFontSizeMultiplier={MAX}>{b.foot}</Text>
+          <Text read style={[TXT3.cardSub, s.foot]}>{b.foot}</Text>
         </ScrollView>
       </View>
       <ClaimSheet visible={caseOpen && !!sheet} sheet={sheet} lang={lg} onClose={() => setCaseOpen(false)} onAct={act}

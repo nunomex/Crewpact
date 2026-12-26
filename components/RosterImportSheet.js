@@ -330,8 +330,8 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
         {(open ? w.all : w.lines).map((r, i) => (
           <View key={r.short} style={open && i ? s.whyNext : null}>
             <Text style={[open ? TXT3.lineVal : TXT3.slimSub, { color: W.ink }]} maxFontSizeMultiplier={1.3}>{r.short}</Text>
-            {open ? r.full.map((f) => <Text key={f} style={[TXT3.slimSub, { color: W.tabSub }]} maxFontSizeMultiplier={1.3}>{f}</Text>) : null}
-            {r.note ? <Text style={[TXT3.slimSub, { color: W.tabSub }]} maxFontSizeMultiplier={1.3}>{r.note}</Text> : null}
+            {open ? r.full.map((f) => <Text read key={f} style={[TXT3.slimSub, { color: W.tabSub }]}>{f}</Text>) : null}
+            {r.note ? <Text read style={[TXT3.slimSub, { color: W.tabSub }]}>{r.note}</Text> : null}
           </View>
         ))}
         {!open && w.more ? <Text style={[TXT3.slimSub, { color: W.tabSub }]} maxFontSizeMultiplier={1.3}>{moreTxt(w.more)}</Text> : null}
@@ -469,28 +469,28 @@ export default function RosterImportSheet({ visible, onClose, onConnect, initial
             /* Upload do PDF — extração 100% LOCAL (nativo PDFKit/PDFBox). RGPD: o ficheiro é lido no telemóvel e a cópia é APAGADA
                logo a seguir; nada sai do dispositivo. */
             <View style={s.center}>
-              <Text style={[TXT3.text, s.centerTxt]}>{l('Escolhe o PDF da escala. É lido no telemóvel e a cópia é apagada logo a seguir: o ficheiro nunca sai do dispositivo. Precisa do dev build.', 'Choose your roster PDF. It is read on your phone and the copy deleted right after: the file never leaves your device. Requires the dev build.')}</Text>
+              <Text read style={[TXT3.text, s.centerTxt]}>{l('Escolhe o PDF da escala. É lido no telemóvel e a cópia é apagada logo a seguir: o ficheiro nunca sai do dispositivo. Precisa do dev build.', 'Choose your roster PDF. It is read on your phone and the copy deleted right after: the file never leaves your device. Requires the dev build.')}</Text>
               <WideButton glyph="doc" label={l('Escolher o PDF da escala', 'Choose the roster PDF')} onPress={pickPdf} style={s.centerBtn} />
             </View>
           ) : loading ? (
-            <View style={s.center}><ActivityIndicator color={W.tabSub} /><Text style={[TXT3.text, s.centerTxt]}>{source === 'paste' ? l('A ler o PDF…', 'Reading the PDF…') : l('A ler o calendário…', 'Reading the calendar…')}</Text></View>
+            <View style={s.center}><ActivityIndicator color={W.tabSub} /><Text read style={[TXT3.text, s.centerTxt]}>{source === 'paste' ? l('A ler o PDF…', 'Reading the PDF…') : l('A ler o calendário…', 'Reading the calendar…')}</Text></View>
           ) : denied && source === 'calendar' ? (
             <View style={s.center}>
-              <Text style={[TXT3.text, s.centerTxt]}>{l('Liga o calendário do telemóvel para trazer a escala.', 'Connect your phone calendar to bring in the roster.')}</Text>
+              <Text read style={[TXT3.text, s.centerTxt]}>{l('Liga o calendário do telemóvel para trazer a escala.', 'Connect your phone calendar to bring in the roster.')}</Text>
               <WideButton glyph="cal" label={l('Ligar ao calendário', 'Connect calendar')} onPress={grant} style={s.centerBtn} />
             </View>
           ) : !shown.length ? (
             <View style={s.center}>
               <Text style={[TXT3.lineVal, s.centerTxt, { color: W.ink }]}>{cands.length ? l('A escala está igual ao que tens.', 'Your roster matches what you have.') : l('Sem serviços no calendário.', 'No duties in the calendar.')}</Text>
-              <Text style={[TXT3.cardSub, s.centerTxt]}>{codesTxt || (cands.length ? l('Não há nada para rever.', 'Nothing to review.') : l('Lê os últimos 12 meses e o mês seguinte.', 'It reads the last 12 months and next month.'))}</Text>
+              <Text read style={[TXT3.cardSub, s.centerTxt]}>{codesTxt || (cands.length ? l('Não há nada para rever.', 'Nothing to review.') : l('Lê os últimos 12 meses e o mês seguinte.', 'It reads the last 12 months and next month.'))}</Text>
             </View>
           ) : (
             <>
-              <Text style={[TXT3.cardSub, s.lead]}>{summary}</Text>
+              <Text read style={[TXT3.cardSub, s.lead]}>{summary}</Text>
               {pastCount ? (
                 /* O PASSADO (à Apple: uma vez, no momento certo): meses antigos entram com o € derivável; o que o calendário não
                    conta não se inventa. */
-                <Text style={[TXT3.cardSub, s.lead]}>{l(`${pastCount} ${plural(pastCount, 'já passado', 'já passados')}: entra o € que a escala mostra (voos, pernoitas, escritório) e os acumulados FTL. O que o calendário não diz (DDO, WFLY, papéis pagos) fica por contar: a app não o inventa.`, `${pastCount} already past: the roster-derived € (flights, night stops, office) and FTL totals come in. What the calendar can’t tell (DDO, WFLY, paid roles) is left out: the app never invents it.`)}</Text>
+                <Text read style={[TXT3.cardSub, s.lead]}>{l(`${pastCount} ${plural(pastCount, 'já passado', 'já passados')}: entra o € que a escala mostra (voos, pernoitas, escritório) e os acumulados FTL. O que o calendário não diz (DDO, WFLY, papéis pagos) fica por contar: a app não o inventa.`, `${pastCount} already past: the roster-derived € (flights, night stops, office) and FTL totals come in. What the calendar can’t tell (DDO, WFLY, paid roles) is left out: the app never invents it.`)}</Text>
               ) : null}
               {sections.map((sec) => (
                 <View key={sec.key}>

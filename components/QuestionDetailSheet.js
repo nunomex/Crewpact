@@ -166,11 +166,11 @@ function DetailContent({ item, lang, winH }) {
       {d.advise ? (
         <View style={st.advise}>
           <Icon name="bulb" size={16} color={W.ink} />
-          <Text style={[TXT3.text, st.flex, { color: W.soft }]}>{d.advise}</Text>
+          <Text read style={[TXT3.text, st.flex, { color: W.soft }]}>{d.advise}</Text>
         </View>
       ) : null}
 
-      <Text style={[TXT.caption, st.foot]}>{d.foot || l('Estimativa FTL (Reg. UE 83/2014) · confirma sempre com a companhia.', 'FTL estimate (EU Reg. 83/2014) · always confirm with the company.')}</Text>
+      <Text read style={[TXT.caption, st.foot]}>{d.foot || l('Estimativa FTL (Reg. UE 83/2014) · confirma sempre com a companhia.', 'FTL estimate (EU Reg. 83/2014) · always confirm with the company.')}</Text>
     </ScrollView>
   );
 }

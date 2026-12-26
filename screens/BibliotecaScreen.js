@@ -8,6 +8,7 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet, Keyboard } from 'react-native';
 import { Text, TextInput } from '../components/Text';
+import Lead from '../components/Lead';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Icon from '../components/Icon';
@@ -78,19 +79,20 @@ export default function BibliotecaScreen({ navigation }) {
               <IconButton icon="back" onPress={() => navigation.goBack()} label={l('Voltar', 'Back')} style={{ backgroundColor: C.round }} />
               <Text style={[TXT3.month, s.flex, { color: C.ink }]} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('Biblioteca', 'Library')}</Text>
             </View>
-            <Text style={[TXT3.what, { color: C.soft }]} maxFontSizeMultiplier={MAX}>{b.lead}</Text>
+            <Lead text={b.lead} />
           </>
         )}
       </View>
       <View style={[s.sheet, { backgroundColor: C.sheet }]}>
         <ScrollView ref={list} style={s.flex} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           automaticallyAdjustKeyboardInsets>
+          <Lead sheet text={finding ? null : b.lead} />
           {finding && asked ? (
             <>
               <Text style={[TXT3.pill, s.heading]} accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX}>
                 {found.total === 0 ? l(`Nada com “${asked}”`, `Nothing for “${asked}”`) : found.total === 1 ? l('1 resultado', '1 result') : l(`${found.total} resultados`, `${found.total} results`)}
               </Text>
-              {found.total === 0 ? <Text style={[TXT3.cardSub, s.foot]} maxFontSizeMultiplier={MAX}>{l('Experimenta a sigla da escala, como SNC, ou uma palavra só, como noite.', 'Try the roster code, like SNC, or a single word, like night.')}</Text> : null}
+              {found.total === 0 ? <Text read style={[TXT3.cardSub, s.foot]}>{l('Experimenta a sigla da escala, como SNC, ou uma palavra só, como noite.', 'Try the roster code, like SNC, or a single word, like night.')}</Text> : null}
               {found.rules.length ? (
                 <View style={[s.card, { backgroundColor: C.neutral }]}>
                   {found.rules.map((r, i) => line({ key: r.id, title: r.name, sub: r.line, right: r.value, end: 'chevron', first: !i, hint: l('Mostra como se conta', 'Shows how it counts'), onPress: () => show({ rule: r }) }))}

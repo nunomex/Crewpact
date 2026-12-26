@@ -33,7 +33,7 @@ export default function CalendarPickerSheet({ visible, onClose, onSelect, curren
       <View style={[s.page, { paddingTop: Platform.OS === 'ios' ? SPACE.lg : Math.max(insets.top, SPACE.md), paddingBottom: Math.max(insets.bottom, SPACE.lg) }]}>
         <SheetHeader card title={l('Escolher calendário', 'Choose calendar')} onClose={onClose} closeLabel={l('Fechar', 'Close')} />
         <ScrollView style={s.flex} contentContainerStyle={s.body} showsVerticalScrollIndicator={false}>
-          <Text style={[TXT3.cardSub, s.lead]}>{l('Escolhe o calendário do telemóvel onde tens a escala. A app passa a ler só esse; os outros ficam de fora.', 'Choose the phone calendar that holds your roster. The app reads only that one; the others stay out.')}</Text>
+          <Text read style={[TXT3.cardSub, s.lead]}>{l('Escolhe o calendário do telemóvel onde tens a escala. A app passa a ler só esse; os outros ficam de fora.', 'Choose the phone calendar that holds your roster. The app reads only that one; the others stay out.')}</Text>
           {visible ? <CalendarList selected={sel} onPick={(c) => setSel(c.id)} onLoad={setCals} lang={lang} /> : null}
           {cals.length ? (
             <MarkRow mark={{ icon: 'bulb' }} title={l('Dica', 'Tip')}

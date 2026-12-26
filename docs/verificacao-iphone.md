@@ -440,6 +440,9 @@ Letra: Definições → Acessibilidade → Ecrã e tamanho do texto → Texto ma
 - [ ] **13.7** Percorre o Início, a Escala, a folha de um serviço, os Números e o Perfil: a letra cresce e nada fica cortado com "…".
 - [ ] **13.8** Em "Rever a escala", o botão "Confirmar … serviços · +… €" lê-se inteiro.
 
+- [ ] **13.10** Abre a Biblioteca, a folha de um limite ("PSV até às …") e "Guias da app": as explicações crescem mais do que os números e os botões, e leem-se até ao fim a deslizar.
+- [ ] **13.11** Perfil → O teu trabalho → Antiguidade: a explicação está dentro da parte branca, a página desliza até à roda da data, e o "Guardar" vê-se.
+
 Sem nada ligado:
 
 - [ ] **13.9** Em Números → Voo, os dias por baixo do gráfico são 1, 5, 10, 15, 20, 25 e 30. No Perfil não há seta ao lado do nome.

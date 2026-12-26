@@ -18,8 +18,8 @@ const Row = ({ sign, title, sub, first, onPress }) => {
     <Box style={[s.row, first ? null : s.rule]} {...(onPress ? { onPress, activeOpacity: 0.7, accessibilityRole: 'button' } : { accessible: true })} accessibilityLabel={`${title}. ${sub}`}>
       <View style={s.sign}>{sign}</View>
       <View style={s.txt}>
-        <Text style={[TXT3.slimTitle, { color: C.ink }]} maxFontSizeMultiplier={MAX}>{title}</Text>
-        <Text style={[TXT3.cardSub, { color: C.soft }]} maxFontSizeMultiplier={MAX}>{sub}</Text>
+        <Text maxFontSizeMultiplier={MAX} style={[TXT3.slimTitle, { color: C.ink }]}>{title}</Text>
+        <Text read style={[TXT3.cardSub, { color: C.soft }]}>{sub}</Text>
       </View>
       {onPress ? <View style={s.go}><Icon name="chevron" size={14} color={C.tabSub} /></View> : null}
     </Box>

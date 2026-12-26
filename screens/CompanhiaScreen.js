@@ -6,6 +6,7 @@
 import React, { useContext, useState } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { Text } from '../components/Text';
+import Lead from '../components/Lead';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import IconButton from '../components/IconButton';
@@ -34,6 +35,9 @@ export default function CompanhiaScreen({ navigation }) {
   const [calOpen, setCalOpen] = useState(false);
   const cat = { airlines, bases };
   const list = companyBoard(profile || {}, cat, lang);
+  const lead = list.length > 1
+    ? l('Cada mês conta com a companhia em que estavas.', 'Each month counts with the airline you were at.')
+    : l('Se mudares de companhia ou de função, junta a nova: os meses antigos ficam como estão.', 'If you change airline or role, add the new one: past months stay as they are.');
   useMenuPage({ sub: list[0]?.name || null, press: () => { select(); setSheet({ mode: 'add' }); } });   // o círculo do menu: "Juntar"
 
   // Grava-se primeiro na conta: sem rede nada muda, e diz-se. (O perfil comanda todas as contas da app.)
@@ -80,12 +84,11 @@ export default function CompanhiaScreen({ navigation }) {
           <IconButton icon="back" onPress={() => navigation.goBack()} label={t('common.back', lang)} style={{ backgroundColor: C.round }} />
           <Text style={[TXT3.month, s.flex, { color: C.ink }]} accessibilityRole="header" maxFontSizeMultiplier={MAX}>{l('Companhia', 'Airline')}</Text>
         </View>
-        <Text style={[TXT3.what, { color: C.soft }]} maxFontSizeMultiplier={MAX}>{list.length > 1
-          ? l('Cada mês conta com a companhia em que estavas.', 'Each month counts with the airline you were at.')
-          : l('Se mudares de companhia ou de função, junta a nova: os meses antigos ficam como estão.', 'If you change airline or role, add the new one: past months stay as they are.')}</Text>
+        <Lead text={lead} />
       </View>
       <View style={[s.sheet, { backgroundColor: C.sheet }]}>
         <ScrollView contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
+          <Lead sheet text={lead} />
           <View style={s.list}>
             {list.map((j, i) => (
               <View key={`${j.company}${j.crewType}${j.index}`} style={s.row}>

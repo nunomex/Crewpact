@@ -125,8 +125,8 @@ export default function AeLimitSheet({ visible, onClose, ruleId, result, crewTyp
       ) : (
         <>
           <Text style={[s.verdict, toneTxt]} allowFontScaling={false}>{statusWord(status, lang)}</Text>
-          <Text style={s.kick}>{leadTxt ? leadTxt.say : summaryFor(r, lang)}</Text>
-          {leadTxt && leadTxt.det ? <Text style={s.det}>{leadTxt.det}</Text> : null}
+          <Text read style={s.kick}>{leadTxt ? leadTxt.say : summaryFor(r, lang)}</Text>
+          {leadTxt && leadTxt.det ? <Text read style={s.det}>{leadTxt.det}</Text> : null}
           {(ruleId === 'P53' || ruleId === 'C36') && lead ? <WeekStrip dates={lead.dates} duties={duties} lang={lang} /> : null}
         </>
       )}
@@ -138,7 +138,7 @@ export default function AeLimitSheet({ visible, onClose, ruleId, result, crewTyp
             return (
               <View key={i} style={s.fRow}>
                 <StatusPill status={f.status} lang={lang} />
-                <View style={s.fTxt}><Text style={s.fSay}>{d.say}</Text>{d.det ? <Text style={s.det}>{d.det}</Text> : null}</View>
+                <View style={s.fTxt}><Text read style={s.fSay}>{d.say}</Text>{d.det ? <Text style={s.det}>{d.det}</Text> : null}</View>
               </View>
             );
           })}
@@ -146,16 +146,16 @@ export default function AeLimitSheet({ visible, onClose, ruleId, result, crewTyp
       ) : null}
 
       <Text style={s.lab}>{l('O que o AE pede · resumo da app', 'What the CLA requires · app summary')}</Text>
-      <Text style={s.body}>{plainFor(ruleId, lang)}</Text>
+      <Text read style={s.body}>{plainFor(ruleId, lang)}</Text>
 
       <View style={s.prova}>
-        {shown.map(([q]) => <Text key={q} style={s.quote}>«{q}»</Text>)}
-        <Text style={s.src}><Text style={s.srcS}>§ </Text>{doc.doc}, {rule.clause} · {doc.bte}{pages ? `, p. ${pages}` : ''}</Text>
+        {shown.map(([q]) => <Text read key={q} style={s.quote}>«{q}»</Text>)}
+        <Text read style={s.src}><Text style={s.srcS}>§ </Text>{doc.doc}, {rule.clause} · {doc.bte}{pages ? `, p. ${pages}` : ''}</Text>
         {/* Fonte oficial fora do AE, quando o AE usa um termo que não define (ex.: Atlântico Norte → ICAO). */}
         {(rule.ext || []).map((e) => (
           <React.Fragment key={e.src}>
-            <Text style={s.quote}>«{e.quote}»</Text>
-            <Text style={s.src}><Text style={s.srcS}>§ </Text>{e.src}</Text>
+            <Text read style={s.quote}>«{e.quote}»</Text>
+            <Text read style={s.src}><Text style={s.srcS}>§ </Text>{e.src}</Text>
           </React.Fragment>
         ))}
         {url ? (
@@ -168,8 +168,8 @@ export default function AeLimitSheet({ visible, onClose, ruleId, result, crewTyp
       </View>
 
       <Text style={s.lab}>{l('Como a app conta', 'How the app counts')}</Text>
-      {rule.conventions.map((c) => <Text key={c.pt} style={s.conv}>· {lang === 'en' ? c.en : c.pt}</Text>)}
-      <Text style={s.foot}>{l('A app estima a partir da tua escala e nunca declara legalidade. O texto do acordo prevalece.', 'The app estimates from your roster and never declares legality. The agreement text prevails.')}</Text>
+      {rule.conventions.map((c) => <Text read key={c.pt} style={s.conv}>· {lang === 'en' ? c.en : c.pt}</Text>)}
+      <Text read style={s.foot}>{l('A app estima a partir da tua escala e nunca declara legalidade. O texto do acordo prevalece.', 'The app estimates from your roster and never declares legality. The agreement text prevails.')}</Text>
     </PeleSheet>
   );
 }

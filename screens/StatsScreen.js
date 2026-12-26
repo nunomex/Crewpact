@@ -543,11 +543,11 @@ export default function StatsScreen({ navigation }) {
       <HomeTop top={top} C={C} size={giant.size} onPill2={openPicker} right={segRight} rightW={segW} l={l} />
       <View style={[s.sheet, { backgroundColor: C.sheet }]}>
         <ScrollView ref={statsScrollRef} style={s.flex} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
-          {notes.length ? <View style={s.notes}>{notes.map((n, i) => <Text key={i} style={[TXT3.cardSub, { color: C.tabSub }]}>{n}</Text>)}</View> : null}
+          {notes.length ? <View style={s.notes}>{notes.map((n, i) => <Text read key={i} style={[TXT3.cardSub, { color: C.tabSub }]}>{n}</Text>)}</View> : null}
           {empty && !moneyOnly ? (
             <View style={s.empty}>
               <Text style={[TXT3.slimTitle, { color: C.ink }]}>{emptyTitle}</Text>
-              <Text style={[TXT3.text, { color: C.soft }]}>{codesTxt ? `${codesTxt} ${maybe}` : l('A escala vem do calendário. Assim que houver serviços, aparecem aqui as horas, os limites e os ganhos.', 'The roster comes from the calendar. Once there are duties, the hours, limits and earnings show up here.')}</Text>
+              <Text read style={[TXT3.text, { color: C.soft }]}>{codesTxt ? `${codesTxt} ${maybe}` : l('A escala vem do calendário. Assim que houver serviços, aparecem aqui as horas, os limites e os ganhos.', 'The roster comes from the calendar. Once there are duties, the hours, limits and earnings show up here.')}</Text>
               {toScale}
             </View>
           ) : (
@@ -556,7 +556,7 @@ export default function StatsScreen({ navigation }) {
               {moneyOnly ? (
                 <View style={s.empty}>
                   <Text style={[TXT3.slimTitle, { color: C.ink }]}>{emptyTitle}</Text>
-                  <Text style={[TXT3.text, { color: C.soft }]}>{codesTxt ? `${codesTxt} ${maybe} ${l('O vencimento base paga-se na mesma.', 'Base pay is paid anyway.')}` : l('O vencimento base paga-se na mesma. Com serviços na escala, aparecem aqui as horas, os limites e o resto dos ganhos.', 'Base pay is paid anyway. With duties on the roster, the hours, limits and the rest of the earnings show up here.')}</Text>
+                  <Text read style={[TXT3.text, { color: C.soft }]}>{codesTxt ? `${codesTxt} ${maybe} ${l('O vencimento base paga-se na mesma.', 'Base pay is paid anyway.')}` : l('O vencimento base paga-se na mesma. Com serviços na escala, aparecem aqui as horas, os limites e o resto dos ganhos.', 'Base pay is paid anyway. With duties on the roster, the hours, limits and the rest of the earnings show up here.')}</Text>
                   {toScale}
                 </View>
               ) : (
@@ -576,7 +576,7 @@ export default function StatsScreen({ navigation }) {
                       {vacTaken > vacQuota ? <Text style={[TXT3.cardSub, { color: C.tabSub }]}>{l('Acima do plafond — podes ter dias reportados (Art. 240.º).', 'Over quota — you may have carried days over (Art. 240).')}</Text> : null}
                     </LineCard>
                   ) : null}
-                  <Text style={[TXT.caption, s.foot]}>{l('Estimativa a partir da tua escala. Fim de serviço = sign-off; sem ele, on-block + débrief do perfil (só voos).', 'Estimated from your roster. Duty end = sign-off; without it, on-block + your profile debrief (flights only). Tap a theme for detail.')}</Text>
+                  <Text read style={[TXT.caption, s.foot]}>{l('Estimativa a partir da tua escala. Fim de serviço = sign-off; sem ele, on-block + débrief do perfil (só voos).', 'Estimated from your roster. Duty end = sign-off; without it, on-block + your profile debrief (flights only). Tap a theme for detail.')}</Text>
                 </>
               )}
             </>
@@ -640,7 +640,7 @@ export default function StatsScreen({ navigation }) {
               </View>
             );
           })}
-        <Text style={[TXT3.cardSub, s.note]}>{l('Os períodos de dias contam para trás a partir de hoje — ou de amanhã, quando o serviço de hoje passa a meia-noite (vale o mais carregado). O ano civil conta o ano inteiro, com o que já está na escala. ', 'Day periods count back from today — or from tomorrow when today’s duty runs past midnight (the heavier one applies). The calendar year counts the whole year, including what is already rostered. ')}{l('A barra fica âmbar a partir de 85 % de um limite e vermelha só quando o passa (o mapa das cores).', 'The bar turns amber from 85% of a limit and red only when it is exceeded (the colour map).')}</Text>
+        <Text read style={[TXT3.cardSub, s.note]}>{l('Os períodos de dias contam para trás a partir de hoje — ou de amanhã, quando o serviço de hoje passa a meia-noite (vale o mais carregado). O ano civil conta o ano inteiro, com o que já está na escala. ', 'Day periods count back from today — or from tomorrow when today’s duty runs past midnight (the heavier one applies). The calendar year counts the whole year, including what is already rostered. ')}{l('A barra fica âmbar a partir de 85 % de um limite e vermelha só quando o passa (o mapa das cores).', 'The bar turns amber from 85% of a limit and red only when it is exceeded (the colour map).')}</Text>
           <Text style={[TXT3.dur, s.law]} onPress={() => { select(); setProva(provaFor('limites', provaCtx)); }} accessibilityRole="button">{l('§ ORO.FTL.210 — ver a lei', '§ ORO.FTL.210 — see the law')}</Text>
         </ScrollView>
       </PeleSheet>
@@ -659,7 +659,7 @@ export default function StatsScreen({ navigation }) {
                   <Text style={[TXT3.dur, { color: C.ink }]}>{leftTxt(yearFlightGap)}</Text>
                 </View>
                 <GrowBar ratio={flightRatio} color={barColor3(legalYearMin / (ANNUAL_FLIGHT_LIMIT_H * 60))} track={[s.track, { backgroundColor: C.neutral }]} fill={s.fill} />
-                {yearNote ? <Text style={[TXT3.cardSub, s.note]}>{yearNote}</Text> : null}
+                {yearNote ? <Text read style={[TXT3.cardSub, s.note]}>{yearNote}</Text> : null}
               </>
             ) : null}
           </Field>
@@ -714,7 +714,7 @@ export default function StatsScreen({ navigation }) {
               <Text style={s.radLab}>{l('Radiação cósmica · estimativa', 'Cosmic radiation · estimate')} §</Text>
               <Text style={[s.radVal, radTone ? { color: radTone } : null]} allowFontScaling={false}>≈ {fmtMsv(rad.mSv)}<Text style={s.radValU}> mSv</Text></Text>
             </TouchableOpacity>
-            <Text style={s.radCtx}>
+            <Text read style={s.radCtx}>
               {rad.flightsWithout > 0 ? (
                 <><Text style={s.radCtxB}>{rad.flightsWithout} {rad.flightsWithout === 1 ? l('voo sem rota não entra', 'flight without a route is not counted') : l('voos sem rota não entram', 'flights without a route are not counted')}</Text>{l(' na estimativa — completa as rotas na Escala.', ' in the estimate — complete the routes in the roster.')}</>
               ) : isYear ? (
@@ -724,7 +724,7 @@ export default function StatsScreen({ navigation }) {
               )}
             </Text>
             {radBaptism ? (
-              <Text style={s.radBapt}>
+              <Text read style={s.radBapt}>
                 <Text style={s.radBaptB}>{l('Primeira vez? ', 'First time? ')}</Text>
                 {l('És, por lei, um trabalhador exposto a radiação cósmica (Diretiva 2013/59/Euratom). A tua companhia é obrigada a avaliar a tua dose anual e a informar-te — pede-lhe o valor oficial. Isto é uma estimativa da tua escala (±30%), calculada no telemóvel; nada é guardado nem enviado.',
                   'By law, you are a worker exposed to cosmic radiation (Directive 2013/59/Euratom). Your airline must assess your annual dose and inform you — ask for the official value. This is an estimate from your roster (±30%), computed on your phone; nothing is stored or sent.')}

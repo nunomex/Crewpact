@@ -586,7 +586,7 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
       {others}
       {/* A escala vem do calendário e só se lê (regra do Nuno, 2026-11-14: "o calendário vem sempre correto e sincronizado; se não
           estiver, é corrigido no calendário"). Saíram as portas das horas reais e do dado em falta. */}
-      <Text style={[TXT3.cardSub, s.srcNote]}>{duty.source === 'pdf'
+      <Text read style={[TXT3.cardSub, s.srcNote]}>{duty.source === 'pdf'
         ? l('A escala vem do PDF. Se algo estiver errado, importa o PDF atualizado: a app mostra a mudança para confirmares.', 'The roster comes from the PDF. If something is wrong, import the updated PDF: the app shows the change for you to confirm.')
         : l('A escala vem do calendário. Se algo estiver errado, corrige-se no eCrew e a app atualiza ao sincronizar.', 'The roster comes from the calendar. If something is wrong, it is fixed in eCrew and the app updates when you sync.')}</Text>
       {isManual && idx === 0 ? (
@@ -595,11 +595,11 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
           <Text style={[TXT3.lineVal, { color: PELE.red }]}>{l('Apagar serviço', 'Delete duty')}</Text>
         </TouchableOpacity>
       ) : (
-        <Text style={[TXT.caption, s.foot, { color: C3.tabSub }]}>{duty.source === 'pdf'
+        <Text read style={[TXT.caption, s.foot, { color: C3.tabSub }]}>{duty.source === 'pdf'
           ? l('Importado de um PDF — para o remover, importa na Escala o PDF atualizado da escala; os cancelados aparecem na revisão para confirmares.', 'Imported from a PDF — to remove it, import the updated roster PDF in the roster tab; cancellations show up in the review for you to confirm.')
           : l('Importado do calendário — para o remover, corrige na fonte (eCrew) e toca Sincronizar na Escala; os cancelados aparecem na revisão para confirmares.', 'Imported from the calendar — to remove it, fix it at the source (eCrew) and tap Sync in the roster; cancellations show up in the review for you to confirm.')}</Text>
       )}
-      <Text style={[TXT.caption, s.foot, { color: C3.tabSub }]}>{t('common.ftlEstimate', lang)}</Text>
+      <Text read style={[TXT.caption, s.foot, { color: C3.tabSub }]}>{t('common.ftlEstimate', lang)}</Text>
 
       {/* Hotel da pernoita — registar/editar o hotel desta estação (catálogo pessoal). */}
       <HotelSheet visible={hotelOpen} onClose={() => setHotelOpen(false)} station={nsSt} />

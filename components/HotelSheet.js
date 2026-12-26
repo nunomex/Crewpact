@@ -195,7 +195,7 @@ export default function HotelSheet({ visible, onClose, station = null, idx = 0, 
             )}
 
             {/* O nome é a CHAVE dos Mapas (não temos coordenadas) — ensina-se aqui, uma vez. */}
-            <Text style={[TXT3.cardSub, s.expl]}>{another && cur
+            <Text read style={[TXT3.cardSub, s.expl]}>{another && cur
               ? l(`Passa a ser o atual em ${city}. ${cur.name} fica guardado como outro hotel.`, `It becomes the current one for ${city}. ${cur.name} stays saved as another hotel.`)
               : fixing ? l('O Maps procura por este nome: escreve-o como está na porta do hotel.', 'Maps searches by this name: write it as it is on the hotel door.')
               : l('Guarda-se por aeroporto: na próxima pernoita já cá está. O Maps procura por este nome, por isso escreve-o como está na porta do hotel.', 'Saved per airport: it will be here for your next night stop. Maps searches by this name, so write it as it is on the hotel door.')}</Text>

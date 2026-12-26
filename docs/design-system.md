@@ -110,6 +110,8 @@ secundários, nunca se empilham mais de 2.
 - Dynamic type cap **1.4**, por omissão, em `components/Text.js`: `Text` e `TextInput` importam-se SEMPRE daí, nunca do `react-native`
   (o `defaultProps` deixou de valer no React 19). Um texto que não cabe passa para a linha de baixo; um número ou um botão encolhe
   (`adjustsFontSizeToFit`); nada se corta.
+- **O texto para ler vai até 2×** (o Nuno, 2026-12-26; WCAG 1.4.4): `<Text read>`, só em explicações, na lei, em avisos e em notas que têm o ecrã para elas. Nunca num número,
+  num título, num botão ou com `numberOfLines` (o guardião recusa-o). A frase por baixo do título de uma página é sempre a `components/Lead.js`, nos dois sítios (topo e folha): o topo não desliza.
 - **Nada em que se toca vive dentro de um botão ou de um grupo `accessible`**: o VoiceOver só chega ao de fora. O fundo de uma janela que fecha ao
   tocar leva `accessible={false}`, e a janela `accessibilityViewIsModal` e `onAccessibilityEscape`. Exceção: o grupo com `accessibilityActions` (− e +).
 - **Uma linha lê-se de uma vez, com o nome e o valor** ("PSV máximo: 11 h 45"). As rotas passam por `say()` (`data/spoken.js`): "LIS, OPO", sem "seta".

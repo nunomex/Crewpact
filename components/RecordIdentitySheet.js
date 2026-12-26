@@ -22,13 +22,13 @@ export default function RecordIdentitySheet({ visible, onClose, form = {}, setFo
   return (
     <PeleSheet visible={visible} onClose={onClose} bg={CARD.auto.sheet}>
       <SheetHeader card title={title || t('duties.recTitle', lang)} onClose={onClose} closeLabel={l('Fechar', 'Close')} style={s.head} />
-      <Text style={[TXT3.cardSub, s.sub]}>{sub || t('duties.recSub', lang)}</Text>
+      <Text read style={[TXT3.cardSub, s.sub]}>{sub || t('duties.recSub', lang)}</Text>
       <FieldInput label={t('duties.recName', lang)} value={form.name || ''} onChangeText={set('name')} placeholder={t('duties.recNamePh', lang)}
         autoCapitalize="words" returnKeyType="next" />
       <FieldInput label={t('duties.recId', lang)} value={form.crewId || ''} onChangeText={set('crewId')} placeholder={t('duties.recIdPh', lang)}
         autoCapitalize="characters" returnKeyType="done" />
       <WideButton glyph="doc" label={cta || t('duties.recGenerate', lang)} onPress={onGenerate} style={s.btn} />
-      {hint ? <Text style={[TXT.caption, s.hint]}>{hint}</Text> : null}
+      {hint ? <Text read style={[TXT.caption, s.hint]}>{hint}</Text> : null}
     </PeleSheet>
   );
 }

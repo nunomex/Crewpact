@@ -61,17 +61,17 @@ export default function ClaimSheet({ visible, sheet, lang = 'pt', onAnswer, onAc
       <SheetHeader card title={d.title.replace(/ (\S+)$/, '\u00a0$1')} titleLines={2} sub={d.sub} onClose={onClose} closeLabel={t('common.close', lang)} style={s.head} />
       <ScrollView style={{ maxHeight: Math.round(winH * 0.6) }} contentContainerStyle={s.body} showsVerticalScrollIndicator={false}>
         <View style={s.card}><ChangeRow change={d.change} lang={lang} /></View>
-        {d.note ? <Text style={[TXT3.cardSub, { color: W.ink }]} maxFontSizeMultiplier={MAX}>{d.note}</Text> : null}
+        {d.note ? <Text read style={[TXT3.cardSub, { color: W.ink }]}>{d.note}</Text> : null}
         {d.qs.map((q) => (
           <View key={q.k} style={s.q}>
             <View style={s.flex}>
-              <Text style={[TXT3.slimTitle, { color: W.ink }]} maxFontSizeMultiplier={MAX}>{q.t}</Text>
-              <Text style={[TXT3.cardSub, { color: W.tabSub }]} maxFontSizeMultiplier={MAX}>{q.s}</Text>
+              <Text maxFontSizeMultiplier={MAX} style={[TXT3.slimTitle, { color: W.ink }]}>{q.t}</Text>
+              <Text read style={[TXT3.cardSub, { color: W.tabSub }]}>{q.s}</Text>
             </View>
             <View style={s.yns} accessibilityRole="radiogroup">{pick(q, 'y', l('Sim', 'Yes'))}{pick(q, 'n', l('Não', 'No'))}</View>
           </View>
         ))}
-        <Text style={[TXT3.cardSub, s.verdict]} maxFontSizeMultiplier={MAX} accessibilityLiveRegion="polite">{d.verdict}</Text>
+        <Text read style={[TXT3.cardSub, s.verdict]} accessibilityLiveRegion="polite">{d.verdict}</Text>
       </ScrollView>
       {d.cta ? <WideButton label={d.cta.label} disabled={!!d.cta.off} glyph={d.cta.act === 'proof' ? 'doc' : undefined} onPress={() => onAct(d.cta.act)} style={s.wide} /> : null}
       {d.unlog ? <WideButton outline label={d.unlog} onPress={() => onAct('unlog')} style={s.wide} /> : null}

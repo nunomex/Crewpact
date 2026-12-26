@@ -122,12 +122,12 @@ export default function ExtrasSheet({ visible, onClose, title, periodLbl, events
         ))}
 
         {sickCut ? (
-          <Text style={[TXT3.cardSub, s.note]} maxFontSizeMultiplier={MAX_SCALE}>
+          <Text read style={[TXT3.cardSub, s.note]}>
             {l('Nos dias de baixa não se paga a base desse dia (Código do Trabalho, art. 255.º).', 'On sick days that day’s base is not paid (Labour Code, art. 255).')}
             {parts.sick ? l(` Tudo somado, a doença dá ${sickTxt}, já no total.`, ` All in all, sick days come to ${sickTxt}, already in the total.`) : ''}
           </Text>
         ) : null}
-        <Text style={[TXT3.cardSub, s.note]} maxFontSizeMultiplier={MAX_SCALE}>
+        <Text read style={[TXT3.cardSub, s.note]}>
           {l('Tudo vem do calendário: as férias e a doença da escala, e as alterações (SNC) que confirmaste. Uma férias ou doença a mais tira-se no próprio dia, na Escala.',
             'It all comes from the calendar: leave and sick days on the roster, and the changes (SNC) you confirmed. A leave or sick day too many is removed on that day, in the Roster.')}
         </Text>

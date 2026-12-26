@@ -8,6 +8,7 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet, Linking, Platform, AppState, useWindowDimensions } from 'react-native';
 import { Text } from '../components/Text';
+import Lead from '../components/Lead';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Icon from '../components/Icon';
@@ -105,11 +106,12 @@ export default function HoteisScreen({ navigation }) {
         // Sem pernoita marcada, ou na primeira vez, não há número em grande: o nome da página e uma frase.
         <View style={s.top}>
           <View style={s.topRow}>{back}<Text style={[TXT3.month, s.flex, { color: C.ink }]} accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={MAX}>{l('Hotéis', 'Hotels')}</Text></View>
-          <Text style={[TXT3.what, { color: C.soft }]} maxFontSizeMultiplier={MAX}>{b.lead}</Text>
+          <Lead text={b.lead} />
         </View>
       )}
       <View style={[s.sheet, { backgroundColor: C.sheet }]}>
         <ScrollView style={s.flex} contentContainerStyle={[s.sheetIn, { paddingBottom: tabSpace + SPACE.lg }]} showsVerticalScrollIndicator={false}>
+          <Lead sheet text={b.top ? null : b.lead} />
           {bare ? (
             <View style={s.empty}>
               <Text style={[TXT3.slimTitle, { color: C.ink }]} maxFontSizeMultiplier={MAX}>{l('Ainda sem hotéis', 'No hotels yet')}</Text>
@@ -130,7 +132,7 @@ export default function HoteisScreen({ navigation }) {
               <Icon name="chevron" size={13} color={C.tabSub} />
             </TouchableOpacity>
           ))}
-          {!b.total ? <Text style={[TXT3.cardSub, s.foot]} maxFontSizeMultiplier={MAX}>{l('As pernoitas vêm da tua escala. O nome, o telefone e a nota ficam guardados na tua conta.', 'Night stops come from your roster. The name, phone and note are saved to your account.')}</Text> : null}
+          {!b.total ? <Text read style={[TXT3.cardSub, s.foot]}>{l('As pernoitas vêm da tua escala. O nome, o telefone e a nota ficam guardados na tua conta.', 'Night stops come from your roster. The name, phone and note are saved to your account.')}</Text> : null}
         </ScrollView>
       </View>
       <HotelSheet view visible={open} onClose={() => setOpen(false)} station={station} />

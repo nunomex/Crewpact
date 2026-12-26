@@ -28,7 +28,7 @@ export function Field({ label, value, big = false, text, color, children, last =
     <View style={[s.field, last ? s.last : null]} accessible accessibilityLabel={`${label}: ${a11y || [text || value, sub].filter(Boolean).join(', ')}`}>
       <Text style={[TXT3.kind, s.label]}>{label}</Text>
       {children || (text
-        ? <Text style={[TXT3.line, s.text]}>{text}</Text>
+        ? <Text read style={[TXT3.line, s.text]}>{text}</Text>
         : <Text style={[big ? TXT3.unit : s.value, { color: color || W.ink }]} allowFontScaling={!big}>{value}</Text>)}
       {sub ? <Text style={[TXT3.cardSub, s.label]}>{sub}</Text> : null}
     </View>

@@ -144,7 +144,7 @@ export default function ValiditySheet({ visible, init, onClose, onSave, onSaveMa
                 <Icon name="chevron" size={13} color={W.tabSub} />
               </TouchableOpacity>
             )}
-            <Text style={[TXT.caption, s.note]}>{l('Fica guardado na tua conta. Nenhuma foto, nenhum ficheiro.', 'Saved to your account. No photos, no files.')}</Text>
+            <Text read style={[TXT.caption, s.note]}>{l('Fica guardado na tua conta. Nenhuma foto, nenhum ficheiro.', 'Saved to your account. No photos, no files.')}</Text>
           </>
         ) : annual ? (
           <>
@@ -152,14 +152,14 @@ export default function ValiditySheet({ visible, init, onClose, onSave, onSaveMa
               value={f.date} start={f.start} onChange={(v) => set({ date: v })} lang={lang} yearsBack={YEARS_BACK} error={tried || (f.date && f.date.length === 10) ? st.error : null} hint={l('Abre ou fecha a roda', 'Opens or closes the wheel')} />
             {/* Uma validade para os quatro, ou uma por documento quando a lei lhes dá datas diferentes. */}
             {st.same ? <Field label={l('Válidos até', 'Valid until')} value={day(st.same)} big last /> : st.rows.map((r) => <Field key={r.type} label={r.name} value={day(r.expiry)} />)}
-            <Text style={[TXT3.cardSub, s.sub]}>{st.law}</Text>
+            <Text read style={[TXT3.cardSub, s.sub]}>{st.law}</Text>
           </>
         ) : (
           <>
             {ff.program ? (
               <View style={s.group}>
                 <Pills label={l('Programa do operador', 'Operator programme')} options={PROGRAMS.map((p) => ({ v: p, l: programLabel(p, lang) }))} on={(p) => f.program === p} onPick={(p) => { set({ program: p }); setTried(false); }} />
-                <Text style={[TXT3.cardSub, s.sub]}>{st.needsProgram && tried ? l('Escolhe o programa: o prazo depende dele.', 'Choose the programme: the period depends on it.')
+                <Text read style={[TXT3.cardSub, s.sub]}>{st.needsProgram && tried ? l('Escolhe o programa: o prazo depende dele.', 'Choose the programme: the period depends on it.')
                   : l('ATQP: só com a prorrogação aprovada pela autoridade (ORO.FC.A.245 e)). EBT: programa aprovado (ORO.FC.231).', 'ATQP: only with the extension approved by the authority (ORO.FC.A.245(e)). EBT: approved programme (ORO.FC.231).')}</Text>
               </View>
             ) : null}
@@ -170,7 +170,7 @@ export default function ValiditySheet({ visible, init, onClose, onSave, onSaveMa
               </View>
             ) : null}
 
-            {st.isRef ? <Text style={[TXT3.line, s.sub]}>{l('Não expira. A app guarda-o para o teres à mão.', 'It does not expire. The app keeps it at hand.')}</Text>
+            {st.isRef ? <Text read style={[TXT3.line, s.sub]}>{l('Não expira. A app guarda-o para o teres à mão.', 'It does not expire. The app keeps it at hand.')}</Text>
               : st.needsProgram ? null : (
                 <DateWheel key={f.type} label={ff.done ? l('Feito em', 'Done on') : l('Válido até', 'Valid until')} shown={shownOf(f.date)} empty={l('Escolhe na roda', 'Pick on the wheel')}
                   open={wheel === 'date'} onToggle={() => toggle('date')} value={f.date} start={f.start || thisMonth()} onChange={(v) => set({ date: v })} lang={lang}
@@ -179,11 +179,11 @@ export default function ValiditySheet({ visible, init, onClose, onSave, onSaveMa
             {ff.done && st.expiry && !st.error ? (
               <View>
                 <Field label={l('Válido até', 'Valid until')} value={day(st.expiry)} big last />
-                {st.from === 'prev' ? <Text style={[TXT3.cardSub, s.sub]}>{l(`Conta a partir de ${day(f.prev)}, a validade anterior.`, `Counted from ${day(f.prev)}, the previous expiry.`)}</Text> : null}
+                {st.from === 'prev' ? <Text read style={[TXT3.cardSub, s.sub]}>{l(`Conta a partir de ${day(f.prev)}, a validade anterior.`, `Counted from ${day(f.prev)}, the previous expiry.`)}</Text> : null}
               </View>
             ) : null}
-            {st.law && !st.isRef ? <Text style={[TXT3.cardSub, s.sub]}>{st.law}</Text> : null}
-            {st.isRef && st.law ? <Text style={[TXT3.cardSub, s.sub]}>{st.law}</Text> : null}
+            {st.law && !st.isRef ? <Text read style={[TXT3.cardSub, s.sub]}>{st.law}</Text> : null}
+            {st.isRef && st.law ? <Text read style={[TXT3.cardSub, s.sub]}>{st.law}</Text> : null}
 
             {ff.prev && !st.needsProgram ? (
               <View>
@@ -196,7 +196,7 @@ export default function ValiditySheet({ visible, init, onClose, onSave, onSaveMa
                     <Text style={[TXT3.cardSub, { color: W.soft }]}>{l('Foi uma renovação? ', 'Was it a renewal? ')}<Text style={[TXT3.act, { color: W.ink }]}>{l(`Usar ${day(st.prevSuggest)}`, `Use ${day(st.prevSuggest)}`)}</Text></Text>
                   </TouchableOpacity>
                 ) : f.prev && st.from === 'done' ? (
-                  <Text style={[TXT3.cardSub, s.sub, s.under]}>{l('Não entra na conta: não o fizeste nos 3 últimos meses dessa validade.', 'Not used: you did not do it in the last 3 months of that validity.')}</Text>
+                  <Text read style={[TXT3.cardSub, s.sub, s.under]}>{l('Não entra na conta: não o fizeste nos 3 últimos meses dessa validade.', 'Not used: you did not do it in the last 3 months of that validity.')}</Text>
                 ) : null}
               </View>
             ) : null}
@@ -206,7 +206,7 @@ export default function ValiditySheet({ visible, init, onClose, onSave, onSaveMa
               <View style={s.group}>
                 <Pills many label={opt('Limitações', 'Limitations')} options={medCodes(isPilot).map((c) => ({ v: c.code, l: c.code }))} on={(c) => f.limitations.includes(c)}
                   onPick={(c) => set({ limitations: f.limitations.includes(c) ? f.limitations.filter((x) => x !== c) : [...f.limitations, c] })} a11y={(o) => `${o.l}, ${medCodeHint(o.v, isPilot, lang)}`} />
-                {f.limitations.map((c) => <Text key={c} style={[TXT3.cardSub, s.sub]}>{`${c} · ${medCodeHint(c, isPilot, lang)}`}</Text>)}
+                {f.limitations.map((c) => <Text read key={c} style={[TXT3.cardSub, s.sub]}>{`${c} · ${medCodeHint(c, isPilot, lang)}`}</Text>)}
               </View>
             ) : null}
             {ff.aircraft ? input('aircraft', opt('Avião', 'Aircraft'), { placeholder: l('ex. A320', 'e.g. A320'), autoCapitalize: 'characters', maxLength: 12 }) : null}

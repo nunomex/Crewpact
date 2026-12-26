@@ -123,7 +123,7 @@ export function SourceNote({ strong, text, alert, icon }) {
   return (
     <View style={s.src}>
       {alert ? <View style={s.srcDot} /> : icon ? <Icon name={icon} size={16} color={C.ink} /> : null}
-      <Text style={[TXT3.cardSub, s.flex, { color: C.soft }]} maxFontSizeMultiplier={MAX}>
+      <Text read style={[TXT3.cardSub, s.flex, { color: C.soft }]}>
         {strong ? <Text style={{ color: C.ink }}>{strong} </Text> : null}{text}
       </Text>
     </View>

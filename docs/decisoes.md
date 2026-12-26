@@ -107,9 +107,14 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   - **Erros que se viam sem VoiceOver:** uma seta sem função ao lado do nome no Perfil; o eixo do gráfico do voo com "1. 1. 2." em vez de 10, 15, 20; "1 incertos"; em inglês,
     quatro sítios diziam "PSV" em vez de "FDP" (golden no `test:homecards`); os exemplos dos campos da conta quase não se liam (contraste 2,2 → 4,5).
   - **Letra no máximo:** nada se corta nos ecrãs vistos a 375 e a 390; o que é comprido passa para a linha de baixo ou encolhe. **Toques:** todos com 44 ou mais.
-  - **O Nuno disse que sim às duas (2026-12-26, "sim aos dois , grava e começa"):** (1) deixar os textos de leitura (Biblioteca, explicações, avisos) crescer até 2×, em vez de 1,4× — as regras de acessibilidade pedem 200 %;
-    recomendado. (2) **As janelas da conta ainda têm o desenho antigo** (mudar o e-mail, mudar a palavra-passe, apagar a conta e a pergunta de confirmar: `CenterDialog` e
-    `ConfirmDialog`, com o título em Barlow), e o cartão do ano para partilhar (`YearShareCard`) também usa essa letra: 3 esboços primeiro.
+  - **O Nuno disse que sim às duas (2026-12-26, "sim aos dois , grava e começa"):**
+    (1) **Os textos de leitura crescem até 2×, NO CÓDIGO, por ver no iPhone (13.10 e 13.11 do guião):** explicações, a lei, avisos e notas (`<Text read>`, `FONT_READ`); os números, os
+    cartões, os títulos e os botões ficam em 1,4 ou menos. A frase por baixo do título não deslizava e, a 2×, enchia o ecrã e tapava o conteúdo: acima de 1,4× passa para
+    dentro da folha (`components/Lead.js`, nas sete páginas e na moldura do Perfil). O guardião recusa um texto de leitura com linhas contadas.
+    (2) **AS JANELAS DA CONTA: A 1 E A "A" (o Nuno, 2026-12-26), POR CONSTRUIR:** `design/conta-3.html`. **1** uma folha com campos (escolhida) · **2** um passo de cada vez, como na entrada ·
+    **3** ali mesmo, dentro da folha da conta. A pergunta de sair: **A** o aviso do iPhone (escolhida) · **B** uma folha pequena · **C** no próprio botão. Igual em todas: a
+    palavra-passe nova escreve-se uma só vez (o olho mostra-a), apagar diz as três datas e tem "Exportar os teus dados" ao lado, e um só nome, "Sair da conta" (hoje "Terminar sessão"
+    no Perfil). Continuam a confirmação de identidade, o "APAGAR" escrito e os 7 dias. Substituem `CenterDialog` e `ConfirmDialog`. O cartão do ano (`YearShareCard`) fica para depois.
   - **Anotado:** "O teu nome e número" ainda fala das "provas da Disrupção e da Estabilidade" (a página chama-se "Mudanças da escala").
 - **O ÍCONE DA APP: A 1, "A CAUDA E O SOL" (o Nuno, 2026-12-26), OS FICHEIROS FINAIS NO CÓDIGO; falta procurar nas marcas registadas e vê-lo na versão instalada (a lista do fim de `docs/dev-build.md`):** esboço `design/icone-3.html`, com o de hoje e o "Amanhecer" de novembro ao lado. O Nuno mandou começar
   (a pausa de novembro, "depois das conversas com os sindicatos", acabou). **1** a cauda e o sol (escolhida: o "Amanhecer" em cores lisas da app; de noite a

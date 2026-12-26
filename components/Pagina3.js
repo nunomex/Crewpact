@@ -6,6 +6,7 @@
 import React from 'react';
 import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { Text } from './Text';
+import Lead from './Lead';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import IconButton from './IconButton';
@@ -25,10 +26,11 @@ export default function Pagina3({ title, lead, onBack, backLabel = 'Voltar', foo
       <View style={s.top}>
         {onBack ? <IconButton icon="back" onPress={onBack} label={backLabel} style={{ backgroundColor: C.round }} /> : null}
         {title ? <Text style={[TXT3.month, s.title, { color: C.ink }]} accessibilityRole="header">{title}</Text> : null}
-        {lead ? <Text style={[TXT3.text, { color: C.soft }]}>{lead}</Text> : null}
+        <Lead text={lead} style={TXT3.text} />
       </View>
       <KeyboardAvoidingView style={[s.sheet, { backgroundColor: C.sheet }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView style={s.flex} contentContainerStyle={[s.content, { paddingBottom: footer ? SPACE.lg : tabSpace + SPACE.lg }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <Lead sheet text={lead} style={TXT3.text} />
           {children}
         </ScrollView>
         {footer ? <View style={[s.footer, { paddingBottom: kb ? SPACE.md : tabSpace + SPACE.md }]}>{footer}</View> : null}

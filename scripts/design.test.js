@@ -65,6 +65,8 @@ for (const f of FILES) {
   // ── regras DURAS ──
   // o texto vem de components/Text.js (o limite da letra grande vive lá; o defaultProps deixou de valer no React 19)
   if (f !== 'components/Text.js' && /import\s*\{[^}]*\bText(Input)?\b[^}]*\}\s*from\s*'react-native'/.test(src)) duras.push(`${f}: importa Text/TextInput do react-native — usar components/Text (a letra grande pára em 1,4×)`);
+  // `read` = texto para ler, até 2×: com linhas contadas cortava-se justamente a quem precisa da letra grande
+  for (const m of src.matchAll(/<Text read\b(?:[^>{]|\{[^{}]*\}|\{\{[^{}]*\}\})*>/g)) if (/numberOfLines/.test(m[0])) duras.push(`${f}: <Text read> com numberOfLines — um texto para ler nunca se corta`);
   for (const m of src.matchAll(/<Animated\.Text\b[^>]*>/g)) if (!/maxFontSizeMultiplier|allowFontScaling/.test(m[0])) duras.push(`${f}: <Animated.Text> sem limite da letra grande (maxFontSizeMultiplier={FONT_MAX})`);
   if (/fontWeight\s*:/.test(src)) duras.push(`${f}: usa fontWeight (proibido — a FAMÍLIA carrega o peso)`);
   src.split(/\r?\n/).forEach((line, i) => {

@@ -118,7 +118,7 @@ export default function SimDaySheet({ visible, id, form, duty, verdict, cases, l
         </View>
 
         {folga ? (
-          <Text style={[TXT3.cardSub, s.hint]}>{l('A folga tira o serviço desse dia da conta (e o que ele paga). Os outros dias da troca contam com o dia livre.', 'The day off takes that day\'s duty (and its pay) out. The other days of the swap count with the free day.')}</Text>
+          <Text read style={[TXT3.cardSub, s.hint]}>{l('A folga tira o serviço desse dia da conta (e o que ele paga). Os outros dias da troca contam com o dia livre.', 'The day off takes that day\'s duty (and its pay) out. The other days of the swap count with the free day.')}</Text>
         ) : (
           <>
             <View style={s.two}>
@@ -159,7 +159,7 @@ export default function SimDaySheet({ visible, id, form, duty, verdict, cases, l
               <FieldInput label={l('Rota', 'Route')} value={form.route} onChangeText={(v) => onField('route', v.toUpperCase())} placeholder="LIS FNC LIS"
                 autoCapitalize="characters" autoCorrect={false} />
             ) : null}
-            {zone ? <Text style={[TXT3.cardSub, s.hint]}>{zone}</Text> : null}
+            {zone ? <Text read style={[TXT3.cardSub, s.hint]}>{zone}</Text> : null}
             {hours.end ? (
               <View onLayout={(e) => { hoursY.current = e.nativeEvent.layout.y; }}>
                 <SimHours key={id} hours={hours} lang={lang} kbOpen={kbH > 0} onCase={onCase} onReveal={reveal(hoursY)} />
