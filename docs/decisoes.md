@@ -96,6 +96,11 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   - **Verificado:** os três papéis feitos pelos botões da app, no ensaio do computador, sem erros; 15 folhas em PDF (mês, mês cheio, ano, nome comprido, sem serviços, SNC, RDP por
     confirmar, carreira, Estabilidade; português e inglês): nada cortado, letra mínima 8, contraste ≥ 6,5. **Não testado:** o PDF feito pelo iPhone e uma folha impressa.
   - Só um calendário verdadeiro dirá se a easyJet corrige as horas de todos os voos; se corrigir, o registo de um mês passa a duas folhas.
+- **O ÍCONE DA APP: A 1, "A CAUDA E O SOL" (o Nuno, 2026-12-26: "1"); falta a pesquisa de marcas e o ficheiro final:** esboço `design/icone-3.html`, com o de hoje e o "Amanhecer" de novembro ao lado. O Nuno mandou começar
+  (a pausa de novembro, "depois das conversas com os sindicatos", acabou). **1** a cauda e o sol (escolhida: o "Amanhecer" em cores lisas da app; de noite a
+  cauda é branca) · **2** as asas da farda nas três cores da escala · **3** o anel do dia com o sol ao meio. Contraste: cauda/céu 9,1, cauda/sol 10,6; sol/céu só
+  1,2, por isso o sol é grande e a cauda recorta-o. **Antes do ficheiro final:** pesquisa por imagem inversa e de marcas figurativas (TMview/EUIPO, classes 9 e
+  42). Depois: `assets/` (1024 sem cantos, claro/escuro/tingido no iPhone, margem no Android, splash). Desenho em vetor: `CrewPact-temp/sessao/icone/`.
 - **A GUIA DO INÍCIO, UM BALÃO DE CADA VEZ (a 2 de `design/guia-inicio-3.html`, escolhida pelo Nuno), NO CÓDIGO (2026-12-26); falta o iPhone (4.2, 4.18 a 4.20 e 7.1·e do guião):**
   - **O que se ensina:** o número sublinhado (na 1.ª visita), a linha tracejada (na 1.ª que aparecer) e o que faz o Simular (na 1.ª folga). Nunca dois no mesmo dia. A proposta
     de novembro (a pílula do estado, o número grande, as cores e o ＋) tinha caducado.
