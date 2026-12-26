@@ -130,9 +130,11 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
       etiquetas sobrepostas), o desenho é `components/YearImage.js` e a folha `components/YearShareCard.js`. A costa é `data/coast.json` (35 KB, o mundo inteiro, Natural Earth, domínio público;
       refaz-se com `scripts/build-coast.js`). Sem 1 h voada nesse ano, a linha "Partilhar o meu ano de voo" não aparece.
     - **Diferente do esboço:** quando a escala começa a meio do ano, a imagem diz desde quando ("de 15 a 23 de dezembro"), e as linhas do mapa são mais grossas.
-    - **POR DECIDIR (A-269), os Números em "Ano" contam também o que ainda não se voou:** com 5,3 h feitas e dois voos por fazer, dizem 13,8 h, sem o explicar. Disse ao Nuno, ao mostrar o esboço,
+    - **A-269, os Números em "Ano" contam também o que ainda não se voou:** com 5,3 h feitas e dois voos por fazer, dizem 13,8 h, sem o explicar. Disse ao Nuno, ao mostrar o esboço,
       que esse ecrã só contava o que estava feito, e estava errado. Para as 900 h, contar o escalado é a leitura da lei ("setores atribuídos", ORO.FTL.210, alínea b)), por isso o limite não
-      muda; falta o ecrã dizer as duas coisas, "já voadas" e "com a escala". Até lá, a imagem e os Números podem mostrar horas diferentes no mesmo ano.
+      muda; falta o ecrã dizer as duas coisas, "já voadas" e "com a escala" (hoje só uma nota pequena na folha "Os limites" o diz).
+      **ESCOLHIDA A 1 (o Nuno, 2026-12-26), por construir:** `design/horas-3.html`, para o ano e para o mês em curso: **1** uma barra com dois troços (escolhida) · **2** dois números lado a lado ·
+      **3** a conta até às 900 h. Em qualquer uma: o gráfico mostra mais claro o que falta voar, os voos, setores e destinos são só os já feitos, e a base sai dos destinos da folha "Voo". Até lá, a imagem e os Números podem mostrar horas diferentes no mesmo ano.
 - **O ÍCONE DA APP: A 1, "A CAUDA E O SOL" (o Nuno, 2026-12-26), OS FICHEIROS FINAIS NO CÓDIGO; falta procurar nas marcas registadas e vê-lo na versão instalada (a lista do fim de `docs/dev-build.md`):** esboço `design/icone-3.html`, com o de hoje e o "Amanhecer" de novembro ao lado. O Nuno mandou começar
   (a pausa de novembro, "depois das conversas com os sindicatos", acabou). **1** a cauda e o sol (escolhida: o "Amanhecer" em cores lisas da app; de noite a
   cauda é branca) · **2** as asas da farda nas três cores da escala · **3** o anel do dia com o sol ao meio. Contraste: cauda/céu 9,1, cauda/sol 10,6; sol/céu só
