@@ -6,7 +6,7 @@ ponto de situação consolidado a partir de 2 de novembro de 2026.
 
 ---
 
-## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-25)
+## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-26)
 
 **ONDE FICÁMOS (2026-12-25, sessão Fable 5.2: a recuperação e o repouso com vários códigos):** os "2 dias locais duas vezes por mês"
 contam-se agora de duas maneiras, e um mês de férias ou parado deixou de dar "Não" (ponto 5, "OS 2 DIAS LOCAIS DUAS VEZES POR MÊS: AS DUAS
@@ -89,25 +89,45 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   como no gravado estão no ponto 5, "O que as provas mostraram DEPOIS destas correções") · o sítio de um serviço
   em terra que começa durante um voo (os dois motores; prioridade baixa) · os limites com dois ou mais códigos (LIM-1, LIM-2) · o
   resto da recuperação sem códigos (bloco A).
-- **AS CALCULADORAS DA LEI: ESCOLHIDA A 1, "DENTRO DO DIA" (o Nuno, 2026-12-26: "1 , e sim"); POR CONSTRUIR:** `design/calculadoras-3.html`, com o ecrã de hoje ao lado. O
-  exemplo: 8 h de standby em casa desde as 07:00 e um voo às 15:00 com 9 h 10 de PSV; o máximo desce de 11 h para 9 h (motor da app,
-  CS FTL.1.225) e o voo passa 10 min.
-  - **1 · Dentro do dia (a escolhida):** as calculadoras saem; a folha do dia (`components/SimDaySheet.js`) ganha os campos "Standby antes"
-    e "Report adiado", que abrem ali mesmo, com o veredicto preso em cima. Os outros casos só aparecem quando contam (a discrição acima do
-    limite, o report dos pilotos na cabine, a tripulação reforçada num voo longo, o alojamento com uma pausa em terra): as linhas e as
-    regras já existem em `data/dutyComplete.js` (`completeRows`), hoje sem ecrã. Falta-lhes a hora a que o standby começou
-    (`preStandby.startMin`, que o motor já aceita e só a calculadora pergunta).
-  - **2 · Uma pergunta por linha** e **3 · Uma folha só:** a calculadora continua à parte do voo, e a Simulação por trás não muda.
-  - **O que a 1 perde:** escolher à mão a aclimatação "desconhecida" (a Simulação usa a da escala) e fazer uma conta sem um voo simulado.
-  - **Achado:** os "Pormenores" da Simulação (`components/DutyFormSheet.js`) também estão no desenho antigo (o amarelo, quatro passos). Com
-    a 1 perdem os casos especiais e ficam só com as horas de cada perna e o papel a bordo; o desenho deles é o esboço a seguir.
-  - Visto no ensaio a 390 de dia, 375 de noite e 375 em inglês (este só a 1): sem cortes, contraste e toques bons nas três.
-- **Do desenho, por fazer desde novembro (conferido no código a 2026-12-25; o Nuno perguntou o que eram):** as calculadoras da lei no
-  desenho novo (a folha "Calculadoras da lei" da Simulação — `components/LawCalcsSheet.js` com as cinco de `components/FtlCalcs.js` —
-  funciona, mas ainda tem o desenho antigo; 3 esboços primeiro) · tocar em "Avião" nos três sinais do Início abrir a linha da folga do
-  avião (a W2 de `design/calma-uau.html`; hoje o toque não faz nada) · a guia de três balões do Início (`docs/guias.md`: só proposta, e
-  a rever antes de desenhar, porque o Início e o menu mudaram desde então; a dica "Simula aqui." continua no lugar dela). O modo noite
-  N3 está construído desde 2026-11-17: só falta vê-lo no iPhone.
+- **AS CALCULADORAS DA LEI: A 1, "DENTRO DO DIA", NO CÓDIGO (o Nuno, 2026-12-26: "1 , e sim"); falta o iPhone (5.9 a 5.9d do guião):**
+  esboço `design/calculadoras-3.html`. Num voo simulado, a folha do dia tem "Standby antes" e "Report adiado"; os outros casos só
+  aparecem quando contam (o report dos pilotos na cabine, a tripulação reforçada num voo longo acima do limite, o alojamento com uma
+  pausa em terra de 3 h ou mais, o prolongamento planeado e a discrição acima do limite). Tocar abre o campo ali mesmo; o veredicto
+  está preso em cima. `data/simCases.js` (puro, golden `test:simsheet`) + `components/SimCases.js`.
+  - **As horas do standby e a hora a que começou são o mesmo facto:** o standby acaba quando te apresentas (CS FTL.1.225(b)(5)), por
+    isso uma sai da outra e do report. Ao escolher o sítio começa em 6 h (o que a lei não desconta em casa) ou na hora do standby que a
+    escala tem nesse dia. Os "Pormenores" perdiam a hora do início; deixou de acontecer.
+  - **A frase da conta** ("O máximo desce de 11 h para 9 h: em casa contam as horas acima de 6") compara o máximo com e sem o caso, com a
+    conta do dia (`dayFtlFromDuties`), e só leva números quando são os do veredicto. Conferida em 5360 dias ao acaso: 8385 frases com
+    números, nenhuma errada (`CrewPact-temp/sessao/casos/ao-acaso.js`).
+  - **Os casos só contam num voo:** mudar o tipo do dia não os leva para o motor (voltam se voltares a "Voo"); o alojamento sai com o tipo.
+  - **Veredictos que mudaram de texto:** com a discrição usada, "Dentro do limite" diz "PSV 9 h 10 de 9 h · com a discrição do comandante"
+    (antes, nada); na cabine sem o report dos pilotos, a margem com as duas pontas (antes, nada).
+  - **Saíram do código:** `components/LawCalcsSheet.js`, `FtlCalcs.js`, `CalcCard.js`, o `Seg` do `Stepper.js` e 76 textos que só elas
+    usavam. **O que se perde:** escolher à mão a aclimatação "desconhecida", uma conta sem um voo simulado e a conta ao contrário do
+    repouso a bordo da cabine (quanto repouso é preciso para um PSV; é do longo curso: volta com a TAP, se fizer falta).
+  - **Os "Pormenores" (`components/DutyFormSheet.js`)** ficaram na Simulação sem os casos especiais; na correção da importação mantêm-nos.
+    Continuam no desenho antigo: são os 3 esboços a seguir. **A incluir nesses esboços:** no ecrã da Simulação, com a folha fechada, nada
+    diz que um dia tem um caso especial (só o "Acima do limite").
+- **CORRIGIDO: UM VOO SIMULADO QUE ACABA NOUTRO FUSO (o Nuno, 2026-12-26: "temos que corrigir isto"); falta o iPhone (5.9e do guião).** Era um
+  erro antigo: sem as horas das pernas, a Simulação contava pelo relógio. LIS–PDL, report 15:00, último calço 02:30: dizia "Dentro do
+  limite" (PSV 11 h 30 de 12 h) e são 12 h 30, acima. Para oeste (Açores) dizia menos PSV do que há; para leste (Madrid) dizia mais. O
+  PSV e o serviço são tempo decorrido (ORO.FTL.105(11) e (12)).
+  - **Como ficou:** as horas que se escrevem são as locais de cada aeroporto, como na escala. Quando os relógios da partida e da chegada
+    não batem, o motor recebe as pontas com o seu aeroporto (`clockEnds`, `data/simSheet.js`). Vale para um ou vários setores, para o
+    posicionamento, para um voo que parte de fora e para a noite em que a hora muda. As pernas escritas nos Pormenores mandam sempre.
+  - **A folha do dia diz porquê** (`simZoneNote`): "O último calço é a hora de PDL: 1 h a menos do que em LIS."
+  - **Conferido:** 24 casos novos em `test:simsheet` (200), com as contas à mão. Ao acaso: 701 dias em que os relógios batem, resposta igual à
+    de antes; 595 dias noutro fuso e 398 trocas de dois dias, iguais aos Pormenores com as pernas escritas (PSV, serviço, repouso e casos
+    especiais); o dinheiro não muda (36 casos). Sem revisão independente. A escala do calendário nunca teve este erro (traz as pernas).
+  - **O que fica como estava:** um aeroporto que a app não conhece, ou sem a rota, conta pelo relógio. O tempo de voo sem as horas das
+    pernas continua com duas pontas, mesmo com um só setor.
+  - **Para a vez da TAP (não toca na easyJet):** `longestSectorOf` (`ftl/index.js`) mede o setor mais longo pelo relógio quando a perna não traz a
+    hora Zulu; num GRU–LIS escrito à mão dá 3 h a mais, e as 9 h do CS FTL.1.205(c)(4) podem contar sem dever.
+- **Do desenho, por fazer desde novembro (conferido no código a 2026-12-25; o Nuno perguntou o que eram):** tocar em "Avião" nos três
+  sinais do Início abrir a linha da folga do avião (a W2 de `design/calma-uau.html`; hoje o toque não faz nada) · a guia de três balões
+  do Início (`docs/guias.md`: só proposta, e a rever antes de desenhar, porque o Início e o menu mudaram desde então; a dica "Simula
+  aqui." continua no lugar dela). O modo noite N3 está construído desde 2026-11-17: só falta vê-lo no iPhone.
 
 **ONDE FICÁMOS (2026-12-23, 2.ª conversa):** o Nuno escolheu **a B** (a primeira vez, no aspeto do Início) e **a 1** (rever uma mudança por
 cima do Início), leu a opinião sobre o desenho (`design/opiniao-cartoes.html`: os cartões ficam) e aprovou esta ordem:

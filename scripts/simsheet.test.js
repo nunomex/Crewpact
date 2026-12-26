@@ -321,5 +321,134 @@ eq('códigos · sem o sábado certo não se diz qual é o dia mais cansativo', c
   eq('R19: … em inglês', row19('en'), 'min 12 h');
 }
 
+// ═══ OS CASOS ESPECIAIS NA FOLHA DO DIA (data/simCases.js) — a 1 de design/calculadoras-3.html, escolhida pelo Nuno a 2026-12-26 ═══
+// O exemplo do esboço: standby em casa desde as 07:00 e um voo às 15:00 (4 setores, 9 h 10 de PSV). CS FTL.1.225(b)(7): o máximo desce
+// o que passa das 6 h de standby — de 11 h para 9 h.
+const { simCases, caseSpecial } = require(path.resolve('data/simCases.js'));
+const CF = (o, sp, more) => ({ date: '2026-12-24', kind: 'flight', report: '15:00', dep: '16:00', on: '00:10', end: '', sectors: 4, route: 'LIS OPO LIS FNC LIS', extra: sp || more ? { ...(more || {}), special: sp || null } : null, ...o });
+const CCTX = { postFlightMin: 30, base: 'LIS' };
+const day = (form, { isPilot = true, duties = {}, more = {} } = {}) => { const s = simSequence([{ id: 'c', form }], { duties, dayLog: {}, base: 'LIS', ctx: { ...CCTX, isPilot, ...more } }); return s.days[0]; };
+const casesOf = (form, o = {}) => { const x = day(form, o); return simCases(x, { isPilot: o.isPilot !== false, lang: o.lang || 'pt', ctx: { ...CCTX, isPilot: o.isPilot !== false, date: form.date, duties: { ...(o.duties || {}), ...(x.duty ? { [form.date]: x.duty } : {}) } } }); };
+const cs = (form, id, o) => casesOf(form, o).find((c) => c.id === id);
+const HOME8 = { preStandby: { type: 'other', standbyH: 8 } };
+eq('casos: num voo simples só o standby e o report adiado, por dizer', casesOf(CF()).map((c) => [c.id, c.value, c.on]), [['preStandby', 'Não', false], ['delayed', 'Não', false]]);
+eq('casos: os dois primeiros ficam lado a lado', casesOf(CF()).map((c) => !!c.half), [true, true]);
+eq('casos: numa folga ou noutro tipo não há casos', [casesOf(CF({ kind: 'folga' })).length, casesOf(CF({ kind: 'standby_home', end: '23:00' })).length], [0, 0]);
+eq('casos: sem as horas ainda se podem dizer', casesOf(CF({ report: '', on: '' })).map((c) => c.id), ['preStandby', 'delayed']);
+// as horas e a hora do início são o mesmo facto: o standby acaba no report (CS FTL.1.225(b)(5))
+eq('standby: das horas sai a hora do início', caseSpecial(HOME8, '15:00').preStandby, { type: 'other', standbyH: 8, startMin: 420 });
+eq('standby: da hora do início saem as horas (o report manda)', caseSpecial({ preStandby: { type: 'other', standbyH: 8, startMin: 420 } }, '16:30').preStandby, { type: 'other', standbyH: 9.5, startMin: 420 });
+eq('standby: passa a meia-noite', caseSpecial({ preStandby: { type: 'other', standbyH: 1, startMin: 1320 } }, '05:00').preStandby.standbyH, 7);
+eq('standby: sem report, fica o que se escreveu', caseSpecial(HOME8, '').preStandby, { type: 'other', standbyH: 8 });
+eq('o serviço que o motor recebe leva as horas certas', simDutyOf(CF({ report: '16:30' }, { preStandby: { type: 'other', standbyH: 8, startMin: 420 } }), { base: 'LIS' }).special.preStandby.standbyH, 9.5);
+eq('standby em casa de 8 h: o voo passa o limite', [day(CF({}, HOME8)).sim.verdict, day(CF({}, HOME8)).sim.psv.max, day(CF()).sim.psv.max], ['bad', '09:00', '11:00']);
+eq('… o campo diz onde e quantas horas (a duração não parte ao meio)', cs(CF({}, HOME8), 'preStandby').value, 'Casa · 8\u00A0h');
+eq('… e a frase diz a conta', cs(CF({}, HOME8), 'preStandby').note, 'O máximo desce de 11 h para 9 h: em casa contam as horas acima de 6 (CS FTL.1.225).');
+eq('… em inglês', cs(CF({}, HOME8), 'preStandby', { lang: 'en' }).note, 'The maximum drops from 11 h to 9 h: at home the hours above 6 count (CS FTL.1.225).');
+eq('6 h em casa: não desconta', cs(CF({}, { preStandby: { type: 'other', standbyH: 6 } }), 'preStandby').note, 'O máximo fica nas 11 h: até 6 h de standby, a lei não desconta (CS FTL.1.225).');
+eq('5 h no aeroporto: conta a hora acima de 4', cs(CF({}, { preStandby: { type: 'airport', standbyH: 5 } }), 'preStandby').note, 'O máximo desce de 11 h para 10 h: no aeroporto contam as horas acima de 4 (CS FTL.1.225).');
+eq('8 h no aeroporto com 2 setores: 16 h ao todo', cs(CF({ report: '08:00', dep: '09:00', on: '12:00', sectors: 2, route: 'LIS OPO LIS' }, { preStandby: { type: 'airport', standbyH: 8 } }), 'preStandby').note, 'O máximo desce de 13 h para 8 h: standby e voo juntos não passam 16 h (CS FTL.1.225).');
+eq('começou de noite: as duas pontas, com o porquê', cs(CF({}, { preStandby: { type: 'other', standbyH: 10 } }), 'preStandby').note, 'O máximo fica entre 7 h e 9 h: entre as 23:00 e as 07:00, só conta depois de te chamarem (CS FTL.1.225).');
+eq('mais de 16 h em casa: diz-se', /o standby fora do aeroporto não passa 16 h/.test(cs(CF({}, { preStandby: { type: 'other', standbyH: 8, startMin: 1200 } }), 'preStandby').note), true);
+// escolher e mudar
+const sb0 = cs(CF(), 'preStandby');
+eq('escolher "Casa ou hotel" começa em 6 h (o que a lei não desconta)', sb0.apply({ type: 'other' }, 'type'), { special: { preStandby: { type: 'other', standbyH: 6 } } });
+const STBD = { '2026-12-24': { kind: 'standby_home', report_time: '07:00', block_on: '15:00', sectors: 0 } };
+eq('… ou na hora do standby que a escala tem nesse dia', cs(CF(), 'preStandby', { duties: STBD }).apply({ type: 'other' }, 'type'), { special: { preStandby: { type: 'other', standbyH: 8, startMin: 420 } } });
+eq('… mas não se for de outro tipo', cs(CF(), 'preStandby', { duties: STBD }).apply({ type: 'airport' }, 'type'), { special: { preStandby: { type: 'airport', standbyH: 6 } } });
+const sb8 = cs(CF({}, HOME8), 'preStandby');
+eq('mais uma hora: o início recua', sb8.apply({ type: 'other', h: 540 }, 'h'), { special: { preStandby: { type: 'other', standbyH: 9, startMin: 360 } } });
+eq('escrever a hora do início', sb8.apply({ type: 'other', start: '08:30' }, 'start').special.preStandby.startMin, 510);
+eq('uma hora a meio não se grava', [sb8.valid({ start: '08:3' }, 'start'), sb8.valid({ start: '08:30' }, 'start')], [false, true]);
+eq('"Não" tira o standby', sb8.apply({ type: 'none' }, 'type'), { special: null });
+// report adiado (CS FTL.1.205(d)(1)(iii) e (iv))
+eq('adiado 2 h 30: conta a hora original', cs(CF({}, { delayedFrom: '12:30' }), 'delayed').note, 'O máximo sobe de 11 h para 12 h: com menos de 4 h de atraso, conta a hora original (CS FTL.1.205(d)).');
+eq('adiado 5 h: a mais limitativa', cs(CF({}, { delayedFrom: '10:00' }), 'delayed').note, 'O máximo fica nas 11 h: com 4 h ou mais de atraso, conta a hora mais limitativa (CS FTL.1.205(d)).');
+eq('… o campo diz a hora original', cs(CF({}, { delayedFrom: '12:30' }), 'delayed').value, 'Era às 12:30');
+eq('… sem a hora ainda não se grava', [cs(CF(), 'delayed').valid({ on: true, from: '' }), cs(CF(), 'delayed').valid({ on: true, from: '12:30' })], [false, true]);
+eq('adiado 11 h: se não te incomodaram é repouso', /10 h ou mais/.test(cs(CF({}, { delayedFrom: '04:00' }), 'delayed').note), true);
+// os outros só quando contam
+eq('acima do limite aparecem o prolongamento e a discrição', casesOf(CF({}, HOME8)).map((c) => c.id), ['preStandby', 'delayed', 'plannedExt', 'discretion']);
+eq('a discrição usada fica à vista', cs(CF({}, { ...HOME8, discretion: true }), 'discretion').value, 'Usada');
+eq('cabine: o report dos pilotos, por indicar', [cs(CF(), 'fcReport', { isPilot: false }).value, casesOf(CF(), { isPilot: false }).map((c) => c.id)], ['Por indicar', ['preStandby', 'delayed', 'fcReport']]);
+eq('… "Igual ao meu" acompanha o report', [cs(CF(), 'fcReport', { isPilot: false }).apply({ same: 'same' }), caseSpecial({ fcReport: 'same' }, '15:00').fcReport, caseSpecial({ fcReport: 'same' }, '16:00').fcReport], [{ special: { fcReport: 'same' } }, '15:00', '16:00']);
+eq('… e mudar outro caso não o desfaz', cs(CF({}, { fcReport: 'same' }), 'delayed', { isPilot: false }).apply({ on: true, from: '12:30' }).special, { fcReport: 'same', delayedFrom: '12:30' });
+eq('4 setores com 10 h no ar e em terra não são um voo longo', casesOf(CF({ report: '06:00', dep: '07:00', on: '19:30' })).some((c) => c.id === 'augmented'), false);
+eq('2 setores longos, acima do limite: a tripulação reforçada', casesOf(CF({ report: '06:00', dep: '07:00', on: '19:30', sectors: 2, route: 'LIS GRU LIS' })).some((c) => c.id === 'augmented'), true);
+const SPLIT = [{ dep: 'LIS', arr: 'OPO', off: '09:00', on: '10:00' }, { dep: 'OPO', arr: 'LIS', off: '14:00', on: '15:00' }];
+eq('uma pausa de 4 h em terra: o alojamento', casesOf(CF({ report: '08:00', dep: '09:00', on: '15:00', sectors: 2, route: 'LIS OPO LIS' }, null, { legs: SPLIT })).map((c) => c.id), ['preStandby', 'delayed', 'accommodation']);
+eq('… muda o alojamento, não o special', cs(CF({ report: '08:00', dep: '09:00', on: '15:00', sectors: 2, route: 'LIS OPO LIS' }, null, { legs: SPLIT }), 'accommodation').apply({ acc: true }), { accommodation: true });
+// "Dentro do limite" graças à discrição tem de o dizer (ORO.FTL.205(f)): o PSV passa o máximo, o comandante é que pode prolongar
+eq('com o prolongamento marcado, a frase do standby continua certa', cs(CF({}, { ...HOME8, plannedExt: true }), 'preStandby').note, 'O máximo desce de 11 h para 10 h (CS FTL.1.225).');
+const DISC = simSequence([{ id: 'c', form: CF({}, { ...HOME8, discretion: true }) }], { duties: {}, dayLog: {}, base: 'LIS', ctx: { ...CCTX, isPilot: true } });
+eq('com a discrição: dentro, e diz porquê', [seqDayCards(DISC.days[0], { postFlightMin: 30 }).verdict.title, seqDayCards(DISC.days[0], { postFlightMin: 30 }).verdict.sub], ['Dentro do limite', 'PSV 9 h 10 de 9 h · com a discrição do comandante']);
+eq('… o VoiceOver também', seqDayCards(DISC.days[0], { postFlightMin: 30 }).voice, 'Dentro do limite. PSV 9 h 10 de 9 h, com a discrição do comandante.');
+eq('… e na linha do dia', seqCards(DISC, { postFlightMin: 30 }).rows[0].card.sub, '15:00 → 00:40 (+1) · com a discrição');
+eq('marcada sem fazer falta, não se diz', /discri/.test(seqDayCards(day(CF({}, { discretion: true })), { postFlightMin: 30 }).verdict.sub), false);
+eq('o que ainda está em "Não" só diz quando vale', cs(CF({}, HOME8), 'plannedExt').note, 'Só vale se já vinha na escala publicada (ORO.FTL.205(d)).');
+eq('… e "Sim" diz o que muda', /^O máximo sobe de 9 h para 10 h/.test(cs(CF({}, { ...HOME8, plannedExt: true }), 'plannedExt').note), true);
+eq('cabine sem o report dos pilotos: só o motivo', cs(CF(), 'fcReport', { isPilot: false }).note, 'Sem essa hora, conta o máximo garantido (ORO.FTL.205(c)).');
+// cabine: sem o report dos pilotos (cabinGapMin null = não se sabe) o máximo tem duas pontas (11 h a 11 h 44) — dentro nas duas, e a margem diz-se com as duas
+eq('cabine, dentro: o PSV e a margem com as duas pontas', seqDayCards(day(CF(), { isPilot: false, more: { cabinGapMin: null } }), { postFlightMin: 30 }).verdict.sub, 'PSV 9 h 10 · margem 1 h 50 a 2 h 34');
+eq('… em inglês', seqDayCards(day(CF(), { isPilot: false, more: { cabinGapMin: null } }), { postFlightMin: 30, lang: 'en' }).verdict.sub, 'FDP 9 h 10 · margin 1 h 50 to 2 h 34');
+eq('a resposta repete a pílula', cs(CF({}, { fcReport: 'same' }), 'fcReport', { isPilot: false }).value, 'Igual ao meu');
+// o que se escreveu e já não se vê não pode contar: os casos são do voo
+const { simWithField, simWithCase } = require(path.resolve('data/simSheet.js'));
+eq('outro tipo: os casos do voo não chegam ao motor', simDutyOf(CF({ kind: 'standby_home', end: '23:00' }, HOME8), { base: 'LIS' }).special, null);
+eq('… mas voltar a voo traz-los de volta', simDutyOf(simWithField(simWithField(CF({}, HOME8), 'kind', 'folga'), 'kind', 'flight'), { base: 'LIS' }).special.preStandby.standbyH, 8);
+eq('mudar o tipo tira o alojamento (o da pausa não é o do standby no aeroporto)', simWithField(CF({}, null, { accommodation: true }), 'kind', 'standby_airport').extra.accommodation, undefined);
+eq('mudar uma hora tira as pernas e fica com os casos', simWithField(CF({}, HOME8, { legs: SPLIT, role: 'instr' }), 'report', '14:00').extra, { role: 'instr', special: HOME8 });
+eq('um caso junta-se ao que já lá está', simWithCase(CF({}, null, { role: 'instr' }), { special: HOME8 }).extra, { role: 'instr', special: HOME8 });
+eq('… também quando ainda não há nada', simWithCase(CF(), { special: HOME8 }).extra, { special: HOME8 });
+eq('o repouso a bordo escreve-se como se lê (2 h 30)', cs(CF({ report: '06:00', dep: '07:00', on: '19:30', sectors: 2, route: 'LIS GRU LIS' }, { augmented: { restClass: 'c1', additionalCrew: 1, fcRestClass: 'c1', cabinRestMin: 150 } }), 'augmented', { isPilot: false }).fields.find((q) => q.key === 'rest').value, '2 h 30');
+// com um código por conhecer (ou outro serviço) no dia, o número do veredicto não é o deste voo sozinho: a frase não o inventa
+eq('a frase só leva números quando são os do veredicto', simCases({ ...day(CF({}, HOME8)), sim: { psv: { max: '08:00', maxHi: null, over: true, unknowns: [] } } }, { isPilot: true, lang: 'pt', ctx: CCTX }).find((c) => c.id === 'preStandby').note, null);
+
+// ═══ O FUSO (2026-12-26, pedido pelo Nuno): um voo simulado que acaba noutro fuso ═══
+// O PSV e o serviço são tempo DECORRIDO (ORO.FTL.105(11) e (12)), e as horas da escala são as locais de cada aeroporto. Sem as horas
+// das pernas, a conta fazia-se pelo relógio: LIS 15:00 → PDL 02:30 dava 11 h 30 e são 12 h 30 (nos Açores é 1 h a menos).
+// Contas à mão, em UTC: 24/12 LIS +0 · PDL −1 · MAD +1.
+{
+  const { simZoneNote } = require(path.resolve('data/simSheet.js'));
+  const Z = (o) => ({ date: '2026-12-24', kind: 'flight', report: '15:00', dep: '16:00', on: '02:30', end: '', sectors: 1, route: 'LIS PDL', ...o });
+  const dz = (form, duties = {}) => simSequence([{ id: 'z', form }], { duties, dayLog: {}, base: 'LIS', ctx: { postFlightMin: 30, base: 'LIS', isPilot: true } }).days[0];
+  const psv = (o) => { const x = dz(Z(o)); return [x.sim.verdict, x.sim.psv.result, x.sim.psv.max]; };
+  eq('LIS → PDL 15:00–02:30: 12 h 30 de 12 h, acima (era 11 h 30, "dentro")', psv(), ['bad', '12:30', '12:00']);
+  eq('… com dois setores também (só se sabem as pontas)', psv({ route: 'LIS OPO PDL' }), ['bad', '12:30', '12:00']);
+  eq('… sem a hora da partida também', psv({ dep: '' }), ['bad', '12:30', '12:00']);
+  eq('para leste conta a menos: LIS 06:00 → MAD 09:20 são 2 h 20', psv({ report: '06:00', dep: '07:00', on: '09:20', route: 'LIS MAD' })[1], '02:20');
+  eq('a sair de fora: MAD 07:00 → LIS 08:20 são 2 h 20', psv({ report: '07:00', dep: '08:00', on: '08:20', route: 'MAD LIS' })[1], '02:20');
+  eq('o tempo de voo também é o decorrido (105(13))', [simDutyOf(Z(), { base: 'LIS' }).flight_minutes, simDutyOf(Z({ dep: '07:00', on: '09:20', route: 'LIS MAD' }), { base: 'LIS' }).flight_minutes], [690, 80]);
+  // o que não muda: a volta à base, o mesmo fuso, um aeroporto que a app não conhece, sem rota
+  for (const [n, o] of [['volta à base', { route: 'LIS PDL LIS' }], ['mesmo fuso', { route: 'LIS LGW' }], ['aeroporto por conhecer', { route: 'LIS QQQ' }], ['sem rota', { route: '' }]]) {
+    const d = simDutyOf(Z(o), { base: 'LIS' });
+    eq(`${n}: fica pelo relógio, sem pernas`, [d.legs, d.flight_minutes, simZoneNote(Z(o))], [null, 630, null]);
+  }
+  // igual aos Pormenores com as horas da perna
+  const full = { legs: [{ dep: 'LIS', arr: 'PDL', off: '16:00', on: '02:30' }], flight_minutes: 690 };
+  const a = dz(Z()).sim, b = dz(Z({ extra: full })).sim;
+  eq('o mesmo que os Pormenores com a perna escrita', [a.verdict, a.psv.result, a.psv.max, a.servico28, a.rest.need && a.rest.need.requiredMin], [b.verdict, b.psv.result, b.psv.max, b.servico28, b.rest.need && b.rest.need.requiredMin]);
+  eq('as pernas dos Pormenores mandam', simDutyOf(Z({ extra: full }), { base: 'LIS' }).legs, full.legs);
+  // o posicionamento: LIS 06:00 → PDL 08:30 são 3 h 30 de serviço, também quando os Pormenores o devolvem sem pernas
+  const P = { kind: 'positioning', report: '06:00', dep: '', on: '', end: '08:30' };
+  eq('posicionamento: 3 h 30 de serviço', [dz(Z(P)).sim.servico28, dz(Z({ ...P, extra: { legs: null, flight_minutes: 0 } })).sim.servico28], [3.5, 3.5]);
+  // a noite em que a hora muda (28/3/2027 adianta, 31/10/2027 atrasa): 19:00 → 02:30 são 6 h 30 e 8 h 30
+  eq('a noite da mudança da hora', [psv({ date: '2027-03-27', report: '19:00', dep: '20:00', route: 'LIS OPO LIS' })[1], psv({ date: '2027-10-30', report: '19:00', dep: '20:00', route: 'LIS OPO LIS' })[1]], ['06:30', '08:30']);
+  // o repouso entre dois dias da troca, em PDL: fim 19:00 (18:30 + 30 min), report 07:30 → 12 h 30
+  const two = simSequence([{ id: '1', form: Z({ report: '16:00', dep: '17:00', on: '18:30' }) }, { id: '2', form: Z({ date: '2026-12-25', report: '07:30', dep: '08:30', on: '11:50', route: 'PDL LIS' }) }],
+    { duties: {}, dayLog: {}, base: 'LIS', ctx: { postFlightMin: 30, base: 'LIS', isPilot: true } }).days;
+  eq('dormir em PDL: 12 h 30 de repouso; ida 3 h 30, volta 3 h 20', [two[1].sim.rest.before.actualMin, two[0].sim.psv.result, two[1].sim.psv.result], [750, '03:30', '03:20']);
+  // porque é que a conta não bate com os relógios: diz-se
+  eq('diz o fuso (menos)', simZoneNote(Z()), 'O último calço é a hora de PDL: 1 h a menos do que em LIS.');
+  eq('diz o fuso (mais)', simZoneNote(Z({ dep: '07:00', report: '06:00', on: '09:20', route: 'LIS MAD' })), 'O último calço é a hora de MAD: 1 h a mais do que em LIS.');
+  eq('num posicionamento é o fim', simZoneNote(Z(P)), 'O fim é a hora de PDL: 1 h a menos do que em LIS.');
+  eq('em inglês', simZoneNote(Z(), 'en'), 'Last on-block is PDL time: 1 h behind LIS.');
+  eq('na noite da mudança da hora', simZoneNote(Z({ date: '2027-10-30', report: '19:00', dep: '20:00', route: 'LIS OPO LIS' })), 'A hora muda nesta noite: o serviço dura mais 1 h do que o relógio mostra.');
+  eq('… também entre dois aeroportos do mesmo fuso (não é "a hora de OPO")', simZoneNote(Z({ date: '2027-03-27', report: '19:00', dep: '20:00', route: 'LIS OPO' })), 'A hora muda nesta noite: o serviço dura menos 1 h do que o relógio mostra.');
+  eq('… e quando se junta ao fuso (LIS +1 → PDL −1)', simZoneNote(Z({ date: '2027-10-30', report: '19:00', dep: '20:00' })), 'A hora muda nesta noite: o serviço dura mais 2 h do que o relógio mostra.');
+  eq('com as pernas escritas também se diz', simZoneNote(Z({ extra: full })), 'O último calço é a hora de PDL: 1 h a menos do que em LIS.');
+  eq('sem o último calço não se diz nada', simZoneNote(Z({ on: '' })), null);
+}
+
 console.log(`folha da simulação — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);
 if (fail) process.exit(1);

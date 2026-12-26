@@ -13,15 +13,14 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet, AccessibilityInfo } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Icon from './Icon';
 import PillButton from './PillButton';
 import { HomeCards } from './HomeCards';
 import SimDaySheet from './SimDaySheet';
-import LawCalcsSheet from './LawCalcsSheet';
 import Toast from './Toast';
 import { AppContext } from '../data/appContext';
 import { CARD, TXT, TXT3, SPACE, RADIUS } from '../data/constants';
-import { simSequence, seqCards, seqDayCards, seqMoney, nextFreeDate, FOLGA } from '../data/simSheet';
+import { simSequence, seqCards, seqDayCards, seqMoney, nextFreeDate, simWithField, simWithCase, FOLGA } from '../data/simSheet';
+import { simCases } from '../data/simCases';
 import { serviceMoney } from '../data/perdiem';
 import { validityLabel, refOfDay, validitySummary } from '../data/validities';
 import { fmt } from '../data/homeCards';
@@ -32,18 +31,11 @@ const C = CARD.auto;   // a Simulação é uma ferramenta: o tema de dia (o modo
 const MAX_SCALE = 1.3;
 const SAY_MS = 800;      // o veredicto anuncia-se ao VoiceOver quando assenta, não a cada tecla
 const KEY = 'crewpact.simulacao.v3';
-const TIME_KEYS = ['report', 'dep', 'on', 'end', 'date', 'sectors', 'route', 'kind'];
 const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addDays = (iso, n) => { const [y, m, d] = String(iso).split('-').map(Number); return isoOf(new Date(y, m - 1, d + n, 12)); };
 const today = () => isoOf(new Date());
 let seqN = 0;
 const newEntry = (date) => ({ id: `s${Date.now().toString(36)}${(seqN += 1)}`, form: { date, kind: 'flight', report: '', dep: '', on: '', end: '', sectors: 2, route: '', extra: null } });
-// um campo mudou: as horas por perna, o fim, o tempo de voo e a pernoita dos Pormenores deixam de valer (vêm das horas e da rota) —
-// o resto dos pormenores (os casos especiais, o papel) fica
-const withField = (f, k, v) => {
-  const extra = f.extra && TIME_KEYS.includes(k) ? (({ legs: _l, signOff: _s, flight_minutes: _f, nightStop: _n, ...rest }) => rest)(f.extra) : f.extra;
-  return { ...f, [k]: v, extra };
-};
 const BAND = { expired: 3, expiring: 2, missing: 1, ok: 0 };
 const DATE_W = 34;                       // a coluna da data (a tua 3409)
 const DATE_GAP = SPACE.sm + SPACE.xxs;   // 10, do esboço V3
@@ -58,7 +50,6 @@ export default function SimulationSheet({ visible, onClose }) {
   if (!first.current) first.current = newEntry(addDays(today(), 1));
   const [entries, setEntries] = useState(() => [first.current]);
   const [editId, setEditId] = useState(null);
-  const [calcOpen, setCalcOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const loaded = useRef(false);
 
@@ -141,6 +132,9 @@ export default function SimulationSheet({ visible, onClose }) {
   const sc = seqCards(seq, { lang, postFlightMin: postFlightMin || 0, money: multiMoney, validity, single: { money: singleMoney } });
   const eday = editId ? seq.days.find((x) => x.id === editId) : null;
   const dc = eday ? seqDayCards(eday, { lang, postFlightMin: postFlightMin || 0 }) : null;
+  // os casos especiais deste voo (o standby antes, o report adiado…), com o mesmo motor e o mesmo contexto do veredicto
+  const cases = eday && eday.date ? simCases(eday, { isPilot, lang, ctx: { postFlightMin: postFlightMin || 0, isPilot, base: homeBaseAt ? homeBaseAt(eday.date) : baseNow, date: eday.date, cabinGapMin, splitAdminMin,
+    duties: eday.duty ? { ...duties, [eday.date]: eday.duty } : duties } }) : [];
 
   // o VoiceOver ouve o veredicto quando ele muda (o da folha do dia aberta, ou o da troca); abrir ou fechar uma folha não se anuncia
   const voice = dc ? dc.voice : sc.voice;
@@ -158,8 +152,10 @@ export default function SimulationSheet({ visible, onClose }) {
   }, [voice, sayKey]);
 
   const list = entries.map((e) => ({ id: e.id, date: e.form.date }));
-  const setField = (k, v) => setEntries((es) => es.map((e) => (e.id !== editId ? e : { ...e, form: withField(e.form, k, v) })));
-  // os Pormenores devolvem o serviço completo: as horas e a rota voltam aos campos; o resto (pernas, casos especiais, papel) fica por cima
+  const setField = (k, v) => setEntries((es) => es.map((e) => (e.id !== editId ? e : { ...e, form: simWithField(e.form, k, v) })));
+  const setCase = (patch) => setEntries((es) => es.map((e) => (e.id !== editId ? e : { ...e, form: simWithCase(e.form, patch) })));
+  // os Pormenores devolvem o serviço completo: as horas e a rota voltam aos campos; o resto (as pernas, o papel) fica por cima. Os casos
+  // especiais de um voo são da folha do dia: ficam como lá se escreveram
   const onDetail = (d) => {
     if (!d) return;
     const fl = !d.kind || d.kind === 'flight';
@@ -167,7 +163,8 @@ export default function SimulationSheet({ visible, onClose }) {
     // um dia que já está na troca não se repete: fica o dia que este tinha
     const taken = (iso) => !!iso && entries.some((x) => x.id !== editId && x.form.date === iso);
     setEntries((es) => es.map((e) => (e.id !== editId ? e : { ...e, form: { date: date && !taken(date) ? date : e.form.date, kind: kind || 'flight', report: report || '', dep: fl ? dep || '' : '', on: fl ? on || '' : '',
-      end: fl ? '' : on || '', sectors: sectors || 0, route: route ? String(route).replace(/-/g, ' ') : '', extra } })));
+      end: fl ? '' : on || '', sectors: sectors || 0, route: route ? String(route).replace(/-/g, ' ') : '',
+      extra: fl ? { ...extra, special: (e.form.extra && e.form.extra.special) || null, accommodation: (e.form.extra && e.form.extra.accommodation) || false } : extra } })));
   };
   const addDay = () => {
     select();
@@ -191,7 +188,6 @@ export default function SimulationSheet({ visible, onClose }) {
     undoable(l('Simulação limpa', 'Simulation cleared'), prev);
   };
   const openDay = (open) => { if (open && open.id) { select(); setEditId(open.id); } };
-  const calcDuty = (seq.days.find((x) => x.duty) || {}).duty || {};
   const editForm = editId ? (entries.find((e) => e.id === editId) || {}).form : null;
   const many = seq.days.length > 1;
   const hasRows = seq.days.length > 0;
@@ -237,13 +233,6 @@ export default function SimulationSheet({ visible, onClose }) {
             {/* EM BAIXO: o resultado */}
             <HomeCards cards={sc.result} C={C} onOpen={() => {}} l={l} />
 
-            <TouchableOpacity style={s.row} activeOpacity={0.85} onPress={() => { select(); setCalcOpen(true); }} accessibilityRole="button">
-              <View style={s.grow}>
-                <Text style={[TXT3.slimTitle, { color: C.ink }]}>{l('Calculadoras da lei', 'Law calculators')}</Text>
-                <Text style={[TXT3.slimSub, { color: C.neutralSub }]} numberOfLines={2}>{l('Repouso a bordo · standby · posicionamento · adiamento', 'In-flight rest · standby · positioning · delay')}</Text>
-              </View>
-              <Icon name="chevron" size={16} color={C.ink} />
-            </TouchableOpacity>
             {many || seq.days.some((x) => x.duty || x.folga) ? (
               <TouchableOpacity onPress={clearAll} style={s.clear} accessibilityRole="button" hitSlop={{ top: 8, bottom: 8 }}>
                 <Text style={[TXT3.act, s.clearTxt]} maxFontSizeMultiplier={MAX_SCALE}>{l('Limpar a simulação', 'Clear the simulation')}</Text>
@@ -253,9 +242,8 @@ export default function SimulationSheet({ visible, onClose }) {
           </ScrollView>
         </View>
 
-        <SimDaySheet visible={!!editForm} id={editId} form={editForm} duty={eday ? eday.duty : null} verdict={dc ? dc.verdict : null} list={list} lang={lang}
-          postFlightMin={postFlightMin || 0} canRemove={entries.length > 1} onField={setField} onDetail={onDetail} onRemove={removeDay} onClose={() => setEditId(null)} />
-        <LawCalcsSheet visible={calcOpen} duty={calcDuty} onClose={() => setCalcOpen(false)} />
+        <SimDaySheet visible={!!editForm} id={editId} form={editForm} duty={eday ? eday.duty : null} verdict={dc ? dc.verdict : null} cases={cases} list={list} lang={lang}
+          postFlightMin={postFlightMin || 0} canRemove={entries.length > 1} onField={setField} onCase={setCase} onDetail={onDetail} onRemove={removeDay} onClose={() => setEditId(null)} />
         <Toast toast={toast} lang={lang} onHide={() => setToast(null)} />
       </View>
     </Modal>
@@ -280,7 +268,6 @@ const s = StyleSheet.create({
   gap: { marginLeft: DATE_W + DATE_GAP + SPACE.lg, paddingLeft: SPACE.lg, paddingTop: SPACE.xxs, paddingBottom: SPACE.sm, borderLeftWidth: 1.5, borderLeftColor: CARD.rule, borderStyle: 'dashed' },
   gapTxt: { color: C.tabSub },
   add: { minHeight: 52, borderRadius: RADIUS.xl, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.neutralKind, alignItems: 'center', justifyContent: 'center' },
-  row: { backgroundColor: C.neutral, borderRadius: RADIUS.xxl, paddingVertical: SPACE.md, paddingHorizontal: SPACE.lg, flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: 56 },
   clear: { alignSelf: 'center', paddingVertical: SPACE.sm },
   clearTxt: { color: C.ink, textDecorationLine: 'underline' },
   foot: { color: C.caption, paddingHorizontal: SPACE.xs, paddingTop: SPACE.xs },

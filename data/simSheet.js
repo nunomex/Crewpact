@@ -4,6 +4,7 @@
 // do limite ("uma só app").
 //   simDutyOf(form, { base })   — o formulário curto (o dia, o tipo, o report, a partida, o último calço, o fim, os setores, a rota)
 //                                 → o serviço que o motor simula; os Pormenores (o formulário completo) ficam por cima (`form.extra`).
+//   simZoneNote(form, lang)     — porque é que a conta não bate com os relógios (a chegada noutro fuso, a noite da mudança da hora).
 //   simMissing(form, lang)      — o que falta para haver veredicto (o cartão diz qual — nunca um veredicto adivinhado).
 //   simFlightRange(hi, lo)      — sem as horas das pernas, o tempo de voo deste serviço não se sabe (ORO.FTL.105(13): conta-se por
 //                                 setor, sem o tempo no solo): a conta corre com as duas pontas (o máximo, da partida ao último
@@ -12,10 +13,12 @@
 //                                 repetir o de cima, quanto recebes, o repouso, os limites à volta, as validades, a fadiga).
 import { homeCards, fmt } from './homeCards';
 import { issueText, simulateDuty } from './simulation';
-import { durHM } from './duration';
+import { durHM, durText } from './duration';
 import { t } from './i18n';
 import { unknownByDay, unknownWithout } from '../ftl/unknownCodes';
 import { codeCount } from './codeText';
+import { caseSpecial } from './simCases';
+import { airportOffsetMin, legsChainMs } from './zulu';
 
 const clk = (s) => { const m = /^(\d{1,2}):([0-5]\d)$/.exec(String(s == null ? '' : s).trim()); return m && +m[1] < 24 ? +m[1] * 60 + +m[2] : null; };
 const hhmm = (min) => { const x = ((Math.round(min) % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
@@ -23,9 +26,45 @@ const span = (a, b) => (b >= a ? b - a : b + 1440 - a);
 const addDays = (iso, n) => { const [y, m, d] = String(iso).split('-').map(Number); const t = new Date(y, m - 1, d + n, 12); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 const stationsOf = (route) => String(route || '').toUpperCase().split(/[^A-Z]+/).filter((x) => x.length === 3);
 const isFlight = (kind) => !kind || kind === 'flight';
+const hasLegs = (d) => !!(d && Array.isArray(d.legs) && d.legs.length);
 // A FOLGA (o Nuno, 2026-11-16: "mete a folga"): numa troca, o dia que dás fica sem serviço — sai da escala hipotética (com o que
 // esse dia pagava). Não é um tipo da escala: só existe na Simulação.
 export const FOLGA = 'folga';
+
+// ── O FUSO (2026-12-26) ──
+// As horas que se escrevem são as LOCAIS de cada aeroporto (como na escala), e o PSV, o serviço e o voo são tempo DECORRIDO
+// (ORO.FTL.105(11), (12) e (13)). Quando os relógios das duas pontas não batem — a chegada noutro fuso, ou a noite em que a hora muda —
+// o motor recebe as pernas com o que se sabe: a 1.ª partida e o último calço (as horas do meio ficam por saber). Sem elas contava pelo
+// relógio: LIS 15:00 → PDL 02:30 dava 11 h 30 e são 12 h 30. Se os relógios batem, ou a app não conhece um dos aeroportos → null (o relógio).
+const clockEnds = (form = {}) => {
+  const dh = form.kind === 'positioning';
+  if (!isFlight(form.kind) && !dh) return null;
+  const st = stationsOf(form.route), n = st.length - 1;
+  const rep = clk(form.report), dep = dh ? null : clk(form.dep), on = clk(dh ? form.end : form.on);
+  const from = dep != null ? dep : rep;
+  if (!form.date || n < 1 || from == null || on == null) return null;
+  const [c] = legsChainMs(form.date, [{ dep: st[0], arr: st[n], off: hhmm(from), on: hhmm(on) }], rep != null ? hhmm(rep) : hhmm(from));
+  if (!c || c.offMs == null || c.onMs == null) return null;
+  const min = Math.round((c.onMs - c.offMs) / 60000), clock = span(from, on);
+  if (min === clock) return null;
+  const ahead = ((clock - min + 720) % 1440 + 1440) % 1440 - 720;
+  // só o fuso, ou também a hora que mudou pelo caminho? (à chegada, os dois aeroportos distam mesmo isto?)
+  const zone = airportOffsetMin(st[n], c.onMs) - airportOffsetMin(st[0], c.onMs) === ahead;
+  return { min, ahead, zone, from: st[0], to: st[n],
+    legs: st.slice(1).map((arr, i) => ({ dep: st[i], arr, off: i === 0 ? hhmm(from) : null, on: i === n - 1 ? hhmm(on) : null, ...(dh ? { dh: true } : {}) })) };
+};
+// a frase da folha do dia: sem ela, "15:00 → 02:30" a dar 12 h 30 parece uma conta errada
+export function simZoneNote(form = {}, lang = 'pt') {
+  const e = clockEnds(form);
+  if (!e || !e.ahead) return null;
+  const l = (pt, en) => (lang === 'en' ? en : pt);
+  const d = durHM(Math.abs(e.ahead));
+  if (!e.zone) return e.ahead < 0 ? l(`A hora muda nesta noite: o serviço dura mais ${d} do que o relógio mostra.`, `The clocks change tonight: the duty lasts ${d} longer than the clock shows.`)
+    : l(`A hora muda nesta noite: o serviço dura menos ${d} do que o relógio mostra.`, `The clocks change tonight: the duty lasts ${d} less than the clock shows.`);
+  const pos = form.kind === 'positioning';
+  return l(`${pos ? 'O fim' : 'O último calço'} é a hora de ${e.to}: ${d} a ${e.ahead < 0 ? 'menos' : 'mais'} do que em ${e.from}.`,
+    `${pos ? 'The end' : 'Last on-block'} is ${e.to} time: ${d} ${e.ahead < 0 ? 'behind' : 'ahead of'} ${e.from}.`);
+}
 
 // ── o formulário curto → o serviço que o motor simula ──
 export function simDutyOf(form = {}, { base = null } = {}) {
@@ -38,6 +77,7 @@ export function simDutyOf(form = {}, { base = null } = {}) {
   // a Simulação faz a conta também sem voo e, onde a resposta muda, diz incerto (simFlightRange). A hora certa de cada perna está
   // nos Pormenores.
   const from = dep != null ? dep : rep;
+  const ends = hasLegs(form.extra) ? null : clockEnds(form);   // com as pernas dos Pormenores, são elas que mandam
   return {
     duty_date: form.date || null,
     kind: form.kind || 'flight',
@@ -45,13 +85,27 @@ export function simDutyOf(form = {}, { base = null } = {}) {
     block_off: fl && dep != null ? hhmm(dep) : null,
     block_on: fl ? (on != null ? hhmm(on) : null) : (end != null ? hhmm(end) : null),
     sectors: fl ? (st.length >= 2 ? st.length - 1 : Math.max(0, Number(form.sectors) || 0)) : 0,
-    flight_minutes: fl && on != null && from != null ? span(from, on) : 0,
+    flight_minutes: fl && on != null && from != null ? (ends ? ends.min : span(from, on)) : 0,
     route: fl || form.kind === 'positioning' ? route : null,
     nightStop: !!(fl && route && base && st[st.length - 1] !== String(base).toUpperCase()),   // acaba fora da base → pernoita
     signOff: null, legs: null, special: null, accommodation: false,
     ...(form.extra || {}),
+    ...(ends ? { legs: ends.legs } : {}),
+    special: fl ? caseSpecial(form.extra && form.extra.special, form.report) : null,   // os casos especiais do voo (data/simCases.js): as horas de standby saem do report
   };
 }
+
+// ── escrever na folha do dia ──
+// Um campo mudou: as horas por perna, o fim, o tempo de voo e a pernoita dos Pormenores deixam de valer (vêm das horas e da rota); o
+// resto (os casos especiais, o papel) fica. Com outro tipo sai o alojamento: o da pausa de um voo não é o do standby no aeroporto.
+const TIME_KEYS = ['report', 'dep', 'on', 'end', 'date', 'sectors', 'route', 'kind'];
+export function simWithField(f, k, v) {
+  const extra = f.extra && TIME_KEYS.includes(k) ? (({ legs: _l, signOff: _s, flight_minutes: _f, nightStop: _n, accommodation, ...rest }) => (k === 'kind' || accommodation === undefined ? rest : { ...rest, accommodation }))(f.extra) : f.extra;
+  return { ...f, [k]: v, extra };
+}
+const durMin = (s) => { const [a, b] = String(s).split(':').map(Number); return a * 60 + b; };   // "11:00" do motor → minutos
+// Um caso especial (data/simCases.js): { special } ou { accommodation }
+export const simWithCase = (f, patch) => ({ ...f, extra: { ...(f.extra || {}), ...patch } });
 
 // ── o que falta para haver veredicto ──
 export function simMissing(form = {}, lang = 'pt') {
@@ -221,14 +275,18 @@ export function simCards(sim, duty, { lang = 'pt', missing = [], postFlightMin =
   const top = lead[0];
   const none = result.find((c) => c.id === 'none');
   const q = day && day.quiet;
+  // dentro só porque o comandante prolongou: não há margem a mostrar, diz-se que passa o máximo e com que regra
+  const p = sim.psv, how = p && p.disc && p.result && p.max ? l(`PSV ${durText(p.result)} de ${durText(p.max)} · com a discrição do comandante`, `FDP ${durText(p.result)} of ${durText(p.max)} · with commander’s discretion`)
+    // o máximo com duas pontas (a cabine sem o report dos pilotos) e dentro nas duas: a margem diz-se com as duas
+    : p && p.result && p.max && p.maxHi && p.maxHi !== p.max && durMin(p.result) <= durMin(p.max) ? l(`PSV ${durText(p.result)} · margem ${durHM(durMin(p.max) - durMin(p.result))} a ${durHM(durMin(p.maxHi) - durMin(p.result))}`, `FDP ${durText(p.result)} · margin ${durHM(durMin(p.max) - durMin(p.result))} to ${durHM(durMin(p.maxHi) - durMin(p.result))}`) : null;
   const voice = (sim.verdict === 'bad' || sim.verdict === 'unc') ? (top && top.id === 'verdict' ? `${top.title}. ${top.sub}` : null)
     : sim.verdict === 'none' ? (none ? none.text : null)
-      : q ? `${q.l}. ${q.sub}, ${q.r.k} ${q.r.v}.` : l('Dentro do limite.', 'Within limits.');
+      : q ? `${q.l}. ${q.sub}, ${q.r.k} ${q.r.v}.` : how ? `${l('Dentro do limite', 'Within limits')}. ${how}.` : l('Dentro do limite.', 'Within limits.');
   // o veredicto do dia num cartão só (a folha do dia na troca, V3 — fica no topo, por cima do teclado): fora/incerto → o de cima;
   // sem veredicto → o que a lei diz; dentro → neutro, com a linha do limite do cartão do dia
   const verdict = (sim.verdict === 'bad' || sim.verdict === 'unc') && top && top.id === 'verdict' ? top
     : sim.verdict === 'none' && none ? none
-      : { t: 'slim', id: 'verdict', color: 'neutral', title: q ? q.l : l('Dentro do limite', 'Within limits'), sub: q ? `${q.sub} · ${q.r.k} ${q.r.v}` : null };
+      : { t: 'slim', id: 'verdict', color: 'neutral', title: q ? q.l : l('Dentro do limite', 'Within limits'), sub: q ? `${q.sub} · ${q.r.k} ${q.r.v}` : how };
   return { lead, result, voice: voice ? speak(voice) : null, verdict };
 }
 
@@ -246,9 +304,9 @@ export function simCards(sim, duty, { lang = 'pt', missing = [], postFlightMin =
 //   seqMoney(days, moneyOf) → o que ganhas nos dias novos menos o que perdes nos que dás (null se faltar uma conta)
 //   nextFreeDate(list, iso, dir, exceptId) → o dia seguinte (ou anterior) que não é de outro dia da troca
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-const hasLegs = (d) => !!(d && Array.isArray(d.legs) && d.legs.length);
-const legless = (d) => !!(d && isFlight(d.kind) && !hasLegs(d) && d.flight_minutes);
-const noFlight = (d) => (legless(d) ? { ...d, flight_minutes: 0 } : d);
+// sem as horas de cada perna (as dos Pormenores): as pontas que o fuso pede não as dizem
+const legless = (x) => !!(x && x.duty && isFlight(x.duty.kind) && !hasLegs(x.form && x.form.extra) && x.duty.flight_minutes);
+const noFlight = (x) => (legless(x) ? { ...x.duty, flight_minutes: 0 } : x.duty);
 
 // a escala hipotética para um dia: a guardada com os outros dias da troca lá dentro (`lo`: os voos sem pernas sem voo)
 function rosterFor(duties, days, exceptId, lo) {
@@ -257,7 +315,7 @@ function rosterFor(duties, days, exceptId, lo) {
     if (x.id === exceptId) continue;
     if (x.folga) { delete R[x.date]; continue; }
     if (!x.duty) continue;
-    const { duty_date: _d, ...d } = lo ? noFlight(x.duty) : x.duty;
+    const { duty_date: _d, ...d } = lo ? noFlight(x) : x.duty;
     const ex = R[x.date] && !R[x.date].deleted ? R[x.date] : null;
     R[x.date] = { ...d, snap: ex ? ex.snap || null : null, extra: ex && ex.extra && ex.extra.length ? ex.extra : null };
   }
@@ -269,7 +327,7 @@ function logFor(dayLog, days, exceptId) {
   for (const x of days) if (x.id !== exceptId && (x.folga || x.duty)) delete o[x.date];
   return o;
 }
-const sigOf = (days, exceptId, lo) => JSON.stringify(days.filter((x) => x.id !== exceptId).map((x) => [x.date, x.folga ? 'F' : x.duty ? (lo ? noFlight(x.duty) : x.duty) : null]));
+const sigOf = (days, exceptId, lo) => JSON.stringify(days.filter((x) => x.id !== exceptId).map((x) => [x.date, x.folga ? 'F' : x.duty ? (lo ? noFlight(x) : x.duty) : null]));
 
 export function simSequence(entries = [], { duties = {}, dayLog = {}, ctx = {}, base = null, baseAt = null, lang = 'pt', memos = null, run = simulateDuty } = {}) {
   const baseOf = (iso) => (typeof baseAt === 'function' ? baseAt(iso) : base);
@@ -291,10 +349,10 @@ export function simSequence(entries = [], { duties = {}, dayLog = {}, ctx = {}, 
   // a memória das contas (o que só depende da escala): uma por dia E pelos outros dias — cada dia corre numa escala diferente
   if (memos && memos.size > 60) memos.clear();
   const memoFor = (id, v, sig) => { if (!memos) return undefined; const k = `${id}|${v}|${sig}`; if (!memos.has(k)) memos.set(k, new Map()); return memos.get(k); };
-  const twoEnds = days.some((x) => legless(x.duty));
+  const twoEnds = days.some(legless);
   for (const x of days) {
     if (!x.duty) continue;
-    const go = (lo) => run(lo ? noFlight(x.duty) : x.duty, { ...ctx, unknown, duties: rosterFor(duties, days, x.id, lo), dayLog: logFor(dayLog, days, x.id),
+    const go = (lo) => run(lo ? noFlight(x) : x.duty, { ...ctx, unknown, duties: rosterFor(duties, days, x.id, lo), dayLog: logFor(dayLog, days, x.id),
       mode: 'replace', memo: memoFor(x.id, lo ? 'lo' : 'hi', sigOf(days, x.id, lo)) });
     const hi = go(false);
     x.sim = twoEnds ? simFlightRange(hi, go(true), { lang }) : hi;
@@ -388,7 +446,7 @@ function rowCard(x, { lang, postFlightMin }) {
     tail = it ? (it.type === 'dayCode' ? codeCount(it.codes.length, lang) : it.text || issueText(it, lang, x.date)) : null;   // na linha do dia, curto: o motivo por extenso está em cima
     if (s.verdict === 'unc' && tail) tail = l(`incerto — ${tail}`, `uncertain — ${tail}`);
   } else if (s.verdict === 'none') tail = kind === 'reserve' ? l('reserva: sem limites a verificar', 'reserve: no limits to check') : null;
-  else { const d = dayCardOf(s, x.duty, { lang, postFlightMin }); const q = d && d.quiet; tail = q ? `${q.r.k} ${q.r.v}` : null; }
+  else { const d = dayCardOf(s, x.duty, { lang, postFlightMin }); const q = d && d.quiet; tail = q ? `${q.r.k} ${q.r.v}` : s.psv && s.psv.disc ? l('com a discrição', 'with discretion') : null; }
   return { ...card, ...(s.verdict === 'bad' ? { mark: '✕' } : {}), sub: [tm, tail].filter(Boolean).join(' · ') || null };
 }
 

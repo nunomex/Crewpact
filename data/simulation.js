@@ -426,6 +426,7 @@ export const simulateDuty = (sim, ctx = {}) => {
       result: psvSim.result || null, max: psvSim.max || null, maxHi: psvSim.maxHi || null,
       over: !!psvSim.over, excess: psvSim.excess || null, uncertain: !!psvSim.uncertain, unknowns: psvSim.unknowns || [],
       latest, latestNextDay, latestSource, extended: !!psvSim.extended, extRefused: psvSim.extRefused || null,
+      disc: !!(psvSim.disc205f && psvSim.disc205f.used && !psvSim.disc205f.over),   // passa o máximo e cabe na discrição do comandante (ORO.FTL.205(f))
     };
   }
 

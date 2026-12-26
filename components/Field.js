@@ -54,7 +54,7 @@ export function FieldPick({ label, value, empty, a11y, onPress, hint, open, erro
   return (
     <TouchableOpacity style={[s.field, s.actRow, open ? s.focus : null, error ? s.err : null, style]} onPress={onPress} disabled={disabled} activeOpacity={0.7}
       accessibilityRole="button" accessibilityState={{ disabled, ...(open == null ? {} : { expanded: !!open }) }} accessibilityLabel={`${label}: ${a11y || value || empty}`} accessibilityHint={hint}>
-      <View style={s.dateMain}>
+      <View style={[s.dateMain, s.pickMain]}>
         <Text style={[TXT3.kind, s.label]} maxFontSizeMultiplier={1.3}>{label}</Text>
         <Text style={[s.value, { color: value ? W.ink : W.tabSub }]} numberOfLines={2} maxFontSizeMultiplier={1.3}>{value || empty}</Text>
       </View>
@@ -135,6 +135,7 @@ const s = StyleSheet.create({
   errTxt: { color: W.ink },
   dateRow: { flexDirection: 'row', alignItems: 'flex-end', gap: SPACE.sm },
   dateMain: { flex: 1, gap: SPACE.xxs },
+  pickMain: { alignSelf: 'flex-start' },   // dois campos lado a lado: os rótulos alinham mesmo quando um dos valores ocupa duas linhas
   dateErr: { paddingTop: SPACE.xs },
   actRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
   down: { transform: [{ rotate: '90deg' }] },

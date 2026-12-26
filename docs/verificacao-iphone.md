@@ -155,7 +155,16 @@ a regra só conta mudanças nas 48 h antes. Volta à app.
 - [ ] **5.6** Põe um report 9 h depois do fim do dia anterior: o "✕" e o motivo ficam em cima.
 - [ ] **5.7** "Tirar este dia da simulação" e "Limpar a simulação" têm "Desfazer".
 - [ ] **5.8** Fecha a Simulação e volta: a lista continua lá. Amanhã começa limpa.
-- [ ] **5.9** "Pormenores" e "Calculadoras da lei" abrem e voltam. As calculadoras ainda têm o desenho antigo.
+- [ ] **5.9** "Pormenores" abre e volta, e o que escolheste em "Standby antes" continua lá. (Ainda tem o desenho antigo.)
+- [ ] **5.9a** Num voo com report 15:00, partida 16:00, último calço 00:10 e rota LIS OPO LIS FNC LIS, toca em "Standby antes", "Casa ou
+      hotel" e põe 8 horas. O aviso em cima passa a "Acima do limite" sem sair da folha, e por baixo lê-se "O máximo desce de 11 h para
+      9 h". Percebe-se sem ler duas vezes?
+- [ ] **5.9b** Escreve em "Começou às" 09:30: as horas passam a 5 h 30 e volta a "Dentro do limite". O teclado não tapa o campo, também no
+      iPhone pequeno. Muda o report: as horas de standby mudam com ele.
+- [ ] **5.9c** Toca em "Report adiado", "Sim", e escreve 12:30: o campo diz "Era às 12:30" e a frase explica que hora conta.
+- [ ] **5.9d** (cabine) Em "Report dos pilotos" escolhe "Igual ao meu": o veredicto passa a ter um só máximo.
+- [ ] **5.9e** Num voo com report 15:00, partida 16:00, último calço 02:30 e rota LIS PDL: diz "Acima do limite" (o PSV passa 30 min) e, por
+      baixo da rota, "O último calço é a hora de PDL: 1 h a menos do que em LIS." Com a rota LIS PDL LIS a frase desaparece.
 - [ ] **5.10** Simula um voo no dia do `SBYX`: diz "Incerto" e o código, e não "Dentro do limite". Percebe-se porquê, sem ler duas vezes?
 - [ ] **5.11** No mesmo dia escolhe "Folga": diz "No lugar do código SBYX" e que a app não o conhece.
 - [ ] **5.12** Simula um voo a 29/12 (report 09:00, último calço 14:00, LIS FNC LIS): diz "Incerto" e "a recuperação não se

@@ -416,7 +416,7 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
     // Cabine com repouso a bordo: a lei (ORO.FTL.205(e), CS 205(c)) precisa dos três factos — sem valor por omissão.
     augData: !!augFcClass && parseDur(augRest) != null,
   };
-  const requiredKeys = isFlight ? ['report', 'sectors', ...((augOn && !isPilot) ? ['augData'] : [])] : [];
+  const requiredKeys = isFlight ? ['report', 'sectors', ...((augOn && !isPilot && !simulate) ? ['augData'] : [])] : [];
   const missing = requiredKeys.filter((k) => !fieldOk[k]);
   // Formato: SÓ os campos que este tipo mostra — validar um campo ESCONDIDO (o sign-off é
   // UI de voo) travava o guardar do não-voo sem nada visível para corrigir.
@@ -434,8 +434,11 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
 
   // `special` derivado dos toggles → null quando nenhum caso ativo. Só voos. Crew-aware (o nº
   // de pilotos só conta para piloto). Alimenta a projeção FTL e o save.
+  // Na Simulação os casos especiais são campos da folha do dia (components/SimCases.js, 2026-12-26): aqui não se perguntam nem se
+  // mudam — vêm do serviço e contam na projeção tal como lá se escreveram.
   const special = useMemo(() => {
     if (!isFlight) return null;
+    if (simulate) return (candidate && candidate.special) || null;
     const restM = parseDur(augRest);   // "2 h 30" (D1) — também lê "2:30"
     const aug = !augOn ? null : isPilot
       ? { restClass: augClass, additionalCrew: Number(augCrew) }
@@ -445,7 +448,8 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
     const sb = (sbOn && Number(sbH) > 0) ? { type: sbType, standbyH: Number(sbH) } : null;
     const fcReport = (!isPilot && isClock(fcRep)) ? fcRep : null;
     return (aug || del || sb || discOn || fcReport || extOn) ? { augmented: aug, delayedFrom: del, delayed1: second ? del1 : null, notice2: second ? notice2 : null, preStandby: sb, discretion: discOn || null, fcReport, plannedExt: extOn || null } : null;
-  }, [isFlight, isPilot, augOn, augClass, augCrew, augFcClass, augRest, fcRep, delOn, delFrom, del1, notice2, sbOn, sbType, sbH, discOn, extOn]);
+  }, [isFlight, isPilot, augOn, augClass, augCrew, augFcClass, augRest, fcRep, delOn, delFrom, del1, notice2, sbOn, sbType, sbH, discOn, extOn, simulate, candidate]);
+  const acc = simulate && isFlight ? (candidate && candidate.accommodation) || false : accOn;
 
   // Projeção ao vivo = a Simulação (data/simulation.js, auditoria dos cálculos bloco 2): o serviço entra na escala e verifica-se
   // o PSV do seu bloco do dia, o repouso antes e depois, a recuperação, as noites seguidas, todos os períodos do 210 e, na TAP,
@@ -459,7 +463,7 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
       duty_date: form.date, report_time: form.report, kind: 'flight',
       block_off: firstOff, block_on: lastOn,
       sectors: opRows.length, flight_minutes: blockMin, signOff: form.signOff || dhTailOn || null,
-      route: form.route || null, accommodation: accOn,   // base/fora (rota) + alojamento na pausa (220 d/e)
+      route: form.route || null, accommodation: acc,   // base/fora (rota) + alojamento na pausa (220 d/e)
       legs: sectorRows.length ? sectorRows.map((lg) => ({ off: lg.off || null, on: lg.on || null, offZ: lg.offZ || null, onZ: lg.onZ || null, dep: lg.dep || null, arr: lg.arr || null, ...(lg.dh ? { dh: true } : {}) })) : null,   // split das pausas em terra + localização (com a Zulu do calendário, como se grava)
       special,   // casos especiais FTL (205c/205g/225) → teto do PSV corrigido
       ...(candidate ? { extra: Array.isArray(candidate.extra) ? candidate.extra : [] } : {}),
@@ -470,7 +474,7 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
       duties, dayLog, postFlightMin, isPilot, base, baseAt: homeBaseAt, cabinGapMin, splitAdminMin, mode, memo: simMemo, unknown: rosterUnknown || null,
       tap: { isTapAt, crewType: isPilot ? 'pilot' : 'cabin', fleetAt: (iso) => ((crewAt(iso) || {}).fleet || crewFleet || null) },
     });
-  }, [isFlight, form, dayLog, duties, rosterUnknown, postFlightMin, isPilot, special, accOn, base, candidate, append, editExtra]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isFlight, form, dayLog, duties, rosterUnknown, postFlightMin, isPilot, special, acc, base, candidate, append, editExtra]); // eslint-disable-line react-hooks/exhaustive-deps
   // O período mais apertado de cada limite do 210 que contém o dia (como no resultado da Simulação).
   const projLimits = useMemo(() => {
     if (!prospect) return '';
@@ -550,7 +554,7 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
       special: isFlight ? special : null,   // casos especiais FTL (205c/205g/225) → roster_meta
       // Alojamento: voo = pausa do split (220 d/e) · standby aeroporto = ORO.FTL.225(e)
       // (sem ele o standby conta como PSV desde o report — 225(d)).
-      accommodation: isFlight ? accOn : (form.kind === 'standby_airport' ? accOn === true : false),
+      accommodation: isFlight ? acc : (form.kind === 'standby_airport' ? accOn === true : false),
       // PAPEL desempenhado (pago como a lei define: instr €/dia Art. 42 · uprank €/setor
       // Cl. 34 · CCLT/CTI €/dia Cl. 35) — voo e formação. Substitui o antigo `instructor`.
       role: (isFlight || form.kind === 'training') ? (form.role || null) : null,
@@ -599,7 +603,7 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
     if (key === 'voos') return (form.legs || []).length ? `${form.legs[0].flightNo || '—'}${form.route ? ` · ${form.route}` : ''}` : '—';
     if (key === 'horas') return form.report ? (isFlight ? `${form.report} · ${Number(form.sectors) || 0} ${l('setor', 'sector')}${(Number(form.sectors) || 0) === 1 ? '' : (lang === 'en' ? 's' : 'es')}` : `${form.report}${form.on ? ` → ${form.on}` : ''}`) : '—';
     // detalhes
-    const bits = [hasNs ? l('pernoita', 'night stop') : null, special ? l('casos especiais', 'special') : null, form.dayOffWorked ? form.dayOffWorked.toUpperCase() : null].filter(Boolean);
+    const bits = [hasNs ? l('pernoita', 'night stop') : null, special && !simulate ? l('casos especiais', 'special') : null, form.dayOffWorked ? form.dayOffWorked.toUpperCase() : null].filter(Boolean);
     return bits.length ? bits.join(' · ') : (nsEur != null ? `+${fmtPd(nsEur)}` : '—');
   };
   const dayNum = form.date ? String(new Date(`${form.date}T00:00:00`).getDate()).padStart(2, '0') : '—';
@@ -935,7 +939,7 @@ export default function DutyFormSheet({ visible, onClose, date, onSaved, candida
           </View>
         );
       })() : null}
-      {isFlight ? (
+      {isFlight && !simulate ? (
         <View style={{ marginTop: 16 }}>
           <TouchableOpacity style={s.advHead} activeOpacity={0.7}
             onPress={() => { select(); layoutAnim(); setAdvOpen((o) => !o); }}>

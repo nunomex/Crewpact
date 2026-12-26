@@ -493,8 +493,8 @@ como imagem), e a navegação (a carteira das Validades saiu a 2026-12-23). As b
   para os sinais pequenos (o quadradinho, o anel do dia na Escala, as barras): um sinal no tom fundo não se via (1,5:1). Os avisos
   (`alert`/`stop`) ficam vivos, com a tinta escura (`onCard*`), nos dois modos.
 - **A tinta inverte** (o que se toca: botões, escolhas, a linha da ação principal) — à noite é clara, com a letra escura por cima.
-- **A placa (`PELE.slab`) não inverte:** o que é sempre escuro com letra branca (o aviso, o balão das dicas e das guias, o resultado
-  das calculadoras, os cartões da Informação, a faixa sem rede, o disco das iniciais, o visto da conta criada). De dia é a tinta; à
+- **A placa (`PELE.slab`) não inverte:** o que é sempre escuro com letra branca (o aviso, o balão das dicas e das guias,
+  os cartões da Informação, a faixa sem rede, o disco das iniciais, o visto da conta criada). De dia é a tinta; à
   noite sobe um degrau acima da folha (#383D48), para se destacar dela. A letra: `onSlab` · `onSlabSub`.
 - **A marca à noite:** a marcação desce a um amarelo baço (`rgba(255,184,0,.24)`; a tinta clara por cima 8,23); o botão principal
   inverte e o ícone dele passa à letra do botão (`BRAND.onAction`). Os sinais e o painel ficam amarelos (já se veem no escuro).
@@ -606,13 +606,15 @@ folhas: rótulo pequeno, valor grande, fio — `FieldInput`): o tipo em pílulas
 último calço lado a lado, a partida e os setores com − / +, a rota (que manda nos setores). **Em baixo, "O resultado"** (no fim, para
 nada saltar por cima dos campos enquanto se escreve): os avisos que faltam (sem repetir o de cima), quanto recebes (com os cêntimos,
 o verde só no dinheiro), o repouso antes e o mínimo a seguir com a hora, os limites à volta, as validades no dia, a fadiga (sem cor) e,
-se nesse dia já há um serviço, que o simulado fica no lugar dele. Duas linhas: "Pormenores" (o formulário completo — as pernas, os
-casos especiais, o papel; o que devolve fica por cima) e "Calculadoras da lei" (`components/LawCalcsSheet.js`). O que se mostra
+se nesse dia já há um serviço, que o simulado fica no lugar dele. Uma linha: "Pormenores" (o formulário completo — as pernas, o
+papel; o que devolve fica por cima). **Os casos especiais da lei são campos da folha do dia** (2026-12-26, a 1 de
+`design/calculadoras-3.html`; `components/SimCases.js`, com o que se mostra em `data/simCases.js`): "Standby antes" e "Report adiado"
+sempre, os outros só quando contam; tocar abre o campo ali mesmo, com as pílulas, as horas e a frase da conta ("O máximo desce de 11 h
+para 9 h: …"), e o veredicto preso em cima responde logo. As "Calculadoras da lei" saíram. O que se mostra
 decide-o `data/simSheet.js` (golden `test:simsheet`); o cartão do dia é o do Início (pedido ao `homeCards`), o motor é o
 `simulateDuty`. **O tempo de voo sem as horas das pernas não se sabe** (ORO.FTL.105(13): por setor, sem o tempo no solo): a conta
 corre com as duas pontas e, onde a resposta muda, o cartão diz "Incerto" com as duas e o motivo (`simFlightRange`). **Por fazer:**
-vários serviços de uma vez (a rotação, a troca de dois dias, o extra colado) e as calculadoras na
-linguagem 3.0.
+vários serviços de uma vez (a rotação, a troca de dois dias, o extra colado) e os "Pormenores" na linguagem 3.0.
 **Acertos da revisão de 2026-11-16 (erros objetivos, sem esboço):** todos os toques chegam aos 44 pt (as pílulas do tipo com 34 e o
 − + com 40 ganham área de toque, o desenho não muda); com a rota escrita, o − + sai e fica "pela rota" (era um botão que não fazia
 nada); nos limites (1 e 8 setores) o − ou o + apaga-se; para o VoiceOver, o dia e os setores são um só controlo que se ajusta e
