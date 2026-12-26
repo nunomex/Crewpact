@@ -122,11 +122,17 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
     - **Confirmar que és tu:** continua nas três, com a palavra-passe ou um código. Confirmado uma vez, a folha não volta a pedir: um código só serve uma vez, e um erro a seguir obrigava
       a pedir outro. A meio de um pedido, a folha não se fecha.
     - **Apagar:** as três datas, a cópia dos dados ao lado, a palavra "APAGAR" escrita e 7 dias para voltar atrás. O prazo mostrado é contado no telemóvel; o que vale é o do servidor, no aviso a seguir.
-    (3) **O CARTÃO DO ANO PARA PARTILHAR: A 3, "AS TUAS ROTAS" (o Nuno, 2026-12-26), POR CONSTRUIR:** `design/ano-3.html`. **1** o sol e as horas · **2** o ano em dias, um ponto por dia ·
-    **3** as tuas rotas, num mapa (escolhida). Sem código da app. A folha é igual nas três: `PeleSheet`, o seletor "Publicação / História" e "Partilhar" no fundo, sem deslizar.
-    - **Erros do cartão de hoje, a corrigir em qualquer das três:** conta a escala do ano inteiro, também o que ainda não se voou (`yearStats` não corta em hoje; provado com o motor: 5,3 h feitas,
-      o cartão dizia 13,8 h, enquanto o ecrã dos Números só conta o que está feito); a base aparece como o destino mais voado; e na "Story" o último destino sai cortado.
-    - **Para a 3:** precisa do contorno da costa (Natural Earth, domínio público; 57 KB na região do esboço, a reduzir) e de um golden para as etiquetas não se sobreporem.
+    (3) **O CARTÃO DO ANO PARA PARTILHAR: A 3, "AS TUAS ROTAS" (o Nuno, 2026-12-26), NO CÓDIGO, falta o iPhone (6.10 a 6.14 do guião):** `design/ano-3.html`. **1** o sol e as horas · **2** o ano em dias, um ponto por dia ·
+    **3** as tuas rotas, num mapa (escolhida). A folha é igual nas três: `PeleSheet`, o seletor "Publicação / História" e "Partilhar" no fundo, sem deslizar.
+    - **Erros do cartão antigo, corrigidos:** contava a escala do ano inteiro, também o que ainda não se voou (`yearStats` não corta em hoje; provado com o motor: 5,3 h feitas,
+      o cartão dizia 13,8 h); a base aparecia como o destino mais voado; e na "Story" o último destino saía cortado.
+    - **No código:** o que a imagem diz é `data/yearCard.js` (só o já voado, pelo critério dos papéis que se assinam; golden `yearcard.test.js`, dentro de `test:stats`, com 320 mapas ao acaso sem
+      etiquetas sobrepostas), o desenho é `components/YearImage.js` e a folha `components/YearShareCard.js`. A costa é `data/coast.json` (35 KB, o mundo inteiro, Natural Earth, domínio público;
+      refaz-se com `scripts/build-coast.js`). Sem 1 h voada nesse ano, a linha "Partilhar o meu ano de voo" não aparece.
+    - **Diferente do esboço:** quando a escala começa a meio do ano, a imagem diz desde quando ("de 15 a 23 de dezembro"), e as linhas do mapa são mais grossas.
+    - **POR DECIDIR (A-269), os Números em "Ano" contam também o que ainda não se voou:** com 5,3 h feitas e dois voos por fazer, dizem 13,8 h, sem o explicar. Disse ao Nuno, ao mostrar o esboço,
+      que esse ecrã só contava o que estava feito, e estava errado. Para as 900 h, contar o escalado é a leitura da lei ("setores atribuídos", ORO.FTL.210, alínea b)), por isso o limite não
+      muda; falta o ecrã dizer as duas coisas, "já voadas" e "com a escala". Até lá, a imagem e os Números podem mostrar horas diferentes no mesmo ano.
 - **O ÍCONE DA APP: A 1, "A CAUDA E O SOL" (o Nuno, 2026-12-26), OS FICHEIROS FINAIS NO CÓDIGO; falta procurar nas marcas registadas e vê-lo na versão instalada (a lista do fim de `docs/dev-build.md`):** esboço `design/icone-3.html`, com o de hoje e o "Amanhecer" de novembro ao lado. O Nuno mandou começar
   (a pausa de novembro, "depois das conversas com os sindicatos", acabou). **1** a cauda e o sol (escolhida: o "Amanhecer" em cores lisas da app; de noite a
   cauda é branca) · **2** as asas da farda nas três cores da escala · **3** o anel do dia com o sol ao meio. Contraste: cauda/céu 9,1, cauda/sol 10,6; sol/céu só

@@ -77,7 +77,7 @@ ESCALA (EscalaScreen) — o mês em círculos; tocar num dia mostra os serviços
 NÚMEROS (StatsScreen)
   folhas: Prova (ProvaSheet) · Os extras do mês (ExtrasSheet — a linha "Extras ›"; só para ver) · Auditoria do mês (AuditSheet) →
           o serviço (ServiceSheet) · um limite do acordo (AeLimitSheet)
-          · o ano para partilhar (YearShareCard)
+          · o ano para partilhar (YearShareCard: publicação ou história, e "Partilhar"; só com pelo menos 1 h já voada nesse ano)
   → Escala ("Ir para a Escala")
 
 PERFIL (SettingsScreen)

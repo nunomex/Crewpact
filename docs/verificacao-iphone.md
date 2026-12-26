@@ -213,6 +213,14 @@ chegar, às 13:20) e sincroniza.
 - [ ] **6.8** Dezembro, "Pernoitas": "2 paragens noturnas · até mais … € (2 noites) se o código XGND não for um serviço em terra (Art. 39.º)". O valor à direita é só o das
       2 noites certas (num FO, +182,40 €, e até mais 182,40 €). Percebe-se o que é certo e o que fica em dúvida? Em "Ano" diz o mesmo.
 
+O ano para partilhar (Números → Ano → "Partilhar o meu ano de voo"; a linha só aparece depois de teres pelo menos 1 h voada nesse ano):
+
+- [ ] **6.10** Abre a folha "O teu ano": o mapa mostra a tua base a amarelo e os sítios onde foste, com o nome dos principais. A base não conta como destino, e o teu nome não aparece.
+- [ ] **6.11** As horas são só as dos voos que já acabaram, e a imagem diz até que dia. Podem ser menos do que as dos Números, que contam também a escala por voar.
+- [ ] **6.12** Troca entre "Publicação" e "História": a folha não salta, e o "Partilhar" está sempre à vista.
+- [ ] **6.13** Partilha uma de cada para as Fotografias: a publicação fica 1080 × 1350 e a história 1080 × 1920, nítidas, com os cantos retos e nada cortado. Abre também uma no Instagram ou no WhatsApp.
+- [ ] **6.14** Com o iPhone em modo noite, a folha é escura mas a imagem continua azul-clara.
+
 ## 7 · Perfil e modo noite
 
 - [ ] **7.1** O Perfil novo, em lista: em cima o teu nome, a categoria com a companhia e a cidade da base; por baixo, cartões pequenos. Percebe-se
@@ -439,6 +447,8 @@ VoiceOver: Definições do iPhone → Acessibilidade → VoiceOver. Um toque lê
 - [ ] **13.4** No Início, o cartão do voo lê a rota como "LIS, OPO", sem dizer "seta".
 - [ ] **13.5** Na folha de um serviço, cada linha diz o nome e o valor de uma vez ("PSV máximo: 11 h 45"). O gesto de sair fecha a folha.
 - [ ] **13.6** Na Escala, cada dia diz o dia da semana, o número e o que tem. Em Números → Voo, o gráfico lê-se numa só frase.
+
+- [ ] **13.12** Em "O teu ano", a imagem lê-se numa só frase: o ano, os dias, as horas, os destinos e os setores.
 
 Letra: Definições → Acessibilidade → Ecrã e tamanho do texto → Texto maior, no máximo.
 

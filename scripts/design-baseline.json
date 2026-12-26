@@ -1,11 +1,11 @@
 {
  "gerado": "2026-12-26",
  "total": {
-  "tipoFora": 12,
-  "tipoMenor11": 8,
-  "espacoFora": 34,
-  "raioFora": 3,
-  "corSolta": 5,
+  "tipoFora": 10,
+  "tipoMenor11": 7,
+  "espacoFora": 27,
+  "raioFora": 2,
+  "corSolta": 4,
   "ionicons": 4,
   "iconeNavSolto": 0,
   "amareloTexto": 0,
@@ -129,16 +129,6 @@
    "espacoFora": 3,
    "raioFora": 0,
    "corSolta": 2,
-   "ionicons": 0,
-   "iconeNavSolto": 0,
-   "amareloTexto": 0
-  },
-  "components/YearShareCard.js": {
-   "tipoFora": 2,
-   "tipoMenor11": 1,
-   "espacoFora": 7,
-   "raioFora": 1,
-   "corSolta": 1,
    "ionicons": 0,
    "iconeNavSolto": 0,
    "amareloTexto": 0

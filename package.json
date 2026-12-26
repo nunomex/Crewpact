@@ -18,7 +18,7 @@
     "test:ae": "node scripts/ae-golden.test.js",
     "test:ae-2026": "node scripts/ae-easyjet-2026.test.js",
     "test:pdf": "node scripts/pdf-roster.test.js",
-    "test:stats": "node scripts/stats.test.js",
+    "test:stats": "node scripts/stats.test.js && node scripts/yearcard.test.js",
     "test:diff": "node scripts/roster-diff.test.js",
     "test:caps": "node scripts/capabilities.test.js",
     "test:export": "node scripts/dataexport.test.js",

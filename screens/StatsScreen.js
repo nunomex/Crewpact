@@ -15,6 +15,7 @@ import { HomeTop, HomeCards, pillWidth } from '../components/HomeCards';
 import { topGiant } from '../data/homeCards';
 import { monthTitle } from '../data/escalaDay';
 import YearShareCard from '../components/YearShareCard';
+import { yearCard } from '../data/yearCard';
 import useTabBarSpace from '../hooks/useTabBarSpace';
 import { useScrollToTop, useIsFocused } from '@react-navigation/native';
 import useEnter from '../hooks/useEnter';
@@ -95,7 +96,7 @@ export default function StatsScreen({ navigation }) {
   const [daySvc, setDaySvc] = useState(null);          // a folha do serviço — por cima dos Números (F1 de design/abrir-dia.html)
   const provaCtx = { companySlug: company && company.slug, companyName: company && company.name, isPilot, lang };
   const [auditOpen, setAuditOpen] = useState(null);    // folha da AUDITORIA (radar) — guarda o ym auditado
-  const [shareOpen, setShareOpen] = useState(false);   // cartão "Ano de voo" partilhável
+  const [shareOpen, setShareOpen] = useState(false);   // o ano para partilhar (components/YearShareCard.js)
 
   // (avatar saiu do cabeçalho 2026-07-09 — o Perfil vive só no Início; identidade mora na base)
 
@@ -143,6 +144,15 @@ export default function StatsScreen({ navigation }) {
       : monthStats(duties, { unknown: rosterUnknown, ym, ae, category: crewCategory, contract: crewContract || '12/12', crewHistory, companyHistory, fleet: crewFleet, postFlightMin, events: aeEvents, baseAt: homeBaseAt, serviceStart, startExact: serviceStartExact, largada, lifestyle, isPilot }),
     [isYear, duties, rosterUnknown, year, ym, ae, aeNow, companyHistory, crewCategory, crewContract, crewHistory, crewFleet, postFlightMin, aeEvents, serviceStart, serviceStartExact, homeBaseAt, largada, lifestyle, isPilot], // eslint-disable-line react-hooks/exhaustive-deps
   );
+
+  // O cartão do ano para partilhar: só o que já se voou (data/yearCard.js), com a companhia desse ano. Refaz-se ao abrir: um voo acaba
+  // com a app aberta. null = ainda não há um ano para mostrar, e a linha não aparece.
+  const shareCard = useMemo(() => {
+    if (!isYear) return null;
+    const c = companyAt(`${year}-12` < nowYm ? `${year}-12` : nowYm).company;
+    const co = (airlines || []).find((a) => a.id === c || a.slug === c) || company;
+    return yearCard({ duties, year, postFlightMin, isPilot, baseAt: homeBaseAt, companyName: co?.name || '', lang });
+  }, [isYear, year, duties, postFlightMin, isPilot, homeBaseAt, companyHistory, airlines, company, lang, shareOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Saldo de férias do ANO (direito anual, Art. 238.º CT) — HONESTO: só dias efetivamente gozados
   // (um dia com voo por cima não conta → volta ao "por marcar"). Só p/ perfis com férias no AE.
@@ -521,7 +531,7 @@ export default function StatsScreen({ navigation }) {
     { t: 'slim', id: 'voo', color: 'neutral', title: l('Voo', 'Flight'), sub: `${st.flights || 0} ${l(st.flights === 1 ? 'voo' : 'voos', st.flights === 1 ? 'flight' : 'flights')} · ${st.sectors || 0} ${l(st.sectors === 1 ? 'setor' : 'setores', st.sectors === 1 ? 'sector' : 'sectors')}${st.topDest && st.topDest.length ? ` · ${st.topDest.slice(0, 3).map((d) => d.code).join(', ')}` : ''}`, value: fmtH(flightShownH), gain: false, open: { to: 'voo' } },
     { t: 'slim', id: 'corpo', color: 'neutral', title: l('Repouso', 'Rest'), sub: `${st.minRestUnc ? l('o mais curto que se sabe', 'the shortest known') : l('o mais curto', 'the shortest')} · ${st.reducedRests || 0} ${l('abaixo do mínimo', 'below the minimum')}${st.uncertainRests ? ` · ${st.uncertainRests} ${st.uncertainRests === 1 ? l('incerto', 'uncertain') : l('incertos', 'uncertain')}` : ''}`, value: st.minRestH != null ? fmtH(st.minRestH) : '—', gain: false, open: { to: 'corpo' } },
     audit && audit.count > 0 ? { t: 'slim', id: 'audit', color: 'alert', title: l('Auditoria do mês', 'Month audit'), sub: `${audit.count} ${audit.count === 1 ? l('item por confirmar', 'item to confirm') : l('itens por confirmar', 'items to confirm')}${audit.totalEur > 0 ? ` · ≈ ${fmtEur0(audit.totalEur)}` : ''}`, value: null, gain: false, open: { to: 'audit' } } : null,
-    isYear && st.flightMin > 0 ? { t: 'slim', id: 'share', color: 'neutral', title: l('Partilhar o meu ano de voo', 'Share my year in the air'), sub: l('um cartão com o teu ano, para enviar', 'a card with your year, to send'), value: null, gain: false, open: { to: 'share' } } : null,
+    shareCard ? { t: 'slim', id: 'share', color: 'neutral', title: l('Partilhar o meu ano de voo', 'Share my year in the air'), sub: l('o mapa das tuas rotas, para enviar', 'the map of your routes, to send'), value: null, gain: false, open: { to: 'share' } } : null,
   ].filter(Boolean);
   const onSlim = (o) => { select(); if (o.to === 'audit') setAuditOpen(true); else if (o.to === 'share') setShareOpen(true); else setSheet(o.to); };
   const notes = [codesTxt && !empty ? `${codesTxt} ${manyCodes ? l('Se forem serviços, faltam nestas contas.', 'If they’re duties, they’re missing from these figures.') : l('Se for um serviço, falta nestas contas.', 'If it’s a duty, it’s missing from these figures.')}` : null].filter(Boolean).concat(mode === 'money' ? [
@@ -736,7 +746,7 @@ export default function StatsScreen({ navigation }) {
         </ScrollView>
       </PeleSheet>
 
-      <YearShareCard visible={shareOpen} onClose={() => setShareOpen(false)} st={isYear ? st : null} year={year} companyName={company?.name} />
+      <YearShareCard visible={shareOpen} onClose={() => setShareOpen(false)} card={shareCard} />
       <ProvaSheet visible={!!prova} onClose={() => setProva(null)} prova={prova} lang={lang} />
       <ExtrasSheet visible={extrasOpen} onClose={() => setExtrasOpen(false)} events={periodEvents} total={extrasSum}
         parts={{ items: A.extrasItems || [], cash: A.cash || 0, sick: ((A.eventsItems || []).find((it) => it.id === 'sickDays') || {}).eur || 0 }}

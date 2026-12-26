@@ -356,6 +356,7 @@ export const CARD = {
   go: 'rgba(255,255,255,0.55)', act: 'rgba(255,255,255,0.62)', dur: 'rgba(255,255,255,0.85)',
   rule: 'rgba(127,127,127,0.3)',                        // o fio por cima do pé das parcelas
   badgeFg: '#141414',
+  map: { land: '#8FCDFB', halo: '#84C8FB' },            // o mapa do ano (components/YearImage.js): a terra, um tom acima do azul do voo, e o halo das etiquetas
 };
 // A paleta 3.0 VIVA (2026-11-17): a do dia ou a da noite conforme o iPhone — a dos ecrãs com folhas de estilo fixas. O Início, a
 // barra e o sino escolhem a paleta em bruto pelo gancho `useDark()` (animam e comparam cores).

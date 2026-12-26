@@ -186,7 +186,7 @@ for (const f of ['App.js', ...MARCA_DIRS.flatMap((d) => fs.readdirSync(d).filter
 //     a navegação (o tema do React Navigation faz contas com as cores), a carteira das Validades (anima as cores dos cartões).
 // E nenhuma barra de estado presa ao escuro ou ao claro sem motivo: `style="auto"` (a Porta é clara sobre a placa: "light").
 {
-  const BRUTO_OK = new Set(['components/GuideBubble.js', 'components/Toast.js', 'components/Porta.js', 'components/YearShareCard.js', 'components/ArrivalImage.js', 'App.js']);
+  const BRUTO_OK = new Set(['components/GuideBubble.js', 'components/Toast.js', 'components/Porta.js', 'components/YearImage.js', 'components/ArrivalImage.js', 'App.js']);
   for (const f of FILES) {
     const src = fs.readFileSync(f, 'utf8');
     src.split(/\r?\n/).forEach((line, i) => {
