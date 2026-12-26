@@ -228,6 +228,8 @@ As horas já voadas (enquanto houver voos por fazer no calendário):
 - [ ] **6.17** No gráfico, os meses por voar são mais claros. Os destinos não têm a tua base.
 - [ ] **6.18** O mesmo no mês em curso (sem as 900 h). Num mês que já acabou há um só número.
 - [ ] **6.19** Depois de um voo acabar e passar o tempo de pós-voo, abre a folha outra vez: esse voo passou para o já voado.
+- [ ] **6.20** Números → Ano → Repouso: por baixo da radiação lê-se "Já com a escala por voar"; no fim, os dias de folga são "até hoje" e as paragens noturnas "já com a escala". Num ano ou mês acabado, nada
+  disto aparece.
 
 ## 7 · Perfil e modo noite
 

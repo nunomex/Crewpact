@@ -141,7 +141,8 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
       usa o mesmo critério e as mesmas contas dos destinos.
     - **Outro erro corrigido:** no ano, a linha "Per diem" dizia os voos da escala inteira ao lado de um € que só soma até ao mês em curso. Agora diz os voos desses meses.
     - **As horas cortam-se sempre para baixo**, também no mês (antes o mês arredondava).
-    - **POR DECIDIR:** a dose de radiação e as paragens noturnas, na folha "Repouso", continuam a contar com a escala por voar, sem o dizer (a dose a mais é o lado prudente).
+    - **A folha "Repouso" diz o mesmo (o Nuno, 2026-12-26):** as contas ficam (a dose a mais é o lado prudente), e o texto passa a dizer que a dose de radiação, as paragens noturnas, os repousos e a
+      sequência já contam com a escala por voar. Os dias de folga contam-se só até hoje, e agora lê-se "até hoje": a mesma frase juntava os dois sem os distinguir.
 - **O ÍCONE DA APP: A 1, "A CAUDA E O SOL" (o Nuno, 2026-12-26), OS FICHEIROS FINAIS NO CÓDIGO; falta procurar nas marcas registadas e vê-lo na versão instalada (a lista do fim de `docs/dev-build.md`):** esboço `design/icone-3.html`, com o de hoje e o "Amanhecer" de novembro ao lado. O Nuno mandou começar
   (a pausa de novembro, "depois das conversas com os sindicatos", acabou). **1** a cauda e o sol (escolhida: o "Amanhecer" em cores lisas da app; de noite a
   cauda é branca) · **2** as asas da farda nas três cores da escala · **3** o anel do dia com o sol ao meio. Contraste: cauda/céu 9,1, cauda/sol 10,6; sol/céu só

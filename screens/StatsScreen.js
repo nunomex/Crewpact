@@ -333,6 +333,8 @@ export default function StatsScreen({ navigation }) {
   // LIMITE de dose (20 mSv/ano, art. 9.º). Antes era vermelho aos 90 % dos 6 mSv, que não é limite nenhum.
   const rad = useMemo(() => yearRadiation(duties || {}, isYear ? { year: +year } : { ym: st.ym }), [duties, isYear, year, st.ym]);
   const radYear = useMemo(() => (isYear ? null : yearRadiation(duties || {}, { year: Number(String(st.ym || '').slice(0, 4)) })), [duties, isYear, st.ym]);
+  // A dose, as paragens noturnas, os repousos e a sequência contam com a escala por voar; a folga conta-se até hoje (data/stats.js). Diz-se.
+  const radY = Number(String(st.ym || '').slice(0, 4)), radYearAhead = !isYear && (radY > thisY || (radY === thisY && flNow.split));
   const fmtMsv = (v) => (v || 0).toLocaleString(locale, { minimumFractionDigits: v < 0.095 ? 2 : 1, maximumFractionDigits: v < 0.095 ? 2 : 1 });
   const radTone = isYear && rad.mSv > RADIATION_LIMITS_MSV.occupational ? PELE.red
     : isYear && rad.mSv >= 0.85 * RADIATION_LIMITS_MSV.categoryA ? PELE.warnText : null;
@@ -749,17 +751,18 @@ export default function StatsScreen({ navigation }) {
           <View style={s.rad}>
             <TouchableOpacity style={s.radRow} activeOpacity={0.7}
               onPress={() => { select(); setProva({ ...provaFor('radiacao', provaCtx), value: `≈ ${fmtMsv(rad.mSv)} mSv` }); }}
-              accessibilityRole="button" accessibilityLabel={`${l('Radiação cósmica, estimativa', 'Cosmic radiation, estimate')}: ${fmtMsv(rad.mSv)} mSv`} accessibilityHint={l('Mostra a lei', 'Shows the law')}>
+              accessibilityRole="button" accessibilityLabel={`${l('Radiação cósmica, estimativa', 'Cosmic radiation, estimate')}${fl.split ? l(' com a escala', ' with your roster') : ''}: ${fmtMsv(rad.mSv)} mSv`} accessibilityHint={l('Mostra a lei', 'Shows the law')}>
               <Text style={s.radLab}>{l('Radiação cósmica · estimativa', 'Cosmic radiation · estimate')} §</Text>
               <Text style={[s.radVal, radTone ? { color: radTone } : null]} allowFontScaling={false}>≈ {fmtMsv(rad.mSv)}<Text style={s.radValU}> mSv</Text></Text>
             </TouchableOpacity>
             <Text read style={s.radCtx}>
+              {fl.split ? l('Já com a escala por voar. ', 'Includes flights not flown yet. ') : null}
               {rad.flightsWithout > 0 ? (
                 <><Text style={s.radCtxB}>{rad.flightsWithout} {rad.flightsWithout === 1 ? l('voo sem rota não entra', 'flight without a route is not counted') : l('voos sem rota não entram', 'flights without a route are not counted')}</Text>{l(' na estimativa — completa as rotas na Escala.', ' in the estimate — complete the routes in the roster.')}</>
               ) : isYear ? (
                 <>{l('Limite legal: ', 'Legal limit: ')}<Text style={s.radCtxB}>20 mSv/{l('ano', 'year')}</Text>{l(' · em Portugal, o nível de referência das tripulações é 10 mSv/ano (DL 108/2018, art. 92.º) · a companhia é obrigada a avaliar o teu valor oficial — pede-lho.', ' · in Portugal, the aircrew reference level is 10 mSv/year (DL 108/2018, art. 92) · your airline must assess your official dose — ask them for it.')}</>
               ) : (
-                <>{l('No ano: ', 'This year: ')}<Text style={s.radCtxB}>≈ {fmtMsv(radYear ? radYear.mSv : 0)} mSv</Text> · {l('limite legal: 20 mSv/ano; nível de referência em Portugal: 10 mSv/ano.', 'legal limit: 20 mSv/year; reference level in Portugal: 10 mSv/year.')}</>
+                <>{l('No ano: ', 'This year: ')}<Text style={s.radCtxB}>≈ {fmtMsv(radYear ? radYear.mSv : 0)} mSv</Text>{radYearAhead && !fl.split ? l(', com a escala', ', with your roster') : ''} · {l('limite legal: 20 mSv/ano; nível de referência em Portugal: 10 mSv/ano.', 'legal limit: 20 mSv/year; reference level in Portugal: 10 mSv/year.')}</>
               )}
             </Text>
             {radBaptism ? (
@@ -771,7 +774,7 @@ export default function StatsScreen({ navigation }) {
             ) : null}
           </View>
         ) : null}
-        <Text style={[TXT3.cardSub, s.note]}><Text style={[TXT3.dur, { color: C.ink }]}>{span2(st.offDays, st.offMax)}</Text> {st.offMax === 1 ? l('dia de folga e', 'day off and') : l('dias de folga e', 'days off and')} <Text style={[TXT3.dur, { color: C.ink }]}>{st.nightStops}</Text> {st.nightStops === 1 ? l('paragem noturna', 'night stop') : l('paragens noturnas', 'night stops')} {isYear ? l('no ano', 'this year') : l('no mês', 'this month')}.{st.reducedRests ? l(' Abaixo do mínimo = menos do que o serviço anterior ou 12 h na base / 10 h fora (ORO.FTL.235). A app estima: confirma com a companhia.', ' Below the minimum = less than the preceding duty or 12 h at base / 10 h away (ORO.FTL.235). The app estimates: confirm with the company.') : ''}{st.uncertainRests ? l(` ${st.uncertainRests} ${st.uncertainRests === 1 ? 'repouso incerto' : 'repousos incertos'}: a app não consegue dizer se cumprem — dependem de um facto que a escala não traz (se o voo foi atribuído durante uma assistência, se a companhia usa repouso reduzido, uma hora em falta no serviço anterior). O motivo de cada um está no serviço.`, ` ${st.uncertainRests} uncertain ${st.uncertainRests === 1 ? 'rest' : 'rests'}: the app cannot tell whether they comply — they depend on a fact the roster does not carry (whether the flight was assigned during a standby, whether the company uses reduced rest, a missing time in the previous duty). Each one's reason is in the duty.`) : ''}</Text>
+        <Text style={[TXT3.cardSub, s.note]}><Text style={[TXT3.dur, { color: C.ink }]}>{span2(st.offDays, st.offMax)}</Text> {st.offMax === 1 ? l('dia de folga', 'day off') : l('dias de folga', 'days off')}{fl.split ? l(' até hoje', ' so far') : ''} {l('e', 'and')} <Text style={[TXT3.dur, { color: C.ink }]}>{st.nightStops}</Text> {st.nightStops === 1 ? l('paragem noturna', 'night stop') : l('paragens noturnas', 'night stops')} {isYear ? l('no ano', 'this year') : l('no mês', 'this month')}{fl.split ? l(', já com a escala. Os repousos e a sequência também contam com ela.', ', with your roster. The rests and the streak include it too.') : '.'}{st.reducedRests ? l(' Abaixo do mínimo = menos do que o serviço anterior ou 12 h na base / 10 h fora (ORO.FTL.235). A app estima: confirma com a companhia.', ' Below the minimum = less than the preceding duty or 12 h at base / 10 h away (ORO.FTL.235). The app estimates: confirm with the company.') : ''}{st.uncertainRests ? l(` ${st.uncertainRests} ${st.uncertainRests === 1 ? 'repouso incerto' : 'repousos incertos'}: a app não consegue dizer se cumprem — dependem de um facto que a escala não traz (se o voo foi atribuído durante uma assistência, se a companhia usa repouso reduzido, uma hora em falta no serviço anterior). O motivo de cada um está no serviço.`, ` ${st.uncertainRests} uncertain ${st.uncertainRests === 1 ? 'rest' : 'rests'}: the app cannot tell whether they comply — they depend on a fact the roster does not carry (whether the flight was assigned during a standby, whether the company uses reduced rest, a missing time in the previous duty). Each one's reason is in the duty.`) : ''}</Text>
         </ScrollView>
       </PeleSheet>
 
