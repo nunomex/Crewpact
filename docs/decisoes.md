@@ -89,6 +89,19 @@ em "A RECUPERAÇÃO LÊ CADA CÓDIGO POR SI" e "POR CORRIGIR, da mesma sessão")
   como no gravado estão no ponto 5, "O que as provas mostraram DEPOIS destas correções") · o sítio de um serviço
   em terra que começa durante um voo (os dois motores; prioridade baixa) · os limites com dois ou mais códigos (LIM-1, LIM-2) · o
   resto da recuperação sem códigos (bloco A).
+- **AS CALCULADORAS DA LEI: ESCOLHIDA A 1, "DENTRO DO DIA" (o Nuno, 2026-12-26: "1 , e sim"); POR CONSTRUIR:** `design/calculadoras-3.html`, com o ecrã de hoje ao lado. O
+  exemplo: 8 h de standby em casa desde as 07:00 e um voo às 15:00 com 9 h 10 de PSV; o máximo desce de 11 h para 9 h (motor da app,
+  CS FTL.1.225) e o voo passa 10 min.
+  - **1 · Dentro do dia (a escolhida):** as calculadoras saem; a folha do dia (`components/SimDaySheet.js`) ganha os campos "Standby antes"
+    e "Report adiado", que abrem ali mesmo, com o veredicto preso em cima. Os outros casos só aparecem quando contam (a discrição acima do
+    limite, o report dos pilotos na cabine, a tripulação reforçada num voo longo, o alojamento com uma pausa em terra): as linhas e as
+    regras já existem em `data/dutyComplete.js` (`completeRows`), hoje sem ecrã. Falta-lhes a hora a que o standby começou
+    (`preStandby.startMin`, que o motor já aceita e só a calculadora pergunta).
+  - **2 · Uma pergunta por linha** e **3 · Uma folha só:** a calculadora continua à parte do voo, e a Simulação por trás não muda.
+  - **O que a 1 perde:** escolher à mão a aclimatação "desconhecida" (a Simulação usa a da escala) e fazer uma conta sem um voo simulado.
+  - **Achado:** os "Pormenores" da Simulação (`components/DutyFormSheet.js`) também estão no desenho antigo (o amarelo, quatro passos). Com
+    a 1 perdem os casos especiais e ficam só com as horas de cada perna e o papel a bordo; o desenho deles é o esboço a seguir.
+  - Visto no ensaio a 390 de dia, 375 de noite e 375 em inglês (este só a 1): sem cortes, contraste e toques bons nas três.
 - **Do desenho, por fazer desde novembro (conferido no código a 2026-12-25; o Nuno perguntou o que eram):** as calculadoras da lei no
   desenho novo (a folha "Calculadoras da lei" da Simulação — `components/LawCalcsSheet.js` com as cinco de `components/FtlCalcs.js` —
   funciona, mas ainda tem o desenho antigo; 3 esboços primeiro) · tocar em "Avião" nos três sinais do Início abrir a linha da folga do
