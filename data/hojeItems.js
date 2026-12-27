@@ -115,6 +115,9 @@ export function restItem(rest, rec, lang) {
     } else if (rest.unkSbLink) {
       // (R21.) O código vem logo DEPOIS da assistência em casa e o dia continua sem o repouso mínimo pelo meio: pode ligá-la a um voo, ou ser ele o voo.
       suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode}) logo depois da tua assistência em casa, e o dia continua sem o repouso mínimo pelo meio. Se houver um voo nesse período, o repouso antes dele pode não chegar: a assistência não é repouso (ORO.FTL.235; ORO.FTL.105(21)).${conv} ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode}) right after your home standby, and the day goes on without the minimum rest in between. If there is a flight in that period, the rest before it may not be enough: standby is not rest (ORO.FTL.235; ORO.FTL.105(21)).${conv} ${cp}`);
+    } else if (rest.unkSbAir) {
+      // (2026-12-27.) O código começa durante uma assistência NO AEROPORTO: só um voo a acaba (CS FTL.1.225(a)(2)).
+      suggestion = l(`A ${dd} a escala tem um código que a app não conhece (${rest.unkCode}) durante a tua assistência no aeroporto. Se for o voo que te atribuíram, a assistência acabou quando ele começou e o repouso conta do fim desse voo; se não for, conta do fim da assistência (ORO.FTL.235; CS FTL.1.225(a)(2)).${conv} ${cp}`, `On ${dd} the roster has a code the app does not know (${rest.unkCode}) during your airport standby. If it is the flight you were assigned, the standby ended when it started and the rest counts from the end of that flight; if it is not, it counts from the end of the standby (ORO.FTL.235; CS FTL.1.225(a)(2)).${conv} ${cp}`);
     } else if (rest.unkSb) {
       // (Revisão independente, 2026-12-25, R13.) O código começa durante uma assistência EM CASA: fala-se da assistência e da chamada (CS
       // FTL.1.225(b)(5)), não de "um serviço em terra" — a assistência em casa não é serviço para o repouso (EASA FAQ 47630).
@@ -376,6 +379,9 @@ export function buildTodayItems(ctx, lang) {
         : legal.night.why === 'acclim'
         ? l('Não se sabe a que fuso estás aclimatado (Quadro 1): conforme o fuso, um dos serviços é ou não noturno. Em noites seguidas, no máximo 4 setores (CS FTL.1.205(a)(1)).',
           'Your acclimatisation is unknown (Table 1): depending on the time zone, one of the duties is or is not a night duty. On consecutive nights, at most 4 sectors (CS FTL.1.205(a)(1)).')
+        : legal.night.why === 'overlap'
+        ? l('Num destes dias a escala tem dois voos ao mesmo tempo, ou o mesmo voo com outras horas, e não se sabe qual vale. Em noites seguidas, no máximo 4 setores (CS FTL.1.205(a)(1)).',
+          'On one of these days the roster has two flights at the same time, or the same flight with other times, and it is not known which one stands. On consecutive nights, at most 4 sectors (CS FTL.1.205(a)(1)).')
         : l(`Entre a noite anterior e esta há uma reserva, uma assistência em casa, um serviço sem horas ou um serviço com pouco repouso: pode quebrar a sequência de noites seguidas (máx. 4 setores, CS FTL.1.205(a)(1)).${legal.night.why === 'both' ? ' E não se sabe a que fuso estás aclimatado (Quadro 1).' : ''}`,
         `Between the previous night and this one there is a reserve, a home standby, a duty without times or a duty with little rest: it may break the run of consecutive nights (max 4 sectors, CS FTL.1.205(a)(1)).${legal.night.why === 'both' ? ' And your acclimatisation is unknown (Table 1).' : ''}`);
     } else if (legal.kind === 'standbyOver') {

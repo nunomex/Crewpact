@@ -427,7 +427,8 @@ export function DutyDetailBody({ date, idx: idxIn = 0, editReq = null, navigatio
               ? { k: l('Calços até às', 'On-blocks by'), v: `${fmtClock(aeFdp.latestOnBlock)}${aeFdp.latestOnBlock - (dayNum(date) * 1440) >= 1440 ? ' (+1)' : ''}`,
                   node: aeTagged(`${fmtClock(aeFdp.latestOnBlock)}${aeFdp.latestOnBlock - (dayNum(date) * 1440) >= 1440 ? ' (+1)' : ''}`), prova: aePsvProva }
               : (!sbAccD && F.latest) && { k: !F.exact && !SL.doubt ? l('Calços até às (garantido)', 'On-blocks by (guaranteed)') : l('Calços até às', 'On-blocks by'), v: `${F.latest}${F.latestNext ? ' (+1)' : ''}`, prova: provaFor('psvMax', provaCtx) },
-            (psv && joint) && { k: l('Um só PSV', 'One single FDP'), note: joint.why === 'airport'
+            (psv && joint) && joint.why === 'cut' && { k: l('O intervalo', 'The break'), note: l('Há uma assistência entre os voos: só o tempo livre conta como intervalo (ORO.FTL.105(6)).', 'There is a standby between the flights: only the free time counts as a break (ORO.FTL.105(6)).') },
+            (psv && joint) && joint.why !== 'cut' && { k: l('Um só PSV', 'One single FDP'), note: joint.why === 'airport'
               ? l(`Conta desde as ${jp.start}, a apresentação no aeroporto para a assistência (ORO.FTL.225(d)).`, `It counts from ${jp.start}, the airport report for the standby (ORO.FTL.225(d)).`)
               : l('Conta com os outros serviços do dia: entre eles não há um repouso mínimo (ORO.FTL.105(12) · CS FTL.1.220).', 'It counts with the day’s other duties: there is no minimum rest between them (ORO.FTL.105(12) · CS FTL.1.220).') },
             psv && !aeStricter && { k: l('PSV máximo', 'FDP max'), v: !F.exact ? `${durText(F.maxStr)}–${durText(F.hiStr)}` : durText(F.maxStr), prova: provaFor('psvMax', provaCtx) },

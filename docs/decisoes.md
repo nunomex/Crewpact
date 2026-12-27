@@ -6,7 +6,104 @@ ponto de situação consolidado a partir de 2 de novembro de 2026.
 
 ---
 
-## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-26)
+## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-27)
+
+**ONDE FICÁMOS (2026-12-27: a ordem na escala; começada em Fable 5.2, acabada em Opus 5.6):** corrigido o erro que estava em 1.º lugar no
+"Fica anotado" (o Nuno: "sim", e depois "continue"). **Gravado e enviado a 2026-12-27 (o Nuno: "sim").** Tudo com o teste primeiro (`ftl-golden`: 1138 →
+1252 asserções; `test:unknown`: 601 → 615; a Simulação e a folha do serviço também ganharam testes). As 53 suites e a
+exportação para iOS passaram com o código final. São contas: nenhum desenho mudou, e o guião do iPhone não tem pontos novos. Há só três
+frases novas, para casos raros: "O intervalo", na folha do serviço; o código por conhecer durante uma assistência no aeroporto; e as noites
+seguidas com dois voos à mesma hora (estas duas no Início e na Simulação). O motor do dia está na versão 24 (os dias guardados
+recalculam-se sozinhos).
+- **O defeito era maior do que a nota dizia.** O calendário não promete ordem nenhuma dentro de um dia, e a lei não a tem. Com dois
+  serviços a começar à mesma hora, a resposta mudava com a ordem em que vinham escritos (`duties[dia]` e o `extra`): no motor gravado
+  (`4aa8649`), em 87 de 247 escalas de teste no repouso e em 113 no registo do dia. E as vistas da mesma escala desmentiam-se: assistência
+  em casa 12:30–21:15 e escritório 12:30–17:15, voo às 07:15 — "Não, 10 h" no par e "Sim, 14 h" na folha do escritório.
+- **A regra.** O serviço que se apresenta à hora exata a que a assistência começa é a chamada dela, como o que se apresenta um minuto
+  depois: "standby ceases when the crew member reports at the designated reporting point" (CS FTL.1.225(b)(5)); no aeroporto, "if an
+  assigned FDP starts during airport standby" (CS FTL.1.225(a)(2)). O empate dá o mesmo que o caso sem empate. No exemplo: "Sim, 14 h"
+  (o repouso conta do fim do escritório, 17:15), nas duas ordens e em todas as vistas. Quando as horas não chegam para ordenar, ordena-se
+  pelo que os serviços são, com uma chave só para todos os motores (`ftl/utils/tie.js`).
+- **A LINHA DO DIA (`ftl/index.js`, `lineOf`).** Com serviços por cima uns dos outros, o registo do dia media cada serviço contra o
+  VIZINHO da lista; mede agora contra o que ACABA MAIS TARDE até aí (o período só acaba quando se fica "free of all duties",
+  ORO.FTL.105(11)). Dias que diziam "dentro" e excedem: escritório 08:00–16:30, com um posicionamento lá dentro, e voo às 14:45 ("10 h 45,
+  dentro" onde são 14 h 45); assistência no aeroporto 06:00–14:00, posicionamento 13:00–14:30 e voo às 15:00 ("8 h, dentro" onde são
+  14 h 30). As horas em comum de dois serviços sobrepostos deixam de contar a dobrar no ORO.FTL.210.
+- **O QUE MUDA TAMBÉM EM ESCALAS SEM SOBREPOSIÇÕES (o Nuno tem de o saber; eram erros antigos do registo do dia — no repouso nada muda):**
+  - **Assistência em casa e, antes do voo, uma formação, um escritório ou um posicionamento.** A chamada é para esse primeiro serviço, e a
+    assistência acima de 6 h desconta no máximo do PSV (CS FTL.1.225(b)(5) e (b)(7)). Só se via com um voo logo a seguir: assistência
+    08:15–14:30, formação 16:00–18:00 e voo às 18:15 dizia "dentro, 9 h 30 de 10 h 30"; é "incerto, 8 h 45 a 10 h 30", porque a escala não
+    diz se foste chamado.
+  - **Num dia com vários serviços** o PSV conta o tempo real quando há fusos (posicionamento MAD-LIS às 06:00 de Madrid e voo até às 12:00
+    de Lisboa: 7 h, dizia 6 h), e não perde o intervalo de um voo repartido nem o prolongamento planeado (dizia "excede" a mais com um
+    escritório a seguir ao voo). O intervalo é só o tempo livre (ORO.FTL.105(6)): uma formação ou uma assistência lá dentro corta-o.
+  - **O repouso dentro do dia** mede-se contra o período de serviço inteiro (ORO.FTL.235(a)(1) e (b)), no sítio onde o tripulante ficou, e
+    só antes de um voo: escritório 00:30–05:30, voo até às 11:00 e voo às 22:00 dizia "10 h 30, dentro" depois de 11 h de serviço; é incerto.
+  - **24 horas ou mais sem repouso pelo meio** passam a exceder: davam a volta ao relógio ("PSV de 0 h 10, dentro" onde são 24 h 10).
+  - **Assistência no aeroporto sem voo, seguida de um serviço em terra:** o que vem a seguir já não soma ao PSV (08:00–14:00 e formação
+    15:00–22:00 dizia "14 h, excede"; são 6 h de PSV e 14 h de serviço). Sem voo atribuído, a formação não é parte de um PSV
+    (ORO.FTL.105(12)); conta como serviço (ORO.FTL.105(11), 210).
+- **O MESMO VOO ESCRITO DUAS VEZES** (um voo que mudou de hora e ficou nas duas versões) conta uma vez: setores, prolongamento e viagem.
+  Dizia "excede", com o dobro dos setores, ou "falta uma viagem". Qual das versões vale não se sabe: "excede" só se as duas excedem,
+  "dentro" só se as duas cabem, senão "incerto" (faltam as horas certas). O mesmo com **dois voos diferentes no ar ao mesmo tempo**, e nas
+  noites seguidas com mais de 4 setores (Simulação e Início, frase nova).
+- **O "REPOUSO ATÉ" DIZ O MESMO QUE O PAR.** Com a assistência chamada, conta do fim do primeiro serviço que se apresenta durante ela
+  (também no aeroporto, com voo); saltava para o serviço do dia seguinte. Um serviço à mesma hora sem hora de fim: não há "Repouso até".
+- **A FOLHA DO SERVIÇO** diz o mesmo PSV que o dia quando há uma assistência no intervalo de um voo repartido (linha "O intervalo";
+  `data/serviceLimits.js`, golden `servicelimits`).
+- **AS REVISÕES INDEPENDENTES (agentes Opus, sem verem as minhas conclusões).** A 1.ª deu 11 falhas (9 corrigidas logo). A 2.ª disse "não
+  gravava já" e deu 12: a raiz era a mesma, cada serviço comparado com o vizinho, e daí a linha do dia. A 3.ª deu 8 e estão corrigidas (a
+  assistência e o primeiro serviço chamado; as pernas, o horário publicado e o repartido num dia de vários serviços; as duas versões do
+  mesmo voo; o sítio e o serviço precedente; as noites seguidas; as 24 h na fadiga). A 4.ª, só sobre o que mudou depois da 3.ª, disse
+  "gravava, depois de corrigir" um ponto, e deu 7: 3 corrigidas logo (um período de 24 h ou mais que acaba a leste dizia "dentro, −1 h 45";
+  a fadiga dessa noite; a folha de um voo repartido com uma assistência no intervalo) e 4 antigas, iguais na versão gravada (em baixo). Ela
+  escreveu a sua conta a partir do regulamento, sem ver o motor: com o motor final, em 2137 dias sem serviços por cima uns dos outros só
+  difere num, já anotado (as 10 a 12 h).
+  Golden: `ftl-golden`, secção 13 ("ordem: …", "revisão 1" a "revisão 11", "linha: …", "anterior: …", "sítio: …", "apresentação: …",
+  "pernas: …", "publicado: …", "repartido: …", "fusos: …", "versões: …", "dia: …").
+- **AS PROVAS (motor final; comandos em `scripts/provas/README.md`).** A nova, `ordem-na-escala.js`: 1800
+  escalas no modo de base e 1800 no largo, cada uma por três ordens de escrita: **0 diferenças** no repouso e no registo do dia (na versão
+  gravada o repouso mudava em 545 e em 1224 delas). As antigas dão o mesmo que davam: em escalas sem serviços por cima uns dos outros,
+  **62 010 respostas do repouso iguais às de `4aa8649`, 0 diferentes**; com códigos por conhecer, 0 falhas no gerador normal e nenhuma nova
+  no largo (43 escalas com falha, eram 54). Fora do repositório: 2500 escalas em que o registo do dia e o repouso têm de ler os mesmos
+  períodos, 4681 voos em que a folha tem de dizer o mesmo que o dia, e 4468 dias com dois voos, muitos a acabar noutro fuso, contra o tempo
+  real contado à parte — só falham 3, com um voo sozinho de mais de 24 h, que não existe.
+- **FICA ANOTADO (não corrigido, nada em silêncio):**
+  - **1 · O REPOUSO DEPOIS DE UM SERVIÇO QUE ACABA NOUTRO FUSO (o mais sério: dá um "Sim" errado; é o próximo a corrigir).** O repouso
+    mede o serviço precedente pelas horas do relógio de cada sítio, e não pelo tempo real: o mínimo sai 1 h ao lado. Pernoita em Genebra,
+    voo GVA-LIS-LGW-LIS das 08:00 às 19:15 (12 h 45 de serviço, que o registo do dia mostra certo) e voo às 08:00 do dia seguinte: a app
+    diz "Sim, 12 h 15 de 12 h" e a lei pede 12 h 45 (ORO.FTL.235(a)(1), "at least as long as the preceding duty period"). A acabar nos
+    Açores: LIS-FNC-LIS-PDL das 07:00 às 17:35 e voo às 05:35, "Sim, 11 h 30 de 11 h 05" onde são 12 h 05 (235(b)). A acabar a leste é ao
+    contrário: pede 1 h a mais e diz "incerto" ou "Não" onde cabe. Só se vê depois de mais de 12 h de serviço (10 h fora da base): no
+    gerador da 4.ª revisão, 14 "Sim" errados em 2867 pares, todos a acabar a oeste. É antigo (igual em `4aa8649`). `dutyFor235`
+    (`data/today.js`) e `restAfterDuty` (`ftl/index.js`); a ideia é somar a diferença de fuso de cada serviço do período, como o registo do
+    dia já faz (`clockGapOf`).
+  - **O prolongamento planeado perde-se com um posicionamento ou um escritório ANTES do voo:** "excede, 12 h 55 de 12 h" onde cabem 13 h
+    (CS FTL.1.205(b)); numa só entrada, com a perna de posicionamento lá dentro, está certo. Para o lado seguro.
+  - **O mesmo voo em duas versões: o repouso a seguir diz "Não" firme** pela versão mais longa, onde devia ser "incerto".
+  - **Voo, assistência em casa e outro voo no mesmo dia:** "incerto" em casos onde é "Não".
+  - **Assistência no aeroporto e, chamado nela, um voo repartido:** a app aplica as 16 h da CS FTL.1.225(a)(2)(ii) também ao PSV
+    prolongado pela pausa; o texto só fala do PSV do ORO.FTL.205(b) e (d). Leitura para o lado seguro.
+  - **Voo e, 10 a 12 h depois no mesmo dia, um serviço em terra sem voo a seguir: "incerto" onde o PSV do voo é certo.** Voo até às 06:00
+    na base e formação às 17:00: a app pergunta se foi um intervalo ou um repouso. A lei responde: um intervalo só existe dentro de um PSV
+    (ORO.FTL.105(6)), e o mínimo do 235 é antes de um PSV. Erro antigo, para o lado da dúvida; o repouso a seguir também o tem.
+  - **Assistência em casa, ou no aeroporto com alojamento, por cima de um serviço em terra sem voo:** as horas de serviço contam a mais
+    (08–12 e escritório 10–18: 12 h onde são 10). Para o lado seguro.
+  - **A chamada de uma assistência não se lê:** com um posicionamento na véspera, antes da meia-noite, e o voo depois dela; com um escritório
+    a 10–12 h do voo e uma assistência antes.
+  - **Assistência sem hora de fim a começar um minuto antes** de um voo (em casa) ou de um posicionamento (no aeroporto).
+  - **Um código por conhecer durante uma assistência no aeroporto, antes do voo chamado nela.** E as 43 escalas do gerador largo com falha
+    (eram 54): ficam para a vez dos códigos.
+  - **Um dia só com serviço no aeroporto, sem setor nenhum, pode "exceder"** (convenção antiga: conta-se como PSV desde a apresentação).
+  - **Dois voos diferentes no ar ao mesmo tempo** somam os dois tempos de voo no ORO.FTL.210.
+  - **Com 10 h ou mais entre dois serviços do mesmo dia, a ponta de baixo do mínimo é só o piso** (12 h ou 10 h), mesmo quando o que vem
+    depois já dura mais: pode dar "incerto" onde é "Não", nunca um "Sim" errado.
+  - Ficam como estavam: as 3 diferenças da prova do sítio, a 1 do `views`, as classes do `mono` e as 8 + 8 escalas dos códigos sem horas.
+- **O QUE NÃO FOI TESTADO:** as noites de mudança de hora, a cabine e a importação do calendário com serviços sobrepostos; duas
+  assistências de tipos diferentes à mesma hora; códigos por conhecer com empates (além do gerador largo).
+- **A SEGUIR (recomendado):** o ponto 1 do "Fica anotado", o repouso depois de um serviço que acaba noutro fuso: dá um "Sim" errado e muda
+  escalas normais, por isso com o teste primeiro, as provas e a lista do que mudou. É uma conta da lei: pela tabela do método, Fable 5.2 em
+  Alto, numa sessão própria. O resto espera pela lista dos códigos e por um calendário verdadeiro.
 
 **ONDE FICÁMOS (2026-12-26, sessão Fable 5.2: os dois erros do repouso sem códigos):** corrigidos os dois erros que o Nuno pediu
 ("corrige os dois erros do repouso sem códigos"), mais o que as duas revisões independentes e as provas mostraram por trás deles. Tudo com
@@ -71,11 +168,12 @@ e por isso o guião do iPhone não tem pontos novos. O motor do dia está na ver
   compara (ver "Fica anotado"). **Geradores da 2.ª revisão, de novo, contra o motor final:** nenhum "Não" passa a "Sim" e nenhum "Sim" abaixo do mínimo que o
   motor gravado não tivesse; o que ainda marcam como diferente do gravado é sempre "a escala dá o mesmo que sem o serviço de dentro".
 - **FICA ANOTADO (erros antigos, iguais no motor gravado; NÃO corrigidos nesta sessão, nada em silêncio):**
-  - **Uma assistência à mesma hora de um escritório ou de uma formação: o resultado depende da ordem na escala.** Assistência em casa
-    12:30–21:15 e escritório 12:30–17:15, voo às 07:15: "Não, 10 h" com a assistência primeiro, "Sim, 14 h" com o escritório primeiro. No
-    aeroporto 08:00–12:00 com escritório 08:00–20:00, voo às 07:00: "Sim, 19 h" ou "Não, 11 h".
-  - **Assistência no aeroporto com voo chamado:** o par conta do fim do voo (é a leitura da FAQ 47630) e o "Repouso até" desse dia conta
-    do fim notificado da assistência: duas vistas com horas diferentes.
+  - ~~**Uma assistência à mesma hora de um escritório ou de uma formação: o resultado depende da ordem na escala.**~~ **CORRIGIDO a
+    2026-12-27 (em cima).** Assistência em casa 12:30–21:15 e escritório 12:30–17:15, voo às 07:15: era "Não, 10 h" ou "Sim, 14 h"
+    conforme a ordem; é "Sim, 14 h". No aeroporto 08:00–12:00 com escritório 08:00–20:00, voo às 07:00: era "Sim, 19 h" ou "Não, 11 h"; é
+    "Não, 11 h".
+  - ~~**Assistência no aeroporto com voo chamado:** o par conta do fim do voo (é a leitura da FAQ 47630) e o "Repouso até" desse dia conta
+    do fim notificado da assistência: duas vistas com horas diferentes.~~ **CORRIGIDO a 2026-12-27.**
   - **Um escritório ou uma formação dentro de uma assistência no aeroporto SEM voo atribuído:** o repouso a seguir lê-se como o da
     assistência sozinha (as duas leituras de sempre, "foi chamado ou não"), onde antes saía "Não" pela formação. 18 casos em 14 500
     escalas do gerador da revisão.
@@ -83,8 +181,8 @@ e por isso o guião do iPhone não tem pontos novos. O motor do dia está na ver
     assistência em casa 23:00–06:00, posicionamento 03:00–12:00: mínimo 12 h; sem a assistência, 16 h).
   - **Serviço sem hora de fim seguido de outro que começa mais tarde:** o repouso conta do segundo (numa escala sem sobreposições é o
     certo; com eles por cima um do outro não se sabe).
-  - **Motor do dia: dois serviços em terra que se sobrepõem só em PARTE contam as horas comuns duas vezes** (escritório 15:00–21:30 e
-    formação 14:00–16:45: 9 h 15, e a união são 7 h 30). É para o lado seguro (horas a mais no ORO.FTL.210).
+  - ~~**Motor do dia: dois serviços em terra que se sobrepõem só em PARTE contam as horas comuns duas vezes** (escritório 15:00–21:30 e
+    formação 14:00–16:45: 9 h 15, e a união são 7 h 30).~~ **CORRIGIDO a 2026-12-27.**
   - **As 3 escalas novas do gerador largo dos códigos** (códigos postos por cima de um serviço conhecido; a resposta da app com os
     códigos por conhecer não mudou). `ground` 1/15: o código lido como voo não tem rota e a assistência no aeroporto que começa durante
     ele fica na base por omissão (antes ficava onde estava antes do voo); o motor gravado falha igual quando a assistência começa logo a
@@ -100,8 +198,8 @@ e por isso o guião do iPhone não tem pontos novos. O motor do dia está na ver
     `views`, as classes do `mono` e as 8 + 8 escalas dos códigos sem horas.
 - **O QUE AS REVISÕES NÃO TESTARAM:** mudança de hora; fusos e noites locais com serviços sobrepostos; reservas; cabine; pós-voo diferente
   de 30 min; o "Repouso até" com códigos por conhecer; a recuperação de 2 dias locais; a TAP; a importação do calendário; a Simulação.
-- **A SEGUIR (recomendado):** a primeira linha do "Fica anotado" (a ordem na escala), com 3
-  testes primeiro; o resto espera pela lista dos códigos e por um calendário verdadeiro.
+- **A SEGUIR (recomendado):** ~~a primeira linha do "Fica anotado" (a ordem na escala)~~ feito a 2026-12-27; o que vem a seguir está no
+  bloco de cima.
 
 **ONDE FICÁMOS (2026-12-26, sessão Opus 5.6: os ecrãs da easyJet):** os esboços escolhidos pelo Nuno estão todos no código, gravados e
 enviados; o último foi o das horas já voadas nos Números, com a folha "Repouso" a dizer o que conta com a escala (`179d585`). Nada foi visto no

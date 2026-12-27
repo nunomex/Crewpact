@@ -16,6 +16,7 @@ Scripts para comparar o motor consigo próprio em milhares de escalas geradas. N
 | `sitio-a-meio-do-voo.js` | um serviço em terra que começa a meio de um voo, ou à mesma hora dele, fica onde o voo o deixa: dá o mesmo que a começar aos calços (o repouso antes do voo seguinte, o "Repouso até", o motor do dia), e um serviço em terra inteiro dentro do voo não muda o sítio | `node scripts/provas/sitio-a-meio-do-voo.js 1,2,3,4 500` (a 2.ª e a 3.ª linhas têm de dar 0 diferenças; ver abaixo) |
 | `assistencia-de-vespera.js` | uma assistência em casa que passa a meia-noite, com um serviço em terra a começar durante ela no dia seguinte, dá o mesmo que a mesma escala empurrada para caber num só dia | `node scripts/provas/assistencia-de-vespera.js 1,2,3,4 500` (tem de dar 0 diferenças) |
 | `dentro-de-outro.js` | um escritório, uma formação ou uma assistência sem rota que começa e acaba dentro de outro serviço não muda nada: a escala dá o mesmo que sem ele (os veredictos do repouso, o repouso antes e depois de cada serviço, o "Repouso até", e o registo do dia) | `node scripts/provas/dentro-de-outro.js 1,2,3 600` (tem de dar 0 diferenças nas duas linhas) |
+| `ordem-na-escala.js` | a ordem em que os serviços de um dia vêm escritos não muda nada: a mesma escala como veio, com os serviços de cada dia ao contrário e baralhados dá as mesmas respostas (os pares do repouso, o repouso antes e depois de cada serviço, o "Repouso até" e o registo do dia); o gerador faz muitos serviços a começar à mesma hora, e no modo `largo` também dois serviços com sítio no mesmo empate, serviços sem hora de fim, assistências iguais e o mesmo voo escrito duas vezes | `node scripts/provas/ordem-na-escala.js 1,2,3 600` e `… 1,2,3 600 3 largo` (têm de dar 0 nas três linhas) |
 
 Os argumentos de `escalas-aleatorias.js` são: o modo, as sementes (separadas por vírgulas), o número de escalas por
 semente, quantos exemplos mostrar e, opcionalmente, um texto para filtrar os exemplos.
@@ -76,6 +77,28 @@ outros, comparadas com o motor gravado). Com o motor final já não mostram nenh
 anotado").
 
 O que fica como estava, de propósito, está em `docs/decisoes.md` ("Os dois erros do repouso sem códigos" → "Fica anotado").
+
+## A ordem na escala (2026-12-27)
+
+O calendário não promete ordem nenhuma dentro de um dia, e a lei não a tem. Dois serviços a começar à mesma hora davam
+respostas diferentes conforme a ordem em que vinham escritos (`duties[dia]` e o seu `extra`), e as vistas da mesma escala
+desmentiam-se: assistência em casa das 12:30 às 21:15 e escritório das 12:30 às 17:15, voo às 07:15 — "Não, 10 h" no par e
+"Sim, 14 h" na folha do escritório, ou ao contrário.
+
+- `ordem-na-escala.js` — cada escala corre por três ordens de escrita e compara-se a app com ela própria. As diferenças saem
+  em três linhas: com uma assistência no empate, com o empate só entre outros serviços, e sem empate. Têm de dar 0 as três,
+  no modo de base e no `largo`.
+
+A regra (golden `ftl-golden`, secção 13): o serviço que se apresenta à hora a que a assistência começa é a chamada dela, como
+o que se apresenta um minuto depois (CS FTL.1.225(b)(5); no aeroporto, (a)(2)) — o empate dá o mesmo que o caso sem empate. O
+que as horas não ordenam, ordena-o a chave de `ftl/utils/tie.js` (o que o serviço é), a mesma no motor do dia, na linha do
+repouso e no sítio. No registo do dia cada serviço mede-se contra o que acaba mais tarde até aí (`lineOf`), e não contra o
+vizinho da lista.
+
+A 2026-12-27, com o motor final: 0 diferenças em 1800 escalas no modo de base e em 1800 no largo. Com o motor do commit
+`4aa8649`, o repouso mudava com a ordem em 545 e em 1224 delas, e o registo do dia em 663 e em 1223. As outras provas dão o mesmo
+que davam (os números estão na secção de cima), o `contra-commit` contra o `4aa8649` dá 0 diferenças nos três modos (62 010
+veredictos), e o gerador largo dos códigos tem 43 escalas com falha (54 com o `4aa8649`), nenhuma nova.
 
 ## Os códigos que a app não conhece, leitura a leitura (2026-12-25)
 

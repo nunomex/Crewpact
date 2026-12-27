@@ -70,6 +70,11 @@ const nightOf = (start, end) => {
 // da escala (os intervalos entre serviços medem-se nelas, como antes); a NOITE mede-se no fuso de aclimatação (nightClockOf do
 // motor, ORO.FTL.105(9)) com o tempo decorrido real: `nightUnc` quando a aclimatação não se sabe e as duas leituras discordam.
 // Exportado para o golden.
+// (A ordem na escala, 3.ª revisão independente, 2026-12-27; golden "Noites: …".) O PSV acaba com o serviço que ACABA MAIS TARDE, e não com o último
+// a começar (um posicionamento por baixo do voo encurtava a noite). Dois voos no ar ao mesmo tempo, ou o mesmo voo em duas versões, são
+// leituras diferentes do mesmo dia (`reads`, do motor do dia): somavam-se os setores todos ("6 setores" onde há 3), ou o dia ficava com as horas
+// de um deles e o aviso desaparecia. Fica a leitura mais apertada (noturna, com mais setores), e marca-se o que muda de uma para a outra:
+// `nightOv` (ser ou não noturno) e `sectorsOv` (passar ou não dos 4 setores).
 export const fdpsBetween = (duties, from, to, opts, baseOf) => {
   const out = [];
   for (let iso = from; iso <= to; iso = addDays(iso, 1)) {
@@ -77,16 +82,18 @@ export const fdpsBetween = (duties, from, to, opts, baseOf) => {
     if (!d || d.deleted) continue;
     const list = [d, ...(Array.isArray(d.extra) ? d.extra : [])].filter(Boolean);
     const day = dayFtlFromDuties(list, { ...opts, base: baseOf(iso), date: iso, duties, withBlocks: true });
-    for (const b of (day && day.blocks) || []) {
-      const ms = b.members.filter(Boolean);
-      if (!ms.some((m) => isFdpDuty(m))) continue;
-      const first = ms[0], last = ms[ms.length - 1];
-      const rep = parseHhmm(first.report_time);
-      const so = parseHhmm(last.signOff), on = parseHhmm(last.block_on);
-      const endClk = so != null ? so : (on != null ? on + ((last.kind || 'flight') === 'flight' ? (opts.postFlightMin || 0) : 0) : null);
-      if (rep == null || endClk == null) continue;
+    const fdpOf = (ms) => {
+      if (!ms.some((m) => isFdpDuty(m))) return null;
+      const first = ms[0], rep = parseHhmm(first.report_time);
+      // O fim de cada serviço, em minutos desde a apresentação do 1.º (os do bloco começam todos no mesmo dia, por ordem).
+      const clkOf = (m) => { const so = parseHhmm(m.signOff), on = parseHhmm(m.block_on); return so != null ? so : (on != null ? on + ((m.kind || 'flight') === 'flight' ? (opts.postFlightMin || 0) : 0) : null); };
+      const tillOf = (m) => { const r = parseHhmm(m.report_time), e = clkOf(m); return r == null || e == null || rep == null ? null : r - rep + durationMin(r, e % 1440); };
+      const tills = ms.map(tillOf);
+      if (rep == null || tills[ms.length - 1] == null) return null;
+      const li = tills.reduce((k, t, i) => (t != null && t >= tills[k] ? i : k), ms.length - 1), last = ms[li];
+      const endClk = clkOf(last);
       const start = at(iso, rep);
-      const clockMin = durationMin(rep, endClk % 1440);
+      const clockMin = tills[li];
       const end = new Date(+start + clockMin * 60000);
       // O tempo decorrido real (fusos no longo curso): da apresentação do 1.º serviço do bloco ao fim do último, pelos instantes
       // de cada um (revisão de 2026-11-08: num bloco de vários ficava o do relógio). Sem instantes → o relógio.
@@ -100,14 +107,21 @@ export const fdpsBetween = (duties, from, to, opts, baseOf) => {
         const repOf = (m) => parseHhmm(m.report_time);
         const msOf = (i) => (ncs[i].reportMs != null ? ncs[i].reportMs
           : ri >= 0 && i <= ri && repOf(ms[i]) != null ? ncs[ri].reportMs - durationMin(repOf(ms[i]), repOf(ms[ri])) * 60000 : null);
-        const L = ms.length - 1, s0 = msOf(0), sL = msOf(L), lRep = repOf(last);
+        const L = li, s0 = msOf(0), sL = msOf(L), lRep = repOf(last);
         const r = s0 != null && sL != null && lRep != null ? Math.round((sL - s0) / 60000) + durationMin(lRep, endClk % 1440) + ncs[L].elapsedAdjMin : null;
         realMin = r != null && r > 0 && r <= 2880 ? r : clockMin;
       }
       const reads = nc.shifts.map((s) => { const rs = at(iso, rep + s); return nightOf(rs, new Date(+rs + realMin * 60000)); });
       const nd = reads.find(Boolean) || null;
       // Em faixa (`either`) qualquer leitura noturna basta (conservador); em X ou por saber, leituras diferentes → incerto.
-      out.push({ iso, start, end, sectors: ms.reduce((s, m) => s + (Number(m.sectors) || 0), 0), night: !!nd, nightDay: nd, nightUnc: !!nd && !nc.either && reads.some((r) => !r), sim: ms.some((m) => m[SIM]) });
+      return { iso, start, end, sectors: ms.reduce((s, m) => s + (Number(m.sectors) || 0), 0), night: !!nd, nightDay: nd, nightUnc: !!nd && !nc.either && reads.some((r) => !r) };
+    };
+    const over = (f) => f.sectors > NIGHT_SECTOR_LIMIT;
+    for (const b of (day && day.blocks) || []) {
+      const all = (b.reads || [b.members]).map((ms) => fdpOf(ms.filter(Boolean))).filter(Boolean);
+      if (!all.length) continue;
+      const f = all.reduce((m, x) => ((x.night !== m.night ? x.night : x.sectors !== m.sectors ? x.sectors > m.sectors : +x.end > +m.end) ? x : m));
+      out.push({ ...f, sim: b.members.some((m) => m && m[SIM]), ...(all.some((x) => x.night !== f.night) ? { nightOv: true } : {}), ...(all.some((x) => over(x) !== over(f)) ? { sectorsOv: true } : {}) });
     }
   }
   return out.sort((a, b) => +a.start - +b.start);
@@ -185,11 +199,12 @@ export const nightSectorIssues = (hypo, date, fdpOpts, baseOf, isTarget, unknown
     if (between === 'yes') continue;                                                         // um serviço de dia pelo meio
     const gapNights = Math.max(0, Math.round((+b.nightDay - +a.nightDay) / 86400000) - 1);
     // Incerto: um serviço pelo meio que pode quebrar a sequência, ou uma das noites só o é numa das leituras da aclimatação.
+    // … ou num dos dias há dois voos ao mesmo tempo, ou o mesmo voo com outras horas, e não se sabe qual vale ('overlap').
     const accU = !!(a.nightUnc || b.nightUnc);
-    const level = between === 'maybe' || accU ? 'unc' : 'bad';
-    const why = between === 'maybe' && accU ? 'both' : between === 'maybe' ? 'between' : 'acclim';
     for (const f of [a, b]) {
       if (f.sectors <= NIGHT_SECTOR_LIMIT) continue;
+      const level = between === 'maybe' || accU || a.nightOv || b.nightOv || f.sectorsOv ? 'unc' : 'bad';
+      const why = between === 'maybe' && accU ? 'both' : between === 'maybe' ? 'between' : accU ? 'acclim' : 'overlap';
       // Um aviso por PSV (dois PSV noturnos no mesmo dia podem exceder os dois — 2.ª revisão).
       const fk = `${f.iso}|${+f.start}`;
       const prev = seen.get(fk);
@@ -500,6 +515,8 @@ export const issueText = (it, lang = 'pt', simDate = null) => {
         if (it.unkSbLink) return l(`${who}${aNum} — o mínimo é incerto: ${unkWhat(it, 'pt')}, logo depois da tua assistência em casa, com o dia a continuar sem o repouso mínimo pelo meio; se houver um voo nesse período, o repouso antes dele pode não chegar, porque a assistência não é repouso (ORO.FTL.235; ORO.FTL.105(21))`, `${who}${aNum} — the minimum is uncertain: ${unkWhat(it, 'en')}, right after your home standby, with the day going on without the minimum rest in between; if there is a flight in that period, the rest before it may not be enough, because standby is not rest (ORO.FTL.235; ORO.FTL.105(21))`);
         if (it.unkSb && it.unkAfter) return l(`${who}${aNum} — o mínimo é incerto: ${unkWhat(it, 'pt')}, durante a tua assistência em casa; se for o voo da chamada, o repouso que conta é o de antes da assistência (ORO.FTL.235; CS FTL.1.225(b)(5))`, `${who}${aNum} — the minimum is uncertain: ${unkWhat(it, 'en')}, during your home standby; if it is the flight you were called out for, the rest that counts is the one before the standby (ORO.FTL.235; CS FTL.1.225(b)(5))`);
         const sbZero = !it.unkExact && !(it.actualMin > 0);
+        // (2026-12-27.) Durante uma assistência NO AEROPORTO: só o voo atribuído a acaba (CS FTL.1.225(a)(2)).
+        if (it.unkSbAir) return l(`${who}${sbZero ? '' : `: ${it.unkExact ? '' : 'pelo menos '}${hm(it.actualMin)}`} — ${unkWhat(it, 'pt')}, durante a tua assistência no aeroporto; se for o voo que te atribuíram, a assistência acabou quando ele começou e o repouso conta do fim dele (ORO.FTL.235; CS FTL.1.225(a)(2))`, `${who}${sbZero ? '' : `: ${it.unkExact ? '' : 'at least '}${hm(it.actualMin)}`} — ${unkWhat(it, 'en')}, during your airport standby; if it is the flight you were assigned, the standby ended when it started and the rest counts from its end (ORO.FTL.235; CS FTL.1.225(a)(2))`);
         if (it.unkSb) return l(`${who}${sbZero ? '' : `: ${it.unkExact ? '' : 'pelo menos '}${hm(it.actualMin)}`} — ${unkWhat(it, 'pt')}, durante a tua assistência em casa; se for o serviço da chamada, o período começou com ele e o repouso conta do fim dele (ORO.FTL.235; CS FTL.1.225(b)(5))`, `${who}${sbZero ? '' : `: ${it.unkExact ? '' : 'at least '}${hm(it.actualMin)}`} — ${unkWhat(it, 'en')}, during your home standby; if it is the duty you were called out for, the duty period started with it and the rest counts from its end (ORO.FTL.235; CS FTL.1.225(b)(5))`);
         if (it.unkPlace) return l(`${who} ${hm(it.actualMin)} — o mínimo é incerto: ${unkWhat(it, 'pt')}${it.unkNoArr ? '' : ', depois do último voo'}; ${it.unkWhy ? '' : 'se for um voo, '}não se sabe onde ficaste, e o mínimo é 12 h na base ou 10 h fora (ORO.FTL.235(a)(1) e (b))`, `${who} ${hm(it.actualMin)} — the minimum is uncertain: ${unkWhat(it, 'en')}${it.unkNoArr ? '' : ', after the last flight'}; ${it.unkWhy ? '' : 'if it is a flight, '}where you ended up is unknown, and the minimum is 12 h at home base or 10 h away (ORO.FTL.235(a)(1) and (b))`);
         if (it.unkAfter) return l(`${who}${aNum} — o mínimo é incerto: ${unkWhat(it, 'pt')}, no dia de um serviço em terra e sem repouso entre os dois; se for um voo, o repouso antes dele tem um mínimo (ORO.FTL.235)`, `${who}${aNum} — the minimum is uncertain: ${unkWhat(it, 'en')}, on the day of a ground duty with no rest in between; if it is a flight, the rest before it has a minimum (ORO.FTL.235)`);
@@ -587,6 +604,9 @@ export const issueText = (it, lang = 'pt', simDate = null) => {
       : it.doubt && it.why === 'acclim'
       ? l(`${it.sectors} setores à noite: não se sabe a que fuso estás aclimatado (Quadro 1) e, conforme o fuso, um dos serviços é ou não noturno — podem não ser noites seguidas (máx. ${it.limit})`,
         `${it.sectors} sectors at night: your acclimatisation is unknown (Table 1) and, depending on the time zone, one of the duties is or is not a night duty — the nights may not be consecutive (max ${it.limit})`)
+      : it.doubt && it.why === 'overlap'
+      ? l(`${it.sectors} setores à noite: num dos dois dias a escala tem dois voos ao mesmo tempo, ou o mesmo voo com outras horas, e não se sabe qual vale (máx. ${it.limit})`,
+        `${it.sectors} sectors at night: on one of the two days the roster has two flights at the same time, or the same flight with other times, and it is not known which one stands (max ${it.limit})`)
       : it.doubt
       ? l(`${it.sectors} setores à noite: entre as duas noites há uma reserva, uma assistência em casa, um serviço sem horas ou um serviço com menos de 10 h de repouso de um dos lados — pode quebrar a sequência${it.why === 'both' ? '; e não se sabe a que fuso estás aclimatado (Quadro 1)' : ''} (máx. ${it.limit})`,
         `${it.sectors} sectors at night: between the two nights there is a reserve, a home standby, a duty without times or a duty with less than 10 h of rest on one side — it may break the sequence${it.why === 'both' ? '; and your acclimatisation is unknown (Table 1)' : ''} (max ${it.limit})`)

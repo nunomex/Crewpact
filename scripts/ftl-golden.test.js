@@ -1839,7 +1839,7 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
     const ls2 = legalStatus({ psv: { result: '05:00', max: '11:15', maxHi: '13:30', uncertain: true, unknowns: ['legTimes'] } }, { '2026-10-20': { servicoMin: 330, servico: 5.5, vooMin: 285, voo: 4.75 } }, new Date('2026-10-20T12:00:00'));
     eqj('PSV incerto sem limites excedidos → incerto', [ls2.status, ls2.kind], ['warn', 'psvUncertain']);
   }
-  eq('versão do motor: 23', ftl.ENGINE_VERSION, 23);
+  eq('versão do motor: 24', ftl.ENGINE_VERSION, 24);
 }
 
 
@@ -2349,7 +2349,8 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
     const iI = { '2026-07-01': { ...as('standby_airport', '06:00', '14:00'), extra: [nxt('08:00', '09:00', '12:00')] }, '2026-07-02': nxt('03:00', '04:00', '06:00') };
     eqj('dentro: voo durante uma assistência no aeroporto das 06:00 às 14:00: o repouso conta do fim do voo (14 h 30), como já era', v(befOf(iI, '2026-07-02')), ['ok', null, 870, 720, null]);
     const iJ = (first) => { const fl = nxt('06:00', '07:00', '10:00'), sb = sbD('06:00', '18:00'); return { '2026-07-01': first === 'voo' ? { ...fl, extra: [sb] } : { ...sb, extra: [fl] }, '2026-07-02': nxt('01:00', '02:00', '04:00') }; };
-    eqj('dentro: assistência em casa e voo à mesma hora: como já era, nas duas ordens', [v(befOf(iJ('assistência'), '2026-07-02')), v(befOf(iJ('voo'), '2026-07-02'))], [['bad', null, 420, 720, null], ['ok', null, 870, 720, null]]);
+    // (2026-12-26, "13 · A ORDEM NA ESCALA", mais abaixo: dizia "curto, 7 h" com a assistência escrita primeiro e "certo, 14 h 30" com o voo primeiro.)
+    eqj('dentro: assistência em casa e voo à mesma hora: o voo é a chamada (14 h 30 depois do voo), pela ordem que vier na escala', [v(befOf(iJ('assistência'), '2026-07-02')), v(befOf(iJ('voo'), '2026-07-02'))], [['ok', null, 870, 720, null], ['ok', null, 870, 720, null]]);
     // 7 · (2.ª REVISÃO INDEPENDENTE, 2026-12-26.) A ASSISTÊNCIA NO AEROPORTO. Dura "until the end of the notified airport standby period"
     // (ORO.FTL.225(b)) e conta toda como período de serviço (225(c)) — salvo com um voo atribuído durante ela: "if an assigned FDP
     // starts during airport standby" o PSV conta do início do PSV (CS FTL.1.225(a)(2)(i)) e o repouso a seguir mede-se da apresentação
@@ -2489,6 +2490,359 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
       // Controlo: no MESMO dia a regra fica — o voo chamado durante a assistência conta do escritório desse dia (04:30 às 18:30 = 14 h).
       const s = { '2026-07-02': F('18:30', '19:30', '04:30', 'LIS-FNC-LIS'), '2026-07-03': { ...offc('04:30', '06:00'), extra: [sbD('12:00', '18:00'), F('14:00', '15:00', '18:00', 'LIS-OPO-LIS')] } };
       eqj('véspera: controlo — o voo do MESMO dia, chamado durante a assistência, conta do escritório desse dia: 14 h', restUntilAfter(s, '2026-07-03', C).requiredMin, 840); }
+
+    // ── 13 · A ORDEM NA ESCALA: UMA ASSISTÊNCIA E OUTRO SERVIÇO A COMEÇAR À MESMA HORA (2026-12-26). ──
+    // A resposta mudava com a ordem em que os dois vinham escritos no dia, e as vistas da mesma escala desmentiam-se: com a assistência em
+    // casa das 12:30 às 21:15 escrita antes de um escritório das 12:30 às 17:15, o par dizia "Não, 10 h de 12 h" antes do voo das 07:15 e a
+    // folha do escritório dizia "Sim, 14 h"; com o escritório escrito primeiro, ao contrário. A lei não tem ordem de escrita: a assistência
+    // "ceases when the crew member reports at the designated reporting point" (CS FTL.1.225(b)(5)) e, no aeroporto, o PSV atribuído "starts
+    // during airport standby" (CS FTL.1.225(a)(2)) — o serviço que se apresenta à hora a que a assistência começa é a chamada dela, como o
+    // que se apresenta um minuto depois (o "Repouso até" e o plano do dia já contavam o empate como "durante"). Fica a resposta do caso sem
+    // empate, pela ordem que vier, nas quatro vistas: o par, antes do voo seguinte, depois da assistência e depois do outro serviço.
+    { const { restVerdicts: rv13 } = require(path.resolve('data/today.js'));
+      const g13 = (k, a, b, x = {}) => ({ ...offc(a, b), kind: k, ...x });
+      const k13 = (r) => (r ? [r.status, r.kind || null, r.actualMin, r.requiredMin] : null);
+      const views = (sb, o, rest, first) => {
+        const d = { '2026-07-10': first === 'assistência' ? { ...sb, extra: [o] } : { ...o, extra: [sb] }, ...rest };
+        const pr = rv13(d, C).filter((x) => x.nextIso === '2026-07-11')[0] || null;
+        const aft = (me) => k13((restAround(d, (s, i) => i === '2026-07-10' && (s.kind || 'flight') === (me.kind || 'flight'), C) || {}).after);
+        return [k13(pr), k13(befOf(d, '2026-07-11')), aft(sb), aft(o)];
+      };
+      const tie = (name, sb, o, rest, want) => eqj(name, [views(sb, o, rest, 'assistência'), views(sb, o, rest, 'outro')], [[want, want, want, want], [want, want, want, want]]);
+      const nx = (rep, off, on) => ({ '2026-07-11': F(rep, off, on, 'LIS-OPO-LIS') });
+      const ap = (a, b, x) => g13('standby_airport', a, b, x);
+      tie('ordem: assistência em casa (12:30–21:15) e escritório (12:30–17:15) à mesma hora; voo às 07:15: o escritório é a chamada — certo, 14 h de 12 h, nas quatro vistas e nas duas ordens',
+        sbD('12:30', '21:15'), offc('12:30', '17:15'), nx('07:15', '08:15', '11:00'), ['ok', null, 840, 720]);
+      tie('ordem: … com uma formação em vez do escritório: o mesmo', sbD('12:30', '21:15'), g13('training', '12:30', '17:15'), nx('07:15', '08:15', '11:00'), ['ok', null, 840, 720]);
+      tie('ordem: assistência em casa (06:00–18:00) e voo com a mesma apresentação (até às 10:30); voo às 01:00: certo, 14 h 30',
+        sbD('06:00', '18:00'), F('06:00', '07:00', '10:00', 'LIS-OPO-LIS'), nx('01:00', '02:00', '04:00'), ['ok', null, 870, 720]);
+      tie('ordem: assistência em casa (20:00–04:00) e escritório (20:00–22:00); voo às 09:00: curto, 11 h de 12 h (dizia-se também "5 h")',
+        sbD('20:00', '04:00'), offc('20:00', '22:00'), nx('09:00', '10:00', '13:00'), ['bad', null, 660, 720]);
+      tie('ordem: … depois de um voo na véspera (até às 20:30): assistência em casa (08:00–16:00) e escritório (08:00–12:00); voo às 05:00: certo, 17 h (dizia-se também "13 h")',
+        sbD('08:00', '16:00'), offc('08:00', '12:00'), { '2026-07-09': F('14:00', '15:00', '20:00', 'LIS-OPO-LIS'), ...nx('05:00', '06:00', '09:00') }, ['ok', null, 1020, 720]);
+      // No AEROPORTO a assistência conta toda como período de serviço (ORO.FTL.225(c)), e o escritório que acaba depois dela segura o fim
+      // (ORO.FTL.105(11)): com a assistência escrita primeiro saía "Sim, 19 h" onde houve 11 h.
+      tie('ordem: assistência no aeroporto (08:00–12:00) e escritório (08:00–20:00); voo às 07:00: curto, 11 h de 12 h (saía "Sim, 19 h")',
+        ap('08:00', '12:00'), offc('08:00', '20:00'), nx('07:00', '08:00', '10:45'), ['bad', null, 660, 720]);
+      tie('ordem: assistência no aeroporto (08:00–10:00) e escritório (08:00–16:00); voo às 00:30: curto, 8 h 30 de 12 h (saía "Sim, 14 h 30")',
+        ap('08:00', '10:00'), offc('08:00', '16:00'), nx('00:30', '01:30', '04:00'), ['bad', null, 510, 720]);
+      tie('ordem: assistência no aeroporto (06:00–14:00) e voo com a mesma apresentação (até às 10:30); voo às 01:00: certo, 14 h 30 (saía também "Não, 11 h")',
+        ap('06:00', '14:00'), F('06:00', '07:00', '10:00', 'LIS-OPO-LIS'), nx('01:00', '02:00', '04:00'), ['ok', null, 870, 720]);
+      tie('ordem: … com alojamento: o mesmo', ap('06:00', '14:00', { accommodation: true }), F('06:00', '07:00', '10:00', 'LIS-OPO-LIS'), nx('01:00', '02:00', '04:00'), ['ok', null, 870, 720]);
+      // Controlos, sem empate (já eram assim, nas duas ordens): o escritório que começa DURANTE a assistência em casa é a chamada; a
+      // assistência que começa durante o escritório continua depois dele, e o repouso conta do fim dela.
+      tie('ordem: controlo — o escritório começa 30 min depois da assistência em casa: certo, 14 h', sbD('12:00', '21:15'), offc('12:30', '17:15'), nx('07:15', '08:15', '11:00'), ['ok', null, 840, 720]);
+      tie('ordem: controlo — a assistência em casa começa 30 min depois do escritório: curto, 10 h de 12 h', sbD('12:30', '21:15'), offc('12:00', '17:15'), nx('07:15', '08:15', '11:00'), ['bad', null, 600, 720]);
+      { const u = (first) => { const sb = sbD('12:30', '21:15'), o = offc('12:30', '17:15'); const r = restUntilAfter({ '2026-07-10': first === 'assistência' ? { ...sb, extra: [o] } : { ...o, extra: [sb] } }, '2026-07-10', C); return [r.requiredMin, !!r.uncertain, new Date(r.untilMs).getHours() * 60 + new Date(r.untilMs).getMinutes()]; };
+        eqj('ordem: … e o "Repouso até" já era o mesmo nas duas ordens: 12 h depois do escritório, até às 05:15', [u('assistência'), u('outro')], [[720, false, 315], [720, false, 315]]); }
+      // O MOTOR DO DIA, a mesma regra. Assistência no aeroporto sem alojamento (é PSV desde a apresentação, ORO.FTL.225(d)) das 06:00 às
+      // 14:00 e voo com a mesma apresentação, até às 10:30: 4 h 30 de serviço. Com o voo escrito primeiro saíam 12 h 30 (a assistência
+      // inteira somada ao voo).
+      const day13 = (list) => { const r = ftl.dayFtlFromDuties(list, { base: 'LIS', postFlightMin: 30, isPilot: true, date: '2026-07-10', duties: { '2026-07-10': { ...list[0], extra: list.slice(1) } } }); return [r.servicoMin, r.psv ? r.psv.result : null, r.psv ? r.psv.max : null]; };
+      { const sb = ap('06:00', '14:00'), fl = F('06:00', '07:00', '10:00', 'LIS-OPO-LIS');
+        eqj('ordem: o motor do dia — assistência no aeroporto e voo à mesma hora: 4 h 30 de serviço, PSV de 4 h, nas duas ordens (saíam 12 h 30 com o voo primeiro)', [day13([sb, fl]), day13([fl, sb])], [[270, '04:00', '13:00'], [270, '04:00', '13:00']]); }
+      { const sb = sbD('06:00', '18:00'), fl = F('06:00', '07:00', '10:00', 'LIS-OPO-LIS');
+        eqj('ordem: o motor do dia — assistência em casa e voo à mesma hora: como já era, nas duas ordens', [day13([sb, fl]), day13([fl, sb])], [[270, '04:00', '13:00'], [270, '04:00', '13:00']]); }
+      { const sb = ap('08:00', '12:00'), o = offc('08:00', '20:00'); const a = day13([sb, o]), b = day13([o, sb]);
+        eqj('ordem: o motor do dia — assistência no aeroporto e escritório à mesma hora: o mesmo PSV nas duas ordens (ficava sem PSV com o escritório primeiro)', [a.slice(1), b.slice(1), a[0] === b[0]], [['04:00', '13:00'], ['04:00', '13:00'], true]); }
+      // … e entre dois serviços que NÃO são assistência (a prova scripts/provas/ordem-na-escala.js): o bloco de PSV vai da 1.ª apresentação
+      // ao fim do ÚLTIMO serviço da lista, e com a mesma apresentação ficava por último o que viesse escrito por último. Um voo das 12:45 às
+      // 14:45 e uma formação das 12:45 às 19:30: escrita a formação primeiro, o dia ficava SEM PSV.
+      { const fl = F('12:45', '13:45', '14:45', 'LIS-OPO-LIS'), tr = g13('training', '12:45', '19:30'); const a = day13([fl, tr]), b = day13([tr, fl]);
+        eqj('ordem: o motor do dia — voo e formação com a mesma apresentação (a formação acaba depois): PSV de 2 h nas duas ordens (ficava sem PSV com a formação primeiro)', [a.slice(1), b.slice(1), a[0] === b[0]], [['02:00', '13:00'], ['02:00', '13:00'], true]); }
+      // Dois voos com a mesma apresentação, um até às 10:00 e outro até às 20:00 (PSV de 14 h, máximo de 13 h): escrito o de 14 h primeiro, o
+      // dia dizia "PSV de 4 h, dentro do limite" (o teste antigo "Dia: 1 serviço ilegal → dia ilegal" só via uma das ordens).
+      { const ok4 = { report_time: '06:00', block_on: '10:00', sectors: 1 }, bad14 = { report_time: '06:00', block_on: '20:00', sectors: 1 };
+        const o = (list) => { const r = ftl.dayFtlFromDuties(list); return [r.psv.result, r.psv.max, r.psv.over, r.psv.excess]; };
+        eqj('ordem: o motor do dia — dois voos com a mesma apresentação, um deles de 14 h: excede 1 h, nas duas ordens (dizia "4 h, dentro" com o de 14 h primeiro)', [o([ok4, bad14]), o([bad14, ok4])], [['14:00', '13:00', true, '01:00'], ['14:00', '13:00', true, '01:00']]); }
+      // Duas assistências de tipos diferentes com as mesmas horas e um voo com a mesma apresentação (uma escala que não faz sentido — não se
+      // está em casa e no aeroporto): a resposta, seja qual for, é a mesma pelas três ordens.
+      { const h = sbD('08:15', '12:00'), a = ap('08:15', '12:00', { accommodation: true }), fl = F('08:15', '09:15', '14:15', 'LIS-MAD'); const r = [day13([h, a, fl]), day13([a, h, fl]), day13([fl, a, h])].map((x) => JSON.stringify(x));
+        eq('ordem: o motor do dia — duas assistências de tipos diferentes com as mesmas horas e um voo: o mesmo pelas três ordens', r[0] === r[1] && r[1] === r[2], true); }
+      // ── (REVISÃO INDEPENDENTE desta correção, 2026-12-26.) O que a regra nova piorava numa das ordens, e a raiz de cada caso. ──
+      const perms13 = (a) => (a.length < 2 ? [a] : a.flatMap((x, i) => perms13([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p])));
+      const all13 = (list, rest, view) => Array.from(new Set(perms13(list).map((p) => JSON.stringify(view({ '2026-07-10': { ...p[0], extra: p.slice(1) }, ...rest })))));
+      // 1 · Duas assistências no aeroporto com o mesmo início, uma delas sem hora de fim: o "Repouso até" e a folha do serviço REBENTAVAM
+      // (procurava-se a assistência pelo dia, o início e o tipo, e vinha a que não tem fim). Antes só numa das ordens; com a regra nova, nas duas.
+      { const list = [ap('17:30', '02:45'), { ...ap('17:30', null, { accommodation: true }), signOff: null }];
+        const view = (d) => { try { const u = restUntilAfter(d, '2026-07-10', C); const a = restAround(d, (s, i) => i === '2026-07-10' && !!s.block_on, C); return [u ? u.requiredMin : null, a && a.after ? a.after.status : null]; } catch (e) { return 'rebenta'; } };
+        const r = all13(list, nx('06:30', '07:30', '12:45'), view);
+        eqj('revisão 1: duas assistências no aeroporto à mesma hora, uma sem hora de fim: não rebenta, e o mesmo nas duas ordens', [r.length, r[0] !== '"rebenta"'], [1, true]);
+        // … e a que não tem hora de fim não se sabe até quando foi: sem "Repouso até", e antes do voo seguinte falta essa hora (numa das
+        // ordens saía "curto, 3 h 45", contado do fim da outra).
+        const v2 = (d) => { const u = restUntilAfter(d, '2026-07-10', C), b = befOf(d, '2026-07-11'); return [u ? u.requiredMin : null, b.status, b.kind || null]; };
+        eqj('revisão 1: … sem "Repouso até", e "falta a hora de fim" antes do voo seguinte, nas duas ordens', all13(list, nx('06:30', '07:30', '12:45'), v2), [JSON.stringify([null, 'unc', 'noPrevEnd'])]); }
+      // 2 · O PSV DO DIA É O DO BLOCO QUE TEM PSV. Com a mesma gravidade ficava o 1.º bloco da lista, mesmo sem PSV nenhum: escritório das 06:00
+      // às 07:00 e voo das 20:00 às 23:00 — um dia com voo e sem PSV (erro antigo, sem empate nenhum; ORO.FTL.105(12), 205).
+      { const o = (list) => { const r = ftl.dayFtlFromDuties(list, { base: 'LIS', postFlightMin: 30, isPilot: true, date: '2026-07-10' }); return [r.psv.result, r.psv.max]; };
+        const fl = F('20:00', '21:00', '23:00', 'LIS-OPO-LIS');
+        eqj('revisão 2: escritório de manhã e voo à noite (dois blocos): o PSV do dia é o do voo, nas duas ordens (o dia ficava sem PSV)', [o([offc('06:00', '07:00'), fl]), o([fl, offc('06:00', '07:00')])], [o([fl]), o([fl])]);
+        eq('revisão 2: … e é um PSV (3 h)', o([fl])[0], '03:00');
+        const f2 = F('06:00', '07:00', '14:00', 'OPO-LIS-OPO'), pos = g13('positioning', '06:00', '08:00', { route: 'LIS-OPO', sectors: 0 });
+        eqj('revisão 2: voo e posicionamento com a mesma apresentação: o dia tem o PSV do voo (8 h), nas duas ordens (ficava sem PSV)', [o([f2, pos]), o([pos, f2])], [['08:00', '13:00'], ['08:00', '13:00']]); }
+      // 3 · Duas assistências em casa (05:00–06:00 e 08:15–20:30) e um voo com a apresentação da 2.ª (08:15–16:15): a 2.ª fica colada à 1.ª e o
+      // voo noutro bloco; quem pergunta pelo "anterior" do voo recebe a assistência que começou com ele, como quando ela começa um minuto
+      // antes — as duas leituras de sempre, e não "curto, 2 h 15" (era o que a ordem da importação, voos primeiro, já respondia). E o
+      // "Repouso até" conta do fim do VOO: a assistência acabou quando ele se apresentou (CS FTL.1.225(b)(5)) — até às 04:15, não às 08:30.
+      { const list = [F('08:15', '09:15', '15:45', 'LIS-OPO-LIS'), sbD('05:00', '06:00'), sbD('08:15', '20:30')];
+        const view = (d) => { const b = restAround(d, (s, i) => i === '2026-07-10' && s.kind === 'flight', C).before || {}, u = restUntilAfter(d, '2026-07-10', C); const pr = rv13(d, C).filter((x) => x.nextIso === '2026-07-10')[0] || {}; return [[b.status, b.kind || null, b.actualMin, b.requiredMin], [pr.status, pr.kind || null], [u.requiredMin, new Date(u.untilMs).getHours() * 60 + new Date(u.untilMs).getMinutes()]]; };
+        eqj('revisão 3: duas assistências em casa e voo com a apresentação da 2.ª: as duas leituras (não "curto"), e o "Repouso até" 12 h depois do voo, pelas seis ordens',
+          all13(list, nx('09:30', '10:30', '12:45'), view), [JSON.stringify([['unc', 'standbyCall', 135, 720], ['unc', 'standbyCall'], [720, 255]])]); }
+      // 7 · O serviço chamado SEM HORA DE FIM (voo às 04:15) e uma assistência no aeroporto com a mesma apresentação: não se sabe quando o
+      // período acabou — o dia não tem "Repouso até" (saía "até às 20:00", 12 h depois do fim da assistência), e antes do voo seguinte falta
+      // essa hora.
+      { const list = [F('04:15', '05:15', null, 'LIS-OPO-LIS'), ap('04:15', '08:00', { accommodation: true })];
+        const view = (d) => { const u = restUntilAfter(d, '2026-07-10', C), b = befOf(d, '2026-07-11'); return [u ? u.requiredMin : null, b.status, b.kind || null]; };
+        eqj('revisão 7: voo sem hora de fim e assistência no aeroporto à mesma hora: sem "Repouso até" e "falta a hora de fim", nas duas ordens', all13(list, nx('01:00', '02:00', '05:00'), view), [JSON.stringify([null, 'unc', 'noPrevEnd'])]); }
+      // 8 · Uma assistência SEM HORA DE FIM não se salta: um posicionamento com a mesma apresentação não a acaba de certeza (não se sabe até
+      // quando foi) — antes do voo seguinte falta essa hora (saía "Sim, 13 h").
+      { const list = [{ ...ap('08:00', null), signOff: null }, g13('positioning', '08:00', '12:00', { route: 'LIS-OPO-LIS', sectors: 2 })];
+        const view = (d) => { const b = befOf(d, '2026-07-11'), u = restUntilAfter(d, '2026-07-10', C); return [b.status, b.kind || null, u ? u.requiredMin : null]; };
+        eqj('revisão 8: assistência no aeroporto sem hora de fim e posicionamento à mesma hora; voo às 01:00: falta a hora de fim e não há "Repouso até", nas duas ordens', all13(list, nx('01:00', '02:00', '05:00'), view), [JSON.stringify(['unc', 'noPrevEnd', null])]);
+        // … mas o VOO com a apresentação dela acaba-a (CS FTL.1.225(a)(2)): conta-se do fim do voo.
+        const l2 = [{ ...ap('08:00', null), signOff: null }, F('08:00', '09:00', '12:00', 'LIS-OPO-LIS')];
+        eqj('revisão 8: … com um VOO à mesma hora a assistência acaba nele: "Sim, 12 h 30 de 12 h", nas duas ordens', all13(l2, nx('01:00', '02:00', '05:00'), (d) => { const b = befOf(d, '2026-07-11'); return [b.status, b.kind || null, b.actualMin, b.requiredMin]; }), [JSON.stringify(['ok', null, 750, 720])]); }
+      // 9 · O MOTOR DO DIA: assistência em casa na véspera (16:00–23:00) e, às 08:00, uma assistência no aeroporto sem alojamento e um voo. Ou o
+      // voo foi atribuído durante a de casa (máximo de 3 h), ou já estava na escala e só houve 9 h de repouso: incerto, como sem a do aeroporto,
+      // e como quando ela começa um minuto antes. (Este teste dizia "13 h, certo": a 3.ª revisão independente mostrou que estava errado.)
+      { const o = (list) => { const r = ftl.dayFtlFromDuties(list, { base: 'LIS', postFlightMin: 30, isPilot: true, date: '2026-07-10', duties: { '2026-07-09': sbD('16:00', '23:00'), '2026-07-10': { ...list[0], extra: list.slice(1) } } }); return [r.psv.result, r.psv.max, !!r.psv.uncertain]; };
+        const a = ap('08:00', '14:00'), a1 = ap('07:59', '14:00'), fl = F('08:00', '09:00', '12:00', 'LIS-OPO-LIS');
+        eqj('revisão 9: o motor do dia — assistência em casa na véspera; assistência no aeroporto e voo à mesma hora: PSV de 4 h, incerto (3 h a 13 h), nas duas ordens', [o([a, fl]), o([fl, a])], [['04:00', '03:00', true], ['04:00', '03:00', true]]);
+        eqj('revisão 9: … o mesmo que o voo sem a assistência no aeroporto, e que com ela a começar um minuto antes', [o([fl]), o([a1, fl]), o([fl, a1])], [['04:00', '03:00', true], ['04:01', '03:01', true], ['04:01', '03:01', true]]); }
+      // 4 · O SÍTIO com dois serviços que se deslocam à MESMA hora (data/placeGap.js desempatava pela posição de escrita): um posicionamento
+      // LIS-OPO até às 21:30 e um voo OPO-LIS até às 22:00 — primeiro o que acaba mais cedo: vai ao Porto e volta, sem viagem em falta
+      // nenhuma. Numa das ordens saía "falta uma viagem" (o voo "saía" do Porto sem lá ter chegado) e o mínimo ficava incerto.
+      { const list = [g13('positioning', '12:30', '21:30', { route: 'LIS-OPO', sectors: 1 }), F('12:30', '13:30', '22:00', 'OPO-LIS')];
+        const view = (d) => { const u = restUntilAfter(d, '2026-07-10', C), b = befOf(d, '2026-07-11'); return [u ? [u.requiredMin, !!u.uncertain, u.why || null] : null, [b.status, b.kind || null, b.actualMin, b.requiredMin]]; };
+        eqj('revisão 4: posicionamento LIS-OPO e voo OPO-LIS com a mesma apresentação: sem viagem em falta, 12 h na base, nas duas ordens', all13(list, { '2026-07-11': F('14:00', '15:00', '18:00', 'LIS-OPO-LIS') }, view), [JSON.stringify([[720, false, null], ['ok', null, 930, 720]])]); }
+      // 6 · OS PROLONGAMENTOS EM 7 DIAS contam-se em TODOS os serviços do dia, não só no 1.º escrito ("não mais do que duas vezes em cada
+      // período de 7 dias consecutivos", ORO.FTL.205(d)(1)): com um escritório escrito antes do voo prolongado, esse prolongamento não contava.
+      { const ext = (extra) => ({ ...F('07:00', '08:00', '20:30', 'LIS-OPO-LIS'), special: { plannedExt: true }, ...extra });
+        const off = offc('05:00', '06:00');
+        const cnt = (d8, d9) => { const duties = { '2026-07-08': d8, '2026-07-09': d9, '2026-07-10': ext() };
+          const r = ftl.dayFtlFromDuties([duties['2026-07-10']], { base: 'LIS', postFlightMin: 30, isPilot: true, date: '2026-07-10', duties }); return [r.psv.max, !!r.psv.over, !!r.psv.uncertain]; };
+        const a = cnt(ext(), ext()), b = cnt({ ...off, extra: [ext()] }, { ...off, extra: [ext()] }), c = cnt({ ...ext(), extra: [off] }, { ...ext(), extra: [off] });
+        eqj('revisão 6: dois prolongamentos nos dias antes, escritos depois de um escritório: contam o mesmo que escritos primeiro', [b, c], [a, a]);
+        eq('revisão 6: … e o 3.º prolongamento em 7 dias não se dá (o máximo é o do Quadro 2: 13 h)', a[0], '13:00'); }
+      // 11 · Dois PSV com a MESMA apresentação e as mesmas horas (o mesmo voo escrito duas vezes, com 2 e com 3 setores): o PSV do dia é o
+      // mais apertado — o máximo de 12 h 30 dos 3 setores —, e não o do que vem escrito primeiro (13 h numa ordem, 12 h 30 na outra).
+      { const o = (list) => { const r = ftl.dayFtlFromDuties(list, { base: 'LIS', postFlightMin: 30, isPilot: true, date: '2026-07-10' }); return [r.psv.result, r.psv.max]; };
+        const f2 = F('06:00', '07:00', '14:00', 'LIS-OPO-LIS'), f3 = F('06:00', '07:00', '14:00', 'LIS-MAD-OPO-LIS');
+        eqj('revisão 11: o mesmo voo duas vezes, com 2 e com 3 setores: o máximo mais apertado (12 h 30), nas duas ordens', [o([f2, f3]), o([f3, f2])], [['08:00', '12:30'], ['08:00', '12:30']]); }
+      // 2c · UM SERVIÇO POR CIMA DO INÍCIO DE OUTRO É O MESMO PERÍODO (o registo do dia). O voo apresenta-se às 14:45 com o escritório
+      // ainda a decorrer (08:00–16:30) e acaba depois dele: não houve um minuto livre entre os dois (ORO.FTL.105(11)) — é um período
+      // só, como o escritório a acabar às 14:00 (o PSV conta da 1.ª apresentação: 14 h 45, excede). Lia-se a apresentação do voo
+      // como a do dia seguinte: "23 h de repouso", dois blocos, e o dia ficava sem PSV (ou, com o PSV do voo sozinho, "8 h, dentro").
+      { const o = (list) => { const r = ftl.dayFtlFromDuties(list, { base: 'LIS', postFlightMin: 30, isPilot: true, date: '2026-07-10' }); return [r.psv.result, r.psv.max, !!r.psv.over, r.psv.excess || null, r.servicoMin]; };
+        const fl = F('14:45', '15:45', '22:45', 'LIS-OPO-LIS');
+        const seq = o([offc('08:00', '14:00'), fl]);
+        eqj('revisão 2c: escritório 08:00–14:00 e voo às 14:45 (seguidos): um período, PSV de 14 h 45, excede', seq, ['14:45', '13:00', true, '01:45', 915]);
+        eqj('revisão 2c: escritório 08:00–16:30 e voo às 14:45 (por cima): o mesmo período, o mesmo PSV e as mesmas horas de serviço, nas duas ordens', [o([offc('08:00', '16:30'), fl]), o([fl, offc('08:00', '16:30')])], [seq, seq]);
+        // … e o voo INTEIRO dentro de um escritório mais comprido também: o PSV vai da apresentação no escritório aos calços do voo, e o
+        // serviço até ao fim do escritório (15 h 45). (Dizia "14 h 45, incerto: falta o alojamento", como se houvesse um intervalo.)
+        eqj('revisão 2c: … o voo inteiro dentro do escritório: o mesmo PSV, excede, nas duas ordens', [o([offc('08:00', '23:45'), fl]), o([fl, offc('08:00', '23:45')])], [['14:45', '13:00', true, '01:45', 945], ['14:45', '13:00', true, '01:45', 945]]); }
+      // ── (2.ª REVISÃO INDEPENDENTE desta correção, 2026-12-26.) A LINHA DO DIA. ──
+      // O motor do dia comparava cada serviço só com o VIZINHO e media pelo relógio: um serviço curto lá dentro partia o período, e um PSV de
+      // 24 h ou mais dava a volta ("0:10, dentro"). O período de serviço acaba quando o tripulante fica "free of all duties" (ORO.FTL.105(11)):
+      // compara-se com o serviço que acaba MAIS TARDE até aí. [PSV, máximo, excede, excesso, incerto, serviço], por todas as ordens de escrita.
+      const dia13 = (list, more = {}) => { const r = ftl.dayFtlFromDuties(list, { base: 'LIS', postFlightMin: 30, isPilot: true, date: '2026-07-10', duties: { ...more, '2026-07-10': { ...list[0], extra: list.slice(1) } } }); const p = r.psv; return [p.result, p.max, !!p.over, p.excess || null, !!p.uncertain, r.servicoMin]; };
+      const dias = (list, more) => Array.from(new Set(perms13(list).map((l) => JSON.stringify(dia13(l, more))))).map((x) => JSON.parse(x));
+      const pos13 = (a, off, b, route, x = {}) => g13('positioning', a, b, { block_off: off, route, sectors: 0, ...x });
+      const tarde = F('14:45', '15:45', '22:45', 'LIS-OPO-LIS');
+      eqj('linha: escritório 08:00–16:30, posicionamento 12:00–13:00 lá dentro e voo às 14:45: um período, 14 h 45, excede 1 h 45 (saía "10 h 45, dentro")',
+        dias([offc('08:00', '16:30'), pos13('12:00', '12:10', '13:00', 'LIS-FAO'), tarde]), [['14:45', '13:00', true, '01:45', false, 915]]);
+      eqj('linha: … com uma assistência no aeroporto 10:00–12:00 lá dentro: o mesmo (saía "12 h 45, dentro", e 21 h 45 de serviço)',
+        dias([offc('08:00', '16:30'), ap('10:00', '12:00'), tarde]), [['14:45', '13:00', true, '01:45', false, 915]]);
+      eqj('linha: formação 07:00–15:00, assistência no aeroporto 09:00–11:00 e voo às 13:30: 13 h 30, excede 30 min (saía "11 h 30, dentro")',
+        dias([g13('training', '07:00', '15:00'), ap('09:00', '11:00'), F('13:30', '14:30', '20:30', 'LIS-OPO-LIS')]), [['13:30', '13:00', true, '00:30', false, 840]]);
+      eqj('linha: escritório 08:00–16:30, assistência no aeroporto 14:00–18:00 e voo às 18:30: 14 h, excede 1 h (saía "8 h, dentro")',
+        dias([offc('08:00', '16:30'), ap('14:00', '18:00'), F('18:30', '19:15', '22:00', 'LIS-OPO-LIS')]), [['14:00', '13:00', true, '01:00', false, 870]]);
+      // (Este e o de baixo não têm voo nenhum: que se julguem pelo Quadro 2 é a convenção antiga da app — o serviço no aeroporto conta como PSV
+      // desde a apresentação, ORO.FTL.225(d) —, porque o 105(12) pede um setor. Aqui prova-se só o período; se a convenção mudar, mudam os dois.)
+      eqj('linha: posicionamento 04:20–12:50 e assistência no aeroporto 09:10–19:10: 14 h 50, excede 3 h 50 (saía "10 h, dentro")',
+        dias([pos13('04:20', '05:20', '12:50', 'LIS-OPO'), ap('09:10', '19:10')]), [['14:50', '11:00', true, '03:50', false, 890]]);
+      eqj('linha: assistência no aeroporto 06:00–14:00, posicionamento 13:00–14:30 e voo às 15:00: 14 h 30, excede 1 h 30 (erro antigo: "8 h, dentro")',
+        dias([ap('06:00', '14:00'), pos13('13:00', '13:30', '14:30', 'LIS-FAO'), F('15:00', '15:45', '20:30', 'FAO-LIS-FAO')]), [['14:30', '13:00', true, '01:30', false, 900]]);
+      eqj('linha: assistência no aeroporto 17:50–05:20 e posicionamento 17:50–03:30: 11 h 30, excede 30 min (ficava incerto, "9 h 40")',
+        dias([ap('17:50', '05:20'), pos13('17:50', '18:30', '03:30', 'LIS-FNC')]), [['11:30', '11:00', true, '00:30', false, 690]]);
+      // Uma assistência no aeroporto sem voo: a app conta-a como PSV até ao fim DELA (ORO.FTL.225(d)); a formação a seguir é período de serviço e
+      // não PSV, como depois do último voo (ORO.FTL.105(12)). Erro antigo, sem empate nenhum: "14 h, excede" num dia sem um voo.
+      eqj('linha: assistência no aeroporto 08:00–14:00 e formação 15:00–22:00, sem voo: 6 h, dentro (dizia "14 h, excede"), e 14 h de serviço',
+        dias([ap('08:00', '14:00'), g13('training', '15:00', '22:00')]), [['06:00', '13:00', false, null, false, 840]]);
+      // Sem voo nenhum não há PSV, e as horas que os dois têm em comum contam-se uma vez (ORO.FTL.105(11), 210): eram 21 h 30.
+      eqj('linha: escritório 08:00–17:00 e formação 09:00–21:30: sem PSV, 13 h 30 de serviço (as horas em comum contavam a dobrar)',
+        dias([offc('08:00', '17:00'), g13('training', '09:00', '21:30')]), [[null, null, false, null, false, 810]]);
+      // 24 horas ou mais sem repouso: excede sempre. Erro antigo, com ou sem serviços por cima.
+      { const v24 = (l) => dias(l).map((r) => [r[0], r[2], r[4], r[5]]);
+        const v1 = F('08:00', '09:00', '12:00', 'LIS-OPO', { accommodation: 'suitable' }), v2 = F('21:50', '22:50', '00:40', 'OPO-LIS');
+        eqj('linha: formação 00:30–07:30, voo 08:00–12:00 e voo 21:50–00:40: 24 h 10 sem repouso, excede (dizia "PSV de 0 h 10, dentro")', v24([g13('training', '00:30', '07:30'), v1, v2]), [['24:10', true, false, 1480]]);
+        eqj('linha: … com a formação até às 09:00, por cima do voo: o mesmo (dizia "16 h 40, dentro")', v24([g13('training', '00:30', '09:00', { accommodation: true }), v1, v2]), [['24:10', true, false, 1480]]); }
+      // DOIS VOOS NO AR AO MESMO TEMPO: a escala contradiz-se, porque ninguém vai em dois voos. Lê-se cada um por si e os dois juntos: excede só
+      // se excede em todas as leituras, dentro só se está dentro em todas; senão faltam as horas certas.
+      { const a = F('06:00', '07:00', '17:45', 'LIS-MAD-OPO-LIS'), b = F('08:00', '09:00', '17:00', 'LIS-FNC-LIS');
+        eqj('linha: dois voos no ar ao mesmo tempo, cada um dentro e os dois juntos fora: incerto (dizia-se "excede", com 5 setores)', dias([a, b]), [['11:45', '12:30', false, null, true, 735]]);
+        const r = ftl.dayFtlFromDuties([a, b], { base: 'LIS', postFlightMin: 30, isPilot: true, date: '2026-07-10' });
+        eqj('linha: … e o que falta são as horas certas', r.psv.unknowns, ['legTimes']);
+        const c = F('06:00', '07:00', '15:00', 'LIS-OPO-LIS'), p = pos13('08:00', '08:15', '09:00', 'LIS-FAO'), d = F('14:00', '15:00', '20:00', 'LIS-FAO-LIS');
+        eqj('linha: um posicionamento no ar durante um voo, e outro voo colado: nunca "dentro" (erro antigo: "9 h, dentro")', dias([c, p, d]).map((x) => [x[2], x[4]]), [[false, true]]); }
+      // O MESMO VOO ESCRITO DUAS VEZES com fins diferentes (uma hora que mudou) conta uma vez: os setores não se somam.
+      { const v = (on, route, x) => F('06:00', '07:00', on, route, x);
+        eqj('linha: o mesmo voo duas vezes, até às 17:30 e às 17:35 (3 setores): 11 h 35 de 12 h 30 (dizia "excede", com 6 setores)', dias([v('17:30', 'LIS-MAD-OPO-LIS'), v('17:35', 'LIS-MAD-OPO-LIS')]), [['11:35', '12:30', false, null, false, 725]]);
+        eqj('linha: … até às 17:30, e até às 16:45 com o serviço a acabar às 17:30: o mesmo pelas duas ordens (numa excedia)', dias([v('17:30', 'LIS-MAD-OPO-LIS'), v('16:45', 'LIS-MAD-OPO-LIS', { signOff: '17:30' })]), [['11:30', '12:30', false, null, false, 720]]);
+        eq('linha: … rotas diferentes com as mesmas horas: a mesma resposta pelas duas ordens', dias([F('09:45', '10:45', '21:00', 'LIS-FNC'), F('09:45', '10:45', '21:00', 'FNC-LIS-FNC')]).length, 1); }
+      // Um voo prolongado escrito duas vezes no dia é UM prolongamento ("não mais do que duas vezes em cada 7 dias", ORO.FTL.205(d)(1)).
+      { const ext = F('07:00', '08:00', '20:30', 'LIS-OPO-LIS', { special: { plannedExt: true } });
+        eqj('linha: o prolongamento da antevéspera escrito duas vezes conta uma: o de hoje é o 2.º, 14 h (dizia "excede", 3.º)', dia13([ext], { '2026-07-08': { ...ext, extra: [{ ...ext }] } }).slice(0, 3), ['13:30', '14:00', false]); }
+      // … e é UMA viagem: a 2.ª entrada "partia" do Porto com o tripulante já em Lisboa, e saía "falta uma viagem" (numa das ordens, ou nas duas).
+      { const v = F('09:15', '10:15', '15:15', 'OPO-LIS'), w = { ...v, signOff: '15:45' }, z = { ...v, block_on: '15:00' };
+        const rest = { '2026-07-09': F('09:00', '10:00', '12:00', 'LIS-OPO'), '2026-07-11': F('14:00', '15:00', '18:00', 'LIS-OPO-LIS') };
+        const sit = (d) => { const u = restUntilAfter(d, '2026-07-10', C), a = restUntilAfter(d, '2026-07-09', C); return [u && [u.requiredMin, !!u.uncertain, u.why || null], a && [a.requiredMin, !!a.uncertain, a.why || null], k13(befOf(d, '2026-07-10')), k13(befOf(d, '2026-07-11'))]; };
+        const um = JSON.stringify(sit({ ...rest, '2026-07-10': v }));
+        eq('sítio: … o voo escrito uma vez: sem viagem em falta', um, JSON.stringify([[720, false, null], [600, false, null], ['ok', null, 1245, 600], ['ok', null, 1335, 720]]));
+        eqj('sítio: o mesmo voo duas vezes não é uma viagem em falta: o mesmo que escrito uma vez, nas duas ordens', [all13([v, w], rest, sit), all13([v, z], rest, sit)], [[um], [um]]); }
+      // ── … e O REPOUSO: quem é o "anterior", e até quando foi a assistência. ──
+      const ate = (d, iso = '2026-07-10') => { const u = restUntilAfter(d, iso, C); if (!u) return null; const t = new Date(u.untilMs), n2 = (n) => String(n).padStart(2, '0'); return [u.requiredMin, !!u.uncertain, `${n2(t.getDate())} ${n2(t.getHours())}:${n2(t.getMinutes())}`]; };
+      const noEnd = (s) => ({ ...s, block_on: null, signOff: null });
+      const antes = (d, on) => k13((restAround(d, (s, i) => i === '2026-07-10' && (s.kind || 'flight') === 'flight' && s.block_on === on, C) || {}).before);
+      const depois = (d, kind, rep) => k13((restAround(d, (s, i) => i === '2026-07-10' && (s.kind || 'flight') === kind && s.report_time === rep, C) || {}).after);
+      // A assistência acaba com o PRIMEIRO serviço que se apresenta durante ela: o do dia seguinte já não é chamada dela, mesmo que comece
+      // antes do fim que ela tinha na escala. O "Repouso até" saltava para o fim desse.
+      eqj('anterior: assistência no hotel 20:00–10:00 com voo chamado às 20:30; voo no dia seguinte às 09:00: até às 08:30 do dia 11 (dizia 23:30)',
+        all13([sbD('20:00', '10:00'), F('20:30', '21:00', '22:00', 'OPO-LIS-OPO')], { '2026-07-09': F('10:00', '11:00', '12:00', 'LIS-OPO'), '2026-07-11': F('09:00', '10:00', '11:00', 'OPO-LIS') }, (d) => ate(d)), [JSON.stringify([600, false, '11 08:30'])]);
+      eqj('anterior: assistência em casa 22:00–08:00 com voo chamado às 23:00; formação no dia seguinte às 07:00: até às 13:30 do dia 11',
+        all13([sbD('22:00', '08:00'), F('23:00', '23:30', '01:00', 'LIS-OPO-LIS')], { '2026-07-11': g13('training', '07:00', '12:00') }, (d) => ate(d)), [JSON.stringify([720, false, '11 13:30'])]);
+      eqj('anterior: assistência em casa 20:00–08:00 com escritório às 20:30; formação no dia seguinte às 07:30: até às 09:30 do dia 11',
+        all13([sbD('20:00', '08:00'), offc('20:30', '21:30')], { '2026-07-11': g13('training', '07:30', '17:00') }, (d) => ate(d)), [JSON.stringify([720, false, '11 09:30'])]);
+      // No aeroporto é igual: o voo chamado acaba-a (CS FTL.1.225(a)(2)). O par já contava do fim do voo; o "Repouso até" não.
+      eqj('anterior: assistência no aeroporto 08:00–20:00 com voo chamado às 09:00 (até às 13:00): até à 01:30 do dia 11, como o par (dizia 08:00)',
+        all13([ap('08:00', '20:00', { accommodation: true }), F('09:00', '10:00', '13:00', 'LIS-OPO-LIS')], nx('05:00', '06:00', '09:00'), (d) => [ate(d), k13(befOf(d, '2026-07-11'))]), [JSON.stringify([[720, false, '11 01:30'], ['ok', null, 930, 720]])]);
+      // Uma assistência SEM HORA DE FIM com a apresentação do voo: o voo acabou-a, e o repouso que conta é o de antes das duas — sabe-se.
+      { const vesp = (on) => ({ '2026-07-09': F('06:00', '07:00', on, 'LIS-OPO-LIS') }), fl = F('06:00', '07:00', '12:00', 'LIS-OPO-LIS');
+        const v9 = { '2026-07-09': F('14:00', '15:00', '23:00', 'LIS-OPO-LIS') };
+        eqj('anterior: assistência em casa às 06:00 sem hora de fim e voo às 06:00, com o voo da véspera até às 23:30: curto, 6 h 30 (perdia-se o "Não")', all13([noEnd(sbD('06:00', '14:00')), fl], v9, (d) => antes(d, '12:00')), [JSON.stringify(['bad', null, 390, 720])]);
+        eqj('anterior: … com uma assistência no aeroporto: o mesmo', all13([noEnd(ap('06:00', '14:00')), fl], v9, (d) => antes(d, '12:00')), [JSON.stringify(['bad', null, 390, 720])]);
+        eqj('anterior: … com o voo da véspera até às 12:30: certo, 17 h 30', all13([noEnd(sbD('06:00', '14:00')), fl], vesp('12:00'), (d) => antes(d, '12:00')), [JSON.stringify(['ok', null, 1050, 720])]);
+        // Três à mesma hora, uma formação sem hora de fim: antes do voo conta o voo da véspera (saía "Não, 0 h"); e depois falta a hora.
+        eqj('anterior: assistência no aeroporto, formação sem hora de fim e voo, os três às 08:00: antes do voo, certo, 19 h 30 (saía "Não, 0 h"); sem "Repouso até"',
+          all13([ap('08:00', '20:00'), noEnd(g13('training', '08:00', '12:00')), F('08:00', '09:00', '14:00', 'LIS-OPO-LIS')], { ...vesp('12:00'), ...nx('07:00', '08:00', '10:00') }, (d) => [antes(d, '14:00'), ate(d), k13(befOf(d, '2026-07-11')).slice(0, 2)]), [JSON.stringify([['ok', null, 1170, 720], null, ['unc', 'noPrevEnd']])]);
+        // Um voo sem hora de fim ao lado de outro com ela: nenhuma vista diz mais do que as outras.
+        eqj('anterior: assistência em casa 08:00–20:00 e dois voos às 08:00, um sem hora de fim: sem "Repouso até", como o par ("falta a hora de fim")',
+          all13([sbD('08:00', '20:00'), F('08:00', '09:00', null, 'LIS-FNC-LIS'), F('08:00', '09:00', '14:00', 'LIS-OPO-LIS')], { ...vesp('12:00'), ...nx('07:00', '08:00', '10:00') }, (d) => [ate(d), k13(befOf(d, '2026-07-11')).slice(0, 2)]), [JSON.stringify([null, ['unc', 'noPrevEnd']])]);
+        eqj('anterior: assistência no aeroporto às 08:00 sem hora de fim e posicionamento à mesma hora: a folha do posicionamento também diz "falta a hora de fim" (dizia "Sim, 13 h")',
+          all13([noEnd(ap('08:00', '12:00')), pos13('08:00', '09:00', '12:00', 'LIS-OPO-LIS')], nx('01:00', '02:00', '05:00'), (d) => depois(d, 'positioning', '08:00').slice(0, 2)), [JSON.stringify(['unc', 'noPrevEnd'])]); }
+      // Duas assistências em casa e o voo com a apresentação da 2.ª ("revisão 3"): a folha das assistências diz o que diz o caso sem empate —
+      // as duas leituras até ao voo —, e não um "curto, 10 h 30" até ao voo do dia seguinte que o par desmente (14 h 45).
+      { const list = [F('08:15', '09:15', '15:45', 'LIS-OPO-LIS'), sbD('05:00', '06:00'), sbD('08:15', '20:30')], rest = nx('07:00', '08:00', '12:00');
+        eqj('anterior: duas assistências em casa e voo com a apresentação da 2.ª: a folha das assistências, como sem empate', all13(list, rest, (d) => [depois(d, 'standby_home', '05:00'), depois(d, 'standby_home', '08:15'), depois(d, 'flight', '08:15')]),
+          [JSON.stringify([['unc', 'standbyCall', 135, 720], ['unc', 'standbyCall', 135, 720], ['ok', null, 885, 720]])]);
+        const quase = [F('08:15', '09:15', '15:45', 'LIS-OPO-LIS'), sbD('05:00', '06:00'), sbD('08:14', '20:30')];
+        eqj('anterior: … o caso sem empate (a 2.ª assistência às 08:14, 2 h 14 depois da 1.ª) dá o mesmo', all13(quase, rest, (d) => [depois(d, 'standby_home', '05:00'), depois(d, 'standby_home', '08:14'), depois(d, 'flight', '08:15')]),
+          [JSON.stringify([['unc', 'standbyCall', 134, 720], ['unc', 'standbyCall', 134, 720], ['ok', null, 885, 720]])]); }
+      // ── … A ASSISTÊNCIA NO AEROPORTO COLADA A OUTRO SERVIÇO, COM O VOO CHAMADO JÁ NO DIA SEGUINTE (2026-12-27, as provas). ──
+      // O voo fica num bloco só dele (não houve repouso antes da assistência: "curto"), mas não houve um minuto livre desde que ela começou:
+      // o período de serviço conta do início do bloco dela (ORO.FTL.105(11); ORO.FTL.225(c)), e o repouso a seguir mede-se por ele. Media-se
+      // só pelo voo: 10 h onde são 17 h 15, e "Sim" onde é "Não".
+      { const need = (d, iso, kind) => { const a = restAround(d, (s, i) => i === iso && (s.kind || 'flight') === kind, C); return a && a.need ? a.need.requiredMin : null; };
+        const nx12 = { '2026-07-12': F('00:30', '01:30', '03:00', 'OPO-LIS') };
+        const v1 = (d) => [ate(d), ate(d, '2026-07-11'), k13(befOf(d, '2026-07-12')), k13(befOf(d, '2026-07-11')).slice(0, 3)];
+        const l1 = [g13('training', '12:00', '13:00'), ap('16:00', '06:00')], r1 = { '2026-07-11': F('00:15', '01:15', '04:45', 'LIS-OPO'), ...nx12 };
+        eqj('colada: formação 12:00–13:00, assistência no aeroporto 16:00–06:00 e voo chamado às 00:15 do dia seguinte: 17 h 15 de serviço, até às 22:30, nos dois dias (dizia 10 h, 15:15)',
+          all13(l1, r1, v1), [JSON.stringify([[1035, false, '11 22:30'], [1035, false, '11 22:30'], ['ok', null, 1155, 1035], ['bad', null, 180]])]);
+        eqj('colada: … sem a formação: 13 h 15, até às 18:30, como já era', [ate({ '2026-07-10': l1[1], ...r1 }), ate({ '2026-07-10': l1[1], ...r1 }, '2026-07-11')], [[795, false, '11 18:30'], [795, false, '11 18:30']]);
+        const l2 = [F('11:30', '12:30', '22:30', 'LIS-FNC-LIS'), ap('23:30', '06:00', { accommodation: true })], r2 = { '2026-07-11': F('03:30', '04:30', '08:00', 'LIS-OPO'), ...nx12 };
+        eqj('colada: voo até às 23:00, assistência no aeroporto às 23:30 e voo chamado às 03:30: 21 h de serviço, e 16 h de repouso só valem como repouso reduzido (dizia "Sim, 16 h de 10 h")',
+          all13(l2, r2, v1), [JSON.stringify([[1260, false, '12 05:30'], [1260, false, '12 05:30'], ['unc', 'reducedRest', 960, 1260], ['bad', null, 30]])]);
+        // A Simulação não diz um mínimo "depois" da assistência que o voo do dia seguinte acabou: o repouso é o de depois do voo.
+        const d1 = { '2026-07-10': { ...l1[0], extra: [l1[1]] }, ...r1 };
+        eqj('colada: o mínimo a seguir, na Simulação: o do voo; depois da formação e da assistência não há (dizia 18 h, desde as 06:00)', [need(d1, '2026-07-10', 'training'), need(d1, '2026-07-10', 'standby_airport'), need(d1, '2026-07-11', 'flight')], [null, null, 1035]);
+        const d3 = { '2026-07-10': { ...F('17:00', '17:30', '18:00', 'LIS-FNC-LIS'), extra: [sbD('21:00', '05:30')] }, '2026-07-11': F('05:00', '06:00', '11:30', 'LIS-FNC-LIS') };
+        eqj('colada: assistência em casa depois de um voo, com o voo do dia seguinte chamado durante ela: o mesmo (dizia 12 h desde as 05:30)', [need(d3, '2026-07-10', 'standby_home'), need(d3, '2026-07-11', 'flight'), ate(d3)], [null, 720, [720, false, '12 00:00']]); }
+      // ── (3.ª REVISÃO INDEPENDENTE desta correção, 2026-12-27.) ──
+      // A ASSISTÊNCIA ACABA NA PRIMEIRA APRESENTAÇÃO DO PSV ("standby ceases when the crew member reports at the designated reporting point",
+      // CS FTL.1.225(b)(5)), seja ela a do voo, a de um posicionamento (que é PSV antes de operar, ORO.FTL.215(a)), a do serviço no aeroporto
+      // (ORO.FTL.225(d)) ou a de um escritório colado ao voo; e o máximo desse PSV reduz-se no que ela passou das 6 h ((b)(7)). Com um desses
+      // serviços antes do voo a assistência perdia-se, e o dia ficava "dentro".
+      { const casa = sbD('08:00', '20:00'), noite = F('18:00', '19:00', '01:30', 'LIS-OPO-LIS'), v8 = F('08:00', '09:00', '20:30', 'LIS-OPO-LIS');
+        const vesp = { '2026-07-09': sbD('20:00', '10:00') };
+        eqj('apresentação: assistência em casa 20:00–10:00 e voo às 08:00: 12 h de assistência, máximo de 7 h, excede (já era assim)', dias([v8], vesp).map((x) => x.slice(0, 5)), [['12:30', '07:00', true, '05:30', false]]);
+        eqj('apresentação: … com um serviço no aeroporto à mesma hora do voo: o mesmo (dizia "12 h 30 de 13 h, dentro")', dias([ap('08:00', '14:00'), v8], vesp), [['12:30', '07:00', true, '05:30', false, 780]]);
+        eqj('apresentação: … e a começar um minuto antes: o mesmo, um minuto antes (erro antigo: "dentro")', dias([ap('07:59', '14:00'), v8], vesp), [['12:31', '07:01', true, '05:30', false, 781]]);
+        eqj('apresentação: assistência em casa 08:00–20:00, serviço no aeroporto e voo às 18:00: 7 h 30 de 7 h, excede (dizia "dentro")', dias([casa, ap('18:00', '21:00'), noite]).map((x) => x.slice(0, 5)), [['07:30', '07:00', true, '00:30', false]]);
+        eqj('apresentação: … com um escritório às 17:00 e o voo às 18:00: 9 h de assistência, 8 h 30 de 8 h, excede (erro antigo: "8 h 30 de 11 h, dentro")', dias([casa, offc('17:00', '18:00'), noite]), [['08:30', '08:00', true, '00:30', false, 675]]);
+        eqj('apresentação: … com um posicionamento às 17:00: o mesmo', dias([casa, pos13('17:00', '17:15', '18:00', 'OPO-LIS'), noite]), [['08:30', '08:00', true, '00:30', false, 675]]);
+        // A assistência já tinha acabado quando o posicionamento começa (16:00 e 17:00): as duas leituras de sempre, como com o voo às 17:00.
+        const cedo = sbD('08:00', '16:00'), v17 = F('17:00', '18:00', '02:00', 'LIS-OPO-LIS'), v1830 = F('18:30', '19:15', '02:00', 'LIS-OPO-LIS');
+        eqj('apresentação: assistência em casa até às 16:00 e voo às 17:00: incerto, 9 h de 8 h a 11 h (já era assim)', dias([cedo, v17]).map((x) => x.slice(0, 5)), [['09:00', '08:00', false, null, true]]);
+        eqj('apresentação: … com o posicionamento às 17:00 e o voo às 18:30: o mesmo (erro antigo: "dentro", sem a dúvida)', dias([cedo, pos13('17:00', '17:15', '18:00', 'OPO-LIS'), v1830]).map((x) => x.slice(0, 5)), [['09:00', '08:00', false, null, true]]);
+        // Com 10 h ou mais entre o escritório e o voo já não é o mesmo PSV: a assistência não é a de antes deste voo.
+        eqj('apresentação: escritório 05:00–06:00 durante a assistência e voo às 17:00, 11 h depois: a assistência não reduz o máximo do voo (como era)', dias([sbD('04:00', '09:00'), offc('05:00', '06:00'), F('17:00', '18:00', '02:00', 'LIS-OPO-LIS')]).map((x) => x.slice(0, 5)), dias([offc('05:00', '06:00'), F('17:00', '18:00', '02:00', 'LIS-OPO-LIS')]).map((x) => x.slice(0, 5))); }
+      // O PSV DE UM VOO COM UM SERVIÇO EM TERRA À VOLTA mede-se pelo tempo que passou, e não pelo relógio: MAD 06:00 → OPO 17:45 são 12 h 45
+      // (ORO.FTL.105(12)). O período conjunto perdia as pernas do voo (os fusos, o repartido) e o horário publicado (o prolongamento planeado).
+      { const lg = (dep, arr, off, on) => ({ flightNo: 'U2', dep, arr, off, on });
+        const mad = F('06:00', '07:00', '17:45', 'MAD-LIS-FNC-LIS-OPO', { legs: [lg('MAD', 'LIS', '07:00', '07:20'), lg('LIS', 'FNC', '09:00', '10:45'), lg('FNC', 'LIS', '12:30', '14:15'), lg('LIS', 'OPO', '16:45', '17:45')] });
+        eqj('pernas: voo MAD 06:00 → OPO 17:45 sozinho: 12 h 45, excede 45 min (já era assim)', dias([mad]).map((x) => x.slice(0, 5)), [['12:45', '12:00', true, '00:45', false]]);
+        eqj('pernas: … com um escritório 17:00–19:00 por cima do fim: o mesmo PSV, e 14 h de serviço (dizia "11 h 45, dentro")', dias([mad, offc('17:00', '19:00')]), [['12:45', '12:00', true, '00:45', false, 840]]);
+        eqj('pernas: … com uma formação logo a seguir (18:15–19:00): o mesmo (erro antigo)', dias([mad, g13('training', '18:15', '19:00')]), [['12:45', '12:00', true, '00:45', false, 840]]);
+        eqj('pernas: … com um escritório antes, às 05:00: 13 h 45 desde essa apresentação (dizia 12 h 45)', dias([offc('05:00', '05:45'), mad]), [['13:45', '11:00', true, '02:45', false, 855]]);
+        const hl = [lg('LIS', 'HRG', '08:00', '15:15'), lg('HRG', 'LIS', '16:15', '20:15')], snapH = (on) => ({ report_time: '07:00', block_off: '08:00', block_on: on, signOff: null, sectors: 2, route: 'LIS-HRG-LIS', kind: 'flight', legs: hl });
+        const ext = F('07:00', '08:00', '20:15', 'LIS-HRG-LIS', { legs: hl, snap: snapH('20:15') });
+        eqj('publicado: voo 07:00–20:15 planeado assim: 13 h 15 de 14 h, com o prolongamento (já era assim)', dias([ext]).map((x) => x.slice(0, 5)), [['13:15', '14:00', false, null, false]]);
+        eqj('publicado: … com um escritório por cima do fim, ou logo a seguir: o mesmo (dizia "excede 15 min")', [dias([ext, offc('20:00', '21:30')]), dias([ext, offc('20:45', '21:30')])], [[['13:15', '14:00', false, null, false, 870]], [['13:15', '14:00', false, null, false, 870]]]);
+        const rp = F('06:00', '07:00', '19:45', 'LIS-OPO-LIS-FNC', { accommodation: 'suitable', legs: [lg('LIS', 'OPO', '07:00', '08:00'), lg('OPO', 'LIS', '14:30', '15:30'), lg('LIS', 'FNC', '18:00', '19:45')] });
+        eqj('repartido: um voo com 6 h 30 em terra a meio e uma formação logo a seguir: o máximo do voo sozinho (perdia o prolongamento do repartido)', dias([rp, g13('training', '20:15', '21:00')]).map((x) => x.slice(0, 5)), dias([rp]).map((x) => x.slice(0, 5)));
+        // O intervalo de um repartido é tempo "free of all tasks" (ORO.FTL.105(6)): o que cai nele tira-lhe esse tempo. Das 08:00 às 14:30 são
+        // 6 h 30: menos os 30 min de antes e depois do voo, metade é 3 h a mais (CS FTL.1.220(b), (c)) — 15 h 30.
+        const cinco = (l) => dias(l).map((x) => x.slice(0, 5));
+        eqj('repartido: o voo sozinho: 13 h 45 de 15 h 30 (já era assim)', cinco([rp]), [['13:45', '15:30', false, null, false]]);
+        eqj('repartido: … com uma formação 10:00–12:00 a meio do intervalo: sobram 2 h e 2 h 30, já não é um repartido: excede 1 h 15 (dizia "dentro")', cinco([rp, g13('training', '10:00', '12:00')]), [['13:45', '12:30', true, '01:15', false]]);
+        eqj('repartido: … das 09:00 às 10:00: sobram 4 h 30, e contam 2 h: 14 h 30', cinco([rp, g13('training', '09:00', '10:00')]), [['13:45', '14:30', false, null, false]]);
+        eqj('repartido: … com uma assistência em casa 09:00–13:00 no intervalo: não está livre: excede 1 h 15', cinco([rp, sbD('09:00', '13:00')]), [['13:45', '12:30', true, '01:15', false]]);
+        eqj('repartido: … com um escritório que começa às 10:00 e só acaba às 21:00: o mesmo, e 15 h de serviço', dias([rp, offc('10:00', '21:00')]), [['13:45', '12:30', true, '01:15', false, 900]]);
+        // Um serviço no aeroporto com o voo chamado durante ele acaba quando o voo se apresenta (CS FTL.1.225(a)(2); EASA, FAQ 47630), e não na hora a que
+        // estava previsto acabar: o intervalo entre as pernas desse voo está livre. (Última revisão, 2026-12-27.)
+        const chamado = F('08:00', '09:00', '21:35', 'LIS-OPO-LIS', { legs: [lg('LIS', 'OPO', '09:00', '13:40'), lg('OPO', 'LIS', '19:00', '21:35')] });
+        eqj('repartido: serviço no aeroporto 07:00–17:00 e voo chamado às 08:00, com 5 h 20 em terra: incerto, falta o alojamento (dizia "excede 1 h 35")', dias([ap('07:00', '17:00'), chamado]), [['14:35', '13:00', false, null, true, 905]]);
+        eqj('repartido: … como com o serviço no aeroporto até às 09:00', dias([ap('07:00', '09:00'), chamado]), [['14:35', '13:00', false, null, true, 905]]);
+        eqj('repartido: … com um escritório antes do voo, às 05:15: 14 h 30 de 14 h 45 (o intervalo perdia-se, e dizia "excede")', cinco([offc('05:15', '05:45'), rp]), [['14:30', '14:45', false, null, false]]);
+        // Os fusos de um posicionamento do mesmo período: MAD 07:00 → LIS 07:20 são 1 h 20, e LIS 13:00 → MAD 15:20 também.
+        const v812 = F('08:00', '09:00', '12:00', 'LIS-OPO-LIS'), dh = (rep, off, on, a, b) => ({ ...pos13(rep, off, on, `${a}-${b}`), legs: [{ ...lg(a, b, off, on), dh: true }] });
+        eqj('fusos: posicionamento MAD-LIS às 06:00 de Madrid e voo até às 12:00 de Lisboa: PSV de 7 h (dizia 6 h)', dias([dh('06:00', '07:00', '07:20', 'MAD', 'LIS'), v812]), [['07:00', '13:00', false, null, false, 450]]);
+        eqj('fusos: voo desde as 08:00 e posicionamento LIS-MAD a chegar às 15:20 de Madrid: PSV de 4 h, 6 h 20 de serviço (dizia 7 h 20)', dias([v812, dh('12:45', '13:00', '15:20', 'LIS', 'MAD')]), [['04:00', '13:00', false, null, false, 380]]);
+        // (Última revisão, 2026-12-27.) Um período que dá a volta ao relógio e acaba num fuso a leste: no relógio são 24 h 15 e passaram 23 h 15. A volta
+        // perdia-se, porque só se procurava nas horas reais, e saía "−1 h 45, dentro". A fadiga mede-se pelo que passou.
+        const volta24 = [offc('09:00', '12:00'), F('19:00', '20:00', '09:15', 'LIS-FNC-LIS-MAD', { legs: [lg('LIS', 'FNC', '20:00', '21:40'), lg('FNC', 'LIS', '22:30', '00:10'), lg('LIS', 'MAD', '06:50', '09:15')] })];
+        eqj('fusos: escritório 09:00–12:00 e voo das 19:00 às 09:15 de Madrid: 23 h 15 de PSV, excede (dizia "−1 h 45, dentro")', dias(volta24), [['23:15', '12:30', true, '07:30', false, 1425]]);
+        { const r = ftl.dayFtlFromDuties(volta24, { base: 'LIS', postFlightMin: 30, isPilot: true, date: '2026-07-10', withBlocks: true }), x = ftl.fatigueFromBlock(r.blocks[0], {});
+          eq('fusos: … e a fadiga conta a noite inteira (dizia 0 min entre as 02:00 e as 05:59)', x && x.factors.wocl > 0, true); }
+        // O MESMO VOO EM DUAS VERSÕES, uma dentro e outra a exceder: não se sabe qual vale — incerto, por qualquer ordem. A diferença pode estar só
+        // no horário publicado, ou nas pernas do meio.
+        eqj('versões: o mesmo voo publicado com fim às 20:15 e às 19:45: incerto, nas duas ordens (dizia "dentro" numa e "excede" na outra)', dias([ext, { ...ext, snap: snapH('19:45') }]), [['13:15', '13:00', false, null, true, 825]]);
+        const meio = (o2, n2) => F('05:00', '07:00', '20:00', 'LIS-OPO-MAD-LIS', { accommodation: 'suitable', legs: [lg('LIS', 'OPO', '07:00', '08:00'), lg('OPO', 'MAD', o2, n2), lg('MAD', 'LIS', '19:00', '20:00')] });
+        const m2 = dias([meio('09:00', '11:00'), meio('13:00', '15:00')]);
+        eqj('versões: … com a perna do meio a outra hora: uma só resposta, incerta', [m2.length, m2[0][2], m2[0][4]], [1, false, true]);
+        const v3 = (on, x) => F('06:00', '07:00', on, 'LIS-OPO-LIS-OPO', x);
+        eqj('versões: … até às 18:29, e até às 18:35 com o serviço a acabar às 18:40: 12 h 35 de 12 h 30, incerto (dizia "12 h 29, dentro")', dias([v3('18:29'), v3('18:35', { signOff: '18:40' })]).map((x) => x.slice(0, 5)), [['12:35', '12:30', false, null, true]]);
+        eqj('versões: … até às 18:00 e até às 18:45: incerto (dizia "excede 15 min")', dias([v3('18:00'), v3('18:45')]).map((x) => x.slice(0, 5)), [['12:45', '12:30', false, null, true]]);
+        eqj('versões: … as duas a exceder: excede, com o excesso da mais curta', dias([v3('18:45'), v3('18:50')]).map((x) => x.slice(0, 5)), [['12:45', '12:30', true, '00:15', false]]); }
+      // O REPOUSO DENTRO DO DIA. O sítio é o da última chegada, também a de um posicionamento feito a meio de uma formação; e o "serviço
+      // precedente" (ORO.FTL.235(a)(1) e (b)) começa na 1.ª apresentação desde o último repouso, com ou sem minutos livres pelo meio.
+      { const dúvida = (list, more) => dias(list, more).map((x) => [x[2], x[4]]);
+        eqj('dia: formação 05:35–09:45 com o posicionamento FNC-LIS a meio, e voo às 20:15: 10 h 30 na base, onde o mínimo é 12 h: incerto (dizia "dentro")',
+          dúvida([g13('training', '05:35', '09:45'), pos13('06:10', '06:40', '07:55', 'FNC-LIS'), F('20:15', '21:00', '23:00', 'LIS-OPO-LIS')], { '2026-07-09': F('12:00', '13:00', '15:00', 'LIS-FNC') }), [[false, true]]);
+        const ida = F('05:30', '06:30', '11:00', 'LIS-OPO'), volta = F('22:00', '22:45', '23:30', 'OPO-LIS');
+        eqj('dia: voo 05:30–11:00 e voo às 22:00, fora da base: 10 h 30 de 10 h, dois PSV, dentro', dúvida([ida, volta]), [[false, false]]);
+        eqj('dia: … com um escritório das 00:30 às 05:30: 11 h de serviço antes, e 10 h 30 não chegam: incerto, como no repouso (erro antigo: "dentro")', dúvida([offc('00:30', '05:30'), ida, volta]), [[false, true]]);
+        eqj('dia: … com o escritório a acabar às 05:15: o mesmo', dúvida([offc('00:30', '05:15'), ida, volta]), [[false, true]]);
+        // … SÓ ANTES DE UM PSV. O repouso mínimo é "before undertaking an FDP" (ORO.FTL.235(a)(1) e (b)), e um intervalo só existe dentro de um PSV
+        // (105(6)): 10 h 20 depois, antes de um serviço em terra sem voo a seguir, não há mínimo para medir nem intervalo — o PSV do voo não ganha
+        // uma dúvida que não o toca, e o repouso (data/today.js) também os separa. (As provas de 2026-12-27: a regra de cima trazia-a.)
+        const noite = [F('02:05', '02:50', '05:45', 'LIS-OPO'), g13('training', '08:15', '12:35')];
+        eqj('dia: voo 02:05–05:45, formação 08:15–12:35 e escritório às 22:55: o PSV é o do voo, certo, e 11 h 30 de serviço', dias([...noite, offc('22:55', '23:55')]), [['03:40', '11:00', false, null, false, 690]]);
+        eqj('dia: … com um voo logo a seguir ao escritório: 10 h 20 depois de 10 h 30 de serviço, antes de um PSV: incerto', dúvida([...noite, offc('22:55', '23:10'), F('23:20', '23:40', '23:59', 'OPO-LIS')]), [[false, true]]);
+        eqj('dia: escritório das 08:00 às 08:00 (sem duração) e formação 10:00–12:00: 2 h de serviço (dizia 0 h)', dias([offc('08:00', '08:00'), g13('training', '10:00', '12:00')]).map((x) => x[5]), [120]);
+        const fad = (fim) => { const l = [g13('training', '00:30', '07:30'), F('10:00', '11:00', fim, 'LIS-OPO-LIS-FNC-LIS')]; const r = ftl.dayFtlFromDuties(l, { base: 'LIS', postFlightMin: 30, isPilot: true, date: '2026-07-10', withBlocks: true }); return r.blocks.map((b) => { const x = ftl.fatigueFromBlock(b, {}); return x && x.score; })[0]; };
+        eq('dia: a fadiga de um PSV de 24 h 10 não é menor do que a de um de 23 h 50 (dava "baixa")', fad('00:40') >= fad('00:20'), true); }
+    }
   }
 
   // ── E2 · Os pisos de 14 h são desse PSV: uma assistência depois da meia-noite não os apaga. ──

@@ -23,7 +23,7 @@ Module._extensions['.js'] = function (m, filename) {
 };
 
 const { serviceLimits, servicePsv, serviceFatigue, limitLine } = require(path.resolve('data/serviceLimits.js'));
-const { ftlForDuty } = require(path.resolve('ftl/index.js'));
+const { ftlForDuty, dayFtlFromDuties } = require(path.resolve('ftl/index.js'));
 const { restUntilAfter } = require(path.resolve('data/today.js'));
 const { unknownByDay } = require(path.resolve('ftl/unknownCodes.js'));
 
@@ -64,6 +64,22 @@ const C = { baseAt: () => 'LIS', postFlightMin: 30, isPilot: false };
   const twoAp = { [DAY]: { ...S('standby_airport', '02:45', '09:55'), extra: [S('standby_airport', '09:55', '17:25')] } };   // o motor funde-as numa só
   eq('duas assistências seguidas no aeroporto: as duas folhas dizem o mesmo', [p(V(twoAp, 0)), p(V(twoAp, 1))].map((x) => x && [x[0], x[2], x[3]]), [['14:40', true, 'airport'], ['14:40', true, 'airport']]);
   eq('dois voos com um repouso no meio são dois PSV', p(V({ [DAY]: { ...F('00:30', '04:00'), extra: [F('18:00', '22:00')] } }, 1)), null);
+  // UMA ASSISTÊNCIA NO INTERVALO DE UM VOO REPARTIDO não faz parte do PSV, mas esse tempo não é intervalo ("free of all tasks", ORO.FTL.105(6)): o
+  // dia já o descontava, e a folha do voo, que o julgava sozinho, dizia "dentro" com o Início acima do limite (2026-12-27).
+  const lg = (dep, arr, off, on) => ({ dep, arr, off, on });
+  const meio = F('05:00', '18:15', 'LIS-OPO-LIS', { block_off: '06:00', legs: [lg('LIS', 'OPO', '06:00', '07:30'), lg('OPO', 'LIS', '14:00', '18:15')] });
+  const dia = (...x) => ({ [DAY]: { ...meio, extra: x } });
+  eq('um voo repartido sozinho: o PSV é o dele', p(V({ [DAY]: meio })), null);
+  eq('… com uma assistência em casa no intervalo: o do dia, acima do limite, e porquê', p(V(dia(S('standby_home', '09:00', '13:00')))), ['13:15', '12:00', true, 'cut']);
+  eq('… e com uma assistência no aeroporto com alojamento', p(V(dia(S('standby_airport', '09:00', '13:00', { accommodation: true })))), ['13:15', '12:00', true, 'cut']);
+  eq('… com a assistência fora do intervalo nada muda', p(V(dia(S('standby_home', '20:00', '22:00')))), null);
+  // UMA FORMAÇÃO DENTRO DA ASSISTÊNCIA no aeroporto não é a chamada dela: o dia já não a contava, e a folha do voo lia a assistência só até à formação
+  // ("dentro, 10 h 30 de 12 h" com o dia acima do limite). São 7 h até ao voo, e as duas somadas têm de caber em 16 h (CS FTL.1.225(a)(2)(ii)).
+  const comTreino = { ...S('standby_airport', '06:00', '14:00', { accommodation: true }), extra: [S('training', '10:00', '11:00'), F('13:00', '23:30', 'LIS-OPO-LIS')] };
+  const X = { postFlightMin: 30, isPilot: false, base: 'LIS', date: DAY, cabinGapMin: 0, splitAdminMin: 0, duties: { [DAY]: comTreino } };
+  const f13 = ftlForDuty(comTreino.extra[1], X).fdp, d13 = dayFtlFromDuties([{ ...comTreino, extra: null }, ...comTreino.extra], X).psv;
+  eq('assistência 06:00–14:00 no aeroporto com uma formação lá dentro e voo às 13:00: a folha do voo diz o mesmo que o dia', [f13.actualFdpStr, f13.maxFdpStr, !!f13.over], [d13.result, d13.max, !!d13.over]);
+  eq('… 10 h 30 de 9 h: excede', [d13.result, d13.max, !!d13.over], ['10:30', '09:00', true]);
   eq('um dia apagado, ou um serviço que não existe', [V({ [DAY]: { ...F('06:00', '14:00'), deleted: true } }), V({ [DAY]: F('06:00', '14:00') }, 3)], [null, null]);
 }
 // ── A FRASE DO LIMITE: diz o que se conferiu, e mais nada. ──

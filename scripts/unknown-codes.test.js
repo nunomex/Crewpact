@@ -1313,6 +1313,48 @@ const C = { base: 'LIS', postFlightMin: 30, isPilot: true };
   eq('3h: … com outro código sem horas na véspera → 12 h a 18 h, como era (saíam 12 h a 20 h)', need(dC, '2026-07-13', { '2026-07-10': [NT('K0')], '2026-07-11': [NT('K1')] }).slice(0, 3), [720, 1080, 'unknownCode']);
 }
 
+// ── 3i · O CÓDIGO QUE PODE SER A CHAMADA DE UMA ASSISTÊNCIA: O "REPOUSO ATÉ" (2026-12-27; as provas, depois da ordem na escala) ──
+// A assistência acaba com o serviço que se apresenta durante ela — em casa com qualquer um (CS FTL.1.225(b)(5)), no aeroporto com o VOO
+// atribuído ((a)(2); EASA, FAQ 47630) —, seja esse serviço do mesmo dia ou do seguinte, e o "Repouso até" conta do fim do bloco dele. Um código
+// que começa durante a assistência, antes do primeiro serviço conhecido, pode ser essa chamada: a resposta tem de caber em todas as leituras.
+{
+  const G = (kind, rep, on) => ({ kind, report_time: rep, block_on: on, signOff: on, sectors: 0, flight_minutes: 0, route: '' });
+  const sbh = (a, b) => G('standby_home', a, b), sba = (a, b) => G('standby_airport', a, b), trn = (a, b) => G('training', a, b);
+  const p2 = (n) => String(n).padStart(2, '0'), hm = (ms) => { if (ms == null) return null; const t = new Date(ms); return `${p2(t.getDate())} ${p2(t.getHours())}:${p2(t.getMinutes())}`; };
+  const ate = (d, iso, u) => { const r = restUntilAfter(d, iso, { ...C, unknown: u }); return r.uncertain ? [hm(r.untilLoMs), hm(r.untilHiMs), r.requiredLoMin, r.why, r.unkCode || null] : [hm(r.untilMs), r.requiredMin]; };
+  const need = (d, iso, kind, u) => { const n = restAround(d, (s, i) => i === iso && s.kind === kind, { ...C, unknown: u }).need; return n.uncertain ? [n.requiredLoMin, n.requiredHiMin, n.why] : [n.requiredMin]; };
+  // No AEROPORTO: assistência das 10:00 às 18:00 com um código das 10:30 às 12:00. Se for o voo atribuído, ela acabou às 10:30 e o repouso
+  // conta das 12:00 (12 h: até à meia-noite); se não for (nada, ou um escritório), conta das 18:00 (até às 06:00). Dizia "até às 06:00", certo.
+  const dA = { '2026-07-04': sba('10:00', '18:00'), '2026-07-05': F('09:00', '13:00') }, kA = { '2026-07-04': [U('KX', '10:30', '12:00')] };
+  eq('3i: assistência no aeroporto com um código durante ela → da meia-noite às 06:00', ate(dA, '2026-07-04', kA), ['05 00:00', '05 06:00', 720, 'unknownCode', 'KX']);
+  eq('3i: … com um VOO conhecido a essas horas → até à meia-noite', ate({ ...dA, '2026-07-04': { ...dA['2026-07-04'], extra: [{ ...F('10:30', '11:30'), signOff: '12:00' }] } }, '2026-07-04', {}), ['05 00:00', 720]);
+  eq('3i: … com um escritório conhecido a essas horas → até às 06:00', ate({ ...dA, '2026-07-04': { ...dA['2026-07-04'], extra: [G('office', '10:30', '12:00')] } }, '2026-07-04', {}), ['05 06:00', 720]);
+  eq('3i: … a Simulação dá o mesmo: 12 h, sem saber de onde contam', need(dA, '2026-07-04', 'standby_airport', kA), [720, 720, 'unknownCode']);
+  // Sem dúvida a mais: um código que acaba com a assistência dá a mesma hora em todas as leituras.
+  eq('3i: … um código que acaba à hora da assistência → até às 06:00, certo', ate(dA, '2026-07-04', { '2026-07-04': [U('KX', '17:00', '18:00')] }), ['05 06:00', 720]);
+  eq('3i: … um código da antevéspera → certo', ate(dA, '2026-07-04', { '2026-07-02': [U('KX', '20:00', '21:00')] }), ['05 06:00', 720]);
+  // … e o par não pode dizer "Não" onde o "Repouso até" diz que pode chegar (assistência colada a uma formação: não há a dúvida da chamada).
+  const dB = { '2026-07-04': { ...trn('08:00', '09:00'), extra: [sba('10:00', '18:00')] }, '2026-07-05': F('05:00', '09:00') };
+  const vB = (u) => { const v = restVerdicts(dB, { ...C, unknown: u }).find((x) => x.nextIso === '2026-07-05'); return [v.status, v.kind || null, v.actualMin, !!v.unkSb, !!v.unkSbAir]; };
+  eq('3i: formação, assistência no aeroporto e voo 11 h depois dela: curto sem o código', vB({}), ['bad', null, 660, false, false]);
+  eq('3i: … com o código durante a assistência: incerto (se for o voo atribuído, houve 17 h)', vB(kA), ['unc', 'unknownCode', 660, true, true]);
+  eq('3i: … e o "Repouso até" vai da meia-noite às 06:00', ate(dB, '2026-07-04', kA), ['05 00:00', '05 06:00', 720, 'unknownCode', 'KX']);
+  // A frase fala da assistência NO AEROPORTO e do voo atribuído, com o artigo dela (não da de casa).
+  { const st = restVerdicts(dB, { ...C, unknown: kA }).find((x) => x.nextIso === '2026-07-05');
+    const it = (lang) => restItem({ ...st, id: 'rest', status: 'warn' }, { status: 'ok', issues: [] }, lang).suggestion, sim = (lang) => issueText({ ...st, type: 'restBefore' }, lang);
+    eq('3i: a frase do Início: a assistência no aeroporto, o voo e o artigo', [/durante a tua assistência no aeroporto/.test(it('pt')), /CS FTL\.1\.225\(a\)\(2\)/.test(it('pt')), /em casa/.test(it('pt')), /during your airport standby/.test(it('en')), /home/.test(it('en'))], [true, true, false, true, false]);
+    eq('3i: … e a da Simulação', [/durante a tua assistência no aeroporto/.test(sim('pt')), /CS FTL\.1\.225\(a\)\(2\)/.test(sim('pt')), /em casa/.test(sim('pt')), /during your airport standby/.test(sim('en')), /home/.test(sim('en'))], [true, true, false, true, false]); }
+  // EM CASA, com a chamada já no dia seguinte. Voo até às 18:30, assistência das 18:30 às 06:00, voo a 2/7 às 07:00 (até às 17:30) e um código
+  // das 00:00 às 02:00: se for a chamada, é do mesmo período do voo das 07:00, e o repouso conta das 17:30 (17 h 30: até às 11:00 de 3/7).
+  const dC = { '2026-07-01': { ...F('14:00', '18:00'), extra: [sbh('18:30', '06:00')] }, '2026-07-02': F('07:00', '17:00'), '2026-07-03': F('07:00', '08:30') };
+  eq('3i: assistência em casa que passa a meia-noite, com um código às 00:00 e um voo às 07:00 → o teto chega às 11:00 de 3/7', ate(dC, '2026-07-01', { '2026-07-02': [U('K1', '00:00', '02:00')] }).slice(0, 2), ['02 14:00', '03 11:00']);
+  // Voo até às 18:30, assistência das 21:00 às 05:30 com o voo de 2/7 chamado às 05:00 (até às 12:00) e um código das 23:00 às 03:00: se for
+  // ele a chamada, a assistência acabou às 23:00 e o repouso conta das 03:00 (até às 15:00). Dizia "nunca antes da meia-noite de 3/7".
+  const dD = { '2026-07-01': { ...F('17:00', '18:00'), extra: [sbh('21:00', '05:30')] }, '2026-07-02': F('05:00', '11:30') };
+  eq('3i: … com o voo chamado às 05:00 e um código antes dele → a partir das 15:00 de 2/7', ate(dD, '2026-07-01', { '2026-07-01': [U('K1', '23:00', '03:00')] })[0], '02 15:00');
+  eq('3i: … sem o código → até à meia-noite de 3/7, certo', ate(dD, '2026-07-01', {}), ['03 00:00', 720]);
+}
+
 // ── 4 · A recuperação (ORO.FTL.235(d)): as três leituras ──
 {
   const W = (rep = '08:00', on = '16:00') => F(rep, on);

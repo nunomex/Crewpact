@@ -27,7 +27,8 @@ const endMsOf = (iso, svc, postFlightMin) => {
 // O PSV É O DO PERÍODO INTEIRO (2026-12-24). Um serviço no aeroporto antes do voo conta para o PSV desde a apresentação (ORO.FTL.225(d)), e
 // dois serviços sem um repouso no meio são um só PSV (ORO.FTL.105(12); CS FTL.1.220). As contas são as do registo do dia, que o Início e a
 // Simulação usam (ftl · dayFtlFromDuties, `withBlocks`). Devolve null quando o serviço está sozinho no seu PSV: aí valem os números dele.
-// `why`: 'airport' (há uma assistência no aeroporto no período) · 'split' (os outros casos). `block`: o período, para a fadiga.
+// `why`: 'airport' (há uma assistência no aeroporto no período) · 'cut' (o voo está sozinho no seu PSV, mas há uma assistência no intervalo entre as
+// pernas: esse tempo não é intervalo, ORO.FTL.105(6)) · 'split' (os outros casos). `block`: o período, para a fadiga.
 const ME = '__me';
 export function servicePsv({ duties = {}, iso, idx = 0, ctx = {} }) {
   const day = duties[iso];
@@ -46,8 +47,8 @@ export function servicePsv({ duties = {}, iso, idx = 0, ctx = {} }) {
   const bl = blocks.find((b) => b.members.some((m) => m && m[ME])) || blocks.find((b) => b.members.some((m) => m && inside(m)));
   if (!bl || !bl.psv || bl.psv.result == null) return null;
   const only = bl.members.length === 1 ? bl.members[0] : null;
-  if (only && only.report_time === mine.report_time && only.block_on === mine.block_on) return null;   // sozinho no seu PSV
-  return { psv: bl.psv, why: bl.members.some((m) => m && m.kind === 'standby_airport') ? 'airport' : 'split', block: bl };
+  if (only && !bl.cut && only.report_time === mine.report_time && only.block_on === mine.block_on) return null;   // sozinho no seu PSV
+  return { psv: bl.psv, why: only && bl.cut ? 'cut' : bl.members.some((m) => m && m.kind === 'standby_airport') ? 'airport' : 'split', block: bl };
 }
 
 // A FADIGA ESTIMADA (não é lei): o período inteiro, como o PSV, e o repouso que houve antes dele, quando se sabe — as mesmas contas da Simulação.

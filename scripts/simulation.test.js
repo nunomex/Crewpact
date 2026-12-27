@@ -299,6 +299,20 @@ for (const [who, C] of [['piloto', PIL], ['cabine', CAB]]) {
   const esc2c = { '2026-11-10': { ...F('01:00', '04:30', 6), extra: [F('22:00', '03:00', 5)] }, '2026-11-11': F('23:00', '04:00', 3) };
   eq('2.ª revisão: 2 PSV noturnos no mesmo dia acima de 4 setores → um aviso cada',
     nightSectorIssues(esc2c, '2026-11-10', PO, () => 'LIS', (f) => f.iso === '2026-11-10').filter((x) => x.it.date === '2026-11-10').map((x) => [x.level, x.it.sectors]), [['bad', 6], ['bad', 5]]);
+  // ── A ordem na escala (3.ª revisão independente, 2026-12-27): o que está por cima, no mesmo período. ──
+  // O mesmo voo escrito duas vezes conta uma vez: 3 setores em cada noite, sem aviso (dizia "6 setores").
+  const N3 = (end) => ({ ...F('20:00', end, 3, 'OPO-LIS-OPO-LIS'), block_off: '21:00' }), alvo = (iso) => (f) => f.iso === iso;
+  const noites = (d10, d11) => nightSectorIssues({ '2026-07-10': d10, '2026-07-11': d11 }, '2026-07-11', PO, () => 'LIS', alvo('2026-07-11')).map((x) => [x.level, x.it.date, x.it.sectors, x.it.why || null]).sort();
+  eq('Noites: o mesmo voo noturno escrito duas vezes (03:30 e 03:45) conta uma vez: 3 setores, sem aviso', noites({ ...F('20:00', '03:30', 3, 'LIS-OPO-LIS-OPO'), block_off: '21:00' }, { ...N3('03:30'), extra: [N3('03:45')] }), []);
+  eq('Noites: … duas cópias iguais: o mesmo', noites({ ...F('20:00', '03:30', 3, 'LIS-OPO-LIS-OPO'), block_off: '21:00' }, { ...N3('03:30'), extra: [N3('03:30')] }), []);
+  // Duas noites de 5 setores e, na segunda, outro voo no ar ao mesmo tempo: não se sabe qual dos dois vale → incerto, com o motivo (não dizia nada).
+  const N5a = { ...F('20:00', '03:30', 5, 'LIS-OPO-LIS-OPO-LIS-OPO'), block_off: '21:00' }, N5b = { ...F('20:00', '03:30', 5, 'OPO-LIS-OPO-LIS-OPO-LIS'), block_off: '21:00' }, V2 = { ...F('21:30', '23:30', 1, 'LIS-FNC'), block_off: '22:30' };
+  eq('Noites: duas noites de 5 setores → excede (já era assim)', noites(N5a, N5b), [['bad', '2026-07-10', 5, null], ['bad', '2026-07-11', 5, null]]);
+  eq('Noites: … com outro voo no ar por cima, na segunda → incerto, pelas duas ordens', [noites(N5a, { ...N5b, extra: [V2] }), noites(N5a, { ...V2, extra: [N5b] })], [[['unc', '2026-07-10', 5, 'overlap'], ['unc', '2026-07-11', 5, 'overlap']], [['unc', '2026-07-10', 5, 'overlap'], ['unc', '2026-07-11', 5, 'overlap']]]);
+  // Um escritório a começar depois do voo e a acabar antes dele não encurta a noite: conta o que acaba mais tarde.
+  eq('Noites: um posicionamento a meio da noite, por baixo do voo: a noite acaba com o voo', fdpsBetween({ '2026-07-10': { ...F('20:00', '03:30', 5, 'LIS-OPO-LIS-OPO-LIS-OPO'), extra: [{ kind: 'positioning', report_time: '21:00', block_on: '22:00', signOff: '22:00', sectors: 0, flight_minutes: 0, route: 'LIS-OPO' }] } }, '2026-07-10', '2026-07-10', PO, () => 'LIS').map((f) => [f.night, f.sectors, f.end.getHours()]), [[true, 5, 4]]);
+  { const it = { type: 'nightSectors', date: '2026-07-11', sectors: 5, limit: 4, gapNights: 0, doubt: true, why: 'overlap' }, say = require(path.resolve('data/simulation.js')).issueText, pt = say({ ...it, level: 'unc' }, 'pt'), en = say({ ...it, level: 'unc' }, 'en');
+    eq('Noites: a frase diz que há dois voos ao mesmo tempo', [/dois voos ao mesmo tempo/.test(pt), /two flights at the same time/.test(en), /acclimatis|aclimatad/.test(pt + en)], [true, true, false]); }
   // A citação da FAQ confere-se na cópia em fontes/ (como as outras fontes).
   const faq = require('fs').readFileSync(require('path').resolve('fontes/easa/faq-47617.txt'), 'utf8');
   const simSrc = require('fs').readFileSync(require('path').resolve('data/simulation.js'), 'utf8').replace(/\s*\/\/\s*/g, ' ').replace(/\s+/g, ' ');

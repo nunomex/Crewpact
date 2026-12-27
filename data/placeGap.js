@@ -10,6 +10,8 @@
 //   · Até 7 dias de intervalo: depois de férias ou de folgas longas já não se avisa.
 // `targets`: os serviços a verificar no dia `date`. `after`: também o serviço seguinte (a Simulação; na importação cada dia
 // avisa o que lhe chega de trás, para o mesmo aviso não aparecer em dois dias).
+import { svcTieKey, cmpTie, sameFlight } from '../ftl/utils/tie';
+
 export const PLACE_GAP_DAYS = 7;
 const isoOf = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 const addDays = (iso, n) => { const [y, m, d] = String(iso).split('-').map(Number); return isoOf(new Date(y, m - 1, d + n, 12)); };
@@ -33,13 +35,22 @@ export const placeGaps = (duties, date, targets, { after = false } = {}) => {
   for (let k = -PLACE_GAP_DAYS; k <= PLACE_GAP_DAYS; k++) {
     const iso = addDays(date, k), x = duties && duties[iso];
     if (!x || x.deleted) continue;
+    // (Revisão independente da ordem na escala, 2026-12-26; golden ftl-golden "revisão 4".) Dois serviços do dia com a MESMA hora: primeiro
+    // o que acaba mais cedo (um sem hora de fim vai para o fim), depois pelo que são (ftl/utils/tie.js) — nunca pela posição em que vêm escritos.
+    // Desempatava a posição de escrita, e a mesma escala tinha ou não "uma viagem em falta" conforme a ordem.
+    const endOf = (s, t) => { const e = clk(s.signOff != null ? s.signOff : s.block_on); return e == null ? 1e9 : (e <= t ? e + 1440 : e); };
     const day = [x, ...(Array.isArray(x.extra) ? x.extra : [])].filter(Boolean)
-      .map((s, i) => ({ s, i, t: clk(s.report_time) ?? clk(s.block_off) ?? 0 })).sort((a, b) => (a.t - b.t) || (a.i - b.i));
-    for (const { s } of day) { const ap = apsOfSvc(s); if (ap) seq.push({ iso, s, ...ap }); else if (MOVES.has(s.kind || 'flight')) seq.push({ iso, s, unknown: true }); }
+      .map((s) => { const t = clk(s.report_time) ?? clk(s.block_off) ?? 0; return { s, t, e: endOf(s, t) }; })
+      .sort((a, b) => (a.t - b.t) || (a.e - b.e) || cmpTie(svcTieKey(a.s), svcTieKey(b.s)));
+    // O MESMO VOO ESCRITO DUAS VEZES (ftl/utils/tie.js) é uma viagem: a 2.ª entrada "partia" de onde o voo já não estava, e saía "falta uma
+    // viagem" (golden "sítio: o mesmo voo duas vezes…"). Quem pergunta por uma das entradas recebe a resposta do voo.
+    const seen = [];
+    for (const { s } of day) { const tw = seen.find((x) => sameFlight(x.s, s)); if (tw) { tw.same.push(s); continue; }
+      const ap = apsOfSvc(s), one = { iso, s, same: [s] }; seen.push(one); if (ap) seq.push(Object.assign(one, ap)); else if (MOVES.has(s.kind || 'flight')) seq.push(Object.assign(one, { unknown: true })); }
   }
   const out = [];
   for (const tg of targets || []) {
-    const i = seq.findIndex((e) => e.s === tg);
+    const i = seq.findIndex((e) => e.same.includes(tg));
     if (i < 0) continue;
     const me = seq[i], prev = seq[i - 1], next = seq[i + 1];
     if (me.unknown) continue;

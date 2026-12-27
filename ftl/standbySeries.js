@@ -63,7 +63,8 @@ export const standbySeries = (days = []) => {
       ents.push({ iso: day.iso, s, type, startMs, endMs });
     }
   }
-  ents.sort((a, b) => a.startMs - b.startMs || (b.endMs == null ? -1 : b.endMs) - (a.endMs == null ? -1 : a.endMs));
+  // (A ORDEM NA ESCALA, 2026-12-26.) Com o mesmo início e o mesmo fim, pelo tipo: a resposta não pode depender da ordem de escrita.
+  ents.sort((a, b) => a.startMs - b.startMs || (b.endMs == null ? -1 : b.endMs) - (a.endMs == null ? -1 : a.endMs) || (a.type < b.type ? -1 : a.type > b.type ? 1 : 0));
   const out = [], open = {};
   for (const e of ents) {
     if (e.endMs == null) { out.push({ type: e.type, startMs: e.startMs, endMs: null, startIso: e.iso, members: [{ ...e, segStartMs: e.startMs, segEndMs: null }] }); continue; }
@@ -92,8 +93,16 @@ export const seriesEntry = (S) => {
 // um pedaço de uma série que começou antes não é "outro serviço pelo meio"). `flight` = o próprio voo. null se não há.
 //   { series, type, during, gapMin (do fim à apresentação; negativo durante), standbyMin (o tempo de assistência se foi
 //     chamada: do início à apresentação; no aeroporto, só até ao fim notificado), countedMin (o que as entradas da escala
-//     contam até à apresentação), startMin (a hora de relógio a que a série começou — a janela da noite da (b)(9)) }
-export const standbyBefore = (series, services, reportMs, flight = null) => {
+//     contam até à apresentação), startMin (a hora de relógio a que a série começou — a janela da noite da (b)(9)),
+//     reportMs (a apresentação que acaba a assistência) }
+// (3.ª revisão independente da ordem na escala, 2026-12-27; golden "apresentação: …".) A APRESENTAÇÃO QUE ACABA A ASSISTÊNCIA É A PRIMEIRA
+// DO PSV ("standby ceases when the crew member reports at the designated reporting point", CS FTL.1.225(b)(5)), que pode ser antes da do
+// voo: a de um posicionamento antes de operar (é PSV e não é setor, ORO.FTL.215(a)), a do serviço no aeroporto sem alojamento
+// (ORO.FTL.225(d)), a de um escritório ou de uma formação antes do voo (o PSV começa quando o tripulante se apresenta "for a duty, which
+// includes a sector", ORO.FTL.105(12)). São os serviços sem voo que começam entre o início da série e o voo, no dia dele (`iso`), sem um
+// intervalo de 10 h ou mais até ele — os que o motor do dia junta ao voo num PSV só. Antes a assistência perdia-se: casa das 08:00 às
+// 20:00, posicionamento às 17:00 e voo às 18:00 davam "8 h 30 de 11 h, dentro" onde o máximo são 8 h. `services` = [{ s, iso, startMs, endMs }].
+export const standbyBefore = (series, services, reportMs, flight = null, iso = null) => {
   let S = null;
   for (const x of series) {
     if (x.type === 'duty' || x.endMs == null) continue;
@@ -102,16 +111,36 @@ export const standbyBefore = (series, services, reportMs, flight = null) => {
   }
   if (!S) return null;
   const between = (t) => t >= S.startMs && t < reportMs;
-  for (const v of services) if (v && v.s !== flight && standbyTypeOf(v.s) == null && between(v.startMs)) return null;   // outro serviço começou entre a série e o voo
+  // Outro serviço começou entre a série e o voo: ou é o começo do PSV do voo (`head`), ou a assistência não é a de antes deste voo.
+  const head = [];
+  for (const v of services) {
+    if (!v || v.s === flight || standbyTypeOf(v.s) != null || !between(v.startMs)) continue;
+    if ((v.s.kind || 'flight') === 'flight' || v.iso !== iso || v.endMs == null) return null;
+    head.push(v);
+  }
   // … ou outra assistência (de outro tipo). Uma entrada SEM hora de fim não se sabe até onde foi: não apaga a série conhecida
   // (revisão independente: uma duplicada sem fim tirava a redução e o dia ficava "dentro").
-  for (const x of series) if (x !== S && x.endMs != null && between(x.startMs)) return null;
+  for (const x of series) {
+    if (x === S || x.endMs == null || !between(x.startMs)) continue;
+    if (x.type !== 'duty' || x.startIso !== iso) return null;
+    head.push(x);
+  }
+  let first = reportMs;
+  if (head.length) {
+    head.sort((a, b) => a.startMs - b.startMs);
+    first = head[0].startMs;
+    let till = head[0].endMs;
+    for (const x of [...head.slice(1), { startMs: reportMs, endMs: reportMs }]) {
+      if (x.startMs - till >= SB_SHORTEST_REST_MIN * 60000) return null;   // já pode ter sido um repouso: não é (de certeza) o mesmo PSV
+      till = Math.max(till, x.endMs);
+    }
+  }
   const min = (ms) => Math.round(ms / 60000);
-  const since = min(reportMs - S.startMs), rostered = min(S.endMs - S.startMs);
+  const since = min(first - S.startMs), rostered = min(S.endMs - S.startMs);
   return {
-    series: S, type: S.type, during: reportMs < S.endMs, gapMin: min(reportMs - S.endMs),
+    series: S, type: S.type, during: first < S.endMs, gapMin: min(first - S.endMs),
     standbyMin: S.type === 'airport' ? Math.min(since, rostered) : since,
-    countedMin: Math.min(since, rostered), rosteredMin: rostered, startMin: sbClockMin(S.startMs),
+    countedMin: Math.min(since, rostered), rosteredMin: rostered, startMin: sbClockMin(S.startMs), reportMs: first,
   };
 };
 

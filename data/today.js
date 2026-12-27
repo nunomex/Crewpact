@@ -8,7 +8,8 @@ import { standbySeries, standbyReading, seriesEntry, standbyTypeOf, SB_MAX_OTHER
 import { monthlyAe, aeMonthTotal } from './perdiem';
 import { eventCounts } from './aeEvents';
 import { placeGaps, apsOfSvc } from './placeGap';
-import { unknownMaybe, unknownInside, incompleteSpans, unknownByDay } from '../ftl/unknownCodes';
+import { svcTieKey, cmpTie } from '../ftl/utils/tie';
+import { unknownMaybe, unknownInside, incompleteSpans, unknownByDay, unknownReadings, withReading } from '../ftl/unknownCodes';
 import { recoveryIssues } from './recoveryReadings';
 
 const hasFtlData = (dayLog) =>
@@ -134,15 +135,24 @@ const buildLine = (duties = {}, ctx = {}, call = false) => {
   // DOIS SERVIÇOS A COMEÇAR À MESMA HORA (2026-12-26; golden "dentro: formação … e voo com a mesma apresentação"): primeiro o que acaba
   // mais tarde. Quem pergunta pelo serviço anterior (`before`) fica com o 1.º de dois inícios iguais, e o repouso a seguir conta do fim do
   // período de serviço — o do que acaba mais tarde (ver "O FIM DO PERÍODO DE SERVIÇO", mais abaixo). Antes mandava a ordem em que vinham
-  // na escala. As ASSISTÊNCIAS ficam onde estavam: têm regras próprias (a apresentação do serviço chamado acaba-as).
+  // na escala. (As ASSISTÊNCIAS ficavam onde estavam; desde "A ORDEM NA ESCALA", abaixo, vão para a frente do empate.)
   // (2.ª revisão independente, A5; golden "empate: voo sem hora de fim…".) Um serviço SEM hora de fim conta como o que acaba mais tarde
   // — não se sabe quando acabou: fica primeiro, e quem pergunta pelo anterior recebe "falta a hora de fim" ('noPrevEnd'), pela ordem
   // que vier na escala. Contava como o que acaba mais cedo, e o repouso media-se pelo outro: "Sim" sem se saber quando o voo acabou.
   for (let i = 0; i < svcs.length;) {
     let j = i + 1; while (j < svcs.length && +svcs[j].start === +svcs[i].start) j++;
     if (j - i > 1) {
-      const idx = []; for (let k = i; k < j; k++) if (!isHomeSb(svcs[k]) && !isAirportSb(svcs[k])) idx.push(k);
-      if (idx.length > 1) { const endOr = (x) => (x.end ? +x.end : 8.64e15); const byEnd = idx.map((k) => svcs[k]).sort((a, b) => endOr(b) - endOr(a)); idx.forEach((k, m) => { svcs[k] = byEnd[m]; }); }
+      // A ORDEM NA ESCALA (2026-12-26; golden "ordem: …"). Uma ASSISTÊNCIA e outro serviço a começar à mesma hora: a assistência fica
+      // PRIMEIRO, e o outro serviço é o que "começa durante ela" — a chamada (CS FTL.1.225(b)(5): "standby ceases when the crew member
+      // reports at the designated reporting point"; no aeroporto, (a)(2): o PSV atribuído "starts during airport standby"), como o que
+      // se apresenta um minuto depois. Antes as assistências ficavam onde vinham escritas: com a de casa das 12:30 às 21:15 antes de
+      // um escritório das 12:30 às 17:15 o par dizia "Não, 10 h" e a folha do escritório "Sim, 14 h"; pela outra ordem, ao contrário.
+      // Entre assistências, e entre os outros, primeiro a que acaba mais tarde (o desempate de cima).
+      const endOr = (x) => (x.end ? +x.end : 8.64e15), sbFirst = (x) => (isHomeSb(x) || isAirportSb(x) ? 0 : 1);
+      // (… e, com as mesmas horas, pelo que os serviços são — ftl/utils/tie.js —, nunca pela posição em que vêm escritos: revisão
+      // independente, 2026-12-26.)
+      const grp = svcs.slice(i, j).sort((a, b) => sbFirst(a) - sbFirst(b) || endOr(b) - endOr(a) || cmpTie(svcTieKey(a.s), svcTieKey(b.s)));
+      for (let k = i; k < j; k++) svcs[k] = grp[k - i];
     }
     i = j;
   }
@@ -191,6 +201,12 @@ const buildLine = (duties = {}, ctx = {}, call = false) => {
           const x = svcs[k];
           if (!x.end && !gone.has(x) && !isHomeSb(x) && !(v.fdp && !x.fdp)) c = x;
         }
+        // (Revisão independente da ordem na escala, 2026-12-26; golden "revisão 7".) … ou vem DEPOIS na linha: num empate as assistências
+        // vão à frente, e a assistência no aeroporto com a apresentação de um voo sem hora de fim ficava de fora dele.
+        for (let k = i + 1; !c && k < svcs.length && +svcs[k].start === +v.start; k++) {
+          const x = svcs[k];
+          if (!x.end && !isStandbySvc(x) && !(v.fdp && !x.fdp)) c = x;
+        }
       }
       if (c) {
         gone.add(v);
@@ -227,9 +243,9 @@ const buildLine = (duties = {}, ctx = {}, call = false) => {
     const places = [];
     // `arrAt` = a hora a que o serviço deixou o tripulante no seu último aeroporto (os calços) — ver unkPlaceDoubt.
     // `from` = quando esse serviço começou (sem hora de apresentação, os calços de saída: a apresentação foi antes deles).
-    for (const v of svcs) { const ap = lastAirportOf(v.s); if (!ap && isGroundSvc(v.s)) continue; const t = arrOf(v.iso, v.s, v.start, v.end); if (ap) v.arrAt = t; places.push({ t, ap, from: +v.start }); }
-    for (const e of svcs.est) { const ap = lastAirportOf(e.s); e.away = endsAwayReliable(e.s, baseOf(e.iso)); if (!ap && isGroundSvc(e.s)) continue; places.push({ t: arrOf(e.iso, e.s, e.off, e.end), ap, from: +e.off }); }
-    places.sort((a, b) => a.t - b.t);
+    for (const v of svcs) { const ap = lastAirportOf(v.s); if (!ap && isGroundSvc(v.s)) continue; const t = arrOf(v.iso, v.s, v.start, v.end); if (ap) v.arrAt = t; places.push({ t, ap, from: +v.start, s: v.s }); }
+    for (const e of svcs.est) { const ap = lastAirportOf(e.s); e.away = endsAwayReliable(e.s, baseOf(e.iso)); if (!ap && isGroundSvc(e.s)) continue; places.push({ t: arrOf(e.iso, e.s, e.off, e.end), ap, from: +e.off, s: e.s }); }
+    places.sort((a, b) => a.t - b.t || cmpTie(svcTieKey(a.s), svcTieKey(b.s)));   // (à mesma hora: o desempate de sempre, igual ao do motor do dia)
     for (const v of svcs) {
       if (!v.ra || !isGroundSvc(v.s) || lastAirportOf(v.s)) continue;
       // (2026-12-26, o Nuno: "corrige os dois erros do repouso sem códigos"; golden ftl-golden "E1: o escritório começa a meio do voo…".)
@@ -370,7 +386,13 @@ const buildLine = (duties = {}, ctx = {}, call = false) => {
     // serviço à parte que começa DEPOIS de o período acabar conta do 1.º serviço do SEU dia nesse período — como contava antes de
     // esse serviço passar para o período da véspera: o bloco do dia não fica mais curto por ter um escritório por cima da véspera
     // (saía "Sim" com 12 h onde o dia pedia 14 h). Ver `dutyFor235`.
-    const onTop = sep && v.fdp && (p.bEnd || 0) > +v.start;
+    // A ASSISTÊNCIA NO AEROPORTO COLADA A OUTRO SERVIÇO, COM O VOO CHAMADO JÁ NO DIA SEGUINTE (`sbOn`; 2026-12-27, as provas; golden
+    // "colada: …"). O voo fica num bloco só dele — não houve repouso antes da assistência, e o par diz isso (acima) —, mas apresentou-se
+    // durante ela: não houve um minuto livre desde que ela começou, e ela conta toda como período de serviço (ORO.FTL.105(11); 225(c)). O
+    // "serviço precedente" do repouso a seguir ao voo conta do início do bloco dela, como quando ela está sozinha e os dois são um bloco
+    // só. Media-se só pelo voo: 10 h onde são 17 h 15, e "Sim, 16 h" onde são precisas 21 h.
+    const sbOn = !joined && !fork && !!p && !!p.end && isAirportSb(p) && ((v.s && v.s.kind) || 'flight') === 'flight' && gapMin < 0;
+    const onTop = (sep && v.fdp && (p.bEnd || 0) > +v.start) || sbOn;
     const pEnd = joined || onTop ? (p.bEnd || 0) : 0;
     if ((joined || onTop) && v.end && pEnd > +v.end) v.end = new Date(pEnd);
     const holds = !isHomeSb(v) && !(isAirportSb(v) && v.sbCut != null && v.sbCut < +v.end);
@@ -378,7 +400,7 @@ const buildLine = (duties = {}, ctx = {}, call = false) => {
     v.blk = joined ? p.blk : i;
     v.bStart = joined ? p.bStart : v.start;
     v.dutyFrom = null;
-    if (sep) {
+    if (sep || sbOn) {
       let from = Infinity;
       for (let k = i - 1; k >= 0 && svcs[k].blk === p.blk && (onTop || svcs[k].iso === v.iso); k--) {
         if (!isHomeSb(svcs[k]) && +svcs[k].start < from) from = +svcs[k].start;
@@ -427,6 +449,36 @@ const restBetween = (a, b) => {
 const blockHasFdp = (svcs, v) => svcs.some((x) => x.blk === v.blk && x.fdp);
 const isHomeSb = (x) => (x.s && x.s.kind) === 'standby_home';
 const isAirportSb = (x) => (x.s && x.s.kind) === 'standby_airport';
+const isStandbySvc = (x) => isHomeSb(x) || isAirportSb(x);
+// QUEM ACABA UMA ASSISTÊNCIA: o PRIMEIRO serviço que se apresenta durante ela (e os da mesma hora), esteja no bloco dela ou noutro — em
+// casa, qualquer serviço que não seja outra assistência em casa ("standby ceases when the crew member reports at the designated reporting
+// point", CS FTL.1.225(b)(5)); no aeroporto, o voo atribuído ((a)(2); EASA, FAQ 47630). [] se ninguém.
+const calledIn = (svcs, sb) => {
+  if (!sb.end || !isStandbySvc(sb)) return [];
+  const during = svcs.filter((x) => x !== sb && +x.start >= +sb.start && +x.start < +sb.end && (isHomeSb(sb) ? !isHomeSb(x) : x.fdp && !isStandbySvc(x)));
+  const first = Math.min(...during.map((x) => +x.start));
+  return during.filter((x) => +x.start === first);
+};
+// OS CÓDIGOS QUE PODEM SER ESSA CHAMADA (2026-12-27, as provas; golden test:unknown, secção 3i): os que, nalguma das suas leituras
+// (ftl/unknownCodes.js · unknownReadings), começam durante uma assistência de `blk` antes de o primeiro serviço conhecido se apresentar.
+// Devolve [{ iso, u (o evento da escala), loose, variants }].
+const callCodes = (svcs, blk) => {
+  const { duties, ctx } = svcs.src || {};
+  if (!ctx || !ctx.unknown || !svcs.unk || !svcs.unk.length) return [];
+  const sbs = blk.filter((v) => isStandbySvc(v) && v.end).map((v) => { const c = calledIn(svcs, v)[0]; return { from: +v.start, to: +v.end, first: c ? +c.start : Infinity }; });
+  if (!sbs.length) return [];
+  const startOf = (r) => { const x = new Date(r.iso + 'T00:00:00'), [h, m] = String(r.s.report_time).split(':').map(Number); x.setHours(h || 0, m || 0, 0, 0); return +x; };
+  const during = (ms) => sbs.some((b) => ms >= b.from && ms < b.to && ms <= b.first);
+  const out = [];
+  for (const iso of Object.keys(ctx.unknown).sort()) {
+    for (const u of Array.isArray(ctx.unknown[iso]) ? ctx.unknown[iso] : []) {
+      if (!u || !svcs.unk.some((k) => k.iso === iso || k.code === (u.code || '?'))) continue;
+      const rd = unknownReadings({ [iso]: [u] }, duties, ctx)[0];
+      if (rd && rd.variants.some((v) => v.rows.some((r) => during(startOf(r))))) out.push({ iso, u, loose: rd.loose, variants: rd.variants });
+    }
+  }
+  return out;
+};
 // Serviços em terra: não levam o tripulante a lado nenhum (ver "o sítio", em restServices).
 const GROUND_SVC = new Set(['standby_home', 'standby_airport', 'training', 'office']);
 const isGroundSvc = (s) => GROUND_SVC.has((s && s.kind) || 'flight');
@@ -437,17 +489,41 @@ const headOf = (svcs, v) => svcs.find((x) => x.blk === v.blk) || v;
 // O último serviço a COMEÇAR antes de `t` (só se usa o 1.º: `before(…)[0]`). Uma passagem só, sem ordenar a escala inteira a
 // cada pergunta (7.ª passagem: era o grosso do tempo); com dois inícios iguais fica o que vem primeiro na linha, como antes.
 // A linha do restServices vem ordenada pelo início (`byStart`): procura-se a meio; outra lista qualquer, de ponta a ponta.
-const before = (svcs, t) => {
+// (Revisão independente da ordem na escala, 2026-12-26.)
+//   · QUEM PERGUNTA (`me`, opcional; golden "revisão 3"): um serviço que não é assistência e tem na linha, com o MESMO início, uma
+//     assistência que ficou NOUTRO bloco (estava colada a outra assistência em casa, e o voo não se juntou a ela). O anterior dele é
+//     essa assistência — a que ele acabou ao apresentar-se (CS FTL.1.225(b)(5)) —, como quando ela começa um minuto antes; saltava-se
+//     para a assistência de antes e saía "curto" onde há as duas leituras.
+//   · Uma assistência NO AEROPORTO SEM HORA DE FIM não se salta por um serviço que não é um PSV (golden "revisão 8"): só o PSV
+//     atribuído durante ela a acaba (CS FTL.1.225(a)(2)); com um posicionamento — ou outra assistência — à mesma hora não se sabe
+//     até quando foi.
+const openAirportSb = (sb, x) => isAirportSb(sb) && !sb.end && !(x && x.fdp && !isStandbySvc(x));
+const tiedSbOf = (svcs, me) => {
+  if (!me || isStandbySvc(me)) return null;
+  // (2.ª revisão independente; golden "anterior: …".) Só a de CASA com hora de fim: é dela que a regra trata. Uma sem hora de fim acabou quando
+  // `me` se apresentou, e o repouso que conta é o de antes das duas — sabe-se (perdia-se o "Não" ou o "Sim"); salvo a do aeroporto que `me` não
+  // acaba. Uma do aeroporto com hora de fim só fica noutro bloco com um serviço sem fim pelo meio: media-se "0 h" entre ela e o voo dela.
+  for (let k = svcs.indexOf(me) - 1; k >= 0 && +svcs[k].start === +me.start; k--) {
+    const sb = svcs[k];
+    if (isStandbySvc(sb) && sb.blk !== me.blk && (sb.end ? isHomeSb(sb) : openAirportSb(sb, me))) return sb;
+  }
+  return null;
+};
+const before = (svcs, t, me = null) => {
   const tm = +t;
+  if (me && +me.start === tm) { const sb = tiedSbOf(svcs, me); if (sb) return [sb]; }
   if (svcs.byStart) {
     let lo = 0, hi = svcs.length;   // o 1.º índice com início >= t
     while (lo < hi) { const mid = (lo + hi) >> 1; if (+svcs[mid].start < tm) lo = mid + 1; else hi = mid; }
     let i = lo - 1;
     while (i > 0 && +svcs[i - 1].start === +svcs[i].start) i--;
+    // (A ORDEM NA ESCALA, 2026-12-26.) Num empate a assistência vem primeiro na linha (buildLine), mas o "anterior" é o serviço que se
+    // apresentou a essa hora — o 1.º que NÃO é assistência —, como quando ele começa um minuto depois dela.
+    while (i >= 0 && i < lo - 1 && isStandbySvc(svcs[i]) && +svcs[i + 1].start === +svcs[i].start && !openAirportSb(svcs[i], svcs[i + 1])) i++;
     return i >= 0 ? [svcs[i]] : [];
   }
   let best = null;
-  for (const v of svcs) { const s = +v.start; if (s < tm && (!best || s > +best.start)) best = v; }
+  for (const v of svcs) { const s = +v.start; if (s < tm && (!best || s > +best.start || (s === +best.start && isStandbySvc(best) && !isStandbySvc(v) && !openAirportSb(best, v)))) best = v; }
   return best ? [best] : [];
 };
 
@@ -485,9 +561,15 @@ const dutyFor235 = (svcs, prev) => {
 // Num bloco SÓ de assistência em casa (ou no hotel) não há tal serviço: vale a própria assistência, que já traz o SÍTIO onde o
 // último serviço deixou o tripulante (restServices) e o piso desse sítio — 12 h na base, 10 h fora (ORO.FTL.235(a)(1)/(b));
 // sem prolongamento (4.ª e 5.ª revisões independentes).
+// (Revisão independente da ordem na escala, 2026-12-26; golden "revisão 4".) Com dois serviços que se DESLOCAM e a mesma apresentação, o
+// sítio é o do que CHEGA por último (os calços, `arrAt`): na linha o que acaba mais tarde vem primeiro (os empates do buildLine), e o
+// último era o que chegou mais cedo — um posicionamento LIS-OPO e um voo OPO-LIS davam "10 h, fora da base" já de regresso a Lisboa.
 const refOf = (svcs, prev) => {
   const blk = svcs.filter((x) => x.blk === prev.blk && !isHomeSb(x) && x.ra);
-  return blk.length ? blk[blk.length - 1] : prev;
+  if (!blk.length) return prev;
+  let ref = blk[blk.length - 1];
+  if (ref.arrAt != null) for (const x of blk) if (x !== ref && +x.start === +ref.start && x.arrAt != null && x.arrAt > ref.arrAt) ref = x;
+  return ref;
 };
 // Anda para trás de `prev` pelos blocos SÓ de assistência em casa: `d` = o último serviço de um bloco com um serviço
 // verdadeiro (null se não há); `head` = o início da cadeia de assistências (null se o bloco de `prev` não é só assistência).
@@ -496,7 +578,7 @@ const sbChain = (svcs, prev) => {
   for (let g = 0; g < 40 && cur; g++) {
     if (svcs.some((x) => x.blk === cur.blk && !isHomeSb(x))) return { d: cur, head };
     head = headOf(svcs, cur);
-    cur = before(svcs, head.start)[0] || null;
+    cur = before(svcs, head.start, head)[0] || null;
   }
   return { d: null, head };
 };
@@ -514,7 +596,7 @@ const needOf = (svcs, prev, next = null, lvl = 0) => {
   const blkExtended = !!ref.ra.extended || mates.some((x) => x.ra.extended);
   let requiredMin = Math.max(prevDutyMin, floorMin), extOption = null, extLoCut = 0, extWhy = null;
   if (blkExtended) {
-    const pp = before(svcs, bs(prev))[0] || null;
+    const pp = before(svcs, bs(prev), headOf(svcs, prev))[0] || null;
     const ppNeed = pp && pp.end ? Math.max(dutyFor235(svcs, pp), refOf(svcs, pp).ra.floorMin) : null;
     const preRest = pp && pp.end ? Math.round((+bs(prev) - +pp.end) / 60000) : null;
     extOption = (ppNeed != null && preRest != null && preRest >= ppNeed + 120) ? 'i' : 'ii';
@@ -573,7 +655,7 @@ const requirementAfterRaw = (svcs, prev, next = null, deep = true, lvl = 0) => {
   // pode aumentar pela diferença; na leitura do piso cumpriu → NÃO foi um repouso reduzido de certeza.
   let reducedBefore = 0, reducedBeforeSure = false;
   if (deep) {
-    const pp = before(svcs, bs(prev))[0] || null;
+    const pp = before(svcs, bs(prev), headOf(svcs, prev))[0] || null;
     if (pp && pp.end && pp.ra && pp.blk !== prev.blk) {
       const head = headOf(svcs, prev);
       const rq = requirementAfter(svcs, pp, head, false, lvl + 1);
@@ -628,7 +710,7 @@ const requirementAfterRaw = (svcs, prev, next = null, deep = true, lvl = 0) => {
     if (lvl > 1) return null;
     const t0 = +(pp.bStart || pp.start);
     let diff = 0;
-    const ppp = before(svcs, pp.bStart || pp.start)[0] || null;
+    const ppp = before(svcs, pp.bStart || pp.start, headOf(svcs, pp))[0] || null;
     if (ppp) {
       if (!ppp.end || !ppp.ra) return null;
       const rq = requirementAfter(svcs, ppp, headOf(svcs, pp), true, lvl + 1);
@@ -661,7 +743,7 @@ const requirementAfterRaw = (svcs, prev, next = null, deep = true, lvl = 0) => {
         let head = headOf(svcs, prev), best = -1, found = null;
         const rests = [];
         for (let g = 0; g < 40 && head; g++) {
-          const pp = before(svcs, head.start)[0] || null;
+          const pp = before(svcs, head.start, head)[0] || null;
           if (!pp) break;
           // Uma assistência SEM FIM conhecido: não se sabe quanto repouso houve depois dela → não conta, e a cadeia continua
           // para trás (7.ª passagem: a cadeia parava aqui e a dúvida desaparecia).
@@ -701,7 +783,7 @@ const requirementAfterRaw = (svcs, prev, next = null, deep = true, lvl = 0) => {
       let head = headOf(svcs, prev), best = -1, d = null;
       const rests = [];
       for (let g = 0; g < 40 && head; g++) {
-        const pp = before(svcs, head.start)[0] || null;
+        const pp = before(svcs, head.start, head)[0] || null;
         if (!pp) break;
         // Um serviço em terra SEM FIM conhecido: não se sabe quanto repouso houve depois dele → não conta, e a cadeia continua.
         if (!pp.end) { if (!isGroundSvc(pp.s)) { const o = openFor(pp, rests); if (o) { openIso = o.iso; openCapMin = o.cap; } break; } head = pp; continue; }
@@ -732,7 +814,7 @@ const requirementAfterRaw = (svcs, prev, next = null, deep = true, lvl = 0) => {
   // pelo menos 10 h (CS FTL.1.235(c)(1)), logo o serviço durou no máximo T − 10 h, o mínimo normal dele era no máximo esse
   // tempo (ou 14 h) mais 4 h de prolongamento, e a diferença no máximo isso menos as 10 h. Antes: "certo" pelo mínimo simples.
   if (deep && !openIso) {
-    const pp = before(svcs, bs(prev))[0] || null;
+    const pp = before(svcs, bs(prev), headOf(svcs, prev))[0] || null;
     if (pp && !pp.end && pp.blk !== prev.blk && !isHomeSb(pp) && blockHasFdp(svcs, prev)) {
       const T = Math.round((+bs(prev) - +(pp.bStart || pp.start)) / 60000), rf = REDUCED_REST_AWAY_MIN;
       if (T > rf) { openIso = pp.iso; openCapMin = hiMin + Math.max(T - rf, 840) + 240 - rf; }
@@ -827,7 +909,7 @@ const recoveryIn = (svcs, from, to, fromStart = null) => {
 const reducedSinceRecovery = (svcs, prev) => {
   let n = 0, head = headOf(svcs, prev);
   for (let guard = 0; guard < 80 && head; guard++) {
-    const pp = before(svcs, head.start)[0] || null;
+    const pp = before(svcs, head.start, head)[0] || null;
     if (!pp || !pp.end || !pp.ra) break;
     const rest = Math.round((+head.start - +pp.end) / 60000);
     if (rest >= RECOVERY_MIN && recoveryIn(svcs, pp.end, head.start, pp.bStart || pp.start)) break;   // uma recuperação: a conta recomeça
@@ -896,7 +978,7 @@ const rotationNightsInfo = (svcs, prev, next = null) => {
   // Bloco só de serviços em terra: anda para trás até ao último bloco com um serviço que voa, guardando as noites pelo caminho.
   let head = headOf(svcs, prev), best = 0, d = null;
   for (let g = 0; g < 40 && head; g++) {
-    const pp = before(svcs, head.start)[0] || null;
+    const pp = before(svcs, head.start, head)[0] || null;
     if (!pp) break;
     // Um serviço SEM FIM conhecido: não se sabe quanto repouso houve depois dele → essas noites não contam, e a cadeia continua
     // para trás (7.ª passagem: parava aqui, as noites deixavam de se pedir e o "Repouso até" discordava das outras vistas).
@@ -1090,7 +1172,7 @@ const isFork = (svcs, b) => !!(svcs.alt && b.alt && headOf(svcs.alt, b.alt) !== 
 // seguidas, a leitura mista ficava por ver).
 const forkCallBad = (svcs, a, b) => {
   const alt = svcs.alt, hC = headOf(alt, b.alt);
-  const pC = before(alt, hC.start)[0] || null;
+  const pC = before(alt, hC.start, hC)[0] || null;
   if (!pC || !pC.end) return false;
   const eb = estBefore(alt.est, alt, pC, hC);
   if (eb) return eb.status === 'bad';
@@ -1098,7 +1180,7 @@ const forkCallBad = (svcs, a, b) => {
   if (isHomeSb(pC) && calledInOk(alt, pC, +b.start)) return false;
   const hN = headOf(svcs, a);
   if (!svcs.some((x, i) => x.callFork && i < hN.blk)) return true;
-  const pN = before(svcs, hN.start)[0] || null;
+  const pN = before(svcs, hN.start, hN)[0] || null;
   return !!(pN && pN.end) && pairOne(svcs, pN, hN).v.status === 'bad';
 };
 // MAIS DE 16 H DO INÍCIO DA ASSISTÊNCIA À APRESENTAÇÃO, com menos do que o repouso mínimo depois dela (2026-11-12, "o que diz a
@@ -1148,7 +1230,7 @@ const withGap = (svcs, b, out) => {
   // aeroporto, (a)(2)) o repouso que conta é o de ANTES da assistência — e com o buraco pode ter sido noutro sítio (10 h).
   // "Curto" só se também esse ficar abaixo das 10 h; sem nada antes dela, não se sabe.
   if (svcs.alt && b.alt && isFork(svcs, b)) {
-    const hC = headOf(svcs.alt, b.alt), pC = before(svcs.alt, hC.start)[0] || null;
+    const hC = headOf(svcs.alt, b.alt), pC = before(svcs.alt, hC.start, hC)[0] || null;
     if (!pC || !pC.end || minsBetween(pC.end, hC.start) >= low) return unc;
   }
   return { ...out, v: { ...out.v, requiredMin: Math.min(out.v.requiredMin != null ? out.v.requiredMin : low, low) } };
@@ -1392,7 +1474,7 @@ const unkSbTop = (svcs, last, deep = true) => {
   if (!svcs.filter((x) => x.blk === last.blk).every(isHomeSb)) return null;
   let head = headOf(svcs, last), best = -1, mid = null;
   for (let g = 0; g < 40 && head; g++) {
-    const pp = before(svcs, head.start)[0] || null;
+    const pp = before(svcs, head.start, head)[0] || null;
     if (!pp) {
       // (2.ª revisão independente, 2026-12-25, R20 — um erro antigo; golden secção 3f.) SEM SERVIÇO CONHECIDO ANTES: o último serviço
       // verdadeiro pode ser um código dos últimos 7 dias (`UNK_BACK_MS`, a convenção do `unkAlone`). Saía-se daqui antes de olhar para eles.
@@ -1455,7 +1537,7 @@ const unkGroundTop = (svcs, a, b = null) => {
   if (!blkG.every((x) => isGroundSvc(x.s)) || blkG.every(isHomeSb)) return null;
   let head = headOf(svcs, a), best = -1, d = null;
   for (let g = 0; g < 40 && head; g++) {
-    const pp = before(svcs, head.start)[0] || null;
+    const pp = before(svcs, head.start, head)[0] || null;
     if (!pp) return null;
     // Sem hora de fim: um serviço em terra salta-se (como no `requirementAfter`); outro já deixa o mínimo sem teto ('noEnd').
     if (!pp.end) { if (!isGroundSvc(pp.s)) return null; head = pp; continue; }
@@ -1831,6 +1913,28 @@ const unkInBlock = (svcs, a) => {
 // O que se diz de um código dentro do bloco: durante a assistência (`sb`: se a chamada, o repouso conta do fim dele — o que se vê é o
 // MÍNIMO do repouso que houve; com mais serviço depois é exato); logo antes do 1.º serviço verdadeiro (`glued`); ou depois dele (exato).
 const inBlockF = (r) => (r.call ? { sb: true, ...(r.restLoMs < r.endMs ? { atLeast: true } : { exact: true }) } : r.front ? { glued: true } : { exact: true });
+// O CÓDIGO QUE PODE SER O VOO ATRIBUÍDO DURANTE UMA ASSISTÊNCIA NO AEROPORTO (2026-12-27, as provas; golden test:unknown, secção 3i). Se
+// for, a assistência acabou quando ele começou (CS FTL.1.225(a)(2); EASA, FAQ 47630) e o repouso conta do fim DELE: mais cedo do que o fim
+// que a escala lhe dá. Nas outras leituras (nada, ou um serviço que não é um voo) ela vai até ao fim (ORO.FTL.225(b)) e nada muda: isto só
+// desce a ponta de baixo — não há "Não" certo, nem "nunca antes de" o fim da escala. O período conta sempre do início da assistência, ou do
+// serviço a que vem colada (ORO.FTL.225(c)). Só até ao voo CONHECIDO que ela tenha (`sbCut`: aí o dia acaba com ele) e sem mais serviço
+// depois. Devolve, por código: { u, sMs, dutyEndLoMs, restLoMs } (o período nessa leitura, e de onde o repouso conta).
+const unkAirCalls = (svcs, a) => {
+  if (!svcs.unk || !svcs.unk.length || !a || !a.end) return [];
+  const all = svcs.filter((x) => x.blk === a.blk && x.end), real = all.filter((x) => !isHomeSb(x)), out = [];
+  for (const sb of all) {
+    if (!isAirportSb(sb) || calledIn(svcs, sb).length) continue;
+    const others = real.filter((x) => x !== sb).reduce((m, x) => Math.max(m, +x.end), 0);
+    const rest = all.filter((x) => x !== sb && !calledIn(svcs, x).length).reduce((m, x) => Math.max(m, +x.end), 0);
+    const sMs = real.reduce((m, x) => Math.min(m, +x.start), Infinity);
+    for (const u of svcs.unk) {
+      if (u.inside || u.why || !u.fdp || +u.start < +sb.start || +u.start >= +sb.end) continue;
+      const uLo = +(u.loose ? u.start : u.end), restLoMs = Math.max(uLo, rest);
+      if (restLoMs < +sb.end) out.push({ u, sMs, dutyEndLoMs: Math.max(uLo, others), restLoMs });
+    }
+  }
+  return out;
+};
 // O MÍNIMO DE TODAS AS LEITURAS de um repouso neste sítio (revisão independente, 2026-12-25, R12): o do repouso reduzido — 12 h na base,
 // 10 h fora (CS FTL.1.235(c)(1)), com as horas do prolongamento; com um piso especial (14 h) não há repouso reduzido: é o mínimo de baixo.
 const lowFloorOf = (rq) => {
@@ -1851,7 +1955,7 @@ const lowFloorOf = (rq) => {
 // um voo, o mínimo do repouso antes dele depende desse serviço (o repouso conta do fim dele, ou da assistência em casa que veio depois)
 // e não se sabe; vem sem número (`unkNoNum`) — salvo até um código sem serviço seguinte (`toCode`, achado 8 da 3.ª revisão): aí o
 // repouso conta mesmo do fim desse serviço e o número é o que é.
-const unkTag = (u, f = {}) => ({ unkCode: u.code || null, unkIso: u.iso, ...(u.why ? { unkWhy: u.why } : {}), ...(u.loose ? { unkLoose: true } : {}), ...(f.glued ? { unkGlued: true } : {}), ...(f.prev ? { unkPrev: true } : {}), ...(f.ground ? { unkGround: true } : {}), ...(f.after ? { unkAfter: true } : {}), ...(f.sbCut ? { unkSbCut: true } : {}), ...(f.sb ? { unkSb: true } : {}), ...(f.sbLink ? { unkSbLink: true } : {}), ...(f.place ? { unkPlace: true } : {}), ...(f.noArr ? { unkNoArr: true } : {}), ...(f.exact ? { unkExact: true } : {}), ...(f.atLeast ? { unkAtLeast: true } : {}), ...(f.noNum ? { unkNoNum: true } : {}), ...(f.est ? { unkEst: true, unkEstIso: f.est } : {}) });
+const unkTag = (u, f = {}) => ({ unkCode: u.code || null, unkIso: u.iso, ...(u.why ? { unkWhy: u.why } : {}), ...(u.loose ? { unkLoose: true } : {}), ...(f.glued ? { unkGlued: true } : {}), ...(f.prev ? { unkPrev: true } : {}), ...(f.ground ? { unkGround: true } : {}), ...(f.after ? { unkAfter: true } : {}), ...(f.sbCut ? { unkSbCut: true } : {}), ...(f.sb ? { unkSb: true } : {}), ...(f.sbAir ? { unkSbAir: true } : {}), ...(f.sbLink ? { unkSbLink: true } : {}), ...(f.place ? { unkPlace: true } : {}), ...(f.noArr ? { unkNoArr: true } : {}), ...(f.exact ? { unkExact: true } : {}), ...(f.atLeast ? { unkAtLeast: true } : {}), ...(f.noNum ? { unkNoNum: true } : {}), ...(f.est ? { unkEst: true, unkEstIso: f.est } : {}) });
 const unkUnc = (h, lowMin = REDUCED_REST_AWAY_MIN) => ({ status: 'unc', kind: 'unknownCode', requiredMin: Math.min(lowMin, REDUCED_REST_AWAY_MIN), ...unkTag(h.u, h) });
 const withUnknown = (svcs, a, b, out) => {
   if (!svcs.unk || !svcs.unk.length) return out;
@@ -1873,6 +1977,12 @@ const withUnknown = (svcs, a, b, out) => {
     const thr = Math.max(REDUCED_REST_AWAY_MIN, lowFloorOf(out.req) - (pl && pl.down ? pl.down : 0));
     const r = inB.find((x) => x.call && x.restLoMs < x.endMs && minsBetween(x.restLoMs, b.start) >= thr);
     if (r) return { ...out, v: unkUnc({ u: r.u, ...inBlockF(r) }, out.req.loMin) };
+  }
+  // (2026-12-27.) … e o mesmo com o voo que pode ter sido atribuído numa assistência no aeroporto (`unkAirCalls`).
+  if (st === 'bad') {
+    const thr = Math.max(REDUCED_REST_AWAY_MIN, lowFloorOf(out.req) - (pl && pl.down ? pl.down : 0));
+    const r = unkAirCalls(svcs, a).find((x) => minsBetween(x.restLoMs, b.start) >= thr);
+    if (r) return { ...out, v: unkUnc({ u: r.u, sb: true, sbAir: true, atLeast: true }, out.req.loMin) };
   }
   if (inB.length && st === 'ok') {
     const r = inB.find((x) => minsBetween(x.restHiMs, b.start) < unkCap(minsBetween(x.sMs, x.dutyEndMs)));
@@ -2125,6 +2235,11 @@ const needAhead = (svcs, last, nd, nightEndMs = 0) => {
           if (h > hi) { hi = h; code = { u: r.u, f: r.call ? { sb: true } : r.front ? { glued: true } : {} }; }
         }
       }
+      //      … e o voo que pode ter sido atribuído numa assistência no aeroporto (`unkAirCalls`, 2026-12-27): a ponta de baixo conta do fim dele.
+      for (const r of unkAirCalls(svcs, last)) {
+        const l = r.restLoMs + Math.max(loP, minsBetween(r.sMs, r.dutyEndLoMs)) * 60000;
+        if (l < endMs + loP * 60000 && (loAbs == null || l < loAbs)) { loAbs = l; if (!code) code = { u: r.u, f: { sb: true, sbAir: true } }; }
+      }
       if (loAbs != null) endLo = loAbs - loP * 60000;
     }
     const hiMs = hi != null ? Math.max(+last.end + hi * 60000, nightEndMs || 0) : null;
@@ -2193,7 +2308,10 @@ const needAfter = (svcs, last) => {
     if (ab[ab.length - 1] !== last.alt) {
       if (!isAirportSb(last) || !svcs.src) return one;
       L2 = buildLine(svcs.src.duties, svcs.src.ctx, (sb) => !(sb.iso === last.iso && +sb.start === +last.start));
-      last2 = L2.find((x) => x.iso === last.iso && +x.start === +last.start && (x.s && x.s.kind) === (last.s && last.s.kind)) || null;
+      // (Revisão independente da ordem na escala, 2026-12-26; golden "revisão 1".) … e com o MESMO FIM: duas assistências no aeroporto com o
+      // mesmo início, uma delas sem hora de fim, têm o mesmo dia, início e tipo — vinha a que não tem fim (sem `ra`) e a conta rebentava.
+      const endMs = (x) => (x.end ? +x.end : null);
+      last2 = L2.find((x) => x.iso === last.iso && +x.start === +last.start && endMs(x) === endMs(last) && (x.s && x.s.kind) === (last.s && last.s.kind)) || null;
       if (!last2) return one;
     } }
   // Nas duas leituras de uma bifurcação anterior (ver pairBoth): a ponta de baixo é a menor, a de cima a maior.
@@ -2257,7 +2375,7 @@ export function restStatus(duties = {}, todayISO, ref = new Date(), ctx = {}) {
     return { id: 'rest', status: 'neutral', kind: 'noNext' };
   }
   // O ANTERIOR: o último a começar antes do próximo (a adjacência importa p/ o repouso).
-  const prev = before(svcs, next.start)[0] || null;
+  const prev = before(svcs, next.start, next)[0] || null;
   if (!prev) { const h0 = unkAlone(svcs, next); return h0 ? { id: 'rest', ...h0, status: 'warn' } : { id: 'rest', status: 'neutral', kind: 'noPrev', nextIso: next.iso }; }
   if (!prev.end) return { id: 'rest', status: 'neutral', kind: 'noPrevEnd', prevIso: prev.iso, nextIso: next.iso };
   const actualMin = restBetween(prev, next);
@@ -2322,7 +2440,7 @@ export const restVerdicts = (duties = {}, ctx = {}) => {
   const out = [];
   { const h0 = svcs.length ? unkAlone(svcs, svcs[0]) : null; if (h0) out.push(h0); }   // antes do 1.º serviço da linha
   for (let i = 1; i < svcs.length; i++) {
-    const b = svcs[i], a = before(svcs, b.start)[0] || svcs[i - 1];   // o mesmo "anterior" do restStatus e do restAround
+    const b = svcs[i], a = before(svcs, b.start, b)[0] || svcs[i - 1];   // o mesmo "anterior" do restStatus e do restAround
     if (b.blk !== i || !a.end) continue;
     if (!blockHasFdp(svcs, b)) {   // só à entrada de um bloco com PSV — salvo se um código novo pelo meio pode ser um
       const uv = unkBeforeNotFdp(svcs, a, b);
@@ -2343,8 +2461,15 @@ export function restAround(duties = {}, pick, ctx = {}) {
   if (!me) return null;
   const blk = svcs.filter((v) => v.blk === me.blk);
   const first = blk[0], last = blk[blk.length - 1];
-  const prev = before(svcs, first.start)[0] || null;
-  const next = svcs.find((v) => v.blk !== me.blk && +v.start > +last.start) || null;
+  const prev = before(svcs, first.start, first)[0] || null;
+  // O seguinte: o que começa depois do último do bloco — ou, se o último é uma assistência, o serviço de OUTRO bloco que se apresentou à hora
+  // dela e a acabou (`tiedSbOf`), como quando ela começa um minuto antes. (2.ª revisão independente; golden "anterior: duas assistências…".)
+  const next = (isStandbySvc(last) ? svcs.find((v) => +v.start === +last.start && tiedSbOf(svcs, v) === last) : null)
+    || svcs.find((v) => v.blk !== me.blk && +v.start > +last.start) || null;
+  // … e o "depois" mede-se do MESMO anterior que o par: num empate pode ser outro serviço (um sem hora de fim: falta essa hora). A folha do
+  // serviço dizia "Sim, 13 h" ao lado de um "falta a hora de fim".
+  const nextPrev = next ? before(svcs, next.start, next)[0] : null;
+  const from = nextPrev && +nextPrev.start === +last.start ? nextPrev : last;
   const pair = (a, b) => {
     const base = { prevIso: a.iso, nextIso: b.iso, place: a.ra ? (a.ra.inBase ? 'base' : 'away') : null };
     if (!a.end) return { ...base, status: 'unc', kind: 'noPrevEnd' };
@@ -2356,7 +2481,16 @@ export function restAround(duties = {}, pick, ctx = {}) {
   };
   let need = null;
   if (last.end) { const nI = rotationNightsInfo(svcs, last, null), nEnd = nI.n ? nthLocalNightEnd(last.end, nI.n) : null; need = { ...needAhead(svcs, last, needAfter(svcs, last), nEnd ? +nEnd : 0), nightsRequired: nI.n || null, ...(nI.n && !nI.sure ? { nightsUncertain: true } : {}) }; }
-  let beforeR = prev ? pair(prev, first) : unkAlone(svcs, first), afterR = next ? pair(last, next) : null;
+  // (2026-12-27, as provas; golden "colada: o mínimo a seguir, na Simulação".) Uma assistência deste bloco que um serviço de OUTRO bloco
+  // acabou (o voo do dia seguinte, chamado durante ela): não há repouso a seguir a este bloco — é o de depois desse voo, que o dia dele
+  // mostra. Dizia-se um mínimo a contar do fim que a assistência tinha na escala, e o "Repouso até" dizia outra hora.
+  if (need && blk.some((v) => calledIn(svcs, v).some((x) => x.blk !== me.blk))) need = null;
+  // … e com um código que pode ser essa chamada (`callCodes`), as pontas são as do "Repouso até" (as mesmas leituras).
+  else if (need && callCodes(svcs, blk).length) {
+    const w = restUntilAfter(svcs.src.duties, last.iso, svcs.src.ctx);
+    if (w && w.uncertain && w.endMs === +last.end) need = { ...need, uncertain: true, requiredMin: w.requiredMin, requiredLoMin: w.requiredLoMin, requiredHiMin: w.requiredHiMin, why: w.why, ...(w.unkCode ? { unkCode: w.unkCode, unkIso: w.unkIso } : {}) };
+  }
+  let beforeR = prev ? pair(prev, first) : unkAlone(svcs, first), afterR = next ? pair(from, next) : null;
   // Um serviço SEM apresentação entre este e o vizinho (bloco 4): o repouso fica incerto — ou curto, se nem o mínimo mais
   // baixo possível cabe. Antes: o repouso real é conhecido (do fim dele à apresentação), o mínimo é o serviço dele (≥ o que se
   // vê) ou o piso. Depois: a apresentação dele vem antes dos calços, logo o repouso é no máximo até aos calços.
@@ -2391,7 +2525,7 @@ export const restBeforeSure = (ra) => { const b = ra && ra.before; return b && b
 // "Repouso até": o fim do último serviço de `iso` + o mínimo a seguir — a MESMA regra do restStatus (a pílula e esta
 // frase nunca podem discordar). Sem o serviço seguinte conhecido, um prolongamento conta como opção (i) ou (ii) pelo
 // repouso anterior. null sem dados.
-export function restUntilAfter(duties = {}, iso, ctx = {}) {
+export function restUntilAfter(duties = {}, iso, ctx = {}, depth = 0) {
   // A linha é a MESMA das outras vistas, com os serviços sem fim conhecido lá dentro (7.ª passagem: sem eles o "Repouso até"
   // contava como repouso o tempo de um serviço sem fim e discordava da Simulação). Só o serviço de onde se conta tem de ter fim.
   const svcs = restServices(duties, ctx);
@@ -2403,9 +2537,25 @@ export function restUntilAfter(duties = {}, iso, ctx = {}) {
   // Conta-se do fim do BLOCO: uma assistência com o voo chamado durante ela (que pode ser já do dia seguinte) só acaba com o voo.
   // … e uma assistência com um serviço do bloco a apresentar-se DURANTE ela acabou nessa apresentação ("standby ceases when
   // the crew member reports", CS FTL.1.225(b)(5)): o fim que estava na escala não conta (2.ª revisão independente).
-  const blkAll = svcs.filter((v) => v.blk === ofDay.blk && v.end);
-  const cut = (sb) => isHomeSb(sb) && blkAll.some((x) => !isHomeSb(x) && +x.start >= +sb.start && +x.start < +sb.end);
+  // (Revisão independente da ordem na escala, 2026-12-26; golden "revisão 3".) … esteja esse serviço no bloco dela ou NOUTRO: a assistência
+  // colada a outra assistência em casa fica no bloco dessa, e o voo que se apresentou durante ela num bloco só dele — conta-se do fim
+  // do bloco do VOO (dizia-se "até às 08:30", 12 h depois do fim que a assistência tinha na escala, quando o voo acabou às 16:15).
+  // (2.ª revisão independente; golden "anterior: …".) Acaba com o PRIMEIRO que se apresenta durante ela (e os da mesma hora): o do dia seguinte
+  // já não é chamada dela, mesmo que comece antes do fim que ela tinha na escala — o "Repouso até" saltava para o fim desse. E a assistência
+  // NO AEROPORTO acaba da mesma maneira com o voo atribuído durante ela (CS FTL.1.225(a)(2); EASA, FAQ 47630): o par já contava do fim do voo.
+  // (A regra é a `calledIn`, acima: serve também a Simulação.)
+  const cut = (sb) => calledIn(svcs, sb).length > 0;
+  const blkOwn = svcs.filter((v) => v.blk === ofDay.blk);
+  const blkIds = new Set([ofDay.blk, ...blkOwn.flatMap((v) => calledIn(svcs, v).map((x) => x.blk))]);
+  const blkEvery = svcs.filter((v) => blkIds.has(v.blk));
+  const blkAll = blkEvery.filter((v) => v.end);
   const mine = blkAll.filter((v) => !cut(v)).sort((a, b) => +b.end - +a.end)[0] || ofDay;
+  // (… golden "revisão 7".) Um serviço SEM HORA DE FIM que começou quando este já tinha começado (o voo chamado numa assistência no
+  // aeroporto, por exemplo): não se sabe quando o período acabou — não há "Repouso até" (dizia-se "até às 20:00", do fim da assistência).
+  // … ou uma assistência no aeroporto sem hora de fim com a MESMA apresentação, que este serviço não acaba (ver `openAirportSb`; golden
+  // "revisão 8"): o anterior do voo seguinte é ela ("falta a hora de fim"), e o "Repouso até" não pode dizer outra coisa.
+  // … ou qualquer serviço que não é assistência, sem hora de fim e com a mesma apresentação, noutro bloco (golden "anterior: … dois voos").
+  if (blkEvery.some((v) => !v.end && +v.start >= +mine.start) || svcs.some((v) => !v.end && +v.start === +mine.start && (!isStandbySvc(v) || openAirportSb(v, mine)))) return null;
   // Noites locais na base depois de uma rotação com fuso (CS 235(b)(3)(i)): o repouso só acaba quando as tiver.
   const nI = rotationNightsInfo(svcs, mine, null), nights = nI.n;
   const nightEnd = nights ? nthLocalNightEnd(mine.end, nights) : null;
@@ -2424,8 +2574,34 @@ export function restUntilAfter(duties = {}, iso, ctx = {}) {
     if (out.untilHiMs != null && out.untilHiMs === out.untilLoMs) { out.uncertain = false; out.untilLoMs = out.untilHiMs = undefined; }
     else { out.uncertain = true; if (!nd.uncertain) { out.why = 'rotationNights'; out.requiredLoMin = out.requiredHiMin = requiredMin; } }
   }
-  return out;
+  return depth < 3 ? untilWithCalls(out, svcs, iso, callCodes(svcs, blkEvery), depth) : out;
 }
+// O "REPOUSO ATÉ" COM OS CÓDIGOS QUE PODEM SER A CHAMADA DE UMA ASSISTÊNCIA (2026-12-27, as provas; golden test:unknown, secção 3i). Se o
+// código for a chamada, a assistência acabou com ele e o repouso conta do fim do bloco DELE — que pode ser o de um voo do dia seguinte, ou
+// deixar de ser o do voo conhecido que vinha depois. Faz-se a conta com cada leitura do código escrita na escala (nada, um serviço em terra,
+// um voo — os outros códigos continuam por conhecer), e a resposta passa a ir da mais cedo à mais tarde: "nunca antes de" e "até" valem em
+// todas. Só alarga o que a conta já dizia; com todas as leituras a dar o mesmo não há dúvida nenhuma.
+const untilWithCalls = (out, svcs, iso, codes, depth) => {
+  if (!codes.length) return out;
+  const { duties, ctx } = svcs.src;
+  const loOf = (r) => (r.uncertain ? { ms: r.untilLoMs, end: r.endLoMs != null ? r.endLoMs : r.endMs } : { ms: r.untilMs, end: r.endMs });
+  const hiOf = (r) => (r.uncertain ? (r.untilHiMs != null ? r.untilHiMs : null) : r.untilMs);
+  let lo = loOf(out), hi = hiOf(out), by = null;
+  for (const c of codes) {
+    const left = { ...ctx.unknown, [c.iso]: ctx.unknown[c.iso].filter((x) => x !== c.u) };
+    for (const v of c.variants) {
+      const r = restUntilAfter(withReading(duties, v.rows), iso, { ...ctx, unknown: left }, depth + 1);
+      if (!r) continue;
+      const l = loOf(r), h = hiOf(r);
+      if (l.ms < lo.ms) { lo = l; by = by || c; }
+      if (hi != null && (h == null || h > hi)) { hi = h; by = by || c; }
+    }
+  }
+  if (!by) return out;
+  const min = (a, b) => Math.round((b - a) / 60000), hiMin = hi != null ? min(out.endMs, hi) : null, loMin = min(lo.end, lo.ms);
+  return { ...out, uncertain: true, why: 'unknownCode', ...unkTag({ code: by.u.code || null, iso: by.iso, loose: by.loose }, { sb: true }),
+    untilMs: hi != null ? hi : out.untilMs, untilLoMs: lo.ms, untilHiMs: hi, endLoMs: lo.end, requiredMin: hiMin != null ? hiMin : loMin, requiredLoMin: loMin, requiredHiMin: hiMin };
+};
 
 // Repouso de recuperação (ORO.FTL.235(d), CS FTL.1.235(a)) — os avisos de [hoje − 1, hoje + 14]. O tipo de horário irregular
 // (matinal ou tardio, ORO.FTL.105(8)) é a AUTORIDADE de cada Estado que o fixa para os seus operadores (ARO.OPS.230).
