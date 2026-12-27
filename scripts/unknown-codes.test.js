@@ -1,7 +1,7 @@
 /*
  * Golden da CAMADA 2 dos códigos que a app não conhece (sessão Fable 5.2, ponto 9, 2026-11-17): o MOTOR conta-os com as duas
  * pontas, sem nunca escolher ("a lei é que manda"). Um evento com horas e forma de código pode ser um serviço ou não ser nada:
- *   · ORO.FTL.210 — no mínimo nada, no máximo a duração do evento (menos o que já conta como serviço);
+ *   · ORO.FTL.210 — no mínimo nada, no máximo a duração do evento e as esperas que ele ligar (menos o que já conta como serviço);
  *   · ORO.FTL.235 — o repouso à volta dele: curto só se o for em todas as leituras, certo só se o for em todas;
  *   · recuperação (ORO.FTL.235(d)) e noites seguidas (CS FTL.1.205(a)(1)) — o que só uma leitura dá fica incerto.
  * Executar:  node scripts/unknown-codes.test.js   (ou: npm run test:unknown)
@@ -125,7 +125,7 @@ const C = { base: 'LIS', postFlightMin: 30, isPilot: true };
   const items = buildTodayItems({ ftlSnap: {}, dayLog: log, duties: [], todayISO: '2026-07-07', now: at('2026-07-07', '15:00') }, 'pt');
   const li = (items || []).find((i) => i.id === 'legal');
   eq('a frase', li && [li.status, li.answer, li.suggestion], ['warn', 'Incerto — serviço em 7 dias entre 58 h e 66 h (máx. 60 h)',
-    'Nesse período há 1 dia com um código que a app não conhece (SBYX): se for serviço, conta para o limite (ORO.FTL.210) — no mínimo nada, no máximo a duração do evento. Quem acrescenta o código é a CrewPact: avisa na Escala.']);
+    'Nesse período há 1 dia com um código que a app não conhece (SBYX): se for serviço, conta para o limite (ORO.FTL.210) — no mínimo nada, no máximo a duração do evento e as esperas que ele ligar. Quem acrescenta o código é a CrewPact: avisa na Escala.']);
 }
 
 // ── 3 · ORO.FTL.235: o repouso à volta de um código novo ──
@@ -1714,10 +1714,10 @@ const C = { base: 'LIS', postFlightMin: 30, isPilot: true };
   eq('… e o período a contar de hoje também (os Números e o "Quanto me falta?")', [!!dc.uncertain, dc.doneMaxMin, dc.looseDays], [true, 3840, 1]);
   const legalIt = (log, unknown) => buildTodayItems({ ftlSnap: {}, dayLog: log, duties: ten(4), todayISO: '2026-07-06', now: at('2026-07-06', '12:00'), unknown }, 'pt').find((i) => i.id === 'legal');
   eq('a frase diz a convenção do código sem horas', legalIt(log4, { '2026-07-05': [Z('ZZ')] }).suggestion,
-    'Nesse período há 1 dia com um código que a app não conhece (ZZ): se for serviço, conta para o limite (ORO.FTL.210) — no mínimo nada, no máximo a duração do evento. Sem as duas horas conta, no máximo, o dia inteiro, ou até ao serviço seguinte ou 24 h depois da hora que tem: é uma convenção da app — a lei não dá um teto ao período de serviço. Quem acrescenta o código é a CrewPact: avisa na Escala.');
+    'Nesse período há 1 dia com um código que a app não conhece (ZZ): se for serviço, conta para o limite (ORO.FTL.210) — no mínimo nada, no máximo a duração do evento e as esperas que ele ligar. Sem as duas horas conta, no máximo, o dia inteiro, ou até ao serviço seguinte ou 24 h depois da hora que tem: é uma convenção da app — a lei não dá um teto ao período de serviço. Quem acrescenta o código é a CrewPact: avisa na Escala.');
   const logT = reconcileDayLog(ten(4), {}, { ...C, unknown: { '2026-07-05': [U('SBYX', '00:00', '23:00')] } });
   eq('… e com as horas todas fica como estava', legalIt(logT, { '2026-07-05': [U('SBYX', '00:00', '23:00')] }).suggestion,
-    'Nesse período há 1 dia com um código que a app não conhece (SBYX): se for serviço, conta para o limite (ORO.FTL.210) — no mínimo nada, no máximo a duração do evento. Quem acrescenta o código é a CrewPact: avisa na Escala.');
+    'Nesse período há 1 dia com um código que a app não conhece (SBYX): se for serviço, conta para o limite (ORO.FTL.210) — no mínimo nada, no máximo a duração do evento e as esperas que ele ligar. Quem acrescenta o código é a CrewPact: avisa na Escala.');
   // O tempo de voo (pode ser um voo): 12 voos de 8 h 15 = 99 h; o código sem horas no dia 25 → até 123 h em 28 dias (máx. 100 h).
   const fl = {};
   for (let d = 1; d <= 23; d += 2) fl[`2026-07-${String(d).padStart(2, '0')}`] = { kind: 'flight', report_time: '06:00', block_on: '15:30', route: 'LIS-FNC-LIS', sectors: 2, flight_minutes: 495 };
@@ -1823,7 +1823,7 @@ const C = { base: 'LIS', postFlightMin: 30, isPilot: true };
     eq('24 h: assistência em casa (25 %) e um código sem horas → no máximo o dia', one({ kind: 'standby_home', report_time: '06:00', block_on: '14:00', sectors: 0 }, [Z('ZZ')]).servicoMaxMin, len(D));
     const onlyMin = { kind: 'flight', route: 'LIS-FNC-LIS', sectors: 2, flight_minutes: 120 };
     eq('24 h: um máximo que já passa do dia (voo só com o tempo de voo) não cresce com o código', one(onlyMin, [Z('ZZ')]).servicoMaxMin, one(onlyMin).servicoMaxMin);
-    eq('24 h: um código com horas num dia livre continua a somar por inteiro', one(F('05:00', '10:00'), [U('SBYX', '12:00', '20:00')]).servicoMaxMin, 330 + 480);
+    eq('24 h: um código com horas fora do voo soma por inteiro, com a espera de 1 h 30 até ele (2026-12-27; ver a parte 12)', one(F('05:00', '10:00'), [U('SBYX', '12:00', '20:00')]).servicoMaxMin, 330 + 90 + 480);
     eq('24 h: um serviço que passa a meia-noite leva a parte do dia seguinte por cima do teto', one(F('20:00', '03:00'), [Z('ZZ')]).servicoMaxMin, len(D) + 210);
     const dst = '2026-03-29';
     eq('24 h: na noite da mudança da hora o teto é o comprimento do dia', one(noRep, [Z('ZZ')], dst).servicoMaxMin, len(dst));
@@ -2045,6 +2045,49 @@ const C = { base: 'LIS', postFlightMin: 30, isPilot: true };
   eq('subconjuntos: nenhum "certo" se perde nem aparece ao juntar códigos', bad.length, 0);
   eq('subconjuntos: quantas escalas e leituras', [rosters, views > 1200], [200, true]);
   console.log(`    conferidor dos subconjuntos: ${rosters} escalas · ${views} leituras · ${bad.length} incoerências`);
+}
+
+// ── 12 · A SOMA DOS PERÍODOS COM UM CÓDIGO (2026-12-27; ORO.FTL.105(11) e 210; ftl-golden "soma: …") ──
+// O máximo é o que se contaria se o código fosse um serviço: também as esperas de menos de 3 h entre ele e os serviços à volta (e, se for um voo do
+// mesmo dia, o intervalo todo: CS FTL.1.220). O que já conta sem ele não se soma outra vez. As contas estão feitas à mão.
+{
+  const Z2 = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`, D6 = '2026-07-06', D7 = '2026-07-07';
+  const V = (a, b) => { const [h, m] = b.split(':').map(Number), x = (h * 60 + m + 1410) % 1440; return { kind: 'flight', report_time: a, block_off: null, block_on: `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`, route: 'LIS-FNC-LIS', sectors: 2, flight_minutes: 60 }; };   // `b` = o fim, com o pós-voo
+  const G = (kind, a, b) => ({ kind, report_time: a, block_on: b, signOff: b, sectors: 0, flight_minutes: 0 });
+  const day = (...l) => ({ ...l[0], extra: l.slice(1) });
+  const mx = (e) => (typeof e.servicoMaxMin === 'number' ? e.servicoMaxMin : e.servicoMin);
+  const tot = (d, u) => { const l = Object.values(reconcileDayLog(d, {}, { ...C, unknown: u })); return [Z2(l.reduce((s, e) => s + e.servicoMin, 0)), Z2(l.reduce((s, e) => s + mx(e), 0))]; };
+  const c = (a, b) => [U('XYZ', a, b)];
+  eq('soma: o código entre dois serviços que já são o mesmo período não acresce nada (através da meia-noite)', tot({ [D6]: V('13:30', '23:25'), [D7]: G('positioning', '00:10', '03:15') }, { [D6]: c('23:30', '00:05') }), ['13:45', '13:45']);
+  eq('soma: … nem no mesmo dia, em terra', tot({ [D6]: day(G('office', '08:00', '10:00'), G('training', '12:00', '14:00')) }, { [D6]: c('10:15', '11:45') }), ['6:00', '6:00']);
+  eq('soma: … nem entre dois voos', tot({ [D6]: day(V('06:00', '10:00'), V('12:00', '16:00')) }, { [D6]: c('10:15', '11:45') }), ['10:00', '10:00']);
+  eq('soma: … nem no intervalo de um repartido (6 h entre os dois voos)', tot({ [D6]: day(V('06:00', '10:00'), V('16:00', '20:00')) }, { [D6]: c('12:00', '14:00') }), ['14:00', '14:00']);
+  eq('soma: o código 1 h depois do voo: até 6 h, com a espera (dizia 5 h)', tot({ [D6]: V('06:00', '10:00') }, { [D6]: c('11:00', '12:00') }), ['4:00', '6:00']);
+  eq('soma: … depois da meia-noite: até 12 h 30 (dizia 11 h 25)', tot({ [D6]: V('13:30', '23:25') }, { [D7]: c('00:30', '02:00') }), ['9:55', '12:30']);
+  { const l = reconcileDayLog({ [D6]: V('13:30', '23:25') }, {}, { ...C, unknown: { [D7]: c('00:30', '02:00') } });
+    eq('soma: … cada dia local com a sua parte da espera', [mx(l[D6]), mx(l[D7]), l[D6].unkCodes, l[D7].unkCodes], [630, 120, ['XYZ'], ['XYZ']]); }
+  eq('soma: … a 3 h do voo, no dia seguinte: a espera é tempo livre', tot({ [D6]: V('13:30', '23:25') }, { [D7]: c('02:25', '05:25') }), ['9:55', '12:55']);
+  eq('soma: o código entre dois escritórios faz deles um período: até 11 h', tot({ [D6]: day(G('office', '06:00', '10:00'), G('office', '15:00', '17:00')) }, { [D6]: c('12:00', '13:00') }), ['6:00', '11:00']);
+  eq('soma: o código 5 h depois do voo pode ser o segundo voo de um repartido: até 11 h', tot({ [D6]: V('06:00', '10:00') }, { [D6]: c('15:00', '17:00') }), ['4:00', '11:00']);
+  eq('soma: … depois de um repouso já não: 4 h e 2 h', tot({ [D6]: V('06:00', '10:00') }, { [D6]: c('22:00', '24:00'.replace('24', '00')) }), ['4:00', '6:00']);
+  eq('soma: um escritório sem hora de fim não é um voo: o intervalo de 4 h é tempo livre', tot({ [D6]: day(G('office', '08:00', '10:00'), G('office', '14:00', null), G('training', '18:00', '20:00')) }, null), ['4:00', '8:00']);
+  // Uma assistência no aeroporto com alojamento não é PSV (ORO.FTL.225(c)): só se liga ao código a menos de 3 h.
+  eq('soma: no aeroporto com alojamento 09:00–17:00 e o código às 21:00: 8 h e as 2 h dele', tot({ [D6]: { ...G('standby_airport', '09:00', '17:00'), accommodation: true } }, { [D6]: c('21:00', '23:00') }), ['8:00', '10:00']);
+  // … e em casa: o código pode ser o voo da chamada, e a assistência conta até à apresentação dele (25 %, CS FTL.1.225(b)(3)).
+  eq('soma: em casa 06:00–14:00 e o código às 18:00: 2 h, e até 5 h (2 h dele e 1 h da espera a 25 %)', tot({ [D6]: G('standby_home', '06:00', '14:00') }, { [D6]: c('18:00', '20:00') }), ['2:00', '5:00']);
+  eq('soma: … com um escritório pelo meio, a apresentação é a do escritório (o PSV começa aí): 1 h, 8 min e 3 h', tot({ [D6]: day(G('standby_home', '00:30', '04:30'), G('office', '05:00', '06:00')) }, { [D6]: c('07:00', '08:00') }), ['2:00', '4:08']);
+  eq('soma: … e com um voo pelo meio a chamada é a do voo, que o motor já conta: só acrescem a espera e o código', tot({ [D6]: day(G('standby_home', '00:30', '02:30'), V('05:00', '07:00')) }, { [D6]: c('08:00', '09:00') }), ['2:30', '5:08']);
+  // (2.ª revisão independente, 2026-12-27.) O voo é às 13:00, 15 h depois da assistência da véspera: houve um repouso, e o motor não a leva até lá. Mas o
+  // código das 09:00 pode ser um serviço do mesmo PSV, e às 09:00 só passaram 11 h: 25 % delas (2 h 45), a espera de 1 h e as 3 h dele.
+  { const D5 = '2026-07-05', d = { [D5]: G('standby_home', '14:00', '22:00'), [D6]: V('13:00', '20:00') };
+    eq('soma: em casa até às 22:00, código 09:00–12:00 e voo às 13:00: 9 h, até 15 h 45 (dizia 13 h)', tot(d, { [D6]: c('09:00', '12:00') }), ['9:00', '15:45']);
+    const d2 = { [D5]: d[D5], [D6]: V('09:30', '16:00') }, base = tot(d2, null), m = (t) => { const [h, x] = t.split(':').map(Number); return h * 60 + x; };
+    eq('soma: … com o voo às 09:30 a assistência até lá já é do motor: o código só acresce 1 h e a espera de 30 min', m(tot(d2, { [D6]: c('08:00', '09:00') })[1]) - m(base[1]), 90); }
+  // O caso da revisão independente: 7 dias com 57 h 55 certas. O código à 00:30 pode levar a 60 h 30, e a app dizia "dentro".
+  { const d = { [D6]: V('13:30', '23:25'), '2026-07-05': G('office', '09:00', '13:00') };
+    for (const k of [1, 2, 3, 4]) d[`2026-07-0${k}`] = V('08:00', '19:00');
+    const w = limitsAround(reconcileDayLog(d, {}, { ...C, unknown: { [D7]: c('00:30', '02:00') } }), D7).find((x) => x.key === 'servico' && x.id === '7d');
+    eq('soma: 7 dias com 57 h 55 e um código que pode levar a 60 h 30 → incerto (dizia "dentro")', [Z2(w.doneMin), !!w.over, !!w.uncertain, w.doneMaxMin && Z2(w.doneMaxMin)], ['57:55', false, true, '60:30']); }
 }
 
 console.log(`\ncódigos novos (camada 2) — ${ok} passou, ${fail} falhou (${ok + fail} asserções)`);

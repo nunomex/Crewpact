@@ -2,8 +2,8 @@
 // HTML para PDF assinável. Módulo PURO (sem expo) — testável por golden. A geração
 // do PDF em si vive em data/pdf.js (expo-print). O operador continua obrigado aos
 // seus próprios registos: este documento é um apoio individual ao tripulante.
-import { ftlForDuty, restAfterDuty, computeDutyTime, computeFlightTime, dayFtlFromDuties } from '../ftl';
-import { incompleteSpans, unknownOutside, unknownMaybe, capDayMax } from '../ftl/unknownCodes';
+import { ftlForDuty, restAfterDuty, computeDutyTime, computeFlightTime, dayFtlFromDuties, unknownDays } from '../ftl';
+import { incompleteSpans, unknownOutside, unknownMaybe, unknownSpans, unknownInside, capDayMax } from '../ftl/unknownCodes';
 
 import { durHM, durText } from './duration';
 import { codeHours } from './codeText';
@@ -174,19 +174,43 @@ export const dutiesCsv = (list, { lang = 'pt', kindLabel = (k) => k, decimal = n
 
 // Os acumulados (ORO.FTL.210) somam o dia inteiro e o ano civil inteiro: com `asOf`, tiram-se os dias por vir e refaz-se o dia que vai a
 // meio. O que a app não sabe ler nesse dia (um código novo, horas em falta) continua a contar como dúvida.
-const doneLog = (dayLog, duties, asOf, opts) => {
-  const today = isoOf(asOf), out = {};
+// (2026-12-27; golden "a espera até ao posicionamento…".) A entrada de um dia também leva o que se passa entre ele e o seguinte (a espera de menos de
+// 3 h, a hora em comum — ftl/index.js, settleDay): faz-se com os serviços FEITOS (`made`), e refaz-se se o dia seguinte tem algum por acabar. (O plano
+// das assistências lê a escala inteira: a da véspera acaba na apresentação do voo chamado, mesmo que ele ainda decorra — CS FTL.1.225(b)(3).)
+// Num dia já todo feito muda só isso, e o resto da entrada fica como está — com o que a app não sabe dele (golden "a dúvida de ontem fica no papel").
+// (2.ª revisão independente, 2026-12-27; golden "papel às 15:00…".) O que um código pode acrescentar mede-se também contra o que se FEZ: na espera antes de
+// um voo que ainda decorre não acrescia nada (a espera era do voo), e o papel dava o dia por certo. Um código dentro desse voo não é um serviço que falta.
+const doneLog = (dayLog, duties, asOf, opts, unknown = null) => {
+  const today = isoOf(asOf), out = {}, made = doneDuties(duties, { asOf, ...opts });
+  const codes = unknown && Object.fromEntries(Object.entries(unknown).map(([k, l]) => [k, (Array.isArray(l) ? l : []).filter((u) => !unknownInside(unknownSpans({ [k]: [u] })[0], duties, opts))]));
+  const near = codes ? unknownDays(codes, duties, { ...opts, baseAt: (iso) => pickBase(opts.baseAt, iso), made }) : {};
   for (const date in dayLog) if (date <= today) out[date] = dayLog[date];
   for (const date of [dayBefore(asOf), today]) {
     const d = duties[date], cur = out[date];
     if (!d || d.deleted || !cur) continue;
     const every = [d, ...(Array.isArray(d.extra) ? d.extra : [])].filter(Boolean), done = every.filter((sv) => happened(date, sv, asOf, opts));
-    if (done.length === every.length) continue;
+    const nx = isoOf(new Date(+new Date(`${date}T12:00:00`) + 86400000)), open = duties[nx] && !duties[nx].deleted && made[nx] !== duties[nx];
+    if (done.length === every.length && !(open && cur.src === 'duty')) continue;
     const { postFlightMin, isPilot, cabinGapMin, splitAdminMin, baseAt } = opts;
-    const e = done.length ? dayFtlFromDuties(done, { postFlightMin, isPilot, base: pickBase(baseAt, date), date, cabinGapMin, splitAdminMin, duties }) : null;
-    if (!e && !cur.unkMin) { delete out[date]; continue; }
+    // (Com um serviço a que faltam horas fica, pelo menos, a dúvida que já lá estava: ele não está entre os feitos.)
+    const unkMin = codes && !cur.missN ? (near[date] ? near[date].min : 0) : Math.max(cur.unkMin || 0, near[date] ? near[date].min : 0);
+    const withCodes = (e) => { const sure = e.servicoMin || 0, max = typeof e.servicoMaxMin === 'number' ? e.servicoMaxMin : null; return unkMin ? capDayMax(date, max == null ? sure : max, unkMin, { nextMin: e.servicoNextMin || 0, sureMin: sure, readings: !!e.servicoMaxReadings }) : max == null ? undefined : max; };
+    const calc = (list, x) => dayFtlFromDuties(list, { postFlightMin, isPilot, base: pickBase(baseAt, date), date, cabinGapMin, splitAdminMin, duties, ...x });
+    if (done.length === every.length) {
+      const a = calc(every, {}), b = calc(every, { made }), by = (k) => ((b && b[k]) || 0) - ((a && a[k]) || 0), m = (cur.servicoMin || 0) + by('servicoMin');
+      const same = unkMin === (cur.unkMin || 0), nextMin = Math.max(0, (cur.servicoNextMin || 0) + by('servicoNextMin')) || undefined;
+      const most = same ? (typeof cur.servicoMaxMin === 'number' ? Math.max(m, cur.servicoMaxMin + by(typeof (a && a.servicoMaxMin) === 'number' ? 'servicoMaxMin' : 'servicoMin')) : undefined) : withCodes(b || { servicoMin: m, servicoNextMin: nextMin });
+      if (!same || by('servicoMin') || by('servicoNextMin') || by('servicoMaxMin')) out[date] = { ...cur, servicoMin: m, servico: m / 60, servicoNextMin: nextMin, servicoMaxMin: most, unkMin: unkMin || undefined, unkCodes: cur.unkCodes || (near[date] && near[date].codes) };
+      continue;
+    }
+    const e = done.length ? calc(done, { made }) : null;
+    const vooUnk = typeof cur.vooMaxMin === 'number' ? cur.vooMaxMin - (cur.vooMin || 0) : 0;   // o tempo de voo que a escala não diz
+    if (!e && !unkMin && !vooUnk) { delete out[date]; continue; }
     const day = e || { src: 'unknown', servicoMin: 0, servico: 0, vooMin: 0, voo: 0 };
-    out[date] = cur.unkMin ? { ...day, servicoMaxMin: capDayMax(date, typeof day.servicoMaxMin === 'number' ? day.servicoMaxMin : day.servicoMin || 0, cur.unkMin, { nextMin: day.servicoNextMin || 0, sureMin: day.servicoMin || 0, readings: !!day.servicoMaxReadings }), unkMin: cur.unkMin, unkCodes: cur.unkCodes, ...(cur.unkSpill ? { unkSpill: true } : {}), ...(cur.unkLoose ? { unkLoose: true } : {}) } : day;
+    out[date] = !unkMin && !vooUnk ? day : { ...day,
+      ...(unkMin ? { servicoMaxMin: withCodes(day), unkMin, unkCodes: near[date] && near[date].codes } : {}),
+      ...(vooUnk ? { vooMaxMin: (day.vooMin || 0) + vooUnk } : {}),
+      ...Object.fromEntries(['unkCodes', 'missN', 'vooMiss', 'unkSpill', 'unkLoose'].filter((k) => cur[k] !== undefined).map((k) => [k, cur[k]])) };
   }
   return out;
 };
@@ -253,7 +277,7 @@ export const buildRecordModel = ({
   const periodEnd = rows.length ? rows[rows.length - 1].date : null;
   // (Com dois serviços no último dia a linha diz "2026-06-16 (2/2)": a data são os 10 primeiros; com o texto todo saía tudo a zero.)
   const ref = periodEnd ? new Date(periodEnd.slice(0, 10) + 'T12:00:00') : asOf || new Date();
-  const log = asOf ? doneLog(dayLog || {}, allDuties || duties, asOf, { postFlightMin, isPilot, baseAt, cabinGapMin, splitAdminMin }) : dayLog;
+  const log = asOf ? doneLog(dayLog || {}, allDuties || duties, asOf, { postFlightMin, isPilot, baseAt, cabinGapMin, splitAdminMin }, unknown) : dayLog;
   const until = periodEnd ? isoOf(at(periodEnd.slice(0, 10), '12:00', 1)) : null;
 
   // OS DIAS SEM SERVIÇO E A BASE (2026-12-26): o ORO.FTL.245(a)(1) pede, além das horas, "os dias de folga" (iii) e "a base de afetação" (iv).

@@ -215,6 +215,9 @@ ok('vazio: sem NaN no documento', !htmlE.includes('NaN'));
     '2026-03-04': { report_time: '06:00', block_on: '12:00', sectors: 0, kind: 'standby_airport' },
   };
   eq('A-264: serviço pesa como no FTL (3 + 0 + 6 = 9 h)', buildCareerModel({ duties: dk, now: NOW2 }).totals.dutyMin, 540);
+  // (2026-12-27, a soma dos períodos.) … e a espera através da meia-noite também conta aqui: 13:30–23:25 e 00:10–03:15 são 13 h 45, como nos limites.
+  const dw = { '2026-03-02': { report_time: '13:30', block_off: '14:30', block_on: '23:25', sectors: 2, flight_minutes: 200, kind: 'flight' }, '2026-03-03': { report_time: '00:10', block_on: '03:15', sectors: 0, kind: 'positioning' } };
+  eq('soma: a espera entre a véspera e o dia seguinte', buildCareerModel({ duties: dw, now: NOW2 }).totals.dutyMin, 825);
   // A-271: 74 070 min = 1 234:30 → o herói diz 1 234 horas (floor), como a tabela e o cartão dos Relatórios.
   const dh = {}; for (let i = 0; i < 30; i++) dh[`2025-${String(1 + Math.floor(i / 3)).padStart(2, '0')}-${String(1 + (i % 3) * 9).padStart(2, '0')}`] = { report_time: '06:00', block_on: '08:00', sectors: 1, flight_minutes: i === 0 ? 74070 - 29 * 2469 : 2469, route: 'LIS-OPO', kind: 'flight' };
   const mh = buildCareerModel({ duties: dh, now: NOW2 });

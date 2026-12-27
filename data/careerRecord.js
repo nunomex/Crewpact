@@ -37,7 +37,7 @@ export const buildCareerModel = ({
   // colado a um voo dentro do voo, e um voo sem report com o serviço estimado — a mesma conta dos 210.
   const ftlDutyMin = (date) => {
     const d = duties[date];
-    const e = d ? dayFtlFromDuties([d, ...(Array.isArray(d.extra) ? d.extra : [])], { postFlightMin, date }) : null;
+    const e = d ? dayFtlFromDuties([d, ...(Array.isArray(d.extra) ? d.extra : [])], { postFlightMin, date, duties }) : null;   // (`duties`: o que passa de um dia para o outro conta como nos 210 — ftl, settleDay)
     return e ? (e.servicoMin || 0) : 0;
   };
   const dates = Object.keys(duties)

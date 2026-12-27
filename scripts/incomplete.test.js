@@ -152,7 +152,7 @@ const sp = (duties, o = C) => incompleteSpans(duties, o).map((u) => [u.iso, u.wh
   const items = buildTodayItems({ ftlSnap: {}, dayLog: log, duties: [], todayISO: '2026-07-07', now: at('2026-07-07', '15:00') }, 'pt');
   const by = (id) => items.find((i) => i.id === id) || {};
   eq('"Dentro dos limites?": o código e as horas em falta', [by('legal').answer, by('legal').suggestion], ['Incerto — serviço em 7 dias entre 48 h 20 e 71 h 20 (máx. 60 h)',
-    'Nesse período há 1 dia com um código que a app não conhece (SBYX): se for serviço, conta para o limite (ORO.FTL.210) — no mínimo nada, no máximo a duração do evento. Quem acrescenta o código é a CrewPact: avisa na Escala. Há também 1 dia com um serviço a que faltam horas nesse período: conta, no máximo, até ao serviço seguinte ou 24 h, ou desde as 00:00 (convenção da app). As horas têm de vir do calendário.']);
+    'Nesse período há 1 dia com um código que a app não conhece (SBYX): se for serviço, conta para o limite (ORO.FTL.210) — no mínimo nada, no máximo a duração do evento e as esperas que ele ligar. Quem acrescenta o código é a CrewPact: avisa na Escala. Há também 1 dia com um serviço a que faltam horas nesse período: conta, no máximo, até ao serviço seguinte ou 24 h, ou desde as 00:00 (convenção da app). As horas têm de vir do calendário.']);
   eq('"Quanto me falta?": não põe tudo na conta do código', by('headroom').suggestion, 'A folga conta só o que é certo. Há tempo que a escala não diz (o código SBYX, que a app não conhece, e um serviço a que faltam horas): com ele, o serviço em 7 dias pode chegar a 71 h 20, acima do limite (ORO.FTL.210).');
 }
 

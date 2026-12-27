@@ -15,7 +15,8 @@
 // serviço seguinte da escala ou 24 h depois de começar; um serviço sem início, desde as 00:00 do seu dia (e, se o fim é até ao
 // meio-dia, pode ser o da madrugada seguinte: conta até lá); sem horas, o dia todo.
 // OS CÓDIGOS SEM AS DUAS HORAS (2026-12-24, `unknownLoose`) contam pelas mesmas convenções: antes não entravam em conta nenhuma.
-import { isFdpDuty } from './rules/fdpRules';
+import { isFdpDuty, GROUND_BREAK_MIN } from './rules/fdpRules';
+import { OTHER_STANDBY_DUTY_PCT } from './rules/standbyRules';
 
 const hm = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t == null ? '' : t)); return m ? (+m[1]) * 60 + (+m[2]) : null; };
 const at = (iso, min, addDays = 0) => { const [y, m, d] = String(iso).split('-').map(Number); return new Date(y, m - 1, d + addDays, 0, min, 0, 0); };
@@ -50,24 +51,23 @@ export const unknownSpans = (unknown) => {
 
 // O que já conta como período de serviço à volta de um dia (da apresentação — sem ela, dos calços — ao fim; nos voos, o
 // pós-voo). A assistência em casa fica de fora: só conta 25 % (CS FTL.1.225(b)(3)) e o código pode ser um serviço inteiro.
-const knownIntervals = (duties, iso, postFlightMin, only = null) => {
-  const out = [];
-  for (const k of [-1, 0, 1]) {
-    const day = isoOf(at(iso, 0, k)), x = duties && duties[day];
-    if (!x || x.deleted) continue;
-    for (const s of [x, ...(Array.isArray(x.extra) ? x.extra : [])]) {
-      if (!s || s.kind === 'reserve' || s.kind === 'standby_home') continue;
-      if (only && !only(s)) continue;
-      const st = hm(s.report_time) != null ? hm(s.report_time) : hm(s.block_off != null ? s.block_off : (Array.isArray(s.legs) && s.legs.length ? s.legs[0].off : null));
-      const so = hm(s.signOff), on = hm(s.block_on);
-      const en = so != null ? so : (on != null ? on + ((s.kind || 'flight') === 'flight' ? (postFlightMin || 0) : 0) : null);
-      if (st == null || en == null) continue;
-      const add = Math.floor(en / 1440), a = at(day, st); let b = at(day, en % 1440, add); if (+b <= +a) b = at(day, en % 1440, add + 1);   // o dia seguinte, também na noite da mudança da hora
-      out.push([+a, +b]);
-    }
+const knownIntervals = (duties, iso, postFlightMin, only = null) => [-1, 0, 1].flatMap((k) => knownOf(duties, isoOf(at(iso, 0, k)), postFlightMin, only));
+const knownOf = (duties, day, postFlightMin, only = null) => {
+  const out = [], x = duties && duties[day];
+  if (!x || x.deleted) return out;
+  for (const s of [x, ...(Array.isArray(x.extra) ? x.extra : [])]) {
+    if (!s || s.kind === 'reserve' || s.kind === 'standby_home') continue;
+    if (only && !only(s)) continue;
+    const st = hm(s.report_time) != null ? hm(s.report_time) : hm(s.block_off != null ? s.block_off : (Array.isArray(s.legs) && s.legs.length ? s.legs[0].off : null));
+    const so = hm(s.signOff), on = hm(s.block_on);
+    const en = so != null ? so : (on != null ? on + ((s.kind || 'flight') === 'flight' ? (postFlightMin || 0) : 0) : null);
+    if (st == null || en == null) continue;
+    const add = Math.floor(en / 1440), a = at(day, st); let b = at(day, en % 1440, add); if (+b <= +a) b = at(day, en % 1440, add + 1);   // o dia seguinte, também na noite da mudança da hora
+    out.push([+a, +b]);
   }
   return out;
 };
+const homesOf = (duties, iso) => { const x = duties && duties[iso]; return !x || x.deleted ? [] : [x, ...(Array.isArray(x.extra) ? x.extra : [])].filter((s) => s && s.kind === 'standby_home').flatMap((s) => { const a = hm(s.report_time), b = hm(s.signOff != null ? s.signOff : s.block_on); return a == null || b == null ? [] : [[+at(iso, a), +at(iso, b, b <= a ? 1 : 0)]]; }); };
 // Os troços de [a, b] que não estão em nenhum dos intervalos.
 const minus = (a, b, cuts) => {
   let parts = [[a, b]];
@@ -300,41 +300,77 @@ const unionMin = (list) => {
   }
   return ce != null ? sum + Math.round((ce - cs) / 60000) : sum;
 };
-export const unknownDayMax = (unknown, duties = {}, { postFlightMin = 0 } = {}) => {
-  const acc = {};
-  const add = (u, serv, voo, miss) => {
-    const seen = new Set();
-    const put = (cuts, key) => {
-      for (const [a, b] of minus(+u.start, +u.end, cuts)) {
-        let t = a;
-        while (t < b) {
-          const d = new Date(t), mid = +new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
-          const stop = Math.min(b, mid);
-          if (Math.round((stop - t) / 60000) > 0) {
-            const k = isoOf(d), o = acc[k] || (acc[k] = { S: [], V: [], codes: [], miss: 0, missV: false, spill: false, loose: false });
-            o[key].push([t, stop]);
-            if (u.code && !o.codes.includes(u.code)) o.codes.push(u.code);
-            if (u.loose) o.loose = true;
-            if (miss && key === 'S' && !seen.has(k)) { o.miss += 1; seen.add(k); }
-            if (miss && key === 'V') o.missV = true;
-            if (stop < b) o.spill = true;
-          }
-          t = stop;
-        }
-      }
-    };
-    const all = knownAround(duties, u.start, u.end, postFlightMin);
-    if (serv) put(all, 'S');
-    // Só os CÓDIGOS podem ser um voo por cima de um serviço em terra; dois serviços conhecidos da escala não se sobrepõem.
-    if (voo) put(u.code ? knownAround(duties, u.start, u.end, postFlightMin, isFlightSvc) : all, 'V');
-  };
-  for (const u of unknownMaybe(unknown, duties, { postFlightMin })) add(u, true, true, false);
-  for (const u of incompleteSpans(duties, { postFlightMin })) if (u.c210 || u.voo) add(u, u.c210, u.voo, true);
+// (A SOMA DOS PERÍODOS, 2026-12-27; golden parte 12, e ftl-golden "soma: …".) O ORO.FTL.210 soma PERÍODOS, que só acabam quando o tripulante fica "free
+// of all duties" (ORO.FTL.105(11)). O que um código pode acrescentar é, por isso, o que os períodos cresceriam se ele fosse um serviço: as suas horas
+// fora deles E as esperas que ele passa a ligar — menos de 3 h até ao serviço do lado (`GROUND_BREAK_MIN`, a convenção da app); no mesmo dia, se pode
+// ser um voo, o intervalo todo (repartido, CS FTL.1.220) até às 12 h a que já é um repouso. Só se contavam as horas dele: voo até às 23:25 e código
+// da 00:30 às 02:00 davam 11 h 25, e podem ser 12 h 30 — "dentro" com 57 h 55 onde podiam ser 60 h 30.
+// `periodsOf(iso)` = os períodos que o motor já conta nesse dia (ftl/index.js, knownPeriods); sem ele, os serviços como estão escritos.
+const WAIT_MS = GROUND_BREAK_MIN * 60000, REST_MS = 720 * 60000, SHORT_MS = 600 * 60000;
+const joinIv = (list, wait = WAIT_MS) => {
+  const out = [];
+  for (const x of [...list].sort((p, q) => p.a - q.a || p.b - q.b)) {
+    const p = out[out.length - 1];
+    if (p && x.a - p.b < wait) p.b = Math.max(p.b, x.b); else out.push({ a: x.a, b: x.b });
+  }
+  return out;
+};
+// Um dia da escala com os códigos dele (`u`) lidos como serviços: os que ficam num só PSV juntam-se por inteiro. (Uma assistência no aeroporto com
+// alojamento, `sb`, não é PSV — ORO.FTL.225(c) — e só se liga pela regra das 3 h.)
+const joinDay = (all) => {
+  const out = all.filter((x) => x.sb), list = all.filter((x) => !x.sb); let g = [], end = -Infinity, top = null;
+  const flush = () => { if (g.length) out.push(...(g.some((x) => x.u) && g.some((x) => x.f) ? [{ a: g[0].a, b: end }] : g)); };
+  for (const x of [...list].sort((p, q) => p.a - q.a || p.b - q.b)) {
+    // (Entre dois serviços da escala o motor já decidiu; só falta o caso de nenhum ser um PSV, que o código pode vir a fazer deles.)
+    const lim = !top ? 0 : top.u || x.u ? REST_MS : top.f || x.f ? WAIT_MS : SHORT_MS;
+    if (!top || x.a - end >= lim) { flush(); g = []; end = -Infinity; }
+    g.push(x); if (x.b >= end) { end = x.b; top = x; }
+  }
+  flush();
+  return out;
+};
+export const unknownDayMax = (unknown, duties = {}, { postFlightMin = 0, periodsOf = null } = {}) => {
+  const items = [...unknownMaybe(unknown, duties, { postFlightMin }).map((u) => ({ u, serv: true, voo: true, miss: false, f: true })),
+    ...incompleteSpans(duties, { postFlightMin }).filter((u) => u.c210 || u.voo).map((u) => ({ u, serv: u.c210, voo: u.voo, miss: true, f: u.fdp }))];
+  if (!items.length) return {};
+  const acc = {}, dayOf = (k) => acc[k] || (acc[k] = { S: 0, V: [], who: [], missV: false, spill: false });
+  // Reparte [a, b] pelos dias locais: fn(dia, início, fim, continua no dia seguinte).
+  const byDay = (a, b, fn) => { for (let t = a; t < b;) { const d = new Date(t), stop = Math.min(b, +new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)); if (Math.round((stop - t) / 60000) > 0) fn(isoOf(d), t, stop, stop < b); t = stop; } };
+  const mark = (o, it) => { if (!o.who.includes(it)) o.who.push(it); };
+  // O SERVIÇO.
+  const S = items.filter((x) => x.serv).flatMap((it) => perDay(it.u).map((p) => ({ it, iso: p.iso, a: +p.start, b: +p.end, f: it.f, u: true })));
+  const near = new Set(S.flatMap((x) => [-1, 0, 1, 2].map((k) => isoOf(at(x.iso, 0, k)))));
+  const raw = (iso) => joinIv(knownOf(duties, iso, postFlightMin).map(([a, b]) => ({ a, b }))).map((p) => ({ ...p, f: knownOf(duties, iso, postFlightMin, isFdpDuty).some(([a, b]) => a < p.b && b > p.a) }));
+  const days = [...near].map((iso) => ({ iso, K: (periodsOf || raw)(iso) }));
+  const known = joinIv(days.flatMap((d) => d.K)), full = joinIv(days.flatMap((d) => joinDay([...d.K, ...S.filter((x) => x.iso === d.iso)])));
+  for (const p of full) {
+    const inside = S.filter((x) => x.a <= p.b && x.b >= p.a);
+    for (const [a, b] of minus(p.a, p.b, known.map((k) => [k.a, k.b]))) byDay(a, b, (k, x, y, more) => {
+      const o = dayOf(k), over = inside.filter((s) => s.a < y && s.b > x), touch = over.length ? over : inside.filter((s) => s.a <= b && s.b >= a);
+      o.S += Math.round((y - x) / 60000);
+      if (more) o.spill = true;
+      for (const s of touch.length ? touch : inside) mark(o, s.it);   // de quem é: os que lá estão, os que lhe tocam, ou os do mesmo período
+    });
+  }
+  // Um código depois de uma assistência EM CASA pode ser o voo da chamada: ela conta até à apresentação dele (25 %, CS FTL.1.225(b)(3)) — a do primeiro
+  // serviço do mesmo período —, se ainda não houve um repouso. (Se o período já tem um voo da escala, essa conta é do motor: até à apresentação DELE. Passado
+  // um repouso até lá o motor não a leva, e falta o que vai até ao código; golden "soma: em casa até às 22:00, código 09:00–12:00 e voo às 13:00".)
+  for (const p of full) {
+    const c = S.find((x) => x.f && x.a >= p.a && x.b <= p.b), h = c && [...near].flatMap((iso) => homesOf(duties, iso)).filter((x) => x[1] < p.a).sort((x, y) => y[1] - x[1])[0];
+    if (!h || p.a - h[1] >= REST_MS || full.some((x) => x.a >= h[0] && x.a < p.a) || days.some((d) => d.K.some((x) => x.f && x.a < p.b && x.b > p.a && (x.a <= p.a || x.a - h[1] < REST_MS)))) continue;
+    byDay(h[1], p.a, (k, x, y) => { const o = dayOf(k); o.S += Math.round((y - x) / 60000 * OTHER_STANDBY_DUTY_PCT); mark(o, c.it); });
+  }
+  // O TEMPO DE VOO. Só os CÓDIGOS podem ser um voo por cima de um serviço em terra; dois serviços conhecidos da escala não se sobrepõem.
+  for (const it of items) if (it.voo) for (const [a, b] of minus(+it.u.start, +it.u.end, knownAround(duties, it.u.start, it.u.end, postFlightMin, it.u.code ? isFlightSvc : null))) byDay(a, b, (k, x, y, more) => {
+    const o = dayOf(k);
+    o.V.push([x, y]); if (more) o.spill = true; if (it.miss) o.missV = true; else mark(o, it);
+  });
   const out = {};
   for (const k of Object.keys(acc).sort()) {
-    const o = acc[k], min = unionMin(o.S), voo = unionMin(o.V);
+    const o = acc[k], min = o.S, voo = unionMin(o.V), who = items.filter((it) => o.who.includes(it));
     if (!min && !voo) continue;
-    out[k] = { min, codes: o.codes, ...(voo ? { voo } : {}), ...(o.miss ? { miss: o.miss } : {}), ...(o.missV && o.codes.length ? { missV: true } : {}), ...(o.spill ? { spill: true } : {}), ...(o.loose ? { loose: true } : {}) };
+    const codes = [...new Set(who.map((it) => it.u.code).filter(Boolean))], miss = who.filter((it) => it.miss).length;
+    out[k] = { min, codes, ...(voo ? { voo } : {}), ...(miss ? { miss } : {}), ...(o.missV && codes.length ? { missV: true } : {}), ...(o.spill ? { spill: true } : {}), ...(who.some((it) => it.u.loose) ? { loose: true } : {}) };
   }
   return out;
 };

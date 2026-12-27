@@ -199,6 +199,40 @@ eq('245: extra sem horas é ignorado → 1 linha, data limpa', [m3.rows.length, 
   eq('num código novo de hoje, a dúvida fica', [withCode.uncertain, withCode.doneMin, withCode.doneMaxMin], [true, 3090, 3990]);
   const tooMuch = at('2026-12-23T12:00:00', all, { dayLog: { ...dayLog, '2026-12-23': { ...dayLog['2026-12-23'], servicoMaxMin: 540 + 3600, unkMin: 3600, unkCodes: ['XYZ'] } } }).cumulative.duty.find((w) => w.id === '7d');
   eq('… e um dia não leva mais do que 24 h de dúvida (60 h de código num dia não passam o limite sozinhas)', [!!tooMuch.uncertain, tooMuch.doneMin], [false, 930]);
+  // (2026-12-27, a soma dos períodos — ftl-golden "soma: …".) A espera entre um voo e o serviço em terra de depois da meia-noite, e a hora que os dois
+  // têm em comum, estão na entrada da VÉSPERA: enquanto o segundo não acaba, nem se somam nem se tiram.
+  { const { reconcileDayLog } = require(path.resolve('ftl/index.js'));
+    const g = (kind, a, b) => ({ kind, report_time: a, block_on: b, signOff: b, sectors: 0, flight_minutes: 0 });
+    const wait = { '2026-12-22': F('13:30', '14:30', '22:55', 200), '2026-12-23': g('positioning', '00:10', '03:15') }, over = { '2026-12-21': all['2026-12-21'], '2026-12-22': g('office', '02:00', '05:00') };
+    const m7 = (d, t) => of(buildRecordModel({ duties: d, dayLog: reconcileDayLog(d, {}, { postFlightMin: 30 }), postFlightMin: 30, asOf: new Date(t) }), 'duty', '7d');
+    eq('a espera até ao posicionamento da 00:10: só quando ele acaba (9 h 55 e depois 13 h 45)', ['2026-12-22T23:50:00', '2026-12-23T02:00:00', '2026-12-23T03:15:00'].map((t) => m7(wait, t)), [595, 595, 825]);
+    eq('… e a hora em comum com um escritório que ainda decorre não se tira (6 h 30 e depois 9 h)', ['2026-12-22T03:00:00', '2026-12-22T05:00:00'].map((t) => m7(over, t)), [390, 540]);
+    // (Revisão independente, 2026-12-27.) Refazer a véspera não pode perder o que a app NÃO sabe dela: um código que pode ser um voo de 8 h. Perdia-se
+    // quando havia um serviço por acabar no dia seguinte, e o papel dizia "98 h de 100 h" sem a dúvida.
+    const many = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`2026-07-${String(2 + i * 2).padStart(2, '0')}`, F('07:00', '08:00', '16:30', 480)]));
+    const july = { ...many, '2026-07-27': F('06:00', '07:00', '09:30', 120), '2026-07-28': F('18:00', '19:00', '22:30', 180) };
+    const xyz = { '2026-07-27': [{ code: 'XYZ', title: 'XYZ', start: '13:00', end: '21:00' }] };
+    const v28 = (d, u, t) => { const w = buildRecordModel({ duties: d, dayLog: reconcileDayLog(d, {}, { postFlightMin: 30, unknown: u }), postFlightMin: 30, asOf: new Date(t), unknown: u }).cumulative.flight.find((x) => x.id === '28d'); return [w.doneMin, !!w.uncertain, w.doneMaxMin, w.unkCodes]; };
+    eq('a dúvida de ontem fica no papel, com um voo de hoje por fazer (98 h, até 106 h)', v28(july, xyz, '2026-07-28T12:00:00'), [5880, true, 6360, ['XYZ']]);
+    eq('… e com o dia a meio também: escritório feito e o voo da noite por fazer', v28({ ...july, '2026-07-28': { ...g('office', '08:00', '10:00'), extra: [F('18:00', '19:00', '22:30', 180)] } }, xyz, '2026-07-28T12:00:00'), [5880, true, 6360, ['XYZ']]);
+    const half = { ...many, '2026-07-27': { ...F('06:00', '07:00', '09:30', 120), extra: [F('22:00', '23:00', '02:00', 60)] } };
+    eq('… e no próprio dia que vai a meio (o código já passou)', v28(half, xyz, '2026-07-27T21:30:00'), [5880, true, 6360, ['XYZ']]);
+    // (2.ª revisão independente, 2026-12-27.) O código cai na espera entre um serviço feito e um voo que ainda decorre. Na escala inteira não acresce nada (a
+    // espera já conta); no papel esse voo ainda não entra, e o código volta a ser uma dúvida: as horas dele e a espera desde o que já se fez.
+    // (`s7`: com quatro dias de escritório antes, que levam o feito a 59 h 40 das 60 h; devolve o que os últimos dois dias somam, no certo e no possível.)
+    const s7 = (sure, d0, u, t) => { const len = (3580 - sure) / 4, e = `${String(5 + Math.floor(len / 60)).padStart(2, '0')}:${String(len % 60).padStart(2, '0')}`;
+      const d = { ...Object.fromEntries(['2026-06-29', '2026-06-30', '2026-07-01', '2026-07-02'].map((k) => [k, g('office', '05:00', e)])), ...d0 };
+      const w = buildRecordModel({ duties: d, dayLog: reconcileDayLog(d, {}, { postFlightMin: 30, unknown: u }), postFlightMin: 30, asOf: new Date(t), unknown: u }).cumulative.duty.find((x) => x.id === '7d'); return [w.doneMin - 4 * len, !!w.uncertain, (w.doneMaxMin || w.doneMin) - 4 * len]; };
+    const Q = (a, b) => ({ XYZ: { code: 'XYZ', title: 'XYZ', start: a, end: b } }).XYZ, jul = '2026-07-05';
+    const od = { [jul]: { ...g('office', '08:00', '11:00'), extra: [F('14:00', '15:00', '21:30', 300)] } };
+    eq('papel às 15:00: escritório 08:00–11:00, código 11:30–13:30 e voo às 14:00 a decorrer: 3 h, até 5 h 30 (dizia 3 h certas)', s7(180, od, { [jul]: [Q('11:30', '13:30')] }, `${jul}T15:00:00`), [180, true, 330]);
+    eq('… com o voo acabado, a espera é dele: 14 h certas', s7(840, od, { [jul]: [Q('11:30', '13:30')] }, `${jul}T22:00:00`), [840, false, 840]);
+    eq('… entre dois voos: 4 h, até 8 h', s7(240, { [jul]: { ...F('05:00', '06:00', '08:30', 120), extra: [F('16:00', '17:00', '20:30', 180)] } }, { [jul]: [Q('10:00', '13:00')] }, `${jul}T14:00:00`), [240, true, 480]);
+    eq('… através da meia-noite: escritório até às 23:00, código 23:10–00:30 e voo da 01:00 a decorrer: 3 h, até 4 h 30', s7(180, { '2026-07-04': g('office', '20:00', '23:00'), [jul]: F('01:00', '02:00', '05:30', 180) }, { '2026-07-04': [{ ...Q('23:10', '00:30'), endISO: jul }] }, `${jul}T03:00:00`), [180, true, 270]);
+    eq('… e um código dentro do voo que decorre não é um serviço que falta: 3 h', s7(180, od, { [jul]: [Q('16:00', '18:00')] }, `${jul}T19:00:00`), [180, false, 180]);
+    // Um voo que ainda decorre não conta, mas a assistência de que ele foi chamado acabou na apresentação dele (CS FTL.1.225(b)(3)).
+    const call = { '2026-12-22': { kind: 'standby_home', report_time: '20:00', block_on: '04:00', signOff: '04:00', sectors: 0, flight_minutes: 0 }, '2026-12-23': F('01:00', '02:00', '08:30', 300) };
+    eq('voo chamado da assistência da véspera, ainda a meio: 1 h 15 (25 % de 5 h), e não 2 h', ['2026-12-23T05:00:00', '2026-12-23T09:00:00'].map((t) => m7(call, t)), [75, 555]); }
   // O último dia com dois serviços: a data da linha é "2026-12-23 (2/2)" e os acumulados saíam todos a zero.
   const two = buildRecordModel({ duties: { '2026-12-23': all['2026-12-23'] }, dayLog: { '2026-12-23': dayLog['2026-12-23'] }, postFlightMin: 30 });
   eq('o último dia com dois serviços: os acumulados contam', [of(two, 'duty', '7d') > 0, of(two, 'flight', '28d')], [true, 190]);

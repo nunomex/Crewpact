@@ -8,6 +8,42 @@ ponto de situação consolidado a partir de 2 de novembro de 2026.
 
 ## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-27)
 
+**ONDE FICÁMOS (2026-12-27: a soma das horas de serviço nos limites de 7, 14 e 28 dias; em Opus 5.6):** corrigido o ponto 1 do "Fica anotado" do bloco de
+baixo (o Nuno: "sim"). **Gravado e enviado a 2026-12-27 (o Nuno: "sim").** Tudo com o teste primeiro (`ftl-golden`: 1355 → 1404 asserções, "soma: …"; `test:unknown`: 635 → 654, parte 12;
+`test:record`: 157 → 168; `test:prova`: 41 → 49). O motor do dia passa à versão 26: os dias guardados recalculam-se sozinhos.
+As 53 suites, as provas completas e a exportação para iOS passaram com o código final. No iPhone há um ponto novo, o 6.21 do guião (as frases novas em duas folhas da lei).
+- **O erro.** O ORO.FTL.210(a) soma PERÍODOS de serviço, e um período só termina quando o tripulante "é libertado de todas as tarefas" (ORO.FTL.105(11)). A app somava
+  as horas de cada serviço: voo 13:30–23:25 e posicionamento 00:10–03:15 davam 13 h, e são 13 h 45; um escritório por cima do fim do voo da véspera contava duas vezes
+  (voo 19:00–04:30 e escritório 03:30–06:30: 12 h 30 em vez de 11 h 30).
+- **A REGRA, uma só (`ftl/index.js`, `settleDay`), no mesmo dia e através da meia-noite:** cada minuto conta uma vez; menos de 3 h entre dois serviços contam (`GROUND_BREAK_MIN`, a
+  mesma CONVENÇÃO do repouso); a assistência em casa não segura o período e, dentro dele, já está contada. O que passa de um dia para o outro fica na entrada do primeiro, com as horas depois
+  da meia-noite à parte: cada dia local tem as suas (ORO.FTL.105(15)). Também no mesmo dia: escritório 08:00–10:00 e formação 12:00–14:00 são 6 h (eram 4 h).
+- **A CONVENÇÃO DIZ-SE.** As folhas "Limites acumulados" e "Repouso mínimo" (`data/prova.js`) dizem agora que a lei não dá o número e que a app conta as esperas de menos de 3 horas, e que no dia de um voo contam também as mais longas, até ao repouso mínimo. Uma
+  semana pode "exceder" só por essas esperas (59 h 30 e 45 min de espera): mantém-se, pela regra 2 do projeto (na convenção, o lado conservador) e por ser a mesma resposta do repouso.
+- **O POSSÍVEL (os "incerto") segue a mesma regra** (`ftl/unknownCodes.js`, `unknownDayMax`): um código por conhecer pode juntar as esperas à volta dele. Era o lado perigoso: 57 h 55 certas e um código
+  à 00:30, 1 h 05 depois do voo, diziam "dentro" e podem ser 60 h 30. E o que já conta sem ele deixou de se somar outra vez (um código na espera entre dois serviços dava um "incerto" falso).
+  Um voo sem apresentação conta, no máximo, desde as 00:00 uma vez só (escritório 08–10 e voo com calços às 11: até 15 h, não 17 h).
+- **NA MESMA VOLTA:** nas noites da mudança da hora conta o tempo que passou (21:00–04:00 em outubro são 8 h; voo de dia e posicionamento 18:20–03:05: 18 h 35 em outubro e 16 h 35 em março); a assistência declarada à mão na Simulação e a que vai até à apresentação
+  não se somam por cima da espera; a assistência no aeroporto em duas entradas, depois de uma formação, já não ganha 30 min de pós-voo (dizia 12 h 30 onde são 12 h, e podia "exceder").
+- **O PAPEL QUE SE IMPRIME (`data/ftlRecord.js`, `doneLog`)** só junta a espera quando o segundo serviço acaba, e não perde a dúvida dos códigos nos dias que refaz
+  (também a de um código que cai na espera antes de um voo que ainda decorre: escritório 08–11, código 11:30–13:30 e voo às 14:00, pedido às 15:00, são 3 h, até 5 h 30).
+- **PROVAS.** Nova: `scripts/provas/soma-dos-periodos.js`. Mais de 3000 escalas contra uma linha do tempo pintada ao minuto, sem usar o motor: 0 totais errados, 0 dias errados, a ordem não muda nada, e os
+  períodos são os que o repouso mede. Com um código: o certo não muda e o possível nunca fica abaixo da maior leitura. O papel pedido a meio do dia: 1937 escalas, igual ao de uma escala sem os
+  serviços por acabar. As provas do repouso, da ordem, do relógio e da meia-noite dão o mesmo que na versão gravada (`9b71f4a`): 62 128 veredictos iguais. O revisor não viu uma diferença de serviço em
+  900 escalas normais da easyJet (17 335 dias).
+- **DUAS REVISÕES INDEPENDENTES** (agentes Opus, com a sua conta feita a partir do regulamento). A 1.ª disse "ainda não gravava" (o possível curto com códigos, a dúvida perdida no papel, a mudança da hora);
+  a 2.ª, "nada de grave", com dois casos em que o possível saía curto (o código na espera, no papel; e a assistência da véspera com um código antes do voo). Tudo corrigido com o teste primeiro.
+- **FICA ANOTADO (não corrigido, nada em silêncio):**
+  - **1 · De 3 h até ao repouso mínimo, com um voo:** no mesmo dia o intervalo conta (é um repartido, CS FTL.1.220); de um dia para o outro não. Voo 18:00–22:00 e voo 01:00–05:00 são 8 h; no mesmo dia, 11 h.
+  - **2 · No aeroporto sem alojamento, de noite, com o voo chamado depois da meia-noite a acabar antes do fim previsto** (22:00–08:00 e voo 00:30–06:00): conta até às 08:00 (10 h em vez de 8 h). No mesmo dia está certo. Não aparece em Lisboa nem no Porto.
+  - **3 · Um voo sem apresentação menos de 3 h depois do fim de um serviço da véspera que o tapa:** o possível pode sair até 2 h a mais (nunca a menos).
+  - **4 · Uma assistência em casa por baixo de um código:** o possível conta os 25 % dela e o código (até 4 h 36 a mais em 3600 escalas; nunca a menos). Ao contrário, um código curto que fosse ele próprio uma
+    assistência em casa antes de um voo pode sair abaixo, até cerca de 3 h.
+  - **5 · Na noite em que a hora muda, com a apresentação entre as 00:00 e a 01:00 e os calços depois da mudança:** o voo com pernas conta pelo relógio (1 h a mais em março, a menos em outubro). É antigo.
+  - **6 · Um serviço sem horas que pode passar a meia-noite:** o máximo fica todo no dia dele; uma janela que comece no dia seguinte não vê essa parte. É antigo.
+- **O QUE NÃO FOI TESTADO:** os ecrãs; uma escala verdadeira.
+- **A SEGUIR:** os seis casos do "Fica anotado" analisam-se noutro dia (o Nuno, 2026-12-27). Do lado do Nuno: a lista dos códigos da easyJet e um calendário verdadeiro; os testes no iPhone, no fim.
+
 **ONDE FICÁMOS (2026-12-27: o serviço em terra depois da meia-noite; em Opus 5.6):** corrigido o ponto 1 do "Fica anotado" do bloco de baixo
 (o Nuno: "sim"). **Gravado e enviado a 2026-12-27 (o Nuno: "sim").** Tudo com o teste primeiro (`ftl-golden`: 1316 → 1355 asserções, "depois da meia-noite: …"; `test:unknown`: 620 → 635, "3k: …").
 As 53 suites e a exportação para iOS passaram com o código final. São contas: nenhum desenho e nenhuma frase mudou, e por isso o guião do iPhone não tem
@@ -40,7 +76,7 @@ pontos novos. O motor do dia não mudou (continua na versão 25).
   "Não" falso de cima; na 2.ª, "gravava" com duas emendas pequenas (a dúvida a mais depois de um voo do mesmo dia, e a vista da Simulação). As duas estão feitas,
   com o teste primeiro.
 - **FICA ANOTADO (não corrigido, nada em silêncio):**
-  - **1 · O REGISTO DO DIA não conta o intervalo entre os dois serviços.** Os limites de 7, 14 e 28 dias (ORO.FTL.210) somam 13 h onde o período teve 13 h 45; e
+  - **1 · O REGISTO DO DIA não conta o intervalo entre os dois serviços.** **CORRIGIDO na sessão de cima (2026-12-27).** Os limites de 7, 14 e 28 dias (ORO.FTL.210) somam 13 h onde o período teve 13 h 45; e
     com um escritório por cima do fim do voo da véspera, a parte sobreposta conta duas vezes (13 h em vez de 11 h 30). É antigo. Mexe também no registo que se imprime.
   - **2 · Fuso de 4 h ou mais (só longo curso):** um escritório logo a seguir a um voo LIS-BOS deixa "incerto, 13 h de 14 h" onde o mínimo é 14 h (CS FTL.1.235(b)(3)(ii)).
     No mesmo dia já era assim. Fica para a vez da TAP.

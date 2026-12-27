@@ -747,7 +747,8 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
   // 00h00) — as horas depois da meia-noite são do dia seguinte. A app somava tudo no dia do report e o período de 7 dias que
   // começa no dia seguinte perdia-as. Serviço 22:00 de 01/11 → 08:00 de 02/11 (10 h: 2 h + 8 h) + 52 h de 02 a 08/11.
   const dNt = { [iso(1)]: { report_time: '22:00', block_on: '08:00', sectors: 1, flight_minutes: 540, legs: [{ off: '22:30', on: '07:30' }] } };
-  for (let i = 2; i <= 5; i++) dNt[iso(i)] = { report_time: '10:00', block_on: '20:00', sectors: 2 };   // 4 × 10 h
+  // (O do dia 2 começa 3 h depois de o da noite acabar: com menos, o intervalo também contava — secção "soma", 2026-12-27. Era às 10:00.)
+  for (let i = 2; i <= 5; i++) dNt[iso(i)] = { report_time: i === 2 ? '11:00' : '10:00', block_on: i === 2 ? '21:00' : '20:00', sectors: 2 };   // 4 × 10 h
   dNt[iso(8)] = { report_time: '06:00', block_on: '18:00', sectors: 2 };                               // 12 h
   const logNt = reconcileDayLog(dNt, {});
   eq('A-173: a entrada guarda as 8 h depois da meia-noite', logNt[iso(1)].servicoNextMin, 480);
@@ -778,7 +779,7 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
   // Revisão do 8b, E2: a Simulação/importação do serviço noturno vê o período que começa no dia seguinte. 10/11: 22:00 → 06:00;
   // 11–15/11: 5 × 9 h; 17/11: 10 h → 11 a 17/11 = 6 + 45 + 10 = 61:00.
   const dE2 = { [iso(10)]: { report_time: '22:00', block_on: '06:00', sectors: 1 } };
-  for (let i = 11; i <= 15; i++) dE2[iso(i)] = { report_time: '08:00', block_on: '17:00', sectors: 2 };
+  for (let i = 11; i <= 15; i++) dE2[iso(i)] = { report_time: i === 11 ? '09:00' : '08:00', block_on: i === 11 ? '18:00' : '17:00', sectors: 2 };   // (o do dia 11, 3 h depois do da noite)
   dE2[iso(17)] = { report_time: '08:00', block_on: '18:00', sectors: 2 };
   const aE2 = ftl.limitsAround(reconcileDayLog(dE2, {}), iso(10)).find((w) => w.id === '7d');
   eqj('E2: limitsAround do dia 10 vê 11 a 17/11 = 61:00', [aE2.doneMin, aE2.over, aE2.from, aE2.to], [3660, true, iso(11), iso(17)]);
@@ -1839,7 +1840,7 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
     const ls2 = legalStatus({ psv: { result: '05:00', max: '11:15', maxHi: '13:30', uncertain: true, unknowns: ['legTimes'] } }, { '2026-10-20': { servicoMin: 330, servico: 5.5, vooMin: 285, voo: 4.75 } }, new Date('2026-10-20T12:00:00'));
     eqj('PSV incerto sem limites excedidos → incerto', [ls2.status, ls2.kind], ['warn', 'psvUncertain']);
   }
-  eq('versão do motor: 25', ftl.ENGINE_VERSION, 25);
+  eq('versão do motor: 26', ftl.ENGINE_VERSION, 26);
 }
 
 
@@ -3821,7 +3822,7 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
     const e = dayOf({ '2026-03-03': { ...F('06:00', '07:00', '10:00', 'LIS-OPO-LIS'), extra: [sbD('11:00', '21:00')] } }, '2026-03-03');
     eqj('voo 06–10 e assistência em casa 11–21 no mesmo dia: PSV de 4:00, dentro; 270 do voo + 150 da assistência (era um "PSV" de 15:00, excede)', [e.psv.result, !!e.psv.over, e.servicoMin], ['04:00', false, 420]);
     const g = dayOf({ '2026-03-03': { ...G('office', '06:00', '12:00'), extra: [G('training', '13:00', '21:00')] } }, '2026-03-03');
-    eqj('escritório e formação seguidos (dia sem voo): não há PSV, 14 h de serviço (era um "PSV" de 15:00, excede)', [g.psv.result, !!g.psv.over, g.servicoMin], [null, false, 840]); }
+    eqj('escritório e formação com 1 h pelo meio (dia sem voo): não há PSV, 15 h de serviço (era um "PSV" de 15:00, excede; a hora do meio conta: secção "soma")', [g.psv.result, !!g.psv.over, g.servicoMin], [null, false, 900]); }
   // A assistência de antes do voo conta mesmo com um escritório antes dela no mesmo dia (o PSV começa no escritório).
   { const e = dayOf({ '2026-03-03': { ...G('office', '10:00', '11:15'), extra: [sbD('13:15', '18:15'), F('19:45', '20:15', '22:45', 'LIS-OPO-LIS')] } }, '2026-03-03');
     // (O possível era 17:00, com o prolongamento do repartido pelas 8 h 30 em terra; a assistência não é intervalo — ORO.FTL.105(6) —
@@ -3876,9 +3877,11 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
     const bf = (d, iso) => restAround(d, (s, i) => i === iso && (s.kind || 'flight') === 'flight', O).before;
     // Num bloco com as duas leituras, o 210 CERTO é o dos dois PSV separados mais a assistência inteira (ORO.FTL.225(c): 100 %;
     // CS FTL.1.225(b)(3): 25 %); a assistência só se tira da leitura do PSV único.
+    // (2026-12-27, a soma dos períodos.) No aeroporto o certo passou de 15:30 a 16:00: a assistência conta toda, e os 15 minutos antes e depois dela
+    // não são tempo livre — não há leitura em que o tripulante tenha estado "free of all duties".
     const a = day([F('05:00', '05:45', '08:00', 'LIS-FAO-LIS'), sbA('09:00', '19:30'), F('19:00', '19:30', '20:30', 'LIS-OPO')]);
     const c = day([F('05:00', '05:45', '08:00', 'LIS-FAO-LIS'), sbD('09:00', '19:30'), F('19:00', '19:30', '20:30', 'LIS-OPO')]);
-    eqj('voo | assistência de 10 h | voo, com 10 h 30 entre os voos: o 210 certo é 15:30 (aeroporto) e 8:00 (casa), o possível 16:00 (o desconto tirava-o do certo: 5:30)', [a.servicoMin, a.servicoMaxMin, c.servicoMin, c.servicoMaxMin], [930, 960, 480, 960]);
+    eqj('voo | assistência de 10 h | voo, com 10 h 30 entre os voos: o 210 certo é 16:00 (aeroporto) e 8:00 (casa), o possível 16:00 (o desconto tirava-o do certo: 5:30)', [a.servicoMin, a.servicoMaxMin, c.servicoMin, c.servicoMaxMin], [960, 960, 480, 960]);
     // Um serviço com apresentação e SEM hora de fim antes de um voo do mesmo dia: o PSV não fica "dentro" calado.
     const s = day([G('standby_airport', '10:00', null), F('13:00', '13:45', '23:30', 'LIS-FNC-LIS')]);
     eqj('serviço no aeroporto às 10:00 sem hora de fim e voo às 13:00: incerto, falta essa hora (era "dentro": o PSV pode contar das 10:00, ORO.FTL.225(d))', [!!s.psv.over, !!s.psv.uncertain, (s.psv.unknowns || []).includes('noEndBefore')], [false, true, true]);
@@ -4183,6 +4186,116 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
   eqj('sem hora de chegada: … com as horas no relógio do telemóvel, 23 h 20 (dizia 21 h 20)', hi(D({ ...helTel, '01-21': [V('06:10', [zu('HEL', 'LIS', '07:10', '12:00', '07:10', '12:00')])] }), '2026-01-20'), [1400, 'noEnd']);
   eqj('sem hora de chegada: … com as horas de Helsínquia, o mesmo', hi(D({ ...helLa, '01-21': [V('08:10', [zu('HEL', 'LIS', '09:10', '12:00', '07:10', '12:00')])] }), '2026-01-20'), [1400, 'noEnd']);
   eqj('sem hora de chegada: … e sem nada depois, o teto maior', hi(D(helTel), '2026-01-20'), [1400, 'noEnd']);
+}
+
+// ── A SOMA DAS HORAS DE SERVIÇO (v26, 2026-12-27) ──
+// O ORO.FTL.210(a) soma PERÍODOS DE SERVIÇO, e um período só acaba quando o tripulante fica "free of all duties, including post-flight duty"
+// (ORO.FTL.105(11)). Somavam-se as horas de cada serviço: a espera entre um voo até às 23:25 e um posicionamento às 00:10 não contava (13 h onde são
+// 13 h 45), e a hora em que um escritório corre por cima do fim do voo da véspera contava duas vezes. A regra é uma só, no mesmo dia e através da
+// meia-noite: cada minuto conta uma vez, e um intervalo de menos de 3 h entre dois serviços conta (as 3 h são CONVENÇÃO da app, a do repouso:
+// data/today.js, "menos de 3 h depois"; a partir delas é tempo livre — EASA, FAQ 47610).
+{
+  const ftl = require(path.resolve('ftl'));
+  const { reconcileDayLog, limitsAround } = ftl;
+  const reg = fs.readFileSync(path.resolve('fontes/ftl/reg-ue-83-2014-en.txt'), 'utf8').replace(/\s+/g, ' ');
+  eq('fonte: ORO.FTL.210(a) soma os períodos de serviço', reg.includes('The total duty periods to which a crew member may be assigned shall not exceed: (1) 60 duty hours in any 7 consecutive days'), true);
+  const O = { postFlightMin: 30, isPilot: true, base: 'LIS' };
+  const add = (t, m) => { const [a, b] = t.split(':').map(Number), x = ((a * 60 + b + m) % 1440 + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+  // `V` = um voo da apresentação ao fim do pós-voo (calços 30 min antes); `G` = um serviço em terra.
+  const V = (a, b, x = {}) => ({ kind: 'flight', report_time: a, block_off: add(a, 60), block_on: add(b, -30), sectors: 2, flight_minutes: 120, route: 'LIS-FNC-LIS', ...x });
+  const G = (kind, a, b, x = {}) => ({ kind, report_time: a, block_on: b, signOff: b, sectors: 0, flight_minutes: 0, route: null, ...x });
+  const pos = (a, b) => G('positioning', a, b), off = (a, b) => G('office', a, b), tra = (a, b) => G('training', a, b), home = (a, b) => G('standby_home', a, b), lodge = (a, b) => G('standby_airport', a, b, { accommodation: true });
+  const day = (l) => ({ ...l[0], extra: l.slice(1) });
+  const esc = (o, m = '2026-07-') => Object.fromEntries(Object.entries(o).map(([k, l]) => [m + k, day(l)]));
+  const hm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+  const logOf = (o, m) => reconcileDayLog(esc(o, m), {}, O);
+  // O total da escala e o que cai em cada dia local (as horas depois da meia-noite são do dia seguinte, ORO.FTL.105(15)).
+  const sum = (o, m) => { const l = logOf(o, m); return hm(Object.values(l).reduce((s, e) => s + e.servicoMin, 0)); };
+  const local = (o, iso, m) => { const l = logOf(o, m), p = new Date(`${iso}T12:00:00`); p.setDate(p.getDate() - 1); const e = l[iso] || {}, q = l[`${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, '0')}-${String(p.getDate()).padStart(2, '0')}`] || {}; return hm((e.servicoMin || 0) - (e.servicoNextMin || 0) + (q.servicoNextMin || 0)); };
+
+  // 1 · A espera através da meia-noite.
+  const A = { '06': [V('13:30', '23:25')], '07': [pos('00:10', '03:15')] };
+  eq('soma: voo 13:30–23:25 e posicionamento 00:10–03:15: 13 h 45 (eram 13 h)', sum(A), '13:45');
+  eqj('soma: … 10 h 30 no dia 6 e 3 h 15 no dia 7', [local(A, '2026-07-06'), local(A, '2026-07-07')], ['10:30', '3:15']);
+  eq('soma: … quatro horas mais cedo, tudo no mesmo dia: o mesmo', sum({ '06': [V('09:30', '19:25'), pos('20:10', '23:15')] }), '13:45');
+  eq('soma: … com 2 h 59 de espera: conta', sum({ '06': [V('13:30', '23:25')], '07': [pos('02:24', '05:29')] }), '15:59');
+  eq('soma: … com 3 h: é tempo livre', sum({ '06': [V('13:30', '23:25')], '07': [pos('02:25', '05:30')] }), '13:00');
+  eq('soma: um voo que acaba às 00:40 e um escritório às 01:30: a espera é toda do dia seguinte', local({ '06': [V('15:00', '00:40')], '07': [off('01:30', '04:00')] }, '2026-07-07'), '4:00');
+  eq('soma: em cadeia — voo até às 23:25, escritório 00:10–01:30 e formação 02:00–03:15: 13 h 45', sum({ '06': [V('13:30', '23:25')], '07': [off('00:10', '01:30'), tra('02:00', '03:15')] }), '13:45');
+  eq('soma: escritório até às 23:30 e formação às 00:30, sem voo nenhum: 6 h', sum({ '06': [off('20:00', '23:30')], '07': [tra('00:30', '02:00')] }), '6:00');
+  eq('soma: dois voos com 1 h pelo meio, o segundo depois da meia-noite: o mesmo que no mesmo dia', sum({ '06': [V('17:00', '23:25')], '07': [V('00:25', '04:00')] }), sum({ '06': [V('07:00', '13:25'), V('14:25', '18:00')] }));
+
+  // 2 · A hora em comum conta uma vez.
+  eq('soma: voo 19:00–04:30 e escritório 03:30–06:30: 11 h 30 (eram 12 h 30)', sum({ '06': [V('19:00', '04:30')], '07': [off('03:30', '06:30')] }), '11:30');
+  eq('soma: … o escritório inteiro dentro do voo: 9 h 30 (eram 11 h 30)', sum({ '06': [V('19:00', '04:30')], '07': [off('01:00', '03:00')] }), '9:30');
+  eq('soma: … e outro escritório 2 h depois de o voo acabar: 13 h', sum({ '06': [V('19:00', '04:30')], '07': [off('01:00', '03:00'), off('06:30', '08:00')] }), '13:00');
+  eq('soma: assistência no aeroporto 20:00–04:00 com o voo chamado à 01:00 (até às 09:00): 13 h', sum({ '06': [G('standby_airport', '20:00', '04:00')], '07': [V('01:00', '09:00')] }), '13:00');
+
+  // 3 · Dois serviços em terra no mesmo dia: a mesma regra (o intervalo não contava).
+  eq('soma: escritório 08:00–10:00 e formação 12:00–14:00: 6 h (eram 4 h)', sum({ '06': [off('08:00', '10:00'), tra('12:00', '14:00')] }), '6:00');
+  eq('soma: … com 3 h pelo meio: 4 h', sum({ '06': [off('08:00', '10:00'), tra('13:00', '15:00')] }), '4:00');
+
+  // 4 · As assistências. A de casa conta 25 % (CS FTL.1.225(b)(3)) — mas não por cima do tempo que já conta todo; a do aeroporto com alojamento conta toda (ORO.FTL.225(c)).
+  eq('soma: voo 12:00–22:00, assistência em casa 22:15–23:45 e escritório 00:15–05:00: 17 h', sum({ '06': [V('12:00', '22:00'), home('22:15', '23:45')], '07': [off('00:15', '05:00')] }), '17:00');
+  eq('soma: … a assistência já depois da meia-noite: o mesmo', sum({ '06': [V('13:00', '23:50')], '07': [home('00:05', '01:15'), off('01:30', '04:00')] }), '15:00');
+  eq('soma: … no mesmo dia (contava a assistência por cima)', sum({ '06': [V('08:00', '18:00'), home('18:15', '19:45'), off('20:15', '23:00')] }), '15:00');
+  eq('soma: assistência em casa 13:30–23:25 e posicionamento 00:10: a assistência não segura o período (25 % de 9 h 55, mais 3 h 05)', sum({ '06': [home('13:30', '23:25')], '07': [pos('00:10', '03:15')] }), '5:34');
+  eq('soma: no aeroporto com alojamento 13:30–23:25 e posicionamento 00:10: 13 h 45', sum({ '06': [lodge('13:30', '23:25')], '07': [pos('00:10', '03:15')] }), '13:45');
+  eq('soma: voo 06:00–10:00, no aeroporto com alojamento 10:15–11:45 e escritório 12:00–14:00: 8 h (eram 9 h 30)', sum({ '06': [V('06:00', '10:00'), lodge('10:15', '11:45'), off('12:00', '14:00')] }), '8:00');
+
+  // 5 · Sem a hora de apresentação: o mínimo e o máximo sobem os dois com a espera.
+  { const l = logOf({ '06': [V('13:00', '23:25', { report_time: null, block_off: '13:00' })], '07': [off('00:10', '03:15')] }), e = l['2026-07-06'];
+    eqj('soma: voo sem apresentação (calços 13:00, fim 23:25) e escritório às 00:10: de 11 h 10 a 24 h 10', [hm(e.servicoMin), hm(e.servicoMaxMin), e.servicoNextMin], ['11:10', '24:10', 10]); }
+  // … e por cima de outro voo a escala contradiz-se (ninguém vai em dois). O possível conta o voo desde as 00:00, e o que cai aí dentro já está contado
+  // (revisão independente, 2026-12-27: o máximo somava os dois, 12 h 25 num dia que às 09:15 só tinha 9 h 15).
+  { const e = logOf({ '06': [V('03:00', '06:10'), V('00:55', '09:15', { report_time: null, block_off: '00:55' })] })['2026-07-06'];
+    eqj('soma: voo 03:00–06:10 e outro sem apresentação por cima (calços 00:55, fim 09:15): de 8 h 20 a 9 h 15', [hm(e.servicoMin), hm(e.servicoMaxMin)], ['8:20', '9:15']); }
+  { const rng = (o, m) => { const l = Object.values(logOf(o, m)); return [hm(l.reduce((s, e) => s + e.servicoMin, 0)), hm(l.reduce((s, e) => s + (typeof e.servicoMaxMin === 'number' ? e.servicoMaxMin : e.servicoMin), 0))]; };
+    const NR = (a, b) => V(a, b, { report_time: null, block_off: a });
+    eqj('soma: escritório 08:00–10:00 e voo sem apresentação (calços 11:00, fim 15:00): de 7 h a 15 h (dizia 17 h)', rng({ '06': [off('08:00', '10:00'), NR('11:00', '15:00')] }), ['7:00', '15:00']);
+    eqj('soma: escritório até às 23:30 e voo sem apresentação com calços à 00:40: 16 h certas (a apresentação cai na espera)', rng({ '06': [off('14:00', '23:30')], '07': [NR('00:40', '06:00')] }), ['16:00', '16:00']);
+    eqj('soma: … cada dia com a sua parte', ((l) => [hm(l['2026-07-06'].servicoMin), hm(l['2026-07-07'].servicoMin), hm(l['2026-07-07'].servicoMaxMin)])(logOf({ '06': [off('14:00', '23:30')], '07': [NR('00:40', '06:00')] })), ['10:00', '6:00', '6:00']);
+    eqj('soma: … com o escritório a acabar às 21:30, a apresentação pode ser antes ou depois de 3 h: de 12 h 50 a 13 h 30', rng({ '06': [off('14:00', '21:30')], '07': [NR('00:40', '06:00')] }), ['12:50', '13:30']);
+    // A assistência em casa entre dois voos que são um só período (repartido) já está contada — também o troço dela até à apresentação.
+    eqj('soma: voo 05:00–08:00, assistência em casa 08:30–12:00 e voo às 13:00–18:00: 13 h (dizia até 13 h 15)', rng({ '06': [V('05:00', '08:00'), home('08:30', '12:00'), V('13:00', '18:00')] }), ['13:00', '13:00']);
+    eqj('soma: … através da meia-noite: voo até às 22:30, em casa 22:45–23:45 e voo às 00:30: 16 h, sem dúvida', rng({ '06': [V('14:00', '22:30'), home('22:45', '23:45')], '07': [V('00:30', '06:00')] }), ['16:00', '16:00']); }
+  eq('soma: escritório até às 22:45, em casa 00:10–00:45 e voo 01:35–05:50: 13 h (a espera até ao voo já conta por inteiro)', sum({ '06': [off('16:50', '22:45')], '07': [home('00:10', '00:45'), V('01:35', '05:50')] }), '13:00');
+  // 5b · A assistência que se DECLARA antes de um voo (Simulação) e que não está na escala: as horas dela também só contam uma vez.
+  { const pre = (type, h) => ({ special: { preStandby: { type, standbyH: h } } });
+    eq('soma: escritório 16:00–23:00 e voo 01:00–06:00 com assistência no aeroporto desde as 23:00: 14 h (dizia 16 h)', sum({ '06': [off('16:00', '23:00')], '07': [V('01:00', '06:00', pre('airport', 2))] }), '14:00');
+    eq('soma: … escritório até às 22:00 e voo às 00:30, em casa desde as 22:30: 14 h', sum({ '06': [off('16:00', '22:00')], '07': [V('00:30', '06:00', pre('other', 2))] }), '14:00');
+    eq('soma: … no mesmo dia: escritório 08:00–10:00 e voo 13:00–19:00 com 3 h no aeroporto: 11 h (dizia 14 h)', sum({ '06': [off('08:00', '10:00'), V('13:00', '19:00', pre('airport', 3))] }), '11:00');
+    eq('soma: … sozinha antes do voo, conta como sempre (3 h e 6 h; 45 min e 6 h)', [sum({ '06': [V('13:00', '19:00', pre('airport', 3))] }), sum({ '06': [V('13:00', '19:00', pre('other', 3))] })].join(' '), '9:00 6:45'); }
+  // 5c · No aeroporto sem alojamento, em duas entradas, depois de um serviço em terra: não há pós-voo sem voo.
+  { const apt = (a, b) => G('standby_airport', a, b);
+    eq('soma: formação 08:00–12:00 e aeroporto 13:00–16:00 e 16:00–20:00: 12 h (dizia 12 h 30)', sum({ '06': [tra('08:00', '12:00'), apt('13:00', '16:00'), apt('16:00', '20:00')] }), '12:00');
+    eq('soma: … o mesmo numa entrada só', sum({ '06': [tra('08:00', '12:00'), apt('13:00', '20:00')] }), '12:00'); }
+
+  // 6 · As noites em que a hora muda (Lisboa): conta o tempo que passou.
+  eq('soma: 24 para 25 de outubro — das 23:25 às 02:10 passaram 3 h 45: não conta', sum({ '24': [V('13:30', '23:25')], '25': [pos('02:10', '05:00')] }, '2026-10-'), '12:45');
+  eq('soma: 28 para 29 de março — das 23:25 às 02:30 passaram 2 h 05: conta', sum({ '28': [V('13:30', '23:25')], '29': [pos('02:30', '05:00')] }, '2026-03-'), '14:30');
+  // … e as horas de um serviço sem pernas também são tempo que passou (o relógio dá 7 h a um voo das 21:00 às 04:00 que durou 8 h).
+  eq('soma: 24 para 25 de outubro — voo 21:00–04:00 e escritório 00:30–06:00: 10 h (dizia 8 h)', sum({ '24': [V('21:00', '04:00')], '25': [off('00:30', '06:00')] }, '2026-10-'), '10:00');
+  eq('soma: … 28 para 29 de março, as mesmas horas: 8 h (dizia 10 h)', sum({ '28': [V('21:00', '04:00')], '29': [off('00:30', '06:00')] }, '2026-03-'), '8:00');
+  eq('soma: … cada um sozinho: 8 h e 6 h 30 em outubro; 6 h e 4 h 30 em março', [sum({ '24': [V('21:00', '04:00')] }, '2026-10-'), sum({ '25': [off('00:30', '06:00')] }, '2026-10-'), sum({ '28': [V('21:00', '04:00')] }, '2026-03-'), sum({ '29': [off('00:30', '06:00')] }, '2026-03-')].join(' '), '8:00 6:30 6:00 4:30');
+  // (2.ª revisão independente, 2026-12-27.) Um voo COM pernas de dia não sabe nada da noite: quem passa a mudança da hora é o posicionamento a seguir.
+  { const L2 = (a, b) => [{ from: 'LIS', to: 'FNC', off: a, on: add(a, 110) }, { from: 'FNC', to: 'LIS', off: add(a, 160), on: b }];
+    const dia = V('09:30', '17:30', { legs: L2('10:30', '17:00') }), noite = V('20:30', '03:00', { legs: L2('21:30', '02:30') });
+    eq('soma: voo com pernas 09:30–17:30 e posicionamento 18:20–03:05: 18 h 35 em outubro, 16 h 35 em março e 17 h 35 em julho (dizia sempre 17 h 35)', [['24', '2026-10-'], ['28', '2026-03-'], ['10', '2026-07-']].map(([d, m]) => sum({ [d]: [dia, pos('18:20', '03:05')] }, m)).join(' '), '18:35 16:35 17:35');
+    eq('soma: … e quando é o voo com pernas que a passa, ele já a conta: escritório 16:00–19:30 e voo 20:30–03:00: 12 h, 10 h e 11 h', [['24', '2026-10-'], ['28', '2026-03-'], ['10', '2026-07-']].map(([d, m]) => sum({ [d]: [off('16:00', '19:30'), noite] }, m)).join(' '), '12:00 10:00 11:00'); }
+  eq('soma: em março, calços às 00:35 e pós-voo até à 01:05, hora que não existe nessa noite: 7 h 45', sum({ '28': [V('17:20', '01:05')] }, '2026-03-'), '7:45');
+
+  // 7 · O limite: 59 h 30 em 7 dias passam a 60 h 15.
+  { const o = { '01': [off('08:00', '19:00')], '02': [off('08:00', '19:00')], '03': [off('08:00', '19:00')], '04': [off('08:00', '19:00')], '05': [off('08:30', '11:00')], '06': [V('13:30', '23:25')], '07': [pos('00:10', '03:15')] };
+    const w = limitsAround(logOf(o), '2026-07-07').find((x) => x.key === 'servico' && x.id === '7d');
+    eqj('soma: 7 dias com 60 h 15 → excede (eram 59 h 30, "dentro")', [hm(w.doneMin), w.over], ['60:15', true]); }
+
+  // 8 · O registo refaz a véspera quando o serviço do dia seguinte aparece, muda ou sai; e a ordem de escrita não conta.
+  { const l1 = reconcileDayLog(esc({ '06': A['06'] }), {}, O), l2 = reconcileDayLog(esc(A), l1, O), l3 = reconcileDayLog(esc({ '06': A['06'] }), l2, O);
+    eqj('soma: a entrada da véspera segue o dia seguinte', [l1, l2, l3].map((l) => hm(l['2026-07-06'].servicoMin)), ['9:55', '10:40', '9:55']);
+    eq('soma: … e sem mudanças não mexe em nada', reconcileDayLog(esc(A), l2, O) === l2, true); }
+  { const a = [V('08:00', '18:00'), home('18:15', '19:45'), off('20:15', '23:00')];
+    eqj('soma: a ordem na escala não conta', [[0, 1, 2], [2, 1, 0], [1, 0, 2], [1, 2, 0]].map((p) => sum({ '06': p.map((i) => a[i]) })), ['15:00', '15:00', '15:00', '15:00']); }
 }
 
 console.log(`\nFTL golden — ${pass} passou, ${fail} falhou (${pass + fail} asserções)`);

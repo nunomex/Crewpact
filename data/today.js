@@ -4,7 +4,7 @@
 // formata. Sem LLM: tudo sai dos motores golden-tested, por isso as sugestões e o
 // "como cheguei aqui" são factuais (a regra que deteta a condição é a que faz a conta).
 import { computeDutyTime, computeFlightTime, restAfterDuty, dutyClock, computeTimeZoneRest, localNightsIn, nthLocalNightEnd, isFdpDuty, endsAwayReliable, lastAirportOf, SHORTEST_REST_MIN, REDUCED_REST_BASE_MIN, REDUCED_REST_AWAY_MIN } from '../ftl';
-import { SPLIT_MIN_BREAK_H } from '../ftl/rules/fdpRules';
+import { GROUND_BREAK_MIN } from '../ftl/rules/fdpRules';
 import { standbySeries, standbyReading, seriesEntry, standbyTypeOf, SB_MAX_OTHER_MIN } from '../ftl/standbySeries';
 import { monthlyAe, aeMonthTotal } from './perdiem';
 import { eventCounts } from './aeEvents';
@@ -87,8 +87,8 @@ export function nextDutyStatus(duties = {}, todayISO, _now = Date.now()) {
 // não é serviço para o 235 (CS FTL.1.230(b)).
 // (2026-11-12, verificação.) `call` = a leitura em que um voo logo a seguir a uma assistência em casa foi atribuído DURANTE ela
 // (ver `restServices`, mais abaixo): os dois ficam no mesmo bloco, em qualquer dia.
-// O menor intervalo em terra a que a lei dá efeito: "a minimum duration of 3 consecutive hours" (CS FTL.1.220(a)). Ver BLOCOS, "menos de 3 h depois".
-const GROUND_BREAK_MIN = SPLIT_MIN_BREAK_H * 60;
+// (`GROUND_BREAK_MIN` = o menor intervalo em terra a que a lei dá efeito: "a minimum duration of 3 consecutive hours", CS FTL.1.220(a). Ver BLOCOS,
+// "menos de 3 h depois".)
 const buildLine = (duties = {}, ctx = {}, call = false) => {
   const { postFlightMin = 0, isPilot = false, base = null, baseAt = null, from = null, to = null } = ctx || {};
   const baseOf = (iso) => (typeof baseAt === 'function' ? baseAt(iso) : base);

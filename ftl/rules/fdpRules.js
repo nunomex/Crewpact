@@ -5,6 +5,10 @@ import { woclOverlapMin } from '../calculators/woclCalculator';
 
 export const NIGHT_SECTOR_LIMIT = 4; // CS FTL.1.205(a)(1): noites consecutivas ≤ 4 setores
 export const SPLIT_MIN_BREAK_H = 3;  // ORO.FTL.220(a): intervalo em terra ≥ 3 h
+// Menos disto entre dois serviços não é ficar "free of all duties" (ORO.FTL.105(11)): é o mesmo período de serviço, no mesmo dia ou através da
+// meia-noite. CONVENÇÃO da app, com o tamanho do intervalo de cima; a lei não o diz (EASA, FAQ 47610). Usam-na o repouso (data/today.js, buildLine,
+// "menos de 3 h depois") e a soma das horas de serviço (ftl/index.js, settleDay).
+export const GROUND_BREAK_MIN = SPLIT_MIN_BREAK_H * 60;
 export const SPLIT_EXT_FACTOR = 0.5; // ORO.FTL.220(c): até 50 % do intervalo
 export const SPLIT_ADMIN_MIN = 30;   // CS FTL.1.220(b): pré/pós-voo + deslocação excluídos da pausa (mín 30 min)
 

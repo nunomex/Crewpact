@@ -230,6 +230,7 @@ As horas já voadas (enquanto houver voos por fazer no calendário):
 - [ ] **6.19** Depois de um voo acabar e passar o tempo de pós-voo, abre a folha outra vez: esse voo passou para o já voado.
 - [ ] **6.20** Números → Ano → Repouso: por baixo da radiação lê-se "Já com a escala por voar"; no fim, os dias de folga são "até hoje" e as paragens noturnas "já com a escala". Num ano ou mês acabado, nada
   disto aparece.
+- [ ] **6.21** Números → os limites → "§": a folha acaba a dizer que a app conta como serviço as esperas de menos de 3 horas entre dois serviços, e que esse número não está na lei. Lê-se bem, sem cortar? O mesmo na folha do repouso mínimo.
 
 ## 7 · Perfil e modo noite
 

@@ -43,6 +43,13 @@ for (const id of ['psvMax', 'repouso', 'limites', 'standby', 'radiacao']) {
   check(`universal ${id}: marcada universal`, c.universal === true && /Universal/i.test(c.lawTag));
 }
 check('limites cita ORO.FTL.210', provaFor('limites', EZ_CAB).art === 'ORO.FTL.210');
+// 2026-12-27: a app conta como serviço as esperas de menos de 3 h entre dois serviços. A lei não dá esse número: as duas folhas onde ele pesa dizem que é da app.
+for (const id of ['limites', 'repouso']) for (const lang of ['pt', 'en']) {
+  const t = provaFor(id, { ...EZ_CAB, lang }).resumo;
+  check(`as 3 horas de espera: ${id} (${lang}) diz que a lei não dá o número e que a regra é da app`, lang === 'pt' ? /A lei não diz .*: a app conta .* menos de 3 horas/.test(t) : /The law does not say .*: the app counts .* less than 3 hours/.test(t));
+  // (2.ª revisão independente, 2026-12-27.) No dia de um voo contam também as mais longas (o repartido, CS FTL.1.220), e a folha não o dizia.
+  check(`… e ${id} (${lang}) diz que no dia de um voo contam as mais longas até ao repouso mínimo`, lang === 'pt' ? /No dia de um voo contam também as mais longas, até ao repouso mínimo\./.test(t) : /On a day with a flight, longer waits count too, up to the minimum rest\./.test(t));
+}
 // a definição do PSV (o "8 h 35" do dia fechado, P2 de design/topo-porque.html, 2026-11-14): ORO.FTL.105, n.º 12
 check('a definição do PSV: completa, oficial, universal e cita ORO.FTL.105(12)', full(provaFor('psvDef', EZ_CAB)) && provaFor('psvDef', EZ_CAB).universal === true && provaFor('psvDef', EZ_CAB).art === 'ORO.FTL.105(12)');
 check('a definição do PSV: igual para cabine e pilotos', JSON.stringify(provaFor('psvDef', EZ_CAB)) === JSON.stringify(provaFor('psvDef', EZ_PIL)));
