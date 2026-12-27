@@ -1355,6 +1355,28 @@ const C = { base: 'LIS', postFlightMin: 30, isPilot: true };
   eq('3i: … sem o código → até à meia-noite de 3/7, certo', ate(dD, '2026-07-01', {}), ['03 00:00', 720]);
 }
 
+// ── 3j · O SERVIÇO QUE ACABA NOUTRO FUSO, COM UM CÓDIGO COLADO (2026-12-27; ftl-golden "fuso: …") ──
+// O "serviço precedente" é tempo que passou, da apresentação até ficar livre de todos os serviços (ORO.FTL.105(11)) — também para a ponta de baixo e
+// para o teto de quando há um código por conhecer. As horas da escala estão no relógio de cada sítio: Ponta Delgada tem 1 h a menos do que Lisboa,
+// Genebra 1 h a mais.
+{
+  const lg = (dep, arr, off, on) => ({ flightNo: 'U2', dep, arr, off, on });
+  const V = (rep, ...legs) => ({ kind: 'flight', report_time: rep, block_off: legs[0].off, block_on: legs[legs.length - 1].on, sectors: legs.length, flight_minutes: 60 * legs.length, route: [legs[0].dep, ...legs.map((l) => l.arr)].join('-'), legs });
+  const need = (d, u) => { const r = restUntilAfter(d, '2026-07-15', { ...C, unknown: u }); return r.uncertain ? [r.requiredLoMin, r.requiredHiMin, r.why] : [r.requiredMin]; };
+  const manha = [lg('LIS', 'FNC', '08:00', '09:45'), lg('FNC', 'LIS', '10:30', '12:15')];
+  const pdl = { '2026-07-15': V('07:00', ...manha, lg('LIS', 'PDL', '16:10', '17:35')) }, gva = { '2026-07-15': V('07:00', ...manha, lg('LIS', 'GVA', '14:00', '17:35')) };
+  // Livre às 18:05 de Ponta Delgada, 19:05 em Lisboa: 12 h 05. (No relógio, 11 h 05.)
+  eq('fuso: LIS 07:00 → PDL livre às 18:05 → 12 h 05', need(pdl, {}), [725]);
+  eq('fuso: … com um código das 18:30 às 21:00 → pelo menos 12 h 05 (dizia 11 h 05)', need(pdl, { '2026-07-15': [U('XQ', '18:30', '21:00')] }).slice(0, 1), [725]);
+  // Livre às 18:05 de Genebra, 17:05 em Lisboa: 10 h 05. (No relógio, 11 h 05.)
+  eq('fuso: … → GVA com um código das 18:30 às 22:00 → pelo menos 10 h 05 (dizia 11 h 05)', need(gva, { '2026-07-15': [U('XQ', '18:30', '22:00')] }).slice(0, 1), [605]);
+  // O código ANTES do serviço, ainda em Genebra: das 05:00 de lá às 20:15 de Lisboa são 16 h 15 (no relógio, 15 h 15), mais as 4 h de um
+  // prolongamento (ORO.FTL.205(d)(1)) → até 20 h 15. O voo sozinho: das 08:00 às 20:15 são 13 h 15.
+  const volta = { '2026-07-14': V('10:00', lg('LIS', 'GVA', '11:00', '14:30')), '2026-07-15': V('08:00', lg('GVA', 'LIS', '09:00', '10:35'), lg('LIS', 'OPO', '15:00', '16:00'), lg('OPO', 'LIS', '18:45', '19:45')) };
+  eq('fuso: GVA 08:00 → LIS livre às 20:15 → 13 h 15', need(volta, {}), [795]);
+  eq('fuso: … com um código em Genebra das 05:00 às 07:00 → 13 h 15 a 20 h 15 (dizia 12 h 15 a 19 h 15)', need(volta, { '2026-07-15': [U('XQ', '05:00', '07:00')] }), [795, 1215, 'unknownCode']);
+}
+
 // ── 4 · A recuperação (ORO.FTL.235(d)): as três leituras ──
 {
   const W = (rep = '08:00', on = '16:00') => F(rep, on);

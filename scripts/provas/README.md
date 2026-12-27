@@ -17,6 +17,7 @@ Scripts para comparar o motor consigo próprio em milhares de escalas geradas. N
 | `assistencia-de-vespera.js` | uma assistência em casa que passa a meia-noite, com um serviço em terra a começar durante ela no dia seguinte, dá o mesmo que a mesma escala empurrada para caber num só dia | `node scripts/provas/assistencia-de-vespera.js 1,2,3,4 500` (tem de dar 0 diferenças) |
 | `dentro-de-outro.js` | um escritório, uma formação ou uma assistência sem rota que começa e acaba dentro de outro serviço não muda nada: a escala dá o mesmo que sem ele (os veredictos do repouso, o repouso antes e depois de cada serviço, o "Repouso até", e o registo do dia) | `node scripts/provas/dentro-de-outro.js 1,2,3 600` (tem de dar 0 diferenças nas duas linhas) |
 | `ordem-na-escala.js` | a ordem em que os serviços de um dia vêm escritos não muda nada: a mesma escala como veio, com os serviços de cada dia ao contrário e baralhados dá as mesmas respostas (os pares do repouso, o repouso antes e depois de cada serviço, o "Repouso até" e o registo do dia); o gerador faz muitos serviços a começar à mesma hora, e no modo `largo` também dois serviços com sítio no mesmo empate, serviços sem hora de fim, assistências iguais e o mesmo voo escrito duas vezes | `node scripts/provas/ordem-na-escala.js 1,2,3 600` e `… 1,2,3 600 3 largo` (têm de dar 0 nas três linhas) |
+| `relogio-do-sitio.js` | o relógio em que a escala está escrita não muda nada: a mesma escala com cada hora no relógio do seu aeroporto e com todas no do telemóvel (e a hora universal nas pernas) dá as mesmas respostas (o repouso antes e depois de cada serviço, o que falta a seguir, o "Repouso até" e o registo do dia: as horas de serviço, o PSV e o máximo dele) | `node scripts/provas/relogio-do-sitio.js 1,2,3 400`, e com `3 codigos` e `3 inverno` (têm de dar 0); com `3 faltas` ficam poucas, só em respostas incertas (ver abaixo) |
 
 Os argumentos de `escalas-aleatorias.js` são: o modo, as sementes (separadas por vírgulas), o número de escalas por
 semente, quantos exemplos mostrar e, opcionalmente, um texto para filtrar os exemplos.
@@ -99,6 +100,26 @@ A 2026-12-27, com o motor final: 0 diferenças em 1800 escalas no modo de base e
 `4aa8649`, o repouso mudava com a ordem em 545 e em 1224 delas, e o registo do dia em 663 e em 1223. As outras provas dão o mesmo
 que davam (os números estão na secção de cima), o `contra-commit` contra o `4aa8649` dá 0 diferenças nos três modos (62 010
 veredictos), e o gerador largo dos códigos tem 43 escalas com falha (54 com o `4aa8649`), nenhuma nova.
+
+## O relógio do sítio (2026-12-27)
+
+A escala escreve cada hora no relógio do aeroporto onde ela acontece; quando o calendário só dá instantes, a app escreve-as todas
+no do telemóvel, com a hora universal ao lado (`offZ`/`onZ`). A lei mede tempo que passou (ORO.FTL.105(11) e (12), ORO.FTL.235),
+por isso a mesma escala escrita das duas maneiras tem de dar as mesmas respostas. Não dava: o "serviço precedente" do repouso
+media-se pelos números, e um serviço que acaba noutro fuso contava a mais ou a menos (Genebra 08:00 → Lisboa 19:45, livre às
+19:45, são 12 h 45 e não 11 h 45).
+
+- `relogio-do-sitio.js` — o gerador faz a escala em instantes, com o tripulante sempre num sítio, e escreve-a das duas maneiras. Saltam-se
+  as escalas em que um serviço muda de dia entre os dois relógios (a regra do mesmo dia é outra pergunta) e as que têm um serviço de 20 h
+  ou mais (não existem, e a hora de fim, que não traz a data, lia-se no dia errado).
+
+A regra (golden `ftl-golden`, "fuso: …" e "intervalo: …"): cada voo com as horas das pernas diz em que relógio começa e em que relógio acaba
+(`ftl/index.js`, `dutyClock`); quem não o diz fica com o do voo mais perto no tempo (`ftl/utils/placeClock.js`).
+
+Números de 2026-12-27 (motor na versão 25): 1128 escalas no verão, 705 no inverno e 444 com códigos, 0 diferenças em 68 674 respostas; com o motor
+de `6d79c78` diferem 917, 579 e 355 dessas escalas. Com `faltas` (sementes 1,2,3 × 100): 0 escalas no verão, 1 no inverno e 7 com códigos também — todas
+em respostas incertas numa das escritas, pelo menos; são um repouso medido através de um voo sem apresentação entre dois fusos, um voo sem hora de fim de
+que não se sabe em que relógio está escrito, e um código por conhecer ao pé deles.
 
 ## Os códigos que a app não conhece, leitura a leitura (2026-12-25)
 

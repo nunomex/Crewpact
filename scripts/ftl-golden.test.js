@@ -1839,7 +1839,7 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
     const ls2 = legalStatus({ psv: { result: '05:00', max: '11:15', maxHi: '13:30', uncertain: true, unknowns: ['legTimes'] } }, { '2026-10-20': { servicoMin: 330, servico: 5.5, vooMin: 285, voo: 4.75 } }, new Date('2026-10-20T12:00:00'));
     eqj('PSV incerto sem limites excedidos → incerto', [ls2.status, ls2.kind], ['warn', 'psvUncertain']);
   }
-  eq('versão do motor: 24', ftl.ENGINE_VERSION, 24);
+  eq('versão do motor: 25', ftl.ENGINE_VERSION, 25);
 }
 
 
@@ -3910,6 +3910,186 @@ eq('Noturno 07:00–09:00 não', isNightDuty(M('07:00'), M('09:00')), false);
   // ── R6 · A leitura "chamado na assistência anterior" não vale se essa vem COLADA a um voo. ──
   { const d = { '2026-03-02': { ...short1, extra: [sbD('12:00', '16:00')] }, '2026-03-03': { ...sbD('00:00', '08:00'), extra: [F('02:00', '02:30', '03:30', 'LIS-OPO')] } };
     eqj('R6: voo até 10:30 + assistência 12–16 | assistência 00–08 + voo às 02:00: curto — não houve repouso em leitura nenhuma (era incerto)', v(befOf(d, '2026-03-03', '02:00')), ['bad', null, 480, 720]); }
+}
+
+// ── O REPOUSO DEPOIS DE UM SERVIÇO QUE ACABA NOUTRO FUSO (2026-12-27, o Nuno: "sim"). ──
+// O "período de serviço precedente" do ORO.FTL.235(a)(1)/(b) é tempo que passou, da apresentação até ficar "free of all duties, including
+// post-flight duty" (ORO.FTL.105(11)); as horas da escala estão cada uma no relógio do seu sítio. A app subtraía os relógios: voltar de
+// Genebra (08:00 de lá) e acabar às 19:45 de Lisboa são 12 h 45, e dizia 11 h 45 — "Sim, 12 h 15 de 12 h". Para leste pedia 1 h a mais.
+{
+  const C = { base: 'LIS', postFlightMin: 30, isPilot: true };
+  const { restAround, restUntilAfter } = require(path.resolve('data/today.js'));
+  const lg = (dep, arr, off, on, x = {}) => ({ flightNo: 'U2', dep, arr, off, on, ...x });
+  const V = (rep, legs, x = {}) => ({ kind: 'flight', report_time: rep, block_off: legs[0][2], block_on: legs[legs.length - 1][3], sectors: legs.length, flight_minutes: 60 * legs.length, route: [legs[0][0], ...legs.map((l) => l[1])].join('-'), legs: legs.map((l) => lg(...l)), ...x });
+  const G = (kind, rep, end) => ({ kind, report_time: rep, block_on: end, sectors: 0, flight_minutes: 0, route: null });
+  const DH = (rep, off, on, a, b) => ({ kind: 'positioning', report_time: rep, block_off: off, block_on: on, sectors: 0, flight_minutes: 0, route: `${a}-${b}`, legs: [lg(a, b, off, on, { dh: true })] });
+  const day = (list) => (list.length > 1 ? { ...list[0], extra: list.slice(1) } : list[0]);
+  const D = (o) => Object.fromEntries(Object.entries(o).map(([k, l]) => [`2026-${k}`, day(l)]));
+  const v = (b) => b && [b.status, b.kind || null, b.actualMin, b.requiredMin, b.prevDutyMin];
+  const bef = (d, iso, rep) => v(restAround(d, (s, i) => i === `2026-${iso}` && s.report_time === rep, C).before);
+  const LIS = [['LIS', 'OPO', '09:00', '10:00'], ['OPO', 'LIS', '10:45', '11:45']];
+  const ida = V('16:45', [['LIS', 'GVA', '17:45', '21:20']]);
+  const volta = V('08:00', [['GVA', 'LIS', '09:00', '10:30'], ['LIS', 'LGW', '11:20', '14:00'], ['LGW', 'LIS', '16:30', '19:15']]);
+  // (Abaixo do mínimo e com 12 h na base, ou 10 h fora, pode ser um repouso reduzido — CS FTL.1.235(c)(1): incerto, como nos outros casos.)
+  const gva = D({ '07-14': [ida], '07-15': [volta], '07-16': [V('08:00', LIS)] });
+  eqj('fuso: GVA 08:00 → LIS 19:45 são 12 h 45 de serviço; 12 h 15 de repouso não chegam (dizia "Sim, 12 h 15 de 12 h")', bef(gva, '07-16', '08:00'), ['unc', 'reducedRest', 735, 765, 765]);
+  eqj('fuso: … com 12 h 45 de repouso chega', bef(D({ '07-14': [ida], '07-15': [volta], '07-16': [V('08:30', LIS)] }), '07-16', '08:30'), ['ok', null, 765, 765, 765]);
+  eqj('fuso: … e com 11 h 55 é "Não"', bef(D({ '07-14': [ida], '07-15': [volta], '07-16': [V('07:40', LIS)] }), '07-16', '07:40').slice(0, 4), ['bad', null, 715, 765]);
+  const ru = restUntilAfter(gva, '2026-07-15', C);
+  eqj('fuso: … "Repouso até" as 08:30, 12 h 45 depois das 19:45 (dizia 07:45)', [ru.requiredMin, new Date(ru.untilMs).getHours(), new Date(ru.untilMs).getMinutes()], [765, 8, 30]);
+  // As horas podem vir todas no relógio do telemóvel, com a hora universal ao lado (o calendário sem horas no texto): aí a diferença entre os
+  // relógios já é o tempo que passou, e não se acerta outra vez.
+  const tel = { ...volta, report_time: '07:00', block_off: '08:00', legs: [lg('GVA', 'LIS', '08:00', '10:30', { offZ: '07:00', onZ: '09:30' }), lg('LIS', 'LGW', '11:20', '14:00', { offZ: '10:20', onZ: '13:00' }), lg('LGW', 'LIS', '16:30', '19:15', { offZ: '15:30', onZ: '18:15' })] };
+  eqj('fuso: o mesmo dia com as horas no relógio do telemóvel: as mesmas 12 h 45', bef(D({ '07-15': [tel], '07-16': [V('08:00', LIS)] }), '07-16', '08:00'), ['unc', 'reducedRest', 735, 765, 765]);
+  // Para oeste, a acabar fora da base: PDL está 1 h atrás de Lisboa.
+  const acores = V('07:00', [['LIS', 'FNC', '08:00', '09:45'], ['FNC', 'LIS', '10:30', '12:15'], ['LIS', 'PDL', '16:10', '17:35']]);
+  eqj('fuso: LIS 07:00 → PDL 18:05 são 12 h 05; 11 h 30 de repouso não chegam (dizia "Sim, de 11 h 05")', bef(D({ '07-15': [acores], '07-16': [V('05:35', [['PDL', 'LIS', '06:35', '09:50']])] }), '07-16', '05:35'), ['unc', 'reducedRest', 690, 725, 725]);
+  // O posicionamento também muda de relógio — num serviço à parte, ou como última perna do voo.
+  const manha = V('08:50', [['LIS', 'OPO', '09:50', '10:50'], ['OPO', 'LIS', '13:40', '14:40']]), pdl5 = V('05:10', [['PDL', 'LIS', '06:10', '09:25']]);
+  eqj('fuso: voo desde as 08:50 e posicionamento LIS-PDL até às 18:35 de lá: 10 h 45 de serviço; 10 h 35 não chegam (dizia "Sim, de 10 h")', bef(D({ '07-15': [manha, DH('15:45', '16:30', '18:35', 'LIS', 'PDL')], '07-16': [pdl5] }), '07-16', '05:10'), ['unc', 'reducedRest', 635, 645, 645]);
+  const comDh = { ...manha, signOff: '18:35', route: 'LIS-OPO-LIS-PDL', legs: [...manha.legs, lg('LIS', 'PDL', '16:30', '18:35', { dh: true })] };
+  eqj('fuso: … com o posicionamento na última perna do voo: o mesmo', bef(D({ '07-15': [comDh], '07-16': [pdl5] }), '07-16', '05:10'), ['unc', 'reducedRest', 635, 645, 645]);
+  // Para leste pedia 1 h a mais: o voo acaba em Lyon, e o escritório de lá está no relógio de Lyon.
+  const lys = V('06:15', [['LIS', 'TFS', '07:15', '09:35'], ['TFS', 'LIS', '10:20', '12:40'], ['LIS', 'LYS', '13:45', '17:20']]);
+  eqj('fuso: LIS 06:15 → LYS, e escritório em Lyon até às 20:00: 12 h 45; 13 h 40 de repouso chegam (dizia "incerto, 13 h 45")', bef(D({ '07-15': [lys, G('office', '17:45', '20:00')], '07-16': [V('09:40', [['LYS', 'LIS', '10:40', '12:15']])] }), '07-16', '09:40'), ['ok', null, 820, 765, 765]);
+  // Vários serviços no período: o escritório da manhã em Genebra está no relógio de Genebra.
+  eqj('fuso: escritório em Genebra às 06:00 e o voo de volta até às 19:45 de Lisboa: 14 h 45; 14 h 15 não chegam', bef(D({ '07-14': [ida], '07-15': [G('office', '06:00', '07:30'), volta], '07-16': [V('10:00', [['LIS', 'OPO', '11:00', '12:00'], ['OPO', 'LIS', '12:45', '13:45']])] }), '07-16', '10:00'), ['unc', 'reducedRest', 855, 885, 885]);
+  // O mesmo voo em duas versões: a hora do fuso conta uma vez.
+  const v2 = V('08:00', [['GVA', 'LIS', '09:00', '10:30'], ['LIS', 'LGW', '11:20', '14:00'], ['LGW', 'LIS', '16:30', '19:20']]);
+  eqj('fuso: o mesmo voo em duas versões, até às 19:15 e até às 19:20: 12 h 50, e não 13 h 50', bef(D({ '07-14': [ida], '07-15': [volta, v2], '07-16': [V('08:00', LIS)] }), '07-16', '08:00').slice(2), [730, 770, 770]);
+  eqj('fuso: … e pela outra ordem o mesmo', bef(D({ '07-14': [ida], '07-15': [v2, volta], '07-16': [V('08:00', LIS)] }), '07-16', '08:00').slice(2), [730, 770, 770]);
+  // A noite da mudança de hora: LIS 17:00 (hora de verão) → MAD 05:10 (hora de inverno) são 12 h 10 — mais 1 h da mudança, menos 1 h do fuso.
+  const muda = V('17:00', [['LIS', 'LGW', '18:00', '20:45'], ['LGW', 'LIS', '21:30', '00:15'], ['LIS', 'MAD', '02:20', '04:40']]);
+  eqj('fuso: na noite da mudança de hora, LIS 17:00 → MAD 05:10 são 12 h 10; 12 h 50 chegam (dizia "incerto, 13 h 10")', bef(D({ '10-24': [muda], '10-25': [V('18:00', [['MAD', 'LIS', '19:00', '19:25']])] }), '10-25', '18:00'), ['ok', null, 770, 730, 730]);
+  // DENTRO DO MESMO DIA (o registo do dia): 10 h 10 depois de 10 h 20 de serviço não são um repouso certo — incerto, como no repouso.
+  const cedo = V('00:30', [['LIS', 'FNC', '01:30', '03:10'], ['FNC', 'LIS', '04:00', '05:40'], ['LIS', 'PDL', '08:00', '09:20']]), noite = V('20:00', [['PDL', 'LIS', '21:00', '23:59']]);
+  const reg = (list) => { const r = ftl.dayFtlFromDuties(list, { ...C, date: '2026-07-15', duties: D({ '07-15': list }), withBlocks: true }); return r.blocks.map((b) => [b.psv.result, !!b.psv.over, !!b.psv.uncertain]); };
+  eqj('fuso: no mesmo dia, LIS 00:30 → PDL 09:50 (10 h 20) e voo às 20:00, 10 h 10 depois: incerto (dizia dois PSV, "dentro")', reg([cedo, noite]).map((x) => [x[1], x[2]]), [[false, true]]);
+  eqj('fuso: … e sem fusos, LIS 00:30 → OPO 09:50 (9 h 20) e o voo 10 h 10 depois, fora da base: dois PSV, sem dúvida', reg([V('00:30', [['LIS', 'FNC', '01:30', '03:10'], ['FNC', 'LIS', '04:00', '05:40'], ['LIS', 'OPO', '08:20', '09:20']]), V('20:00', [['OPO', 'LIS', '21:00', '22:00']])]).map((x) => [x[1], x[2]]), [[false, false], [false, false]]);
+  // Sem fusos nada muda.
+  const lis = V('08:00', [['LIS', 'LGW', '09:00', '11:45'], ['LGW', 'LIS', '12:30', '15:15'], ['LIS', 'OPO', '16:00', '17:00'], ['OPO', 'LIS', '18:15', '19:15']]);
+  eqj('fuso: LIS 08:00 → LIS 19:45: 11 h 45 de serviço, e 12 h 15 chegam (como era)', bef(D({ '07-15': [lis], '07-16': [V('08:00', LIS)] }), '07-16', '08:00'), ['ok', null, 735, 720, 705]);
+  // Um voo só com a rota, sem as horas das pernas: não se sabe em que relógio estão — fica a conta do relógio, como no registo do dia.
+  eqj('fuso: … e um voo sem as horas das pernas: fica o relógio, como era', bef(D({ '07-15': [{ ...volta, legs: null }], '07-16': [V('08:00', LIS)] }), '07-16', '08:00'), ['ok', null, 735, 720, 705]);
+  // O PROLONGAMENTO PLANEADO (ORO.FTL.205(d)) DE UM VOO QUE ACABA NOUTRO FUSO (a mesma família: decide as 2 h ou 4 h a mais do repouso a seguir,
+  // 205(d)(1)). A tabela da CS FTL.1.205(b) lê-se à hora de referência (105(2)), o PSV é tempo que passou (105(12)) e a janela da noite é a do
+  // fuso a que o tripulante está aclimatado (105(28): "between 02:00 and 05:59 hours in the time zone to which a crew member is acclimatised").
+  // Media-se tudo pelo relógio da chegada: LIS 08:00 → GVA 21:55 são 12 h 55 em 3 setores (12 h 30; prolongado, 13 h 30) e dizia "excede".
+  const pub = (d) => ({ ...d, snap: { ...d } });   // a escala publicada já o trazia (205(d)(3))
+  const psv = (duties, iso = '2026-07-15') => { const r = ftl.ftlForDuty(duties[iso], { ...C, date: iso, duties }); return [r.fdp.actualFdpStr, r.fdp.maxFdpStr, r.fdp.over, r.extUsed]; };
+  const LGW = [['LIS', 'LGW', '09:00', '11:45'], ['LGW', 'LIS', '13:00', '15:45']];
+  const paraGva = pub(V('08:00', [...LGW, ['LIS', 'GVA', '18:20', '21:55']])), paraPdl = pub(V('08:00', [...LGW, ['LIS', 'PDL', '18:40', '20:05']]));
+  eqj('fuso, prolongamento: LIS 08:00 → GVA 21:55 são 12 h 55, planeadas: dentro das 13 h 30 (dizia "excede 12 h 30")', psv(D({ '07-15': [paraGva] })), ['12:55', '13:30', false, true]);
+  eqj('fuso, prolongamento: … e LIS 08:00 → PDL 20:05 são 13 h 05: dentro das 13 h 30 (dizia "excede 12 h 30")', psv(D({ '07-15': [paraPdl] })), ['13:05', '13:30', false, true]);
+  // Uma escala publicada só com as horas das pontas (guardada por uma versão antiga): a diferença entre os relógios é a do próprio voo.
+  eqj('fuso, prolongamento: … com a escala publicada sem as pernas, o mesmo', psv(D({ '07-15': [{ ...paraGva, snap: { report_time: '08:00', block_on: '21:55', sectors: 3 } }] })), ['12:55', '13:30', false, true]);
+  // As mesmas horas no relógio do telemóvel (com a hora universal ao lado): a mesma resposta.
+  const zl = (dep, arr, off, on, offZ, onZ) => [dep, arr, off, on, { offZ, onZ }];
+  eqj('fuso, prolongamento: … com as horas no relógio do telemóvel, o mesmo', psv(D({ '07-15': [pub(V('08:00', [zl('LIS', 'LGW', '09:00', '11:45', '08:00', '10:45'), zl('LGW', 'LIS', '13:00', '15:45', '12:00', '14:45'), zl('LIS', 'GVA', '18:20', '20:55', '17:20', '19:55')]))] })), ['12:55', '13:30', false, true]);
+  // A apresentação em Genebra às 06:20 de lá, escrita como 05:20 (o relógio do telemóvel): a tabela lê-se às 06:20, onde já há prolongamento.
+  eqj('fuso, prolongamento: GVA 06:20, escrito 05:20 no relógio do telemóvel → LIS 18:00: 12 h 40, dentro das 12 h 45 da faixa das 06:15 (dizia "excede 12 h 30")',
+    psv(D({ '07-15': [pub(V('05:20', [zl('GVA', 'LIS', '06:20', '08:55', '05:20', '07:55'), zl('LIS', 'LGW', '10:00', '12:45', '09:00', '11:45'), zl('LGW', 'LIS', '15:15', '18:00', '14:15', '17:00')]))] })), ['12:40', '12:45', false, true]);
+  // A janela da noite: até às 02:15 de Lisboa são 15 min dela (até 4 setores, 205(d)(3)(ii)); no relógio de Atenas eram 2 h 15 (só 2 setores).
+  const paraAth = pub(V('14:10', [['LIS', 'TER', '15:10', '16:40'], ['TER', 'LIS', '17:20', '20:50'], ['LIS', 'ATH', '22:00', '04:15']]));
+  eqj('fuso, prolongamento: LIS 14:10 → ATH 04:15 (02:15 de Lisboa), 12 h 05 em 3 setores: dentro das 13 h (dizia "excede 12 h")', psv(D({ '07-15': [paraAth] })), ['12:05', '13:00', false, true]);
+  const nd = restAround(D({ '07-15': [paraAth] }), (s, i) => i === '2026-07-15', C).need;
+  eq('fuso, prolongamento: … e o repouso a seguir leva as 4 h (12 h 35 + 4 h; dizia 12 h 35)', nd.requiredMin, 995);
+  // As "duas vezes em 7 dias" (205(d)(1)): um voo de 12 h 10 que acaba em Genebra não é um prolongamento (no relógio parecia de 13 h 10).
+  const curto = pub(V('08:00', [...LGW, ['LIS', 'GVA', '17:35', '21:10']])), longo = pub(V('07:00', [['LIS', 'LGW', '08:00', '10:45'], ['LGW', 'LIS', '13:30', '16:15'], ['LIS', 'OPO', '19:00', '20:00']]));
+  eqj('fuso, prolongamento: depois de dois voos de 12 h 10 para Genebra, um prolongado de 13 h é o 1.º (dizia o 3.º em 7 dias, "excede")', psv(D({ '07-13': [curto], '07-14': [curto], '07-15': [longo] })), ['13:00', '13:30', false, true]);
+  eqj('fuso, prolongamento: … e depois de dois para os Açores que o são (12 h 05 no relógio, 13 h 05 de verdade), é o 3.º: "excede" (dizia dentro)', psv(D({ '07-13': [paraPdl], '07-14': [paraPdl], '07-15': [longo] })), ['13:00', '12:30', true, true]);
+  // A HORA DE REFERÊNCIA DE UM PSV COM VÁRIOS VOOS (a mesma família: o relógio de cada sítio). A tabela lê-se pela apresentação do 1.º serviço, na hora
+  // de referência dele (ORO.FTL.105(2)) e com a aclimatação dele (105(1), Quadro 1). O período de vários serviços não leva as pernas, e perdiam-se as
+  // duas: lia-se a tabela pelas horas em bruto. Um dia tem de dar o mesmo escrito num voo de três pernas ou em dois voos.
+  const psvDia = (duties, iso) => { const b = ftl.dayFtlFromDuties([duties[iso], ...(duties[iso].extra || [])].map(({ extra: _x, ...f }) => f), { ...C, date: iso, duties }).psv; return [b.result, b.max, !!b.over]; };
+  const ath = (rep, off, on, x) => V(rep, [['ATH', 'LIS', off, on, x]]), madOpo = V('22:40', [['LIS', 'OPO', '23:10', '00:10'], ['OPO', 'LIS', '01:55', '03:00']]);
+  eqj('fuso, vários voos: ATH 18:10 → LIS e LIS-OPO-LIS até às 03:00: 10 h 50 de 10 h 30, "excede"', psvDia(D({ '07-08': [ath('18:10', '19:10', '21:40'), madOpo] }), '2026-07-08'), ['10:50', '10:30', true]);
+  eqj('fuso, vários voos: … e com o 1.º no relógio do telemóvel (16:10) o mesmo (dizia 10 h 50 de 11 h, "dentro")', psvDia(D({ '07-08': [ath('16:10', '17:10', '21:40', { offZ: '16:10', onZ: '20:40' }), madOpo] }), '2026-07-08'), ['10:50', '10:30', true]);
+  const cedoAth = V('09:30', [['LIS', 'OPO', '10:15', '11:15'], ['OPO', 'LIS', '12:45', '13:50']]);
+  eqj('fuso, vários voos: ATH 05:15 → LIS e LIS-OPO-LIS até às 13:50: 10 h 35 de 11 h 45', psvDia(D({ '07-12': [ath('05:15', '06:15', '08:45'), cedoAth] }), '2026-07-12'), ['10:35', '11:45', false]);
+  eqj('fuso, vários voos: … e no relógio do telemóvel (03:15) o mesmo (dizia "excede 10 h 30")', psvDia(D({ '07-12': [ath('03:15', '04:15', '08:45', { offZ: '03:15', onZ: '07:45' }), cedoAth] }), '2026-07-12'), ['10:35', '11:45', false]);
+  // A mais de 2 h da base (Amã no inverno, 3 h): na noite a seguir à chegada o tripulante continua aclimatado a Lisboa (Quadro 1, B), e a apresentação
+  // das 06:30 de lá são as 03:30 de cá — 10 h 30, e não as 12 h 30 das 06:30.
+  const idaAmm = V('12:00', [['LIS', 'AMM', '13:00', '21:00']]), l3 = [['AMM', 'LIS', '07:30', '10:20'], ['LIS', 'OPO', '11:30', '12:30'], ['OPO', 'LIS', '13:30', '14:35']];
+  const umSo = D({ '12-09': [idaAmm], '12-10': [V('06:30', l3)] }), emDois = D({ '12-09': [idaAmm], '12-10': [V('06:30', l3.slice(0, 1)), V('10:50', l3.slice(1))] });
+  eqj('fuso, vários voos: AMM 06:30 → LIS → OPO → LIS 14:35 num só voo: 11 h 05 de 10 h 30 (a hora de Lisboa), "excede"', psvDia(umSo, '2026-12-10'), ['11:05', '10:30', true]);
+  eqj('fuso, vários voos: … e escrito em dois voos o mesmo (dizia 11 h 05 de 12 h 30, "dentro")', psvDia(emDois, '2026-12-10'), ['11:05', '10:30', true]);
+  // Sem nada antes na escala não se sabe a que está aclimatado: incerto, num voo ou em dois.
+  const inc = (duties) => { const b = ftl.dayFtlFromDuties([duties['2026-12-10'], ...(duties['2026-12-10'].extra || [])].map(({ extra: _x, ...f }) => f), { ...C, date: '2026-12-10', duties }).psv; return [b.result, !!b.over, !!b.uncertain, b.unknowns || []]; };
+  eqj('fuso, vários voos: … sem se saber donde vem, incerto (a aclimatação) — o mesmo num voo e em dois', inc(D({ '12-10': [V('06:30', l3.slice(0, 1)), V('10:50', l3.slice(1))] })), inc(D({ '12-10': [V('06:30', l3)] })));
+  // O INTERVALO DEPOIS DE UM POSICIONAMENTO. O 1.º voo acaba com um DH (GVA-LIS 11:20–12:55) e o 2.º apresenta-se às 17:00: o intervalo é tempo "free of
+  // all tasks" (ORO.FTL.105(6)) e começa quando o DH chega — 4 h 05, menos os 30 min de pré e pós-voo (CS FTL.1.220(b)): metade são 1 h 47, e o
+  // máximo possível 14 h 17. Contava-se desde os calços do último setor OPERADO, no relógio de Genebra (10:35): 15 h 27, "incerto".
+  const comPos = (z) => V('06:00', [['LIS', 'GVA', '07:00', z ? '09:35' : '10:35', z ? { offZ: '06:00', onZ: '08:35' } : {}], ['GVA', 'LIS', z ? '10:20' : '11:20', '12:55', { dh: true, ...(z ? { offZ: '09:20', onZ: '11:55' } : {}) }]], { block_on: z ? '09:35' : '10:35', signOff: '12:55', sectors: 1 });
+  const tarde = V('17:00', [['LIS', 'OPO', '17:45', '18:45'], ['OPO', 'LIS', '19:30', '20:30']]);
+  const rep3 = (x) => { const duties = D({ '07-15': [x, tarde] }), p = ftl.dayFtlFromDuties([x, tarde], { ...C, date: '2026-07-15', duties }).psv; return [p.result, p.max, p.maxHi || null, !!p.over]; };
+  eqj('intervalo: LIS-GVA, posicionamento até às 12:55 e voo às 17:00: 14 h 30 passam do máximo possível, 14 h 17 (dizia "incerto", até 15 h 27)', rep3(comPos(false)), ['14:30', '12:30', '14:17', true]);
+  eqj('intervalo: … e com as horas no relógio do telemóvel, o mesmo', rep3(comPos(true)), ['14:30', '12:30', '14:17', true]);
+  // UM VOO SEM HORA DE APRESENTAÇÃO conta para o ORO.FTL.210, pelo menos, de calços a calços e o pós-voo: também é tempo que passou (105(11)).
+  const semRep = (legs, x = {}) => { const d = { ...V('08:00', legs, x), report_time: null }, e = ftl.dayFtlFromDuties([d], { ...C, date: '2026-07-15', duties: D({ '07-15': [d] }) }); return [e.servicoMin, !!e.servicoEst]; };
+  eqj('fuso, sem apresentação: LIS 09:00 → GVA 12:35 são 2 h 35, mais 30 min de pós-voo: 3 h 05 de serviço (contava 4 h 05)', semRep([['LIS', 'GVA', '09:00', '12:35']], { flight_minutes: 155 }), [185, true]);
+  eqj('fuso, sem apresentação: GVA 09:00 → LIS → PDL 12:50 são 5 h 50: 6 h 20 (contava 5 h 20)', semRep([['GVA', 'LIS', '09:00', '10:30'], ['LIS', 'PDL', '11:30', '12:50']], { flight_minutes: 290 }), [380, true]);
+  eqj('fuso, sem apresentação: … com um posicionamento no fim (OPO-LIS e depois GVA até às 15:05): 6 h 05, sem pós-voo (contava 7 h 05)', semRep([['LIS', 'OPO', '08:00', '09:00'], ['OPO', 'LIS', '09:45', '10:45'], ['LIS', 'GVA', '11:30', '15:05', { dh: true }]], { flight_minutes: 120, block_on: '10:45', signOff: '15:05', sectors: 2 }), [365, true]);
+  eqj('fuso, sem apresentação: … e LIS 09:00 → LGW → LIS 14:45, sem fusos: 6 h 15, como era', semRep([['LIS', 'LGW', '09:00', '11:45'], ['LGW', 'LIS', '12:30', '14:45']], { flight_minutes: 300 }), [375, true]);
+  // UM VOO SEM HORA DE FIM: não se sabe quando chegou, mas sabe-se ONDE — o que vem a seguir está no relógio de lá. O teto do repouso (o serviço acabou,
+  // o mais tardar, com o último serviço antes dele) conta o tempo que passou: das 14:55 de Lisboa às 23:30 de Lyon do dia seguinte são 31 h 35.
+  const semFim = { ...V('14:55', [['LIS', 'GVA', '15:55', '19:30'], ['GVA', 'LIS', '20:15', '21:45'], ['LIS', 'LYS', '22:30', null]]), block_on: null };
+  const hi = (d, iso) => { const u = restUntilAfter(d, iso, C); return [u.requiredMin, u.why]; };
+  eqj('fuso, sem hora de fim: LIS 14:55 → LYS e escritório em Lyon até às 23:30 do dia seguinte: o teto é 35 h 35 (dizia 36 h 35)', hi(D({ '07-14': [semFim], '07-15': [G('office', '17:30', '23:30')] }), '2026-07-15'), [2135, 'noEnd']);
+  // … e a resposta não muda por haver mais um voo na escala. EWR 09:22 → LIS sem hora de fim e, três dias depois, LIS 14:22: 72 h de uma apresentação à
+  // outra; o de Newark durou no máximo 62 h (houve pelo menos 10 h de repouso reduzido), e o repouso de 12 h aumenta pela diferença (CS FTL.1.235(c)(3)),
+  // no máximo 62 h + 4 h de prolongamento − 10 h: 68 h.
+  const ewr = { ...V('09:22', [['EWR', 'LIS', '10:22', '17:22']]), block_on: null }, opo = { ...V('14:22', [['LIS', 'OPO', '15:22', '16:22'], ['OPO', 'LIS', '16:42', '17:37']]), legs: null };
+  const tres = { '01-06': [ewr], '01-09': [opo] };
+  eqj('fuso, sem hora de fim: EWR 09:22 → LIS e, três dias depois, LIS 14:22: o teto é 68 h', hi(D(tres), '2026-01-09'), [4080, 'noEnd']);
+  eqj('fuso, sem hora de fim: … e o mesmo com mais um voo na escala dois dias depois', hi(D({ ...tres, '01-11': [V('23:22', [['LIS', 'OPO', '23:52', '00:52']])] }), '2026-01-09'), [4080, 'noEnd']);
+  // A NOITE EM QUE A HORA MUDA (à 01:00 universal), com a apresentação antes e a 1.ª partida depois (revisão independente de 2026-12-27). O tempo da
+  // apresentação à partida também é tempo que passou: 00:50 → 01:05 a 25/10 são 1 h 15 (o relógio diz 15 min) e 00:20 → 02:20 a 29/03 é 1 h (diz 2 h).
+  // A lei: 23:50 universais → 12:45, 12 h 55 de serviço; e de 00:20 a 11:25, 11 h 05.
+  const zu = (dep, arr, off, on, offZ, onZ, x = {}) => [dep, arr, off, on, { offZ, onZ, ...x }];
+  const out25 = { ...V('00:50', [zu('LIS', 'SID', '01:05', '04:25', '01:05', '05:25'), zu('SID', 'OPO', '05:10', '10:45', '06:10', '10:45'), zu('OPO', 'LIS', '11:45', '12:45', '11:45', '12:45', { dh: true })]), block_on: '10:45', signOff: '12:45', sectors: 2 };
+  const mar29 = V('00:20', [zu('LIS', 'SID', '02:20', '04:40', '01:20', '05:40'), zu('SID', 'LIS', '05:25', '11:55', '06:25', '10:55')]);
+  eqj('a hora muda: LIS 00:50 → LIS 12:45 a 25/10 são 12 h 55 de serviço; 12 h 15 de repouso não chegam (dizia "Sim, de 12 h")', bef(D({ '10-25': [out25], '10-26': [V('01:00', [['LIS', 'FNC', '02:00', '03:45']])] }), '10-26', '01:00'), ['unc', 'reducedRest', 735, 775, 775]);
+  eqj('a hora muda: LIS 00:20 → LIS 12:25 a 29/03 são 11 h 05 de serviço; 12 h chegam (dizia "incerto, 12 h 05")', bef(D({ '03-29': [mar29], '03-30': [V('00:25', [['LIS', 'FNC', '01:25', '03:10']])] }), '03-30', '00:25'), ['ok', null, 720, 720, 665]);
+  const sid25 = V('00:50', [zu('LIS', 'SID', '01:05', '04:25', '01:05', '05:25'), zu('SID', 'LIS', '05:30', '11:10', '06:30', '11:10')]);
+  eqj('a hora muda: … e o PSV desse voo, até às 11:10: 11 h 20 de 11 h, "excede" (dizia 10 h 20, "dentro")', psv(D({ '10-25': [sid25] }), '2026-10-25').slice(0, 3), ['11:20', '11:00', true]);
+  eqj('a hora muda: … e o de 29/03: 10 h 35 de 11 h, dentro (dizia 11 h 35, "excede")', psv(D({ '03-29': [mar29] }), '2026-03-29').slice(0, 3), ['10:35', '11:00', false]);
+  // Sem a hora universal ao lado (as horas de cada sítio) o mesmo; e a apresentação depois da mudança fica como estava.
+  const semZ = (d) => ({ ...d, legs: d.legs.map(({ offZ: _a, onZ: _b, ...l }) => l) });
+  eqj('a hora muda: … sem a hora universal ao lado, o mesmo', psv(D({ '03-29': [semZ(mar29)] }), '2026-03-29').slice(0, 3), ['10:35', '11:00', false]);
+  eqj('a hora muda: LIS 02:20 → 11:10 a 25/10, tudo depois da mudança: 8 h 50, como era', psv(D({ '10-25': [V('02:20', [zu('LIS', 'SID', '03:05', '06:25', '03:05', '07:25'), zu('SID', 'LIS', '07:30', '11:10', '08:30', '11:10')])] }), '2026-10-25').slice(0, 3), ['08:50', '11:00', false]);
+  // O REPOUSO NUM SÍTIO QUE NÃO MUDA A HORA COM O TELEMÓVEL (Tunes): das 20:00 às 05:00 de lá são 9 h, também na noite de 25/10 (no relógio do
+  // telemóvel pareciam 10 h: "Sim, 10 h de 10 h"); e das 20:00 às 07:00 são 11 h na noite de 29/03 (pareciam 10 h).
+  const paraTun = (x) => V('08:00', [['SID', 'LIS', '09:00', x ? '14:10' : '15:10'], ['LIS', 'TUN', x ? '15:45' : '16:45', '19:30']]);
+  eqj('a hora muda: SID 08:00 → TUN 20:00 a 24/10 e TUN 05:00 no dia seguinte: 9 h de repouso, "Não" (dizia "Sim, 10 h de 10 h")', bef(D({ '10-24': [paraTun(false)], '10-25': [V('05:00', [['TUN', 'LIS', '06:00', '07:50']])] }), '10-25', '05:00'), ['bad', null, 540, 600, 600]);
+  eqj('a hora muda: … e a 28/03, TUN 20:00 → 07:00 são 11 h de 10 h (pareciam 10 h)', bef(D({ '03-28': [paraTun(true)], '03-29': [V('07:00', [['TUN', 'LIS', '08:00', '10:50']])] }), '03-29', '07:00'), ['ok', null, 660, 600, 600]);
+  // Telavive muda a hora 2 h antes de Lisboa: das 18:35 (hora de verão) às 02:55 (hora de inverno) são 9 h 20.
+  eqj('a hora muda: FAO 09:25 → TLV 18:35 a 24/10 e TLV 02:55 no dia seguinte: 9 h 20 de repouso, "Não"', bef(D({ '10-24': [V('09:25', [['FAO', 'TLV', '10:25', '18:05']])], '10-25': [V('02:55', [['TLV', 'FAO', '03:55', '07:30']])] }), '10-25', '02:55'), ['bad', null, 560, 600, 430]);
+  // A HORA REPETIDA (01:00–01:59 de 25/10 em Lisboa há duas vezes). A apresentação: a leitura mais perto da partida, salvo se deixar menos de 45 min
+  // até lá (convenção). A chegada: a hora universal di-lo; sem ela não se sabe, e o repouso mede-se como sempre, pelo relógio do telemóvel.
+  const so = (rep, off, offZ, on, onZ) => psv(D({ '10-25': [V(rep, [zu('LIS', 'SID', off, on, offZ, onZ)])] }), '2026-10-25')[0];
+  eqj('a hora repetida: apresentação às 01:30 e partida às 01:30 já de inverno: 1 h antes (5 h 20 até às 05:50 universais); às 01:05 e partida às 01:55: 50 min (5 h 10)', [so('01:30', '01:30', '01:30', '04:50', '05:50'), so('01:05', '01:55', '01:55', '05:15', '06:15')], ['05:20', '05:10']);
+  const chega = (x) => bef(D({ '10-24': [V('16:05', [['LIS', 'CPH', '17:05', '21:30', x ? { offZ: '16:05', onZ: '19:30' } : {}], ['CPH', 'LIS', '22:30', '01:05', x ? { offZ: '20:30', onZ: x } : {}]])], '10-25': [V('11:25', [['LIS', 'OPO', '12:25', '13:25'], ['OPO', 'LIS', '14:10', '15:10']])] }), '10-25', '11:25');
+  eqj('a hora repetida: … chegada às 01:05 da 1.ª vez (00:05 universais): 10 h 50 de repouso e 9 h 30 de serviço; da 2.ª: 9 h 50 e 10 h 30', [chega('00:05'), chega('01:05')], [['bad', null, 650, 720, 570], ['bad', null, 590, 720, 630]]);
+  eqj('a hora repetida: … e sem a hora universal, o repouso como era: 10 h 50', chega(null).slice(0, 4), ['bad', null, 650, 720]);
+  // Uma partida escrita antes da apresentação (a escala não bate certo): na noite da mudança não se inventa 1 h.
+  eqj('a hora muda: … uma apresentação às 11:25 com a 1.ª partida escrita às 09:00, a 25/10: o repouso é o de sempre, 16 h 40 (dizia 15 h 40)', bef(D({ '10-24': [V('10:00', [['LIS', 'CPH', '11:00', '15:30'], ['CPH', 'LIS', '16:15', '19:15']])], '10-25': [V('11:25', LIS)] }), '10-25', '11:25').slice(0, 4), ['ok', null, 1000, 720]);
+  // UMA HORA FORA DO FORMATO "HH:MM" (a meio de ser escrita, ou com segundos) não pode parar as contas: vale a hora que a app já lê nela.
+  const malEscrita = (rep) => { const d = D({ '07-06': [{ ...V('08:00', [['GVA', 'LIS', '09:00', '10:35'], ['LIS', 'LGW', '11:30', '14:15'], ['LGW', 'LIS', '15:15', '18:45']]), report_time: rep }], '07-07': [V('08:00', LIS)] }); return [bef(d, '07-07', '08:00'), psv(d, '2026-07-06').slice(0, 3)]; };
+  for (const rep of ['08:00:00', '8:00', '08']) eqj(`hora mal escrita: "${rep}" dá o mesmo que "08:00" (o repouso e o PSV)`, malEscrita(rep), malEscrita('08:00'));
+  eqj('hora mal escrita: "0800": o mesmo PSV; o repouso não a lê, como era', malEscrita('0800'), [null, malEscrita('08:00')[1]]);
+  // AS HORAS DO MEIO POR SABER (a Simulação deixa-as em branco): sabe-se quando saiu e quando chegou, e por isso em que relógio está o que vem a seguir.
+  const meio = (rep, a, b, c, off, on) => ({ ...V(rep, [[a, b, off, null], [b, c, null, on]]), block_on: on });
+  eqj('horas do meio por saber: BER 10:20 → OPO → BER 18:50 e formação em Berlim até às 23:55: 13 h 35 de serviço; 14 h 25 chegam (dizia "incerto, 14 h 35")', bef(D({ '07-06': [meio('10:20', 'BER', 'OPO', 'BER', '11:20', '18:20'), G('training', '21:35', '23:55')], '07-07': [V('14:20', [['BER', 'OPO', '15:20', '17:30']])] }), '07-07', '14:20'), ['ok', null, 865, 815, 815]);
+  eqj('horas do meio por saber: ATH 07:40 → OPO → SID 14:20 e assistência no aeroporto até às 19:55: 16 h 15 de serviço; 16 h 05 não chegam (dizia "Sim, de 14 h 15")', bef(D({ '08-10': [meio('07:40', 'ATH', 'OPO', 'SID', '08:40', '13:50'), G('standby_airport', '16:30', '19:55')], '08-11': [V('12:00', [['SID', 'LIS', '13:00', '19:05']])] }), '08-11', '12:00').slice(2, 5), [965, 975, 975]);
+  // UM VOO SEM HORA DE CHEGADA que tanto pode estar escrito à hora de cada sítio como toda no relógio do telemóvel (em janeiro, Lisboa e a hora universal
+  // são a mesma): quem o diz é a partida seguinte; sem ela, vale o que dá o teto maior. LIS 13:20 → HEL, escritório em Helsínquia das 06:40 às 08:40 universais:
+  // 19 h 20 desde a apresentação, mais 4 h de prolongamento: o teto é 23 h 20.
+  const paraHel = { ...V('13:20', [zu('LIS', 'HEL', '14:20', null, '14:20', null)]), block_on: null };
+  const helTel = { '01-19': [paraHel], '01-20': [G('office', '06:40', '08:40')] }, helLa = { '01-19': [paraHel], '01-20': [G('office', '08:40', '10:40')] };
+  eqj('sem hora de chegada: … com as horas no relógio do telemóvel, 23 h 20 (dizia 21 h 20)', hi(D({ ...helTel, '01-21': [V('06:10', [zu('HEL', 'LIS', '07:10', '12:00', '07:10', '12:00')])] }), '2026-01-20'), [1400, 'noEnd']);
+  eqj('sem hora de chegada: … com as horas de Helsínquia, o mesmo', hi(D({ ...helLa, '01-21': [V('08:10', [zu('HEL', 'LIS', '09:10', '12:00', '07:10', '12:00')])] }), '2026-01-20'), [1400, 'noEnd']);
+  eqj('sem hora de chegada: … e sem nada depois, o teto maior', hi(D(helTel), '2026-01-20'), [1400, 'noEnd']);
 }
 
 console.log(`\nFTL golden — ${pass} passou, ${fail} falhou (${pass + fail} asserções)`);

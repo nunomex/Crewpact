@@ -176,6 +176,12 @@ if (INTL_TZ_OK) {
   eqj('cauda do posicionamento noutro fuso: 3 h', [tail.fdpMin, tail.tailMin], [120, 180]);
   eq('sem posicionamento no fim: sem cauda', serviceRealMin('2026-01-15', [{ dep: 'LIS', arr: 'OPO', off: '07:00', on: '08:00' }], '06:00').tailMin, null);
   eq('só posicionamento: sem cauda', serviceRealMin('2026-01-15', [{ dep: 'LIS', arr: 'PDL', off: '07:00', on: '08:20', dh: true }], '06:00').tailMin, null);
+  // A noite em que a hora muda, com a apresentação antes e a partida depois (2026-12-27): 00:50 de verão → 11:10 de inverno são 11 h 20; a 29/03, 00:20 → 11:55 são 10 h 35.
+  eq('25/10: LIS 00:50, partida 01:05 (hora de inverno), chegada 11:10: 11 h 20 de PSV', serviceRealMin('2026-10-25', [{ dep: 'LIS', arr: 'SID', off: '01:05', on: '04:25', offZ: '01:05', onZ: '05:25' }, { dep: 'SID', arr: 'LIS', off: '05:30', on: '11:10', offZ: '06:30', onZ: '11:10' }], '00:50').fdpMin, 680);
+  eq('29/03: LIS 00:20, partida 02:20 (hora de verão), chegada 11:55: 10 h 35 de PSV', serviceRealMin('2026-03-29', [{ dep: 'LIS', arr: 'SID', off: '02:20', on: '04:40' }, { dep: 'SID', arr: 'LIS', off: '05:25', on: '11:55' }], '00:20').fdpMin, 635);
+  eq('25/10, hora repetida: apresentação e partida às 01:30, a partida já de inverno: 1 h', serviceRealMin('2026-10-25', [{ dep: 'LIS', arr: 'SID', off: '01:30', on: '04:50', offZ: '01:30', onZ: '05:50' }], '01:30').fdpMin, 320);
+  eq('… e apresentação às 01:45 de verão, partida às 01:30 de inverno: 45 min', serviceRealMin('2026-10-25', [{ dep: 'LIS', arr: 'SID', off: '01:30', on: '04:50', offZ: '01:30', onZ: '05:50' }], '01:45').fdpMin, 305);
+  eq('… e com as horas no relógio do telemóvel (LIS-MAD às 02:20, a universal ao lado): 2 h', serviceRealMin('2026-03-29', [{ dep: 'LIS', arr: 'MAD', off: '02:20', on: '03:20', offZ: '01:20', onZ: '02:20' }], '00:20').fdpMin, 120);
   eqj('perna sem horas: null', serviceRealMin('2026-01-15', [{ dep: 'LIS', arr: 'FNC', off: '', on: '' }], '09:00'), { legMin: [null], fdpMin: null, tailMin: null });
 }
 

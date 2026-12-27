@@ -222,6 +222,31 @@ export const legsChainMs = (dateISO, legs = [], reportHhmm = null) => {
     return { offMs, onMs };
   });
 };
+// ── DA APRESENTAÇÃO À 1.ª PARTIDA, em minutos que passaram (2026-12-27; golden zulu "25/10…", "29/03…" e ftl-golden "a hora muda: …") ──
+// As duas horas estão escritas no mesmo relógio e a diferença entre elas é o tempo que passou — menos se a hora muda pelo meio (à 01:00 universal,
+// na Europa): 00:50 → 01:05 a 25/10 são 1 h 15, e 00:20 → 02:20 a 29/03 é 1 h. O PSV e o período de serviço contam desde a apresentação
+// (ORO.FTL.105(11), (12)): saíam com 1 h a menos ou a mais. O relógio é o do aeroporto da partida ou, se as horas não são as dele, o do telemóvel.
+// Na hora REPETIDA (01:00–01:59 de 25/10, em Lisboa) a mesma apresentação tem duas leituras, com 1 h entre elas: fica a mais perto da partida, salvo se
+// deixar menos de 45 min até lá — aí é a outra (ninguém se apresenta à hora da partida). É uma convenção: a escala não o diz.
+// Devolve { min, shift }: `shift` = o que o relógio não mostra (0 fora dessas noites). null sem as duas horas.
+export const reportLead = (dateISO, leg0, reportHhmm, offMs) => {
+  const rep = hmOf(reportHhmm), off = leg0 ? hmOf(leg0.off) : null;
+  if (rep == null || off == null) return null;
+  const min = (((off - rep) % 1440) + 1440) % 1440;
+  if (offMs == null) return { min, shift: 0 };
+  const same = (a, b) => (((a - b) % 1440) + 1440) % 1440 === 0;
+  const z = new Date(offMs), digits = off - (z.getUTCHours() * 60 + z.getUTCMinutes());
+  const place = (ms) => airportOffsetMin(leg0.dep ? String(leg0.dep).trim().toUpperCase() : null, ms), phone = (ms) => -new Date(ms).getTimezoneOffset();
+  const clock = [place, phone].find((c) => { const o = c(offMs); return o != null && same(o, digits); });
+  if (!clock) return { min, shift: 0 };
+  const at = clock(offMs), was = clock(offMs - 86400000);
+  if (was === at) return { min, shift: 0 };   // a hora não mudou nas 24 h antes: o caso de quase sempre
+  // Os dois instantes em que esse relógio pode ter mostrado a apresentação, no dia do serviço: com a hora de depois da mudança (a da partida) e com a de
+  // antes. (Pelo dia, e não pela diferença no relógio: apresentação às 01:45 de verão e partida às 01:30 já de inverno são 45 min, não 23 h 45.)
+  const wall = zMs(dateISO, reportHhmm), after = wall - at * 60000, before = wall - was * 60000, lead = Math.round((offMs - before) / 60000);
+  if (clock(before) !== was || lead < 0 || lead >= 1440 || (clock(after) === at && offMs - after >= 45 * 60000)) return { min, shift: 0 };
+  return { min: lead, shift: was - at };
+};
 // ── As durações REAIS de um serviço de voo (auditoria A-179/A-251) ──
 // O relógio de cada aeroporto mistura fusos: LIS 10:00 → TLV 17:50 são 5 h 50 de voo, não 7 h 50; LIS 10:00 → PDL 11:20 são
 // 2 h 20, não 1 h 20. ORO.FTL.105(12)/(13): o PSV e o tempo de voo são tempo DECORRIDO. Pela cadeia dos instantes:
@@ -245,7 +270,7 @@ export const serviceRealMin = (dateISO, legs = [], reportHhmm = null) => {
   const l0 = list[0], lN = list[iN];
   let fdpMin = null;
   if (l0 && lN) {
-    const lead = clock(reportHhmm, l0.off), c0 = ch[0], cN = ch[iN];
+    const c0 = ch[0], cN = ch[iN], ld = reportLead(dateISO, l0, reportHhmm, c0 ? c0.offMs : null), lead = ld ? ld.min : null;
     if (lead != null && c0 && c0.offMs != null && cN && cN.onMs != null) {
       const m = Math.round((cN.onMs - c0.offMs) / 60000) + lead;
       if (m > 0 && m <= 1440) fdpMin = m;

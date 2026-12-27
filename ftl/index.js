@@ -31,12 +31,13 @@ import { validateRest } from './validators/validateRest';
 import { validateLimits, computeDutyTime, limitsAround } from './validators/validateLimits';
 import { entryMin, nextMin, sumCalendarYearMin } from './calculators/cumulativeCalculator';
 import { svcTieKey, cmpTie, sameFlight } from './utils/tie';
+import { clockSteps, shiftsOver } from './utils/placeClock';
 import { withinBand, fmtBandRange, bandRangeMins, splitCountedBreakMin, splitAccLevel, SPLIT_ADMIN_MIN, SPLIT_MIN_BREAK_H, isFdpDuty } from './rules/fdpRules';
 import { DUTY_WINDOWS, FLIGHT_WINDOWS } from './rules/flightTimeRules';
 import { QUADRO1_DIFF, QUADRO1_ELAPSED, TZ_REST_DIFF, TZ_REST_ELAPSED } from './constants/tables';
 import { parseHhmm, minToHhmm, durationMin } from './utils/time';
 import { acclimLetter } from './rules/acclimatisationRules';
-import { airportOffsetMin, airportUtcMs, legZulu, legsChainMs, chainReportMs, serviceRealMin } from '../data/zulu';
+import { airportOffsetMin, airportUtcCands, airportUtcMs, legZulu, legsChainMs, chainReportMs, reportLead, serviceRealMin } from '../data/zulu';
 import { standbySeries, standbyBefore, standbyReading, standbyCountMin, seriesEntry, standbyTypeOf, sbAtMs, sbHhmm, SB_MAX_OTHER_MIN } from './standbySeries';
 
 // Versão do MOTOR de cálculo FTL. Carimba cada registo diário derivado (dutyToFtlDay/
@@ -85,8 +86,13 @@ import { standbySeries, standbyBefore, standbyReading, standbyCountMin, seriesEn
 // outro serviço do dia não entra nas contas do dia (`withoutInside`): não o encurta, não o divide e não soma serviço duas vezes.
 // v24 (2026-12-26): a ordem na escala — uma assistência e outro serviço com a MESMA apresentação dão o mesmo pela ordem que vierem
 // escritos (a assistência primeiro; o outro serviço é o que se apresenta durante ela). Os registos guardados recalculam-se.
+// v25 (2026-12-27): o "serviço precedente" do repouso (ORO.FTL.235) é o tempo que passou, também quando o serviço acaba noutro fuso — as
+// horas da escala estão cada uma no relógio do seu sítio (`dutyClock`; ftl/utils/placeClock.js). Num dia com dois serviços e 10 h ou mais
+// entre eles muda o que é um repouso e o que fica incerto. A mesma regra, no que o registo do dia guarda: o prolongamento planeado (205(d))
+// lê a noite no relógio de referência também no fim do PSV (`refEnds`); um PSV de vários voos fica com a aclimatação e a hora de referência
+// do 1.º (`refBy`); o intervalo depois de um posicionamento conta da chegada dele; as horas de um voo sem apresentação são tempo que passou.
 import { unknownDayMax, capDayMax } from './unknownCodes';
-export const ENGINE_VERSION = 24;
+export const ENGINE_VERSION = 25;
 
 // Uma atividade (manual ou da escala) → PSV + repouso + legalidade num só objeto.
 // input: { state, report, end?, sectors, splitBreakH?, inBase?, postFlightMin? }
@@ -157,12 +163,15 @@ export const computeDuty = ({
   if (sectorUnknown) unknowns.push('longSector');
   if (!isPilot && cabinReportGapMin === null) unknowns.push('pilotReport');
 
+  // O FIM DO PSV NO RELÓGIO DA HORA DE REFERÊNCIA (v25, 2026-12-27; golden "fuso, prolongamento: …"): serve só ao teto de setores do
+  // prolongamento, pela janela da noite (205(d)(3)), que é a do fuso a que o tripulante está aclimatado (105(28)), não a do sítio da chegada.
+  const refs = refEnds(report, end, { bandShiftMin, elapsedAdjMin }), refEndMin = refs ? refs.end : endMin;
   // Máximo (min) para uma hora de faixa `bandRep` e um lado ('lo' garantido | 'hi' possível) dos factos em falta.
   const maxOf = (bandRep0, side) => {
     const hi = side === 'hi';
     const bandRep = bandRep0 == null ? null : (((bandRep0 + (bandShiftMin || 0)) % 1440) + 1440) % 1440;
     const adm = admUnknown ? (hi ? SPLIT_ADMIN_MIN : Infinity) : splitAdminMin;
-    const b = computeFdp({ state, reportMin: bandRep, endMin, sectors, splitBreakH, splitBreakStartMin: splitStartMin, accommodation: hi ? accHi : accLo, extended, splitAdminMin: adm });
+    const b = computeFdp({ state, reportMin: bandRep, endMin: refEndMin, sectors, splitBreakH, splitBreakStartMin: splitStartMin, accommodation: hi ? accHi : accLo, extended, splitAdminMin: adm });
     let m = b.maxFdpMin, na = b.notAllowed, nar = b.notAllowedReason, modifier = null, augInfo = null, sbRedMin = 0;
     // Adiamento (CS 205(d)): o máximo pela hora mais limitativa (original vs adiada).
     if (delayedFrom != null && bandRep != null) {
@@ -250,7 +259,7 @@ export const computeDuty = ({
     else if (sb.overMaxStandby) { stdbyOver = true; stdbyOverKind = 'maxStandby'; }
   }
   const fdp = {
-    ...base,
+    ...base, extSectorCap: ref.base ? ref.base.extSectorCap : base.extSectorCap,
     actualFdpMin: actual, actualFdpStr: actual != null ? minToHhmm(actual) : null,
     maxFdpMin: maxMin, maxFdpStr: maxMin != null ? minToHhmm(maxMin) : null,
     maxHiMin, maxHiStr: maxHiMin != null ? minToHhmm(maxHiMin) : null,
@@ -521,16 +530,21 @@ const zuluTimingOf = (duty = {}, base = null, date = null, refMode = 'auto') => 
   const off0 = parseHhmm(l0.off);
   const offZ0 = chain[0] && chain[0].offMs != null ? fmtMs(chain[0].offMs) : parseHhmm(day ? legZulu(day, l0, 'off', duty.report_time) : l0.offZ);
   if (off0 == null || offZ0 == null) return { bandShiftMin: 0, elapsedAdjMin: 0, reportMs: null };
-  const digitsOff = nrm(off0 - offZ0);                          // o relógio das horas da escala (desvio UTC)
-  const reportZ = ((offZ0 - durationMin(rep, off0)) % 1440 + 1440) % 1440;
-  // Tempo decorrido: só quando o fim registado é a chegada do último setor (senão não se sabe o relógio do fim).
-  let elapsedAdjMin = 0;
+  // O relógio das horas da escala (desvio UTC): o da 1.ª partida, no instante da APRESENTAÇÃO. Só difere na noite em que a hora muda entre as duas
+  // (data/zulu.js · reportLead; golden "a hora muda: …"): aí o tempo da apresentação à partida também não é o que o relógio diz.
+  // (Uma hora fora do formato "HH:MM" não chega lá: fica o que o relógio diz — golden "hora mal escrita: …".)
+  const { min: leadMin, shift: leadShift } = reportLead(day, l0, duty.report_time, chain[0] ? chain[0].offMs : null) || { min: durationMin(rep, off0), shift: 0 };
+  const digitsOff = nrm(off0 - offZ0 + leadShift);
+  const reportZ = ((offZ0 - leadMin) % 1440 + 1440) % 1440;
+  // Tempo decorrido: só quando o fim registado é a chegada do último setor (senão não se sabe o relógio do fim). `elapsedKnown` diz que se
+  // sabe: um acerto de 0 tanto é "não há diferença" como "não se sabe" (LIS → MAD na noite da mudança de hora: mais 60 e menos 60).
+  let elapsedAdjMin = 0, elapsedKnown = false;
   const iN = fl.length - 1, cN = chain[iN];
   const onN = parseHhmm(lN.on), onZN = cN && cN.onMs != null ? fmtMs(cN.onMs) : parseHhmm(day ? legZulu(day, lN, 'on', duty.report_time) : lN.onZ), end = parseHhmm(duty.block_on);
   if (onN != null && onZN != null && end != null && end === onN) {
-    // Com os dois instantes, o tempo decorrido é a diferença real (apresentação = 1.ª partida − o que o relógio diz antes dela).
+    // Com os dois instantes, o tempo decorrido é a diferença real (apresentação = 1.ª partida − o tempo que passou antes dela).
     const inst0 = !!(chain[0] && chain[0].offMs != null && cN && cN.onMs != null);
-    const realInst = inst0 ? Math.round((cN.onMs - chain[0].offMs) / 60000) + durationMin(rep, off0) : null;
+    const realInst = inst0 ? Math.round((cN.onMs - chain[0].offMs) / 60000) + leadMin : null;
     // Instantes sem sentido (fora de 0–24 h) → volta ao relógio, em vez de deitar o tempo decorrido fora (4.ª revisão do 8b).
     const inst = realInst != null && realInst > 0 && realInst <= 1440;
     const realMin = inst ? realInst : durationMin(reportZ, onZN);
@@ -538,7 +552,7 @@ const zuluTimingOf = (duty = {}, base = null, date = null, refMode = 'auto') => 
     // Com os instantes da cadeia, o PSV real (0 a 24 h) manda. Só com o relógio, até 12 h de ajuste: um longo curso tem fusos de
     // 3 h ou mais (LIS→GRU 4 h); o limite antigo de 3 h deitava-o fora (21:15 LIS → 05:30 GRU dava 8:15 em vez de 12:15 —
     // revisão do 8b, E3).
-    if (inst ? (realMin > 0 && realMin <= 1440) : Math.abs(adj) <= 720) elapsedAdjMin = adj;
+    if (inst ? (realMin > 0 && realMin <= 1440) : Math.abs(adj) <= 720) { elapsedAdjMin = adj; elapsedKnown = true; }
   }
   // Hora de referência.
   let bandShiftMin = 0;
@@ -555,7 +569,9 @@ const zuluTimingOf = (duty = {}, base = null, date = null, refMode = 'auto') => 
   // O instante da apresentação (ms UTC): as horas da escala, no dia `day`, menos o desvio do seu relógio.
   let reportMs = null;
   if (day) { const [y, m, d] = day.split('-').map(Number); reportMs = Date.UTC(y, m - 1, d, Math.floor(rep / 60), rep % 60) - digitsOff * 60000; }
-  return { bandShiftMin, elapsedAdjMin, reportMs, depOff, baseOff, digitsOff };
+  // … e o da chegada da ÚLTIMA perna (também a de um posicionamento), quando a cadeia o dá.
+  const cL = chain[legs.length - 1];
+  return { bandShiftMin, elapsedAdjMin, elapsedKnown, reportMs, depOff, baseOff, digitsOff, lastOnMs: cL && cL.onMs != null ? cL.onMs : null };
 };
 
 // ORO.FTL.105(1) + Quadro 1: o estado de aclimatação de um serviço que começa a MAIS de 2 h da base. A referência é a
@@ -875,10 +891,16 @@ const ftlForDutyCore = (duty = {}, ctx = {}) => {
   const isFdp = isFdpDuty(duty);
   const tzDiffH = tzDiffOf(duty, base, date);   // CS FTL.1.235(b)(3)(ii): fuso do PSV face à base
   // Aclimatação (Quadro 1) — só com a escala à volta (ctx.duties): B → hora da base, D → hora local, X → Quadro 3.
-  const ac = acclimOf(duty, { base, date, duties: ctx.duties });
+  // Num período de VÁRIOS serviços (blockEntry), que não leva as pernas deles, a hora de referência e a aclimatação são as do 1.º (`refBy`): é
+  // lá que o PSV começa. Perdiam-se, e a tabela lia-se pelas horas em bruto (v25, 2026-12-27; golden "fuso, vários voos: …").
+  const refDuty = duty.refBy || duty;
+  const ac = acclimOf(refDuty, { base, date, duties: ctx.duties });
   const refMode = ac && ac.letter === 'D' ? 'dep' : ac && ac.letter === 'B' ? 'base' : 'auto';
   const stateEff = ac && ac.letter === 'X' ? 'unk' : state;
-  const zt = zuluTimingOf(duty, base, date, refMode);   // ORO.FTL.105(2) hora de referência · 105(12) tempo decorrido
+  const zt0 = zuluTimingOf(duty, base, date, refMode);   // ORO.FTL.105(2) hora de referência · 105(12) tempo decorrido
+  const bandBy = (mode) => (refDuty === duty && mode === refMode ? zt0 : zuluTimingOf(refDuty, base, date, mode)).bandShiftMin;
+  // (`duty.elapsedAdjMin` = o de um período de vários serviços — blockEntry.)
+  const zt = { ...zt0, bandShiftMin: bandBy(refMode), elapsedAdjMin: zt0.elapsedAdjMin + (duty.elapsedAdjMin || 0) };
   // Alojamento na pausa (CS FTL.1.220): 'none' | 'basic' | true (adequado) dito pelo tripulante; vazio ou o `false` dos
   // registos antigos = POR RESPONDER → o motor dá o intervalo (a lei manda: sem o facto, não há veredicto inventado).
   const acc = (duty.accommodation === true || duty.accommodation === 'suitable' || duty.accommodation === 'basic' || duty.accommodation === 'none')
@@ -896,8 +918,7 @@ const ftlForDutyCore = (duty = {}, ctx = {}) => {
     augmented: sp.augmented || null, delayedFrom: sp.delayedFrom || null, preStandby: sp.preStandby || null, isPilot,
     discretion: !!sp.discretion, longestSectorMin: longestSectorOf(duty), tzDiffH, cabinReportGapMin: cabinGap,
     splitAdminMin: ctx.splitAdminMin,   // CS 220(b): o tempo do OM — null = desconhecido (App), undefined = 30
-    // (`duty.elapsedAdjMin` = o de um período de vários serviços, que não leva as pernas deles — blockEntry.)
-    bandShiftMin: zt.bandShiftMin, elapsedAdjMin: zt.elapsedAdjMin + (duty.elapsedAdjMin || 0),
+    bandShiftMin: zt.bandShiftMin, elapsedAdjMin: zt.elapsedAdjMin,
   };
   // CS FTL.1.205(d)(1)(ii): adiamento com 2.ª notificação → o PSV conta 1 h depois do 2.º aviso ou à 1.ª hora adiada, a mais
   // cedo. O texto não diz que hora adiada entra no máximo ((iii)/(iv)): as duas leituras → intervalo se diferirem.
@@ -913,10 +934,9 @@ const ftlForDutyCore = (duty = {}, ctx = {}) => {
   }
   // Aclimatação por saber (o 1.º registo da escala, fora da faixa de 2 h): a lei depende do estado → intervalo entre os três.
   if (ac && ac.unknown) {
-    const zB = zuluTimingOf(duty, base, date, 'base'), zD = zuluTimingOf(duty, base, date, 'dep');
     d = widenDuty([
-      computeDuty({ ...args, state: 'acc', bandShiftMin: zB.bandShiftMin }),
-      computeDuty({ ...args, state: 'acc', bandShiftMin: zD.bandShiftMin }),
+      computeDuty({ ...args, state: 'acc', bandShiftMin: bandBy('base') }),
+      computeDuty({ ...args, state: 'acc', bandShiftMin: bandBy('dep') }),
       computeDuty({ ...args, state: 'unk' }),
     ], 'acclimatisation');
   }
@@ -925,13 +945,14 @@ const ftlForDutyCore = (duty = {}, ctx = {}) => {
   // (205(d)(4)) e sem discrição declarada. É LEGAL quando foi PLANEADO com antecedência (205(d)(3) — a escala publicada,
   // o `snap`, ou a marca `special.plannedExt`) e não passa de 2 em 7 dias (205(d)(1)). Para o decidir é preciso a
   // escala à volta (`ctx.duties` + `ctx.date`); sem ela (chamadas antigas) fica como antes: acima do máximo.
-  const ef = extFitOf(duty, d, { state: stateEff, isFdp, sp, der });
+  const zOf = (x, iso) => zuluTimingOf(x, base, iso, iso === date ? refMode : 'auto');   // os relógios de outro serviço (a escala publicada, um dia antes)
+  const ef = extFitOf(duty, d, { state: stateEff, isFdp, sp, der, z: zt });
   let extUsed = false, extRefused = null;
   if (ef.fits) {
     let maybe3rd = false;
     if (ctx.duties && ctx.date) {
-      const cnt = extCountBefore(ctx.duties, ctx.date, state);
-      if (!extPlannedOf(duty, state)) extRefused = 'notPlanned';
+      const cnt = extCountBefore(ctx.duties, ctx.date, state, zOf);
+      if (!extPlannedOf(duty, state, zt, date, zOf)) extRefused = 'notPlanned';
       else if (1 + cnt.n > EXT_MAX_PER_7D) { extUsed = true; extRefused = '2in7'; }
       // Com um dia anterior de pernas erradas (não se sabe se foi um prolongamento) este pode ser o 2.º ou o 3.º: incerto, abaixo.
       else if (1 + cnt.n + cnt.maybe > EXT_MAX_PER_7D) { extUsed = true; maybe3rd = true; }
@@ -956,14 +977,13 @@ const ftlForDutyCore = (duty = {}, ctx = {}) => {
     const act = d.fdp.actualFdpMin;
     // O prolongamento só é uma leitura possível se o serviço cabia nele, era planeado e ainda cabe nos "2 em 7 dias" (com dois
     // prolongamentos CERTOS antes já não cabe — 3.ª passagem independente).
-    extMaybe = extFitOf(duty, d, { state: stateEff, isFdp, sp, der: { ...der, broken: null } }).fits && extPlannedOf(duty, state)
-      && !(ctx.duties && ctx.date && 1 + extCountBefore(ctx.duties, ctx.date, state).n > EXT_MAX_PER_7D);
+    extMaybe = extFitOf(duty, d, { state: stateEff, isFdp, sp, der: { ...der, broken: null }, z: zt }).fits && extPlannedOf(duty, state, zt, date, zOf)
+      && !(ctx.duties && ctx.date && 1 + extCountBefore(ctx.duties, ctx.date, state, zOf).n > EXT_MAX_PER_7D);
     // Cada variante em todas as leituras da aclimatação, quando ela está por saber (como acima): senão o máximo possível
     // ficava só pela hora "auto" e um serviço fora da base dava "excede" sem o ser em todas as leituras.
     const reads = (a) => {
       if (!(ac && ac.unknown)) return [computeDuty(a)];
-      const zB = zuluTimingOf(duty, base, date, 'base'), zD = zuluTimingOf(duty, base, date, 'dep');
-      return [computeDuty({ ...a, state: 'acc', bandShiftMin: zB.bandShiftMin }), computeDuty({ ...a, state: 'acc', bandShiftMin: zD.bandShiftMin }), computeDuty({ ...a, state: 'unk' })];
+      return [computeDuty({ ...a, state: 'acc', bandShiftMin: bandBy('base') }), computeDuty({ ...a, state: 'acc', bandShiftMin: bandBy('dep') }), computeDuty({ ...a, state: 'unk' })];
     };
     const variants = [d];
     // (o alojamento é o que o tripulante disse do serviço; por indicar, o motor já dá o intervalo até ao mais favorável)
@@ -975,7 +995,7 @@ const ftlForDutyCore = (duty = {}, ctx = {}) => {
     const disc = (d.discretion && !fdp.over) ? { ...d.discretion, over: false, uncertain: true } : d.discretion;
     d = { ...w, fdp, discretion: disc, ...validateDuty({ fdp, reportMin: d.reportMin, endMin: d.endMin, sectors: d.sectors }) };
   }
-  return { ...d, isFdp, kind, pf, inBase: ib, extUsed, extRefused, tzDiffH, tzSignedH: tzSignedOf(duty, base, date), acclim: ac, legsBroken: der.broken || undefined, extMaybe: extMaybe || undefined };
+  return { ...d, isFdp, kind, pf, inBase: ib, refEnds: refEnds(duty.report_time, duty.block_on, zt), extUsed, extRefused, tzDiffH, tzSignedH: tzSignedOf(duty, base, date), acclim: ac, legsBroken: der.broken || undefined, extMaybe: extMaybe || undefined };
 };
 
 // Junta vários resultados do computeDuty (um por leitura possível de um facto que falta) num só: o máximo GARANTIDO é o
@@ -996,8 +1016,18 @@ const widenDuty = (variants, unknown) => {
   return { ...b, fdp, ...validateDuty({ fdp, reportMin: b.reportMin, endMin: b.endMin, sectors: b.sectors }) };
 };
 
+// AS DUAS PONTAS DE UM PSV NO MESMO RELÓGIO, o da hora de referência (v25, 2026-12-27; golden "fuso, prolongamento: …"): { rep, end } em minutos do
+// dia, ou null. O prolongamento lê-se todo por aqui: a tabela da CS FTL.1.205(b) à hora de referência (ORO.FTL.105(2)), o PSV em tempo que passou
+// (105(12)) e a janela da noite no fuso a que o tripulante está aclimatado (105(28)). As horas da escala estão cada uma no relógio do seu
+// aeroporto: um PSV de 12 h 55 que acaba em Genebra parecia de 13 h 55, e o prolongamento planeado saía "excede". `z` = o zuluTimingOf dele.
+const refEnds = (repHm, endHm, z = {}) => {
+  const r0 = parseHhmm(repHm), e0 = parseHhmm(endHm), mod = (x) => ((x % 1440) + 1440) % 1440;
+  if (r0 == null || e0 == null) return null;
+  const rep = mod(r0 + (z.bandShiftMin || 0));
+  return { rep, end: mod(rep + durationMin(r0, e0) + (z.elapsedAdjMin || 0)) };
+};
 // O PSV cabe no prolongamento (ORO.FTL.205(d) + CS FTL.1.205(b))? Só com o máximo exato, acima do Quadro 2.
-const extFitOf = (duty, d, { state, isFdp, sp, der }) => {
+const extFitOf = (duty, d, { state, isFdp, sp, der, z }) => {
   // 205(d) é "para tripulantes aclimatados": no estado X (Quadro 3) não há prolongamento.
   if (state !== 'acc' || !isFdp || sp.discretion || sp.augmented || !d.fdp.exact || !d.fdp.over) return { fits: false };
   if ((duty.splitBreakH || der.splitBreakH || 0) >= SPLIT_MIN_BREAK_H) return { fits: false };   // 205(d)(4)
@@ -1005,21 +1035,24 @@ const extFitOf = (duty, d, { state, isFdp, sp, der }) => {
   // só proíbe juntar o prolongamento ao do repartido): a um serviço com as horas das pernas erradas não se dá o prolongamento —
   // fica o máximo do Quadro 2, como antes desta correção. (O repouso a seguir também não leva as 2 h do 205(d)(1)(i).)
   if (der.broken) return { fits: false };   // 'before' ou 'rest'
-  const rep = parseHhmm(duty.report_time), end = parseHhmm(duty.block_on);
-  if (rep == null || end == null) return { fits: false };
-  const e = computeFdp({ state, reportMin: rep, endMin: end, sectors: duty.sectors || 0, extended: true });
+  const r = refEnds(duty.report_time, duty.block_on, z);
+  if (!r) return { fits: false };
+  const e = computeFdp({ state, reportMin: r.rep, endMin: r.end, sectors: duty.sectors || 0, extended: true });
   return { fits: !e.notAllowed && e.maxFdpMin != null && d.fdp.actualFdpMin <= e.maxFdpMin, maxMin: e.maxFdpMin };
 };
 // Planeado com antecedência (205(d)(3)): a escala PUBLICADA (snap) já trazia um PSV acima do Quadro 2 dentro do
 // prolongamento, ou o tripulante marcou-o (serviços postos à mão).
-const extPlannedOf = (duty, state = 'acc') => {
+// `z` = os relógios do próprio serviço; `zOf(x, dia)` = os de outro. A escala publicada traz as pernas; uma guardada só com as horas das pontas (as
+// versões antigas) está nos relógios do serviço, que é o mesmo voo.
+const extPlannedOf = (duty, state = 'acc', z = {}, date = null, zOf = null) => {
   if (duty.special && duty.special.plannedExt) return true;
   const s = duty.snap;
   if (!s || !s.report_time || !s.block_on) return false;
-  const rep = parseHhmm(s.report_time), end = parseHhmm(s.block_on);
-  if (rep == null || end == null) return false;
-  const b = computeFdp({ state, reportMin: rep, endMin: end, sectors: s.sectors || duty.sectors || 0 });
-  const e = computeFdp({ state, reportMin: rep, endMin: end, sectors: s.sectors || duty.sectors || 0, extended: true });
+  const zs = zOf && Array.isArray(s.legs) && s.legs.length ? zOf(s, date) : null;
+  const r = refEnds(s.report_time, s.block_on, zs && zs.reportMs != null ? zs : z);
+  if (!r) return false;
+  const b = computeFdp({ state, reportMin: r.rep, endMin: r.end, sectors: s.sectors || duty.sectors || 0 });
+  const e = computeFdp({ state, reportMin: r.rep, endMin: r.end, sectors: s.sectors || duty.sectors || 0, extended: true });
   return !!b.over && !e.notAllowed && e.maxFdpMin != null && b.actualFdpMin <= e.maxFdpMin;
 };
 // Quantos prolongamentos planeados nos 6 dias ANTES de `date` (o próprio serviço conta-se à parte: pode ser o simulado).
@@ -1028,7 +1061,7 @@ const extPlannedOf = (duty, state = 'acc') => {
 const EXT_MAX_PER_7D = 2;
 // Devolve { n, maybe }: `n` = os prolongamentos certos; `maybe` = os dias cujas pernas não formam um PSV (legsBroken) e que, pela
 // apresentação e pelo fim, cabiam no prolongamento planeado — não se sabe se o foram (podiam ser um repartido).
-const extCountBefore = (duties, date, state = 'acc') => {
+const extCountBefore = (duties, date, state = 'acc', zOf = () => ({})) => {
   const [y, m, dd] = String(date).split('-').map(Number);
   let n = 0, maybe = 0;
   for (let k = 1; k <= 6; k++) {
@@ -1043,9 +1076,10 @@ const extCountBefore = (duties, date, state = 'acc') => {
     let sure = false, doubt = false;
     for (const x of [day, ...(Array.isArray(day.extra) ? day.extra : [])]) {
       if (!x || x.deleted || !x.report_time || !x.block_on) continue;
-      const dx = computeDuty({ state, report: x.report_time, end: x.block_on, sectors: x.sectors || 0 });
+      const z = zOf(x, iso);
+      const dx = computeDuty({ state, report: x.report_time, end: x.block_on, sectors: x.sectors || 0, bandShiftMin: z.bandShiftMin, elapsedAdjMin: z.elapsedAdjMin });
       const derx = splitFromLegs(x.legs, { date: iso, report: x.report_time || null });
-      if (extFitOf(x, dx, { state, isFdp: isFdpDuty(x), sp: x.special || {}, der: { ...derx, broken: null } }).fits && extPlannedOf(x, state)) { if (derx.broken) doubt = true; else sure = true; }
+      if (extFitOf(x, dx, { state, isFdp: isFdpDuty(x), sp: x.special || {}, der: { ...derx, broken: null }, z }).fits && extPlannedOf(x, state, z, iso, zOf)) { if (derx.broken) doubt = true; else sure = true; }
     }
     if (sure) n++; else if (doubt) maybe++;
   }
@@ -1105,7 +1139,7 @@ const vooAfterMidnightMin = (duty = {}, startMin, date = null) => {
 };
 
 // Entrada do dayLog de um serviço SEM hora de report (ver dutyToFtlDay). null se não houver nada para contar.
-const noReportEntry = (duty = {}, { postFlightMin = 0 } = {}) => {
+const noReportEntry = (duty = {}, { postFlightMin = 0, date = null } = {}) => {
   const isFl = (duty.kind || 'flight') === 'flight';
   const vooMin = Math.round(duty.flight_minutes || 0);
   const off = parseHhmm(duty.block_off != null ? duty.block_off : (Array.isArray(duty.legs) && duty.legs.length ? duty.legs[0].off : null));
@@ -1113,7 +1147,12 @@ const noReportEntry = (duty = {}, { postFlightMin = 0 } = {}) => {
   const so = parseHhmm(duty.signOff);
   const end = so != null ? so : on;
   const pf = (isFl && so == null) ? (postFlightMin || 0) : 0;
-  const span = (off != null && end != null) ? durationMin(off, end) : (vooMin || 0);
+  // De calços a calços em tempo que passou (ORO.FTL.105(11)): cada hora está no relógio do seu aeroporto (v25, 2026-12-27; golden "fuso, sem
+  // apresentação: …"). Sem as pernas, sem fusos ou com um fim que não é o delas fica o relógio, como antes.
+  const legs = Array.isArray(duty.legs) ? duty.legs.filter(Boolean) : [], op = fdpLegsOf(legs), lN = legs[legs.length - 1];
+  const real = isFl && date && off != null && on != null && op.length && parseHhmm(op[op.length - 1].on) === on ? serviceRealMin(date, legs, minToHhmm(off)) : null;
+  const tail = so == null ? 0 : lN && lN.dh && parseHhmm(lN.on) === so ? (real && real.tailMin) : (on != null ? durationMin(on, so) : null);
+  const span = real && real.fdpMin != null && tail != null ? real.fdpMin + tail : (off != null && end != null) ? durationMin(off, end) : (vooMin || 0);
   const servicoMin = Math.max(span, vooMin) + pf;
   if (!vooMin && !servicoMin) return null;
   // O serviço estimado é o MÍNIMO (a apresentação vem antes dos calços). O MÁXIMO possível: a apresentação no próprio dia, desde a
@@ -1135,7 +1174,7 @@ export const dutyToFtlDay = (duty = {}, { state = 'acc', inBase = true, base = n
   // Sem hora de report (o calendário nem sempre traz "RP"): o TEMPO DE VOO conta sempre (ORO.FTL.105(13) não depende
   // da apresentação) e o serviço conta, pelo menos, de calços a calços + pós-voo, marcado como ESTIMADO. Só o PSV
   // fica por calcular (auditoria A-161: o dia inteiro, voo incluído, saía dos 210).
-  if (!duty.report_time) return noReportEntry(duty, { postFlightMin });
+  if (!duty.report_time) return noReportEntry(duty, { postFlightMin, date });
   if (!duty.block_on) return null;
   const d = ftlForDuty(duty, { state, inBase, base, postFlightMin, isPilot, date, cabinGapMin, splitAdminMin, duties, autoStandby });
   inBase = d.inBase;
@@ -1251,6 +1290,51 @@ export const dutyToFtlDay = (duty = {}, { state = 'acc', inBase = true, base = n
 // calços + pós-voo (só voo — um não-voo acaba no fim registado). Devolve null sem fim.
 //   { endMin (relógio), dutyMin, inBase, floorMin, requiredMin (com prolongamento: +2 h, opção (i)),
 //     requiredPostOnlyMin (+4 h, opção (ii)), extended, reason }
+//
+// AS HORAS VERDADEIRAS DE UM SERVIÇO COM PERNAS (v25, 2026-12-27; golden "fuso: …"; ver ftl/utils/placeClock.js). { z0, c1, realMin }, ou null
+// sem o dia, sem as horas das pernas ou sem fusos (fica o relógio, como antes):
+//   · `z0` e `c1` = os minutos a somar a uma hora da escala, lida no relógio do telemóvel, para ter a verdadeira: na apresentação (o relógio da
+//     1.ª partida) e depois da última chegada (o de lá — também a de um posicionamento);
+//   · `realMin` = o tempo que passou da apresentação ao fim do serviço (`endMin`, a hora do fim), o mesmo que o registo do dia conta. null se não
+//     se sabe em que relógio está o fim (a hora dos calços não é a da última perna operada): aí `c1` = `z0`;
+//   · um voo SEM HORA DE FIM: não se sabe quando chegou, mas sabe-se onde — `c1` = o relógio de lá (golden "fuso, sem hora de fim: …"), salvo se a
+//     hora universal das outras pernas mostra que as horas estão todas no relógio do telemóvel. Quando ela não chega para o dizer (LIS-HEL em janeiro:
+//     as 14:20 de Lisboa são as do telemóvel e as universais), `guess`: quem o diz é a partida seguinte (clockSteps); sem nada depois, `c1` = o dos dois
+//     que dá o fim mais tarde — o teto maior (golden "sem hora de chegada: …");
+//   · `sure0`/`sure1` = sabe-se o instante da apresentação / da chegada: não, na hora repetida da noite em que ela atrasa sem a universal ao lado.
+export const dutyClock = (duty, { base = null, date = null, endMin = null } = {}) => {
+  const legs = duty && Array.isArray(duty.legs) ? duty.legs.filter(Boolean) : [];
+  if (!legs.length || !ISO_DAY_RE.test(String(date || ''))) return null;
+  const z = zuluTimingOf(legs.length === duty.legs.length ? duty : { ...duty, legs }, base, date);
+  if (z.reportMs == null) return null;
+  const phone = (ms) => -new Date(ms).getTimezoneOffset();   // o desvio do relógio do telemóvel nesse instante
+  // (A hora lida é a do telemóvel NESSE dia: perto da mudança o desvio dele no instante verdadeiro pode ser outro — Telavive muda 2 h antes de Lisboa.)
+  const [Y, M, D] = date.split('-').map(Number), repMin = parseHhmm(duty.report_time);
+  const z0 = Math.round((z.reportMs - +new Date(Y, M - 1, D, Math.floor(repMin / 60), repMin % 60)) / 60000), l0 = legs[0], lL = legs[legs.length - 1];
+  const twice = (iso, h, ap) => airportUtcCands(iso, h, ap ? String(ap).trim().toUpperCase() : null).length > 1;
+  const sure0 = !twice(date, duty.report_time, l0.dep) || !!l0.offZ || !twice(date, l0.off, l0.dep);
+  const on = parseHhmm(lL.on), t = z.lastOnMs != null ? new Date(z.lastOnMs) : null;
+  const gap = z.elapsedKnown ? clockGapOf(duty, base, date, z) : 0;
+  // Sem o instante da chegada (faltam horas a meio — a Simulação deixa-as em branco — ou um aeroporto sem fuso conhecido), o relógio de lá sai do tempo
+  // que passou: é o da partida menos o que o relógio não mostra (golden "horas do meio por saber: …"; dava-se 0, o do telemóvel).
+  const tEnd = t ? +t : on != null && z.elapsedKnown ? z.reportMs + (durationMin(repMin, on) + gap) * 60000 : null;
+  const c1 = t && on != null ? phone(+t) - nrm(on - (t.getUTCHours() * 60 + t.getUTCMinutes())) : tEnd != null ? phone(tEnd) - nrm(z.digitsOff - gap) : 0;
+  if (!z.elapsedKnown) {
+    if (duty.block_on != null || duty.signOff != null) return { z0, c1: z0, realMin: null, sure0 };
+    if (t && on != null) return { z0, c1, realMin: null, sure0 };
+    const offAt = (ap) => (ap ? airportOffsetMin(String(ap).trim().toUpperCase(), z.reportMs) : null), there = offAt(lL.arr);
+    const other = (h, hz, ap) => { const a = parseHhmm(h), b = parseHhmm(hz), o = offAt(ap); return a != null && b != null && o != null && nrm(a - b) !== nrm(o); };
+    const inPhone = legs.some((l) => other(l.off, l.offZ, l.dep) || other(l.on, l.onZ, l.arr));
+    if (there == null || inPhone) return { z0, c1: z0, realMin: null, sure0 };
+    // Os relógios em que as horas com a universal ao lado estão escritas: com um só, tanto é o do sítio como o do telemóvel quando leu a escala.
+    const clocks = new Set(legs.flatMap((l) => [[l.off, l.offZ], [l.on, l.onZ]]).map(([h, hz]) => [parseHhmm(h), parseHhmm(hz)]).filter(([a, b]) => a != null && b != null).map(([a, b]) => nrm(a - b)));
+    const local = phone(z.reportMs) - there;
+    return clocks.size === 1 ? { z0, c1: Math.max(z0, local), realMin: null, sure0, guess: true } : { z0, c1: local, realMin: null, sure0 };
+  }
+  const realMin = endMin == null ? null : (((durationMin(repMin, endMin) + gap) % 1440) + 1440) % 1440 || 1440;
+  const endIso = tEnd != null ? new Date(tEnd + (phone(tEnd) - c1) * 60000).toISOString().slice(0, 10) : null;   // o dia da chegada, no relógio dela
+  return { z0, c1, realMin, sure0, sure1: !!lL.onZ || endIso == null || !twice(endIso, lL.on, lL.arr) };
+};
 export const restAfterDuty = (prev, { inBase = true, base = null, postFlightMin = 0, isPilot = false, date = null } = {}) => {
   if (!prev) return null;
   const repPrev = parseHhmm(prev.report_time);
@@ -1272,6 +1356,10 @@ export const restAfterDuty = (prev, { inBase = true, base = null, postFlightMin 
     const real = Math.round((e0 - s0) / 60000);
     if (Number.isFinite(real) && real > 0) dutyMin = real;
   }
+  // … e, com as horas das pernas, o tempo que passou de verdade: o fim pode estar noutro relógio (ORO.FTL.105(11); `dutyClock`). GVA 08:00 →
+  // LIS 19:45 são 12 h 45, e no relógio 11 h 45: "Sim, 12 h 15 de 12 h" onde a lei pede 12 h 45. Para leste pedia-se 1 h a mais.
+  const clk = homeSb ? null : dutyClock(prev, { base, date, endMin });
+  if (clk && clk.realMin != null) dutyMin = clk.realMin;
   const pr = repPrev != null ? ftlForDuty(prev, { inBase, base, postFlightMin, isPilot, date }) : null;
   const ib = pr ? pr.inBase : inBase;
   const aug = prev.special && prev.special.augmented;
@@ -1284,10 +1372,11 @@ export const restAfterDuty = (prev, { inBase = true, base = null, postFlightMin 
   // … e o máximo com o prolongamento da CS FTL.1.205(b), se a hora e os setores o admitem (planeado ou não: não se sabe).
   let psvExtMaxMin = null;
   if (pr && pr.isFdp && repPrev != null && onPrev != null) {
-    const e = computeFdp({ state: 'acc', reportMin: repPrev, endMin: onPrev, sectors: prev.sectors || 0, extended: true });
+    const x = pr.refEnds || { rep: repPrev, end: onPrev };
+    const e = computeFdp({ state: 'acc', reportMin: x.rep, endMin: x.end, sectors: prev.sectors || 0, extended: true });
     if (e && !e.notAllowed && e.maxFdpMin != null) psvExtMaxMin = e.maxFdpMin;
   }
-  return { endMin, dutyMin, inBase: ib, floorMin: r.floorMin, requiredMin: r.restMin, requiredPostOnlyMin: r.restPostOnlyMin, extended: r.extended, reason: r.reason, tzSignedH: pr ? pr.tzSignedH : 0, legsDoubt, psvMin, psvMaxHiMin, psvExtMaxMin };
+  return { endMin, dutyMin, inBase: ib, floorMin: r.floorMin, requiredMin: r.restMin, requiredPostOnlyMin: r.restPostOnlyMin, extended: r.extended, reason: r.reason, tzSignedH: pr ? pr.tzSignedH : 0, legsDoubt, psvMin, psvMaxHiMin, psvExtMaxMin, clk };
 };
 
 // `date` (o dia dos dois serviços): o tempo entre eles é tempo DECORRIDO — mede-se pelos instantes do relógio do dispositivo,
@@ -1531,8 +1620,8 @@ const daySpanOf = (d, pf = 0) => {
 // O QUE O RELÓGIO NÃO MOSTRA DE UM SERVIÇO COM PERNAS (min): o tempo que passou da apresentação à última chegada, menos o que dizem as horas
 // escritas, cada uma no fuso do seu aeroporto (ORO.FTL.105(11), (12)). MAD 06:00 → OPO 17:45 são 12 h 45: 60. Até ao fim da ÚLTIMA perna (o
 // posicionamento depois do último setor também muda o relógio do serviço seguinte). 0 sem pernas ou sem fusos.
-const clockGapOf = (d, base, date) => {
-  const z = zuluTimingOf(d, base, date).elapsedAdjMin || 0;
+const clockGapOf = (d, base, date, timing = null) => {   // `timing`: o zuluTimingOf já feito por quem pergunta
+  const z = (timing || zuluTimingOf(d, base, date)).elapsedAdjMin || 0;
   const legs = (Array.isArray(d.legs) ? d.legs : []).filter(Boolean), op = fdpLegsOf(legs);
   if (!date || !legs.length || op.length === legs.length) return z;
   const { tailMin } = serviceRealMin(date, legs, d.report_time), a = parseHhmm(op[op.length - 1].on), b = parseHhmm(legs[legs.length - 1].on);
@@ -1703,10 +1792,19 @@ const dayFtlBlocks = (plan, opts, foldEither) => {
   // inteiro, da 1.ª apresentação desde o último repouso: um intervalo menor do que um repouso não o acaba (`from`). Contava-se do último
   // minuto livre: escritório 00:30–05:30, voo 05:30–11:00 e voo às 22:00 davam "10 h 30, dentro" depois de 11 h de serviço. Só antes de um PSV:
   // o mínimo é "before undertaking an FDP", e antes de um serviço em terra sem voo a seguir não há mínimo para medir (como em data/today.js).
+  // (v25, 2026-12-27; golden "fuso: …".) O "serviço precedente" é tempo que passou, e um serviço do meio pode ter mudado de relógio: `z0`/`zE` são
+  // os acertos do início e do fim de cada um (ftl/utils/placeClock.js) e `run(i, j)` os minutos verdadeiros do início de `i` ao fim de `j`.
+  const dIso = ISO_DAY_RE.test(String(opts.date || '')) ? String(opts.date) : SB_PSEUDO_DAY;
+  const msAt = (m) => sbAtMs(dIso, m % 1440, m >= 1440 ? 1 : 0);
   const lineOf = (items) => {
     const ds = items.map((p) => p.duty), sp = ds.map((d) => daySpanOf(d, pfMin)), till = dayTills(ds, sp);
+    const at = sp.map((x) => ({ s: msAt(x.s), e: msAt(x.e) }));
+    const clk = ds.map((d, i) => dutyClock(d, { base: opts.base, date: opts.date, endMin: sp[i].e % 1440 }));
+    const steps = clockSteps(ds.map((_, i) => ({ from: at[i].s, to: at[i].e, clk: clk[i] })));
+    const zs = ds.map((_, i) => (clk[i] ? [clk[i].z0, clk[i].realMin != null ? clk[i].z0 + clk[i].realMin - Math.round((at[i].e - at[i].s) / 60000) : clk[i].z0] : shiftsOver(steps, at[i].s, at[i].e)));
+    const run = (i, j) => Math.round((at[j].e - at[i].s) / 60000) + zs[j][1] - zs[i][0];
     const gaps = [], prev = [];
-    let cov = 0, from = sp[0].s;   // `from` = quando começou o período de serviço em curso
+    let cov = 0, from = 0;   // `from` = o serviço em que começou o período de serviço em curso
     const placedBy = (i) => {
       if (lastAirportOf(ds[cov])) return ds[cov];
       let at = cov;
@@ -1718,12 +1816,12 @@ const dayFtlBlocks = (plan, opts, foldEither) => {
     };
     for (let i = 1; i < ds.length; i++) {
       const over = sp[i].s < sp[cov].e;
-      const g = restBetweenDuties(ds[cov], ds[i], { ...gapOpts(placedBy(i)), prevExtraMin: ds.slice(i).some(isFdpDuty) ? Math.max(0, sp[cov].s - from) : 0 });
+      const g = restBetweenDuties(ds[cov], ds[i], { ...gapOpts(placedBy(i)), prevExtraMin: ds.slice(i).some(isFdpDuty) ? Math.max(0, run(from, cov) - run(cov, cov)) : 0 });
       gaps.push(over ? { ...(g || {}), gapMin: 0, kind: 'continuous', legal: false, overlap: true } : g); prev.push(cov);
-      if (!over && (!g || g.kind === 'rest' || g.kind === 'either')) from = sp[i].s;
+      if (!over && (!g || g.kind === 'rest' || g.kind === 'either')) from = i;
       if (till[i] >= till[cov]) cov = i;
     }
-    return { sp, till, gaps, prev, cov };
+    return { sp, till, gaps, prev, cov, run };
   };
   const isSbP0 = (p) => { const t = standbyTypeOf(p.duty); return t === 'other' || t === 'airport'; };
   // O que a folha do dia mostra: o intervalo entre cada serviço e o seguinte. Entre uma ASSISTÊNCIA e outro serviço só se
@@ -1767,8 +1865,6 @@ const dayFtlBlocks = (plan, opts, foldEither) => {
   //     horário publicado (o prolongamento planeado, 205(d)). Perdiam-se: MAD 06:00 → OPO 17:45 com um escritório a seguir dava 11 h 45;
   //   · com serviços ANTES do último voo, soma-se o que o relógio não mostra de cada um deles (`clockGapOf`);
   //   · o intervalo dentro de um voo é o que sobra LIVRE dos outros serviços e das assistências ("free of all tasks", 105(6)).
-  const dIso = ISO_DAY_RE.test(String(opts.date || '')) ? String(opts.date) : SB_PSEUDO_DAY;
-  const msAt = (m) => sbAtMs(dIso, m % 1440, m >= 1440 ? 1 : 0);
   const freeOf = (g0, g1, cuts) => {
     let free = [[g0, g1]];
     for (const [a, b] of cuts) free = free.flatMap(([x, y]) => ((b <= x || a >= y) ? [[x, y]] : [[x, Math.max(x, a)], [Math.min(y, b), y]].filter(([p, q]) => q > p)));
@@ -1837,13 +1933,16 @@ const dayFtlBlocks = (plan, opts, foldEither) => {
     for (let i = 1; i <= iF; i++) {
       const rb = L.gaps[i - 1], pv = blk[L.prev[i - 1]].duty;
       if (!rb || (rb.kind !== 'split' && rb.kind !== 'either')) continue;   // só uma pausa ≥3h estende; 'continuous' (<3h) não
-      const on = parseHhmm(pv.block_on), rep = parseHhmm(blk[i].duty.report_time);
+      // Começa quando acaba a última tarefa: um voo que termina num posicionamento só está livre à chegada dele ("free of all tasks", 105(6)).
+      // Contava-se dos calços do último setor operado, no relógio de outro sítio (v25, 2026-12-27; golden "intervalo: … posicionamento").
+      const lN = Array.isArray(pv.legs) ? pv.legs[pv.legs.length - 1] : null, endHm = lN && lN.dh && lN.on && lN.on === pv.signOff ? lN.on : pv.block_on;
+      const on = parseHhmm(endHm), rep = parseHhmm(blk[i].duty.report_time);
       if (on == null || rep == null) continue;
       let gross = rep - on; while (gross < 0) gross += 1440;   // on-block(prev) → report(next) = terra bruta (220b tira 30m dentro do motor)
       // O INTERVALO é tempo "free of all tasks" (ORO.FTL.105(6)); em assistência o tripulante tem de estar disponível para
       // receber um serviço (105(25)) — esse tempo não é intervalo. Conta o maior troço LIVRE de assistência (2026-11-12, 5.ª
       // passagem: voo, assistência e voo chamado dela davam o prolongamento do repartido pelo tempo todo).
-      let brkMin = gross, brkStart = pv.block_on;
+      let brkMin = gross, brkStart = endHm;
       const r0 = parseHhmm(first.report_time);
       if ((plan.spans || []).length && r0 != null) {
         const g0 = sbAtMs(dIso, on, on < r0 ? 1 : 0), g1 = g0 + gross * 60000, best = freeOf(g0, g1, plan.spans);
@@ -1868,7 +1967,7 @@ const dayFtlBlocks = (plan, opts, foldEither) => {
       kind: 'flight', special: sbSpecial ? { ...(first.special || {}), ...sbSpecial } : (first.special || null), splitBreakH, splitBreakStart,
       route: last.route || null,                    // fim do FDP combinado = onde o ÚLTIMO serviço aterra (base/fora)
       accommodation: splitAcc,                       // alojamento na pausa (opt-in): 'basic' | true (adequado) — 220 d/e
-      elapsedAdjMin: fdpGap,
+      elapsedAdjMin: fdpGap, refBy: first,           // a hora de referência e a aclimatação: as do 1.º serviço, onde o PSV começa
     };
     const ce0 = dutyToFtlDay(combined, opts);
     if (!ce0) return blk[0].entry;
@@ -1921,7 +2020,7 @@ const dayFtlBlocks = (plan, opts, foldEither) => {
     // um repartido de vários serviços: da apresentação do 1.º desse sub-bloco até ao intervalo (revisão independente).
     const prevDutyB = (j) => {
       let k = j - 1; while (k > 0 && !cuts.includes(k)) k--;
-      return Math.max(G(j).prevDutyMin, L.sp[j].s - L.sp[k].s - G(j).gapMin);
+      return Math.max(G(j).prevDutyMin, L.run(k, L.prev[j - 1]));
     };
     // Acréscimos ao mínimo que o restAfterDuty já calcula (as horas do prolongamento, 205(d)(1); o piso de 14 h depois de
     // repouso a bordo): com eles o repouso de 10 h não é legal DE CERTEZA — fica incerto.

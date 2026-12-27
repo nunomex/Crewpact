@@ -8,6 +8,91 @@ ponto de situação consolidado a partir de 2 de novembro de 2026.
 
 ## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-27)
 
+**ONDE FICÁMOS (2026-12-27: o repouso depois de um serviço que acaba noutro fuso; em Opus 5.6):** corrigido o ponto 1 do "Fica anotado"
+do bloco de baixo (o Nuno: "sim"). **Gravado e enviado a 2026-12-27 (o Nuno: "sim").** Tudo com o teste primeiro (`ftl-golden`: 1252 → 1316 asserções,
+"fuso: …", "a hora muda: …", "a hora repetida: …", "horas do meio por saber: …", "sem hora de chegada: …", "intervalo: …"; `test:unknown`:
+615 → 620; `test:zulu`: 47 → 52). As 53 suites e a exportação para iOS passaram com o
+código final. São contas: nenhum desenho e nenhuma frase mudou, e por isso o guião do iPhone não tem
+pontos novos. O motor do dia está na versão 25 (os dias guardados recalculam-se sozinhos).
+- **O erro.** A escala escreve cada hora no relógio do aeroporto onde ela acontece, e o repouso media o "serviço precedente" por esses
+  números. A lei mede tempo que passou: da apresentação até ficar "free of all duties, including post-flight duty" (ORO.FTL.105(11)), e o
+  repouso é "at least as long as the preceding duty period" (ORO.FTL.235(a)(1)). Um serviço que acaba a oeste saía 1 h mais curto do que foi
+  (2 h, vindo da Grécia ou do Egito) e o repouso podia dizer "Sim" sem chegar; a leste saía mais longo e pedia-se 1 h ou 2 h a mais.
+  - Pernoita em Genebra e volta a Lisboa, 08:00–19:45: são 12 h 45 (o relógio diz 11 h 45). Com 12 h 15 de repouso dizia "Sim, de 12 h";
+    agora é "incerto, 12 h 45" (só chegava como repouso reduzido, que a app não sabe se a companhia tem: CS FTL.1.235(c)). Abaixo de 12 h é "Não".
+  - Lisboa 07:00 → Ponta Delgada, livre às 18:05: 12 h 05 (dizia 11 h 05). Com 11 h 30 dizia "Sim".
+  - Lisboa 06:15 → Lyon e escritório em Lyon até às 20:00: 12 h 45. Com 13 h 40 dizia "incerto, 13 h 45"; é "Sim".
+- **A regra (`ftl/index.js`, `dutyClock`; `ftl/utils/placeClock.js`).** Cada voo com as horas das pernas diz em que relógio começa e em que
+  relógio acaba. Um serviço que não o diz (um escritório, uma assistência, um voo só com a rota) fica com o do voo mais perto no tempo, que
+  é o do sítio onde o tripulante está. Só os PERÍODOS DE SERVIÇO passam a contar o tempo verdadeiro; um repouso começa e acaba no mesmo
+  sítio e mede-se como sempre (menos numa noite, a seguir). Uma escala toda no relógio do telemóvel, com a hora universal nas pernas, dá o
+  mesmo que a do sítio.
+- **A MESMA CAUSA NOUTRAS CONTAS (foi além do pedido; o Nuno tem de o saber).** As provas e a revisão mostraram-nas uma a uma:
+  - **O prolongamento planeado** (ORO.FTL.205(d); CS FTL.1.205(b)): a noite do fim do voo lia-se no relógio da chegada, e não no de
+    referência (ORO.FTL.105(2) e (28)). Lisboa 08:00 → Genebra 21:55, 3 setores, planeado: dizia "excede 12 h 30"; cabe nas 13 h 30. E a
+    contagem dos 2 prolongamentos em 7 dias errava com a mesma leitura.
+  - **Um dia com dois voos que começa noutro fuso** perdia a hora de referência e a aclimatação do 1.º voo: Amã 06:30 → Lisboa e depois
+    Lisboa–Porto–Lisboa até às 14:35 dizia "11 h 05 de 12 h 30, dentro"; o máximo é 10 h 30, "excede" (Quadro 1 do ORO.FTL.105(1)).
+  - **O intervalo depois de um posicionamento** contava desde a última perna operada, e não desde que ele chega (ORO.FTL.105(6), "free of all
+    tasks"): o máximo possível de um voo repartido saía até 1 h 10 a mais.
+  - **As horas de um voo sem hora de apresentação** (ORO.FTL.210): Lisboa 09:00 → Genebra 12:35 contava 4 h 05 em vez de 3 h 05.
+  - **Um voo sem hora de fim** diz onde chega: o que vem a seguir está no relógio de lá. Se as horas dele tanto podem ser as do sítio como as
+    do telemóvel, quem o diz é a partida seguinte; sem ela, vale o teto maior.
+  - **As horas do meio por saber** (a Simulação deixa-as em branco): Atenas → Porto → Sal e assistência até às 19:55 são 16 h 15, e dizia 14 h 15.
+  - **As duas noites em que a hora muda** (25/10 e 29/03, à 01:00 universal). Da apresentação à 1.ª partida também é tempo que passou: 00:50 →
+    01:05 a 25/10 são 1 h 15. O registo do dia contava 15 min: Lisboa 00:50 → Sal → Lisboa 11:10 dizia "10 h 20 de 11 h, dentro"; são 11 h 20,
+    "excede" (em março ao contrário). E num sítio que não muda a hora com Lisboa o repouso dessa noite conta-se pelas horas verdadeiras: em
+    Tunes, das 20:00 às 05:00 são 9 h, e pareciam 10.
+  - **CONVENÇÃO (a escala não o diz):** na hora que se repete (01:00–01:59 de 25/10 em Lisboa) a apresentação é a mais perto da partida, salvo
+    se deixar menos de 45 min até lá; aí é a outra (`data/zulu.js`, `reportLead`).
+- **O QUE MUDA NUM MÊS NORMAL.** Em 6450 repousos de escalas parecidas com as verdadeiras (base Lisboa, 2 a 4 setores, pernoitas em Genebra,
+  Lyon, Paris, Berlim, Amesterdão, Londres, Ponta Delgada e Funchal, com as horas das pernas), 63 mudam de resposta: 47 de "incerto" para "Sim",
+  4 de "Não" para "Sim", 5 de "Não" para "incerto", 6 de "Sim" para "incerto" e 1 de "incerto" para "Não". Noutros 376 muda só o mínimo que
+  se mostra. Em 7350 voos, 11 prolongados e planeados passam de "excede" a "dentro". Um serviço que começa e acaba na mesma hora não muda.
+- **AS PROVAS (motor final; comandos em `scripts/provas/README.md`).** A nova, `relogio-do-sitio.js`: 1128 escalas no verão, 705 no
+  inverno (com Amã e Istambul, a 3 h) e 444 com códigos por conhecer, cada uma escrita das duas maneiras: **0 diferenças** em 68 674 respostas
+  (na versão gravada diferiam 1851 das 2277 escalas). Com serviços a que faltam horas ficam 8 em 773: em 6 muda só um número de uma resposta
+  incerta, e em 2, com códigos por conhecer, a escrita à hora do sítio fica do lado da dúvida (já era assim). As antigas dão o mesmo que davam:
+  **22 058 respostas iguais às de `6d79c78`, 0 diferentes**, em escalas sem fusos; as que mudam têm todas um voo Lisboa–Newark; a ordem na
+  escala, o sítio, a véspera, o "dentro de outro", a grelha e a "uma entrada" continuam a dar 0; com códigos por conhecer, 0 falhas no gerador
+  normal e 43 escalas no largo, como antes. Fora do repositório: em longo curso, o serviço precedente certo em 2568 de 2568 pares (na versão
+  gravada, em 92 de 848); 1341 voos em que o registo do dia e o repouso têm de ler o mesmo serviço, 0 diferenças; e 4000 escalas com horas mal
+  escritas ou em falta, em que o motor não rebenta onde o gravado não rebentava (apanhou as horas fora do formato HH:MM, como "08:00:00", corrigidas:
+  golden "hora mal escrita: …").
+- **A REVISÃO INDEPENDENTE (um agente Opus, com a sua conta feita a partir do regulamento, em cerca de 80 000 escalas).** Disse "ainda não gravava": a correção
+  estava certa nas noites normais (a duração do serviço errada em 73 de 8788 serviços, eram cerca de 5300; "Sim" errados 0, eram 28; prolongamentos
+  errados 0, eram 505), mas criava um "Sim" errado na noite de 25/10. Dos nove pontos dela, cinco estão corrigidos com o teste primeiro (a apresentação
+  antes da mudança da hora, no repouso e no registo do dia; o repouso em Tunes; o voo sem hora de chegada; as horas do meio) e quatro ficam em
+  baixo. Corri outra vez as sondas dela com o motor final: nas noites da mudança, 7139 escalas com a apresentação de um lado e a partida do outro
+  dão todas a resposta da lei, e em 3625 repousos dessas noites nenhum ficou pior do que na versão gravada (8 continuam ao lado, eram 201: a chegada
+  na hora repetida, sem a universal).
+- **FICA ANOTADO (não corrigido, nada em silêncio):**
+  - **1 · UM SERVIÇO EM TERRA SEM ROTA, DEPOIS DA MEIA-NOITE E LOGO A SEGUIR A UM VOO, NÃO SE JUNTA A ELE (o mais sério: dá um "Sim" errado; é o
+    próximo a corrigir).** Voo de Lisboa às 13:30 ao Porto às 23:25, "POS" sem rota das 00:10 às 03:15 e voo às 16:15: é um só período de
+    serviço de 13 h 45 (ORO.FTL.105(11)), e a app mede só o "POS" e diz "Sim, 13 h de 12 h"; é incerto. Antes da meia-noite, ou com a rota
+    escrita ("DH OPO-LIS"), junta-se. É antigo (igual em `6d79c78`). `data/today.js`, os blocos do `buildLine`.
+  - **2 · A hora de um serviço em terra fora de Lisboa, se o calendário escrever cada voo à hora do seu sítio.** Um escritório ou uma formação lê-se
+    sempre à hora do telemóvel (o evento só traz o instante), e as contas põem-no na hora do sítio: 1 h ao lado em Milão. O texto conhecido
+    da eCrew diz "All times in Local Base", tudo à hora da base, e aí está certo. Só um calendário verdadeiro o diz; se for preciso, guarda-se
+    a hora universal ao importar (`data/calendarParse.js` · `mapNonFlight`).
+  - **3 · Uma assistência no aeroporto fora da base** lê a tabela do PSV à hora do telemóvel, e não à do sítio (Sharm el-Sheikh 17:40: 11 h 45 em vez
+    de 11 h). Antigo.
+  - **O intervalo de um voo repartido nas duas noites da mudança da hora** mede-se no relógio (2 h 30 de verdade parecem 3 h 30): "incerto" onde é
+    "excede". Antigo.
+  - **Uma chegada na hora repetida de 25/10 sem a hora universal ao lado:** não se sabe qual das duas é; o serviço conta pela mais tarde.
+  - **Um voo só com a rota, sem as horas das pernas:** não se sabe em que relógio estão; fica a conta do relógio, como era.
+  - **Um repouso medido através de um voo SEM hora de apresentação entre dois fusos** fica 1 h ou 2 h ao lado. A resposta já é "incerto"; o que
+    muda é a ponta de cima.
+  - **Um PSV que começa por um serviço em terra fora da base** (escritório em Genebra e depois o voo) não leva a aclimatação desse sítio.
+  - **Num repouso com um serviço em terra pelo meio, fora da base, na noite da mudança da hora** (Tunes, Marraquexe): a conta fica no relógio.
+  - **O "Repouso até" do Início nessa noite, nesses sítios, com o telemóvel parado na hora de Lisboa:** 1 h ao lado (Tunes, livre às 20:00: diz 05:00,
+    são 06:00). Com o telemóvel à hora de lá, que é o normal, está certo e diz o mesmo que o par.
+  - **O índice de fadiga** lê a noite no relógio da chegada (é indicativo, não é um limite da lei).
+  - Ficam como estavam os outros pontos do "Fica anotado" do bloco de baixo.
+- **O QUE NÃO FOI TESTADO:** os ecrãs; uma escala verdadeira; as duas noites locais de recuperação depois de fusos de 4 h ou mais.
+- **A SEGUIR (recomendado):** o ponto 1 deste "Fica anotado", que dá um "Sim" errado numa escala possível (um táxi ou uma formação depois da
+  meia-noite, a seguir a um voo). É uma conta da lei: pela tabela do método, Fable 5.2 em Alto, numa sessão própria. O resto espera pela lista dos códigos e por um calendário verdadeiro.
+
 **ONDE FICÁMOS (2026-12-27: a ordem na escala; começada em Fable 5.2, acabada em Opus 5.6):** corrigido o erro que estava em 1.º lugar no
 "Fica anotado" (o Nuno: "sim", e depois "continue"). **Gravado e enviado a 2026-12-27 (o Nuno: "sim").** Tudo com o teste primeiro (`ftl-golden`: 1138 →
 1252 asserções; `test:unknown`: 601 → 615; a Simulação e a folha do serviço também ganharam testes). As 53 suites e a
@@ -69,15 +154,8 @@ recalculam-se sozinhos).
   períodos, 4681 voos em que a folha tem de dizer o mesmo que o dia, e 4468 dias com dois voos, muitos a acabar noutro fuso, contra o tempo
   real contado à parte — só falham 3, com um voo sozinho de mais de 24 h, que não existe.
 - **FICA ANOTADO (não corrigido, nada em silêncio):**
-  - **1 · O REPOUSO DEPOIS DE UM SERVIÇO QUE ACABA NOUTRO FUSO (o mais sério: dá um "Sim" errado; é o próximo a corrigir).** O repouso
-    mede o serviço precedente pelas horas do relógio de cada sítio, e não pelo tempo real: o mínimo sai 1 h ao lado. Pernoita em Genebra,
-    voo GVA-LIS-LGW-LIS das 08:00 às 19:15 (12 h 45 de serviço, que o registo do dia mostra certo) e voo às 08:00 do dia seguinte: a app
-    diz "Sim, 12 h 15 de 12 h" e a lei pede 12 h 45 (ORO.FTL.235(a)(1), "at least as long as the preceding duty period"). A acabar nos
-    Açores: LIS-FNC-LIS-PDL das 07:00 às 17:35 e voo às 05:35, "Sim, 11 h 30 de 11 h 05" onde são 12 h 05 (235(b)). A acabar a leste é ao
-    contrário: pede 1 h a mais e diz "incerto" ou "Não" onde cabe. Só se vê depois de mais de 12 h de serviço (10 h fora da base): no
-    gerador da 4.ª revisão, 14 "Sim" errados em 2867 pares, todos a acabar a oeste. É antigo (igual em `4aa8649`). `dutyFor235`
-    (`data/today.js`) e `restAfterDuty` (`ftl/index.js`); a ideia é somar a diferença de fuso de cada serviço do período, como o registo do
-    dia já faz (`clockGapOf`).
+  - ~~**1 · O REPOUSO DEPOIS DE UM SERVIÇO QUE ACABA NOUTRO FUSO.**~~ **CORRIGIDO a 2026-12-27 (em cima).** O serviço precedente media-se pelas
+    horas do relógio de cada sítio, e não pelo tempo real: Genebra 08:00 → Lisboa 19:15, "Sim, 12 h 15 de 12 h" onde a lei pede 12 h 45.
   - **O prolongamento planeado perde-se com um posicionamento ou um escritório ANTES do voo:** "excede, 12 h 55 de 12 h" onde cabem 13 h
     (CS FTL.1.205(b)); numa só entrada, com a perna de posicionamento lá dentro, está certo. Para o lado seguro.
   - **O mesmo voo em duas versões: o repouso a seguir diz "Não" firme** pela versão mais longa, onde devia ser "incerto".
@@ -101,9 +179,7 @@ recalculam-se sozinhos).
   - Ficam como estavam: as 3 diferenças da prova do sítio, a 1 do `views`, as classes do `mono` e as 8 + 8 escalas dos códigos sem horas.
 - **O QUE NÃO FOI TESTADO:** as noites de mudança de hora, a cabine e a importação do calendário com serviços sobrepostos; duas
   assistências de tipos diferentes à mesma hora; códigos por conhecer com empates (além do gerador largo).
-- **A SEGUIR (recomendado):** o ponto 1 do "Fica anotado", o repouso depois de um serviço que acaba noutro fuso: dá um "Sim" errado e muda
-  escalas normais, por isso com o teste primeiro, as provas e a lista do que mudou. É uma conta da lei: pela tabela do método, Fable 5.2 em
-  Alto, numa sessão própria. O resto espera pela lista dos códigos e por um calendário verdadeiro.
+- **A SEGUIR (recomendado):** ~~o ponto 1 do "Fica anotado"~~ feito a 2026-12-27; o que vem a seguir está no bloco de cima.
 
 **ONDE FICÁMOS (2026-12-26, sessão Fable 5.2: os dois erros do repouso sem códigos):** corrigidos os dois erros que o Nuno pediu
 ("corrige os dois erros do repouso sem códigos"), mais o que as duas revisões independentes e as provas mostraram por trás deles. Tudo com
