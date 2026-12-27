@@ -1377,6 +1377,50 @@ const C = { base: 'LIS', postFlightMin: 30, isPilot: true };
   eq('fuso: … com um código em Genebra das 05:00 às 07:00 → 13 h 15 a 20 h 15 (dizia 12 h 15 a 19 h 15)', need(volta, { '2026-07-15': [U('XQ', '05:00', '07:00')] }), [795, 1215, 'unknownCode']);
 }
 
+// ── 3k · UM CÓDIGO JUNTO À MEIA-NOITE, A MENOS DE 3 H DE UM SERVIÇO CONHECIDO (2026-12-27; ftl-golden "depois da meia-noite: …") ──
+// Um serviço em terra que começa menos de 3 h depois do serviço da véspera continua o período dele (ORO.FTL.105(11); as 3 h da CS
+// FTL.1.220(a) são a convenção da app). Um código pode ser esse serviço, ou o que o liga ao seguinte: o teto do repouso conta o período
+// inteiro. Só se via no mesmo dia, e o repouso saía "certo" pelas horas do código sozinho.
+{
+  const G = (kind, rep, on) => ({ kind, report_time: rep, block_on: on, signOff: on, sectors: 0, flight_minutes: 0, route: '' });
+  const p2 = (n) => String(n).padStart(2, '0'), hm = (ms) => { if (ms == null) return null; const t = new Date(ms); return `${p2(t.getDate())} ${p2(t.getHours())}:${p2(t.getMinutes())}`; };
+  const ate = (d, iso, u) => { const r = restUntilAfter(d, iso, { ...C, unknown: u }); return r.uncertain ? [hm(r.untilLoMs), hm(r.untilHiMs), r.requiredLoMin, r.why, r.unkCode || null] : [hm(r.untilMs), r.requiredMin]; };
+  const antes = (d, iso, rep, u) => { const b = restAround(d, (s, i) => i === iso && s.report_time === rep, { ...C, unknown: u }).before; return [b.status, b.kind || null, b.actualMin]; };
+  // Voo das 10:30 às 23:25, código das 01:00 às 03:00, escritório das 04:00 às 06:00. Com o código em terra é um só período de 19 h 30.
+  const dA = (esc) => ({ '2026-07-06': F('10:30', '22:55'), '2026-07-07': esc, '2026-07-08': F('00:30', '05:00') }), esc = G('office', '04:00', '06:00');
+  const kA = { '2026-07-07': [U('KX', '01:00', '03:00')] };
+  eq('3k: voo até às 23:25, código das 01:00 às 03:00 e escritório das 04:00 às 06:00; voo 18 h 30 depois: incerto (dizia "Sim")', antes(dA(esc), '2026-07-08', '00:30', kA), ['unc', 'unknownCode', 1110]);
+  eq('3k: … o "Repouso até" vai das 18:00 às 01:30 (19 h 30, o período inteiro)', ate(dA(esc), '2026-07-07', kA), ['07 18:00', '08 01:30', 720, 'unknownCode', 'KX']);
+  eq('3k: … com o código a ser um escritório conhecido: 18 h 30 de 19 h 30, só com repouso reduzido', antes(dA({ ...G('office', '01:00', '03:00'), extra: [esc] }), '2026-07-08', '00:30', {}), ['unc', 'reducedRest', 1110]);
+  eq('3k: … sem o código, 4 h 35 depois do voo: certo', antes(dA(esc), '2026-07-08', '00:30', {}), ['ok', null, 1110]);
+  // As 3 h: às 02:25 o código já não continua o voo.
+  eq('3k: … com o código às 02:25, 3 h depois do voo: certo', antes(dA(esc), '2026-07-08', '00:30', { '2026-07-07': [U('KX', '02:25', '03:30')] }), ['ok', null, 1110]);
+  // … e o escritório 3 h depois do código também não.
+  eq('3k: … com o escritório 3 h depois do código (06:00 às 08:00): certo', antes({ ...dA(G('office', '06:00', '08:00')), '2026-07-08': F('02:30', '07:00') }, '2026-07-08', '02:30', kA), ['ok', null, 1110]);
+  // O código no dia do voo, e o escritório é que passa a meia-noite: voo das 06:30 às 19:00, código das 20:00 às 23:50, escritório 00:30–03:00.
+  const dB = { '2026-07-06': F('06:30', '18:30'), '2026-07-07': { ...G('office', '00:30', '03:00'), extra: [F('22:15', '01:30')] } };
+  const kB = { '2026-07-06': [U('KX', '20:00', '23:50')] };
+  eq('3k: voo até às 19:00, código das 20:00 às 23:50 e escritório às 00:30; voo 19 h 15 depois: incerto (dizia "Sim")', antes(dB, '2026-07-07', '22:15', kB), ['unc', 'unknownCode', 1155]);
+  eq('3k: … sem o código, 5 h 30 depois do voo: certo', antes(dB, '2026-07-07', '22:15', {}), ['ok', null, 1155]);
+  // Um voo não se junta ao período da véspera (o repouso antes dele é que foi curto): o código colado antes de um voo conta por si, como dantes.
+  const dC = { '2026-07-06': F('10:30', '22:55'), '2026-07-07': F('04:00', '08:00'), '2026-07-08': F('03:00', '08:00') };
+  eq('3k: controlo — código das 01:00 às 03:00 e VOO às 04:00: o teto conta do código, 18 h', ate(dC, '2026-07-07', kA).slice(0, 2), ['07 20:30', '08 02:30']);
+  // (Revisão independente, 2026-12-27.) UM SERVIÇO DO MESMO DIA QUE FICOU À PARTE do período da véspera conta desde o 1.º serviço do seu dia nesse
+  // período (`dutyFrom`): o código pode ser esse 1.º serviço, ou estar colado a um que o é. Saía "Sim" (ou um teto baixo) onde a leitura pede mais.
+  // Voo até às 00:05, código das 00:25 às 01:35, formação das 02:50 às 08:05, voo das 15:40 às 23:35; voo 21 h 25 depois.
+  const dD = (d7) => ({ '2026-07-06': F('17:20', '23:35'), '2026-07-07': d7, '2026-07-08': F('21:00', '23:30') }), frm = G('training', '02:50', '08:05'), vD = F('15:40', '23:05');
+  const kD = { '2026-07-07': [U('KX', '00:25', '01:35')] };
+  eq('3k: … com o código a ser um escritório conhecido: 21 h 25 de 23 h 10, só com repouso reduzido', antes(dD({ ...G('office', '00:25', '01:35'), extra: [frm, vD] }), '2026-07-08', '21:00', {}), ['unc', 'reducedRest', 1285]);
+  eq('3k: voo da véspera, código às 00:25, formação às 02:50 e voo às 15:40; voo 21 h 25 depois: incerto (dizia "Sim")', antes(dD({ ...frm, extra: [vD] }), '2026-07-08', '21:00', kD), ['unc', 'unknownCode', 1285]);
+  eq('3k: … o "Repouso até" vai até às 22:45 (23 h 10, desde o código)', ate(dD({ ...frm, extra: [vD] }), '2026-07-07', kD).slice(0, 3), ['08 20:20', '08 22:45', 1245]);
+  eq('3k: … sem o código: certo', antes(dD({ ...frm, extra: [vD] }), '2026-07-08', '21:00', {}), ['ok', null, 1285]);
+  // Voo até às 23:25, formação das 02:00 às 04:35, escritório das 11:45 às 16:25 e código das 17:00 às 22:10: o dia pode ir das 02:00 às 22:10.
+  const dE = (d6) => ({ '2026-07-05': F('13:35', '22:55'), '2026-07-06': d6, '2026-07-07': F('16:05', '20:05') }), frmE = G('training', '02:00', '04:35'), escE = G('office', '11:45', '16:25');
+  const lidoE = ate(dE({ ...frmE, extra: [escE, G('office', '17:00', '22:10')] }), '2026-07-07', {}), kE = ate(dE({ ...frmE, extra: [escE] }), '2026-07-07', { '2026-07-06': [U('KX', '17:00', '22:10')] });
+  eq('3k: … o código no fim do dia: com ele a ser um escritório, o "Repouso até" do voo seguinte vai às 10:50', lidoE[1], '08 10:50');
+  eq('3k: … e com o código o teto não fica abaixo disso (dizia 08:40)', kE[1] >= '08 10:50', true);
+}
+
 // ── 4 · A recuperação (ORO.FTL.235(d)): as três leituras ──
 {
   const W = (rep = '08:00', on = '16:00') => F(rep, on);

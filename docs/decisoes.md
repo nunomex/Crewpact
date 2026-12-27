@@ -8,6 +8,53 @@ ponto de situação consolidado a partir de 2 de novembro de 2026.
 
 ## O QUE FALTA (ler isto primeiro · lista única · atualizada 2026-12-27)
 
+**ONDE FICÁMOS (2026-12-27: o serviço em terra depois da meia-noite; em Opus 5.6):** corrigido o ponto 1 do "Fica anotado" do bloco de baixo
+(o Nuno: "sim"). **Gravado e enviado a 2026-12-27 (o Nuno: "sim").** Tudo com o teste primeiro (`ftl-golden`: 1316 → 1355 asserções, "depois da meia-noite: …"; `test:unknown`: 620 → 635, "3k: …").
+As 53 suites e a exportação para iOS passaram com o código final. São contas: nenhum desenho e nenhuma frase mudou, e por isso o guião do iPhone não tem
+pontos novos. O motor do dia não mudou (continua na versão 25).
+- **O erro.** Um serviço em terra sem rota (escritório, formação, "POS") que começava depois da meia-noite, logo a seguir a um serviço da véspera, contava
+  como um período de serviço novo. A lei não fala do dia civil: o período de serviço acaba quando o tripulante fica "free of all duties, including post-flight
+  duty" (ORO.FTL.105(11)). Voo 13:30–23:25 (já com o pós-voo), "POS" 00:10–03:15 e voo às 16:15: a app media só o "POS" e dizia "Sim, 13 h de 12 h"; o
+  período vai das 13:30 às 03:15, 13 h 45, e é "incerto" (13 h só chega como repouso reduzido, CS FTL.1.235(c)). O "Repouso até" passa das 11:25 para as 17:00.
+- **A CONVENÇÃO DAS 3 HORAS (é da app, não é da lei).** Nenhum texto diz quanto tempo livre separa dois períodos de serviço quando o segundo não é um PSV
+  (EASA, FAQ 47610: "does not contain requirements for off-duty periods prior to a duty without FDP"). As 3 h vêm do único intervalo em terra a que a lei dá um
+  tamanho (CS FTL.1.220(a), o voo repartido), que serve para outra coisa. A menos de 3 h, o serviço em terra continua o período da véspera; a partir das 3 h
+  fica como estava, um período à parte. A revisão independente aceitou-a como convenção e lembra que a resposta salta nesse ponto: com 2 h 55 pelo meio
+  é "incerto, 13 h de 16 h", com 3 h é "Sim, 13 h de 12 h". Em aberto: dizer "incerto" das 3 h às 10 h, como já faz a conta das
+  noites seguidas da Simulação (`data/simulation.js`, `dutyBetween`).
+- **A MESMA FAMÍLIA, corrigida na mesma volta** (os achados da revisão, todos com o teste primeiro):
+  - **O voo da véspera sem hora de apresentação** (o calendário nem sempre a traz): dizia "Sim"; diz "incerto, falta a apresentação", como já dizia no mesmo dia.
+    E a Simulação, que lê o repouso DEPOIS de um serviço, passou a dizer o mesmo que as outras vistas — também no mesmo dia, onde dizia "Sim" (antigo).
+  - **Uma assistência em casa entre os dois** (voo até às 22:00, assistência das 22:15 às 23:45, escritório às 00:15): escondia a ligação; é um período de 17 h.
+  - **A assistência no aeroporto com alojamento** logo a seguir ao voo da véspera: conta toda como serviço (ORO.FTL.225(c)).
+  - **O repouso reduzido antes de um voo seguido de um escritório:** o PSV acaba no último setor (ORO.FTL.105(12)); o escritório depois dele fazia "caber" um voo
+    que não cabia, e um "Não" saía "incerto". No mesmo dia já era assim.
+- **DOIS ERROS QUE A 1.ª VERSÃO CRIAVA, apanhados antes de gravar:** um voo 10 h ou mais depois do "POS" contava o dia inteiro como serviço ("Não, 12 h 30 de
+  19 h 20", onde é "Sim, de 12 h"), e a assistência no aeroporto que ficava à parte abria uma dúvida que não havia. Corrigidos.
+- **OS CÓDIGOS POR CONHECER** leem a mesma regra: um código que pode ser um serviço em terra, a menos de 3 h do fim da véspera, pode continuar o período.
+- **PROVAS.** Nova no repositório: `scripts/provas/meia-noite.js` (a mesma escala deslocada de 3 em 3 horas dá a mesma resposta: 0 diferenças em 6300 comparações; no
+  motor de antes, 475 em 2520). As outras provas, contra a versão gravada (`f3a51b1`): 200 escalas
+  normais (1622 serviços) sem uma resposta diferente; nas geradas ao acaso, mudam 412 veredictos em 62 137. O revisor viu em 15 000 escalas que só 3 mudavam sem um
+  serviço em terra colado à véspera, os 3 de "incerto" para "Não", e certos (o PSV que acaba no último setor); a ordem, o relógio, a assistência e as vistas continuam a 0 diferenças novas.
+- **A REVISÃO INDEPENDENTE** (um agente Opus, com a sua conta feita a partir do regulamento; duas voltas, cerca de 117 000 escalas). Na 1.ª disse "ainda não gravava", pelo
+  "Não" falso de cima; na 2.ª, "gravava" com duas emendas pequenas (a dúvida a mais depois de um voo do mesmo dia, e a vista da Simulação). As duas estão feitas,
+  com o teste primeiro.
+- **FICA ANOTADO (não corrigido, nada em silêncio):**
+  - **1 · O REGISTO DO DIA não conta o intervalo entre os dois serviços.** Os limites de 7, 14 e 28 dias (ORO.FTL.210) somam 13 h onde o período teve 13 h 45; e
+    com um escritório por cima do fim do voo da véspera, a parte sobreposta conta duas vezes (13 h em vez de 11 h 30). É antigo. Mexe também no registo que se imprime.
+  - **2 · Fuso de 4 h ou mais (só longo curso):** um escritório logo a seguir a um voo LIS-BOS deixa "incerto, 13 h de 14 h" onde o mínimo é 14 h (CS FTL.1.235(b)(3)(ii)).
+    No mesmo dia já era assim. Fica para a vez da TAP.
+  - **3 · Um código por conhecer numa cadeia comprida** (um voo que talvez tenha vindo depois de um repouso reduzido, e ainda um serviço em terra antes do voo): o teto do
+    "Repouso até" pode sair baixo. Nas provas dos códigos, falham 70 escalas em 4640, eram 59. Espera pela lista dos códigos.
+  - **4 · Uma assistência em casa que só começa depois da meia-noite**, entre o voo da véspera e um escritório (voo até às 23:00, assistência das 00:00 às 02:00,
+    escritório às 02:10 e voo às 18:00): não se liga ao voo, e diz "Sim, 13 h de 12 h" onde são 15 h. Quase nunca acontece; é antigo.
+  - **5 · Dois voos no mesmo dia com 10 h ou mais entre eles e um escritório colado depois da meia-noite:** a ponta de baixo do "12 h a 27 h 30" devia ser 13 h. É "incerto" na mesma.
+  - **6 · Nas noites da mudança da hora, num sítio que não a muda com o telemóvel** (Tunes, Cabo Verde), o limite das 3 h mede-se no relógio no mesmo dia e em tempo verdadeiro
+    de um dia para o outro: podem discordar 1 h.
+- **O QUE NÃO FOI TESTADO:** os ecrãs; uma escala verdadeira; o voo sem apresentação com fusos ou com códigos; dois voos sem apresentação seguidos.
+- **A SEGUIR (recomendado):** o ponto 1 deste "Fica anotado" (o registo do dia). É uma conta da lei: pela tabela do método, Fable 5.2 em Alto, numa sessão própria.
+  O resto espera pela lista dos códigos e por um calendário verdadeiro.
+
 **ONDE FICÁMOS (2026-12-27: o repouso depois de um serviço que acaba noutro fuso; em Opus 5.6):** corrigido o ponto 1 do "Fica anotado"
 do bloco de baixo (o Nuno: "sim"). **Gravado e enviado a 2026-12-27 (o Nuno: "sim").** Tudo com o teste primeiro (`ftl-golden`: 1252 → 1316 asserções,
 "fuso: …", "a hora muda: …", "a hora repetida: …", "horas do meio por saber: …", "sem hora de chegada: …", "intervalo: …"; `test:unknown`:
@@ -67,8 +114,8 @@ pontos novos. O motor do dia está na versão 25 (os dias guardados recalculam-s
   dão todas a resposta da lei, e em 3625 repousos dessas noites nenhum ficou pior do que na versão gravada (8 continuam ao lado, eram 201: a chegada
   na hora repetida, sem a universal).
 - **FICA ANOTADO (não corrigido, nada em silêncio):**
-  - **1 · UM SERVIÇO EM TERRA SEM ROTA, DEPOIS DA MEIA-NOITE E LOGO A SEGUIR A UM VOO, NÃO SE JUNTA A ELE (o mais sério: dá um "Sim" errado; é o
-    próximo a corrigir).** Voo de Lisboa às 13:30 ao Porto às 23:25, "POS" sem rota das 00:10 às 03:15 e voo às 16:15: é um só período de
+  - **1 · UM SERVIÇO EM TERRA SEM ROTA, DEPOIS DA MEIA-NOITE E LOGO A SEGUIR A UM VOO, NÃO SE JUNTA A ELE. ✅ CORRIGIDO a 2026-12-27
+    (bloco de cima).** Voo de Lisboa às 13:30 ao Porto às 23:25, "POS" sem rota das 00:10 às 03:15 e voo às 16:15: é um só período de
     serviço de 13 h 45 (ORO.FTL.105(11)), e a app mede só o "POS" e diz "Sim, 13 h de 12 h"; é incerto. Antes da meia-noite, ou com a rota
     escrita ("DH OPO-LIS"), junta-se. É antigo (igual em `6d79c78`). `data/today.js`, os blocos do `buildLine`.
   - **2 · A hora de um serviço em terra fora de Lisboa, se o calendário escrever cada voo à hora do seu sítio.** Um escritório ou uma formação lê-se
@@ -90,8 +137,7 @@ pontos novos. O motor do dia está na versão 25 (os dias guardados recalculam-s
   - **O índice de fadiga** lê a noite no relógio da chegada (é indicativo, não é um limite da lei).
   - Ficam como estavam os outros pontos do "Fica anotado" do bloco de baixo.
 - **O QUE NÃO FOI TESTADO:** os ecrãs; uma escala verdadeira; as duas noites locais de recuperação depois de fusos de 4 h ou mais.
-- **A SEGUIR (recomendado):** o ponto 1 deste "Fica anotado", que dá um "Sim" errado numa escala possível (um táxi ou uma formação depois da
-  meia-noite, a seguir a um voo). É uma conta da lei: pela tabela do método, Fable 5.2 em Alto, numa sessão própria. O resto espera pela lista dos códigos e por um calendário verdadeiro.
+- **A SEGUIR:** o ponto 1 deste "Fica anotado" foi feito a 2026-12-27 (bloco de cima). O resto espera pela lista dos códigos e por um calendário verdadeiro.
 
 **ONDE FICÁMOS (2026-12-27: a ordem na escala; começada em Fable 5.2, acabada em Opus 5.6):** corrigido o erro que estava em 1.º lugar no
 "Fica anotado" (o Nuno: "sim", e depois "continue"). **Gravado e enviado a 2026-12-27 (o Nuno: "sim").** Tudo com o teste primeiro (`ftl-golden`: 1138 →
